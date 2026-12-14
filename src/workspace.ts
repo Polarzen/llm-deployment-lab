@@ -56,12 +56,27 @@ export interface Allocation {
   method: "analytical" | "configured";
 }
 
+export type VirtualEngine = "llama.cpp" | "ollama" | "vllm" | "sglang";
+export interface VirtualOS {
+  deviceId: string;
+  platform: "windows" | "linux";
+  version: string | null;
+  hostname: string;
+  variables: Array<{ key: string; value: string }>;
+  software: Array<{
+    id: VirtualEngine;
+    status: "INSTALLED";
+    support: "configuration-only" | "metadata-only";
+  }>;
+}
+
 export interface WorkspaceSnapshot {
   schemaVersion: 1;
   revision: number;
   devices: Device[];
   connections: Connection[];
   allocations: Allocation[];
+  environments: VirtualOS[];
 }
 
 type ActionBody =
@@ -78,7 +93,20 @@ type ActionBody =
       type: "ALLOCATE";
       allocations: Array<Omit<Allocation, "allocatedBytes" | "status" | "source">>;
     }
-  | { type: "RELEASE"; target: string };
+  | { type: "RELEASE"; target: string }
+  | {
+      type: "CONFIGURE_VIRTUAL_OS";
+      target: string;
+      platform: VirtualOS["platform"];
+      version: string | null;
+      hostname: string;
+    }
+  | { type: "SET_VIRTUAL_ENV"; target: string; key: string; value: string | null }
+  | {
+      type: "INSTALL_VIRTUAL_SOFTWARE" | "UNINSTALL_VIRTUAL_SOFTWARE";
+      target: string;
+      software: VirtualEngine;
+    };
 
 export type Action = ActionBody & { id: string; source: Source; expectedRevision?: number };
 type Code = "INVALID" | "NOT_FOUND" | "CONFLICT" | "IN_USE" | "CAPACITY_EXCEEDED" | "CYCLE";
@@ -229,6 +257,36 @@ function reachable(state: WorkspaceSnapshot, start: string, finish: string): boo
   return false;
 }
 
+const engineIds: readonly VirtualEngine[] = ["llama.cpp", "ollama", "vllm", "sglang"];
+
+function findEnvironment(state: WorkspaceSnapshot, id: string): VirtualOS {
+  const environment = state.environments.find((entry) => entry.deviceId === id);
+  requireValue(environment, "NOT_FOUND", "Virtual OS is not configured");
+  requireValue(findDevice(state, id).enabled, "INVALID", "Virtual OS is disabled");
+  return environment;
+}
+
+function environmentInUse(state: WorkspaceSnapshot, id: string): boolean {
+  return state.allocations.some((entry) => {
+    const engine = state.devices.find(({ id: candidate }) => candidate === entry.ownerId);
+    return engine?.kind === "endpoint"
+      ? state.connections.some(
+          (link) =>
+            link.kind === "EXPOSES" &&
+            link.to === entry.ownerId &&
+            state.connections.some(
+              (dependency) =>
+                dependency.kind === "RUNS_ON" &&
+                dependency.from === link.from &&
+                dependency.to === id,
+            ),
+        )
+      : state.connections.some(
+          (link) => link.kind === "RUNS_ON" && link.from === entry.ownerId && link.to === id,
+        );
+  });
+}
+
 function apply(state: WorkspaceSnapshot, action: Action): boolean {
   switch (action.type) {
     case "CREATE_DEVICE": {
@@ -265,7 +323,7 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
       const next = { ...device, ...patch };
       validateDevice(next);
       requireValue(
-        next.enabled || !usesDevice(state, device.id),
+        next.enabled || (!usesDevice(state, device.id) && !environmentInUse(state, device.id)),
         "IN_USE",
         "Release allocations before disabling the device",
       );
@@ -280,11 +338,12 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
     case "DELETE_DEVICE": {
       findDevice(state, action.target);
       requireValue(
-        !usesDevice(state, action.target),
+        !usesDevice(state, action.target) && !environmentInUse(state, action.target),
         "IN_USE",
         "Release allocations before deleting the device",
       );
       state.devices = state.devices.filter((entry) => entry.id !== action.target);
+      state.environments = state.environments.filter((entry) => entry.deviceId !== action.target);
       state.connections = state.connections.filter(
         (entry) => entry.from !== action.target && entry.to !== action.target,
       );
@@ -377,6 +436,116 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
       }
       return action.allocations.length > 0;
     }
+    case "CONFIGURE_VIRTUAL_OS": {
+      const device = findDevice(state, action.target);
+      requireValue(
+        device.kind === "os" && device.enabled,
+        "INVALID",
+        "Expected an enabled virtual OS device",
+      );
+      requireValue(
+        action.platform === "windows" || action.platform === "linux",
+        "INVALID",
+        "Unsupported virtual OS",
+      );
+      requireValue(
+        typeof action.hostname === "string" &&
+          /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$/.test(action.hostname),
+        "INVALID",
+        "Invalid virtual hostname",
+      );
+      requireValue(
+        action.version === null ||
+          (typeof action.version === "string" &&
+            action.version.length > 0 &&
+            action.version.length <= 64 &&
+            !/[\p{Cc}\p{Cf}]/u.test(action.version)),
+        "INVALID",
+        "Invalid virtual OS version",
+      );
+      requireValue(
+        !environmentInUse(state, action.target),
+        "IN_USE",
+        "Stop the simulation before changing the virtual OS",
+      );
+      const previous = state.environments.find((entry) => entry.deviceId === action.target);
+      requireValue(
+        !previous || previous.platform === action.platform || previous.software.length === 0,
+        "IN_USE",
+        "Remove virtual software before changing the OS platform",
+      );
+      const values = {
+        platform: action.platform,
+        version: action.version,
+        hostname: action.hostname,
+      };
+      if (previous) Object.assign(previous, values);
+      else
+        state.environments.push({
+          deviceId: action.target,
+          ...values,
+          variables: [],
+          software: [],
+        });
+      return true;
+    }
+    case "SET_VIRTUAL_ENV": {
+      const environment = findEnvironment(state, action.target);
+      requireValue(
+        typeof action.key === "string" && /^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(action.key),
+        "INVALID",
+        "Invalid virtual variable name",
+      );
+      requireValue(
+        action.value === null ||
+          (typeof action.value === "string" &&
+            action.value.length <= 1024 &&
+            !/[\p{Cc}\p{Cf}]/u.test(action.value)),
+        "INVALID",
+        "Invalid virtual variable value",
+      );
+      const index = environment.variables.findIndex((entry) => entry.key === action.key);
+      if (action.value === null) {
+        if (index === -1) return false;
+        environment.variables.splice(index, 1);
+      } else if (index >= 0) {
+        if (environment.variables[index].value === action.value) return false;
+        environment.variables[index].value = action.value;
+      } else {
+        requireValue(environment.variables.length < 128, "INVALID", "Too many virtual variables");
+        environment.variables.push({ key: action.key, value: action.value });
+      }
+      return true;
+    }
+    case "INSTALL_VIRTUAL_SOFTWARE":
+    case "UNINSTALL_VIRTUAL_SOFTWARE": {
+      const environment = findEnvironment(state, action.target);
+      requireValue(engineIds.includes(action.software), "INVALID", "Unknown virtual software ID");
+      const index = environment.software.findIndex((entry) => entry.id === action.software);
+      if (action.type === "UNINSTALL_VIRTUAL_SOFTWARE") {
+        if (index === -1) return false;
+        requireValue(
+          !environmentInUse(state, action.target),
+          "IN_USE",
+          "Stop the simulation before removing virtual software",
+        );
+        environment.software.splice(index, 1);
+      } else {
+        if (index >= 0) return false;
+        requireValue(
+          !environmentInUse(state, action.target),
+          "IN_USE",
+          "Stop the simulation before modifying virtual software",
+        );
+        const basic = action.software === "llama.cpp" || action.software === "ollama";
+        environment.software.push({
+          id: action.software,
+          status: "INSTALLED",
+          support: basic ? "configuration-only" : "metadata-only",
+        });
+      }
+      return true;
+    }
     case "RELEASE": {
       const current = state.allocations.length;
       state.allocations = state.allocations.filter((entry) => entry.ownerId !== action.target);
@@ -392,6 +561,7 @@ export class Workspace {
     devices: [],
     connections: [],
     allocations: [],
+    environments: [],
   };
   #listeners = new Set<() => void>();
 

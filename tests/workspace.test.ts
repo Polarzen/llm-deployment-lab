@@ -128,3 +128,101 @@ test("ledger reserves exact bytes atomically and releases only the selected owne
   );
   assert.equal(dispatch(workspace, { type: "ALLOCATE", allocations: [weight] }).ok, false);
 });
+
+test("virtual OS installs registry entries and stores bounded virtual environment variables", () => {
+  const workspace = setup();
+  add(workspace, "win", "os");
+  add(workspace, "linux", "os");
+  const before = process.env.OLLAMA_NUM_PARALLEL;
+  assert.equal(
+    dispatch(workspace, { type: "INSTALL_VIRTUAL_SOFTWARE", target: "win", software: "ollama" }).ok,
+    false,
+  );
+  assert.equal(
+    dispatch(workspace, {
+      type: "CONFIGURE_VIRTUAL_OS",
+      target: "win",
+      platform: "windows",
+      version: "11",
+      hostname: "lab-win",
+    }).ok,
+    true,
+  );
+  assert.equal(
+    dispatch(workspace, {
+      type: "CONFIGURE_VIRTUAL_OS",
+      target: "linux",
+      platform: "linux",
+      version: null,
+      hostname: "lab-linux",
+    }).ok,
+    true,
+  );
+  assert.equal(
+    dispatch(workspace, {
+      type: "SET_VIRTUAL_ENV",
+      target: "win",
+      key: "OLLAMA_NUM_PARALLEL",
+      value: "2",
+    }).ok,
+    true,
+  );
+  assert.equal(process.env.OLLAMA_NUM_PARALLEL, before);
+  assert.equal(
+    dispatch(workspace, { type: "INSTALL_VIRTUAL_SOFTWARE", target: "win", software: "ollama" }).ok,
+    true,
+  );
+  assert.equal(
+    dispatch(workspace, { type: "INSTALL_VIRTUAL_SOFTWARE", target: "linux", software: "vllm" }).ok,
+    true,
+  );
+  assert.equal(
+    dispatch(workspace, { type: "INSTALL_VIRTUAL_SOFTWARE", target: "win", software: "ollama" })
+      .revision,
+    workspace.snapshot.revision,
+  );
+  assert.deepEqual(
+    workspace.snapshot.environments.map(({ variables, software }) => [
+      variables.length,
+      software[0].support,
+    ]),
+    [
+      [1, "configuration-only"],
+      [0, "metadata-only"],
+    ],
+  );
+  assert.equal(
+    dispatch(workspace, {
+      type: "CONNECT_DEVICES",
+      connection: { id: "runtime-os", kind: "RUNS_ON", from: "engine", to: "win" },
+    }).ok,
+    true,
+  );
+  assert.equal(
+    dispatch(workspace, {
+      type: "ALLOCATE",
+      allocations: [
+        {
+          id: "a",
+          ownerId: "engine",
+          deviceId: "gpu",
+          kind: "MODEL_WEIGHTS",
+          requestedBytes: 5,
+          method: "analytical",
+        },
+      ],
+    }).ok,
+    true,
+  );
+  assert.equal(
+    dispatch(workspace, { type: "UNINSTALL_VIRTUAL_SOFTWARE", target: "win", software: "ollama" })
+      .ok,
+    false,
+  );
+  assert.equal(dispatch(workspace, { type: "RELEASE", target: "engine" }).ok, true);
+  assert.equal(
+    dispatch(workspace, { type: "UNINSTALL_VIRTUAL_SOFTWARE", target: "win", software: "ollama" })
+      .ok,
+    true,
+  );
+});
