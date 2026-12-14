@@ -1,0 +1,174 @@
+import React, { useEffect, useRef, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { Background, Controls, ReactFlow } from "@xyflow/react";
+import { Terminal } from "@xterm/xterm";
+import "@xyflow/react/dist/style.css";
+import "@xterm/xterm/css/xterm.css";
+import "./style.css";
+import { GiB } from "../src/domain.ts";
+import { workspaceModels as models } from "../src/model-registry.ts";
+import { createReferenceWorkspace } from "../src/reference-workspace.ts";
+import { decodeProject, encodeProject, type Position } from "../src/project-file.ts";
+import { type Action, type ConnectionKind, type DeviceKind, Workspace } from "../src/workspace.ts";
+import { WorkspaceShell } from "../src/workspace-shell.ts";
+
+declare global { interface Window { projectFiles: {open():Promise<string|null>;save(text:string):Promise<string|null>}; } }
+type Input<T = Action> = T extends Action ? Omit<T,"id"|"source"|"expectedRevision"> : never;
+const names: Record<DeviceKind,string> = {host:"虚拟主机",cpu:"CPU",gpu:"GPU",ram:"RAM",storage:"存储",os:"操作系统",backend:"后端",engine:"引擎",model:"模型",endpoint:"虚拟端点",client:"客户端","request-generator":"请求发生器"};
+const edges: ConnectionKind[] = ["CONTAINS","ATTACHED_TO","RUNS_ON","USES","LOADS","EXPOSES","CONNECTS_TO"];
+const bytes = (n:number) => `${(n/GiB).toFixed(2)} GiB`;
+const errorText = (e:unknown) => e instanceof Error ? e.message : "未知错误";
+function initial(reference:boolean) {
+  return {workspace:reference?createReferenceWorkspace():new Workspace(),projectId:crypto.randomUUID(),name:reference?"单机参考实验":"新实验",createdAt:new Date().toISOString(),positions:new Map<string,Position>()};
+}
+
+function Console({workspace}:{workspace:Workspace}) {
+  const holder=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const term=new Terminal({cursorBlink:true,fontSize:12,rows:10,cols:70,theme:{background:"#0c1826",foreground:"#d6eaf4"}});
+    const element=holder.current;
+    if (!element) return;
+    term.open(element);
+    const size=()=>term.resize(Math.max(20,Math.floor(element.clientWidth/7.4)),Math.max(4,Math.floor(element.clientHeight/16)));
+    const observer=new ResizeObserver(size); observer.observe(element);
+    const shell=new WorkspaceShell(workspace);
+    const history:string[]=[];
+    let index=0, line="";
+    const prompt=()=>term.write("sim> ");
+    const replace=(value:string)=>{line=value;term.write("\r\x1b[2Ksim> "+line);};
+    term.writeln("Simulation | Virtual Shell | help");prompt();
+    const disposable=term.onData((data)=>{
+      if(data === "\x1b[A" || data === "\x1b[B"){
+        index=Math.max(0,Math.min(history.length,index+(data==="\x1b[A"?-1:1)));replace(history[index]??"");return;
+      }
+      if(data==="\t"){if("simulate".startsWith(line)&&line)replace("simulate");return;}
+      for(const char of data) {
+        if(char==="\r" || char==="\n") {
+          const cmd=line.trim();line="";term.writeln("");
+          if(cmd) {
+            history.push(cmd);if(history.length>100)history.shift();index=history.length;
+            if(cmd==="clear")term.clear();
+            else if(cmd==="exit")term.writeln("Use the window controls to close the lab.");
+            else try {term.writeln(shell.execute(cmd).replace(/\r?\n/g,"\r\n"));} catch(e){term.writeln(errorText(e).replace(/[\p{Cc}\p{Cf}]/gu," "));}
+          }
+          prompt();
+        } else if (char==="\x7f") {if(line.length)replace(line.slice(0,-1));}
+        else if(/[\x20-\x7e]/.test(char)&&line.length<512){line+=char;term.write(char);}
+      }
+    });
+    return ()=>{observer.disconnect();disposable.dispose();term.dispose();};
+  },[workspace]);
+  return <div className="terminal" ref={holder} aria-label="Simulation Shell"/>;
+}
+
+function App(){
+  const [project,setProject]=useState(()=>initial(true));
+  const [revision,setRevision]=useState(0);
+  const [selected,setSelected]=useState("");
+  const [edgeType,setEdgeType]=useState<ConnectionKind>("CONTAINS");
+  const [message,setMessage]=useState("");
+  const [eventId,setEventId]=useState(0);
+  const {workspace,positions}=project;
+  useEffect(()=>workspace.subscribe(()=>setRevision(n=>n+1)),[workspace]);
+  const snapshot=workspace.snapshot;
+  const current=snapshot.devices.find(d=>d.id===selected);
+  const deployment=snapshot.deployment;
+  const busy=["running","paused","ready"].includes(deployment?.status??"");
+  const dispatch=(action:Input, expectedRevision=workspace.snapshot.revision)=>{
+    const result=workspace.dispatch({...action,id:crypto.randomUUID(),source:"GUI",expectedRevision});
+    setMessage(result.ok?"":result.message);
+    return result.ok;
+  };
+  useEffect(()=>{
+    if(deployment?.status!=="running")return;
+    const expected=workspace.snapshot.revision;
+    const timer=setTimeout(()=>{
+      const result=workspace.dispatch({type:"TICK_SIMULATION",id:crypto.randomUUID(),source:"INTERNAL",expectedRevision:expected});
+      if(!result.ok&&result.code!=="CONFLICT")setMessage(result.message);
+    },260);
+    return ()=>clearTimeout(timer);
+  },[workspace,deployment?.status,revision]);
+  function replace(next:typeof project){
+    setProject(next);setSelected("");setEventId(0);setMessage("");
+  }
+  const add=(kind:DeviceKind, point?:Position)=>{
+    const id=crypto.randomUUID();
+    const capacity=kind==="gpu"?8*GiB:kind==="ram"?16*GiB:kind==="storage"?128*GiB:undefined;
+    if(dispatch({type:"CREATE_DEVICE",device:{id,kind,name:names[kind],capacityBytes:capacity,enabled:true}})){
+      setSelected(id);
+      if(point)setProject(old=>({...old,positions:new Map(old.positions).set(id,point)}));
+    }
+  };
+  const event=deployment?.events.find(e=>e.id===eventId)??deployment?.events.at(-1);
+  async function save(){
+    try {
+      const result=await window.projectFiles.save(encodeProject(workspace,project.projectId,project.name,positions,project.createdAt));
+      if(result)setMessage(`已保存 ${result}`);
+    } catch(e){setMessage(errorText(e));}
+  }
+  async function open(){
+    try {const text=await window.projectFiles.open();if(text!==null)replace(decodeProject(text));}catch(e){setMessage(errorText(e));}
+  }
+  function configure(form:FormData){
+    const engineDeviceId=String(form.get("engineDeviceId"));
+    const modelDeviceId=String(form.get("modelDeviceId"));
+    dispatch({type:"CONFIGURE_DEPLOYMENT",settings:{engineDeviceId,modelDeviceId,engine:form.get("engine")==="ollama"?"ollama":"llama.cpp",
+      model:String(form.get("model")),context:Number(form.get("context")),parallel:Number(form.get("parallel")),
+      gpuLayers:Number(form.get("gpuLayers")),precision:form.get("precision")==="int8"?"int8":"fp16"}});
+  }
+  const nodes=snapshot.devices.map((d,i)=>({id:d.id,data:{label:`${d.name}${d.enabled?"":"（禁用）"}`},type:"default",position:positions.get(d.id)??{x:(i%3)*176,y:Math.floor(i/3)*100},selected:d.id===selected}));
+  const labels=snapshot.connections.map(e=>({id:e.id,source:e.from,target:e.to,label:e.kind}));
+  return <main>
+    <header className="top"><div><h1>LLM Deployment Lab</h1><small>本地部署仿真 · 不启动推理引擎</small></div><span className="pill">Simulation</span><span className="grow"/><button onClick={()=>{if(window.confirm("新建实验并替换当前工作区？"))replace(initial(false));}}>新建</button><button onClick={()=>{if(window.confirm("加载参考实验并替换当前工作区？"))replace(initial(true));}}>参考实验</button><button onClick={open}>打开</button><button onClick={save}>保存 / 另存为</button></header>
+    <section className="toolbar"><input value={project.name} maxLength={120} aria-label="项目名称" onChange={e=>setProject({...project,name:e.target.value})}/>
+      <button onClick={()=>dispatch({type:"START_SIMULATION"})}>Run</button><button onClick={()=>dispatch({type:"STEP_SIMULATION"})}>Step</button><button onClick={()=>dispatch({type:"PAUSE_SIMULATION"})}>Pause</button><button onClick={()=>dispatch({type:"RESUME_SIMULATION"})}>Resume</button><button onClick={()=>dispatch({type:"STOP_SIMULATION"})}>Stop</button><button onClick={()=>{setEventId(0);dispatch({type:"RESET_SIMULATION"});}}>Reset</button>
+      <span data-testid="simulation-status" className={deployment?.status==="failed"?"warn":"pill"}>{deployment?.status??"unconfigured"}</span><small className="message" role="status">{message}</small>
+    </section>
+    <div className="layout">
+      <aside className="panel"><h2>设备库</h2><div className="palette">{Object.entries(names).map(([kind,label])=><button key={kind} draggable disabled={busy} onDragStart={e=>e.dataTransfer.setData("application/x-llmlab-device",kind)} onClick={()=>add(kind as DeviceKind)}>{label}</button>)}</div>
+        <form className="fields divider" onSubmit={e=>{e.preventDefault();const values=new FormData(e.currentTarget);dispatch({type:"CONNECT_DEVICES",connection:{id:crypto.randomUUID(),kind:edgeType,from:String(values.get("sourceNode")),to:String(values.get("targetNode"))}});}}>
+          <label>连线类型<select value={edgeType} onChange={e=>setEdgeType(e.target.value as ConnectionKind)}>{edges.map(kind=><option key={kind}>{kind}</option>)}</select></label>
+          <label>从<select name="sourceNode" aria-label="连线起点">{snapshot.devices.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
+          <label>到<select name="targetNode" aria-label="连线终点">{snapshot.devices.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
+          <button disabled={busy||snapshot.devices.length<2}>连接设备</button>
+        </form>
+        <form className="fields divider" onSubmit={e=>{e.preventDefault();const id=String(new FormData(e.currentTarget).get("linkId"));dispatch({type:"DISCONNECT_DEVICES",target:id});}}>
+          <select name="linkId" aria-label="现有连接">{snapshot.connections.map(e=><option value={e.id} key={e.id}>{snapshot.devices.find(d=>d.id===e.from)?.name} → {snapshot.devices.find(d=>d.id===e.to)?.name}</option>)}</select>
+          <button disabled={busy||!snapshot.connections.length}>断开连接</button>
+        </form>
+      </aside>
+      <div className="canvas" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const kind=e.dataTransfer.getData("application/x-llmlab-device");const area=e.currentTarget.getBoundingClientRect();if(Object.hasOwn(names,kind))add(kind as DeviceKind,{x:e.clientX-area.left,y:e.clientY-area.top});}}>
+        <ReactFlow nodes={nodes} edges={labels} minZoom={0.25} maxZoom={2} fitView nodesDraggable={!busy}
+          onNodeClick={(_e,n)=>setSelected(n.id)} onNodesChange={changes=>{for(const change of changes){if(change.type==="position"&&change.position){const p=change.position;setProject(old=>({...old,positions:new Map(old.positions).set(change.id,p)}));}}}}
+          onConnect={e=>{if(e.source&&e.target)dispatch({type:"CONNECT_DEVICES",connection:{id:crypto.randomUUID(),from:e.source,to:e.target,kind:edgeType}});}}
+          onEdgesDelete={list=>{for(const edge of list)dispatch({type:"DISCONNECT_DEVICES",target:edge.id});}} nodesConnectable={!busy} deleteKeyCode={null}><Background/><Controls/></ReactFlow>
+      </div>
+      <aside className="panel"><h2>配置</h2>
+        {current&&<form className="fields" key={current.id+":"+snapshot.revision} onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget); const size=data.get("size");dispatch({type:"UPDATE_DEVICE",target:current.id,patch:{name:String(data.get("label")), ...(size!==null?{capacityBytes:Math.round(Number(size)*GiB)}:{})}});}}>
+          <label>名称<input name="label" defaultValue={current.name} required maxLength={120}/></label>
+          {current.capacityBytes!==undefined&&<label>容量 (GiB)<input name="size" type="number" min="0" step="any" defaultValue={current.capacityBytes/GiB}/></label>}
+          <div className="row"><button disabled={busy}>应用设备</button><button type="button" disabled={busy} onClick={()=>dispatch({type:"UPDATE_DEVICE",target:current.id,patch:{enabled:!current.enabled}})}>{current.enabled?"禁用":"启用"}</button><button type="button" disabled={busy} onClick={()=>dispatch({type:"DELETE_DEVICE",target:current.id})}>删除</button></div>
+          {current.kind==="os"&&<div className="row">{(["windows","linux"] as const).map(platform=><button key={platform} type="button" disabled={busy} onClick={()=>dispatch({type:"CONFIGURE_VIRTUAL_OS",target:current.id,platform,hostname:"lab",version:null})}>{platform}</button>)}
+          {(["llama.cpp","ollama"] as const).map(software=><button key={software} type="button" disabled={busy} onClick={()=>dispatch({type:"INSTALL_VIRTUAL_SOFTWARE",target:current.id,software})}>登记 {software}</button>)}</div>}
+        </form>}
+        <form className="fields divider" key={snapshot.revision} onSubmit={e=>{e.preventDefault();configure(new FormData(e.currentTarget));}}>
+          <h2>部署方案</h2>
+          <label>引擎设备<select name="engineDeviceId" defaultValue={deployment?.engineDeviceId}>{snapshot.devices.filter(d=>d.kind==="engine").map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
+          <label>模型设备<select name="modelDeviceId" defaultValue={deployment?.modelDeviceId}>{snapshot.devices.filter(d=>d.kind==="model").map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
+          <label>引擎<select name="engine" defaultValue={deployment?.engine}><option>llama.cpp</option><option>ollama</option></select></label>
+          <label>模型（元数据）<select name="model" defaultValue={deployment?.model??"gqa"}>{models.map(m=><option key={m.id}>{m.id}</option>)}</select></label>
+          <label>上下文<input name="context" type="number" min="1" defaultValue={deployment?.context??4096}/></label>
+          <label>并发<input name="parallel" type="number" min="1" defaultValue={deployment?.parallel??1}/></label>
+          <label>GPU 层<input name="gpuLayers" type="number" min="0" defaultValue={deployment?.gpuLayers??32}/></label>
+          <label>精度<select name="precision" defaultValue={deployment?.precision}><option>fp16</option><option>int8</option></select></label><button disabled={busy}>应用部署</button>
+        </form>
+        <div className="resources divider"><h2>资源账本</h2>{snapshot.devices.filter(d=>d.capacityBytes!==undefined).map(d=><div key={d.id}>{d.name}: {bytes(snapshot.allocations.filter(a=>a.deviceId===d.id).reduce((n,a)=>n+a.allocatedBytes,0))} / {bytes(d.capacityBytes??0)}</div>)}<small>理论估算；吞吐和真实运行时开销未知</small></div>
+      </aside>
+    </div>
+    <div className="foot"><section className="panel"><h2>Deployment Shell</h2><Console workspace={workspace}/></section>
+      <section className="panel"><h2>模拟事件</h2><ol className="events">{deployment?.events.map(e=><li key={e.id}><button onClick={()=>setEventId(e.id)}>{e.id}. {e.type}</button></li>)}</ol>{event&&<pre className="details">{JSON.stringify(event.diagnostic,null,2)}</pre>}</section>
+    </div>
+  </main>;
+}
+const root = document.getElementById("root");
+if(root)createRoot(root).render(<App/>);

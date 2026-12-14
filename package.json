@@ -14,11 +14,20 @@
     "typecheck": "tsc -p tsconfig.json",
     "format": "biome format --write .",
     "lint": "biome check .",
-    "check": "npm run typecheck && npm run lint && npm test"
+    "check": "npm run typecheck && npm run lint && npm test",
+    "desktop:build": "node desktop/build.mjs",
+    "desktop": "electron desktop/main.cjs",
+    "desktop:smoke": "electron desktop/smoke.cjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.3.11",
     "@types/node": "24.10.1",
+    "@xterm/xterm": "6.0.0",
+    "@xyflow/react": "13.1.0",
+    "electron": "45.7.0",
+    "esbuild": "0.28.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "typescript": "5.9.3"
   }
 }

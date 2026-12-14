@@ -5,6 +5,8 @@ import {
   simulateDeployment,
 } from "./deployment.ts";
 
+import { modifyVirtualFiles, type VirtualEntry } from "./workspace-files.ts";
+
 export type DeviceKind =
   | "host"
   | "cpu"
@@ -84,6 +86,7 @@ export interface WorkspaceSnapshot {
   connections: Connection[];
   allocations: Allocation[];
   environments: VirtualOS[];
+  files: VirtualEntry[];
   deployment: Deployment | null;
 }
 
@@ -102,6 +105,13 @@ type ActionBody =
       allocations: Array<Omit<Allocation, "allocatedBytes" | "status" | "source">>;
     }
   | { type: "RELEASE"; target: string }
+  | {
+      type: "EDIT_VIRTUAL_FILE";
+      mode: "mkdir" | "touch" | "write" | "remove";
+      path: string;
+      text?: string;
+    }
+  | { type: "RUN_ENGINE_COMMAND"; settings: DeploymentSettings }
   | { type: "CONFIGURE_DEPLOYMENT"; settings: DeploymentSettings }
   | {
       type:
@@ -370,6 +380,7 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
         "IN_USE",
         "Release allocations before deleting the device",
       );
+      if (findDevice(state, action.target).kind === "host") state.files = [];
       state.devices = state.devices.filter((entry) => entry.id !== action.target);
       state.environments = state.environments.filter((entry) => entry.deviceId !== action.target);
       if (
@@ -468,6 +479,27 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
         });
       }
       return action.allocations.length > 0;
+    }
+    case "EDIT_VIRTUAL_FILE": {
+      requireValue(
+        state.devices.some((device) => device.kind === "host" && device.enabled),
+        "NOT_FOUND",
+        "An enabled virtual host is required",
+      );
+      try {
+        return modifyVirtualFiles(state.files, action.mode, action.path, action.text);
+      } catch (error) {
+        throw new Rejected(
+          "INVALID",
+          error instanceof Error ? error.message : "Invalid virtual file operation",
+        );
+      }
+    }
+    case "RUN_ENGINE_COMMAND": {
+      const metadata = { id: action.id, source: action.source };
+      apply(state, { ...metadata, type: "CONFIGURE_DEPLOYMENT", settings: action.settings });
+      apply(state, { ...metadata, type: "RUN_SIMULATION" });
+      return true;
     }
     case "CONFIGURE_DEPLOYMENT": {
       requireValue(
@@ -684,6 +716,7 @@ export class Workspace {
     connections: [],
     allocations: [],
     environments: [],
+    files: [],
     deployment: null,
   };
   #listeners = new Set<() => void>();
@@ -715,7 +748,11 @@ export class Workspace {
       const draft = this.snapshot;
       changed = apply(draft, structuredClone(action));
       if (changed) {
-        if (draft.deployment?.status === "failed" && !action.type.endsWith("_SIMULATION")) {
+        if (
+          draft.deployment?.status === "failed" &&
+          !action.type.endsWith("_SIMULATION") &&
+          action.type !== "RUN_ENGINE_COMMAND"
+        ) {
           draft.deployment.status = "idle";
           draft.deployment.events = [];
         }

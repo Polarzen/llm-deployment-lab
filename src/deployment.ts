@@ -1,5 +1,6 @@
 import { allocate, type Config, validate } from "./domain.ts";
 import { Lab, type SimulationEvent } from "./lab.ts";
+import { workspaceModels } from "./model-registry.ts";
 import type { Device, WorkspaceSnapshot } from "./workspace.ts";
 
 export interface DeploymentSettings {
@@ -33,21 +34,24 @@ export function assertSettings(settings: DeploymentSettings): void {
     throw new Error("Unknown deployment field");
   if (settings.engine !== "llama.cpp" && settings.engine !== "ollama")
     throw new Error("Unsupported simulation engine");
-  validate({
-    hardware: {
-      cpu: "Virtual CPU",
-      gpu: "Virtual GPU",
-      vram: 0,
-      ram: 0,
-      storage: null,
-      os: "Virtual OS",
+  validate(
+    {
+      hardware: {
+        cpu: "Virtual CPU",
+        gpu: "Virtual GPU",
+        vram: 0,
+        ram: 0,
+        storage: null,
+        os: "Virtual OS",
+      },
+      model: settings.model,
+      context: settings.context,
+      parallel: settings.parallel,
+      gpuLayers: settings.gpuLayers,
+      precision: settings.precision,
     },
-    model: settings.model,
-    context: settings.context,
-    parallel: settings.parallel,
-    gpuLayers: settings.gpuLayers,
-    precision: settings.precision,
-  });
+    workspaceModels,
+  );
 }
 
 function capacity(state: WorkspaceSnapshot, device: Device): number {
@@ -116,8 +120,8 @@ export function simulateDeployment(
     gpuLayers: plan.gpuLayers,
     precision: plan.precision,
   };
-  const model = validate(config);
-  const lab = new Lab(config);
+  const model = validate(config, workspaceModels);
+  const lab = new Lab(config, workspaceModels);
   if (eventLimit === undefined) lab.run();
   else {
     for (let count = 0; count < eventLimit && lab.hasPendingEvents; count += 1) lab.step();
@@ -158,5 +162,18 @@ export function simulateDeployment(
         : [],
     )
     .filter((entry) => entry.requestedBytes > 0);
-  return { status: "ready", events, allocations } as const;
+  const storageAllocations =
+    storage.length === 1
+      ? [
+          {
+            id: "sim-storage",
+            deviceId: storage[0].id,
+            ownerId: engine.id,
+            kind: "VIRTUAL_STORAGE",
+            requestedBytes: outcome.weightBytes,
+            method: "analytical",
+          } as const,
+        ]
+      : [];
+  return { status: "ready", events, allocations: [...allocations, ...storageAllocations] } as const;
 }
