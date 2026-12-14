@@ -221,3 +221,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local simulation development and model binaries
+node_modules/
+coverage/
+*.tsbuildinfo
+*.gguf
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.bin
