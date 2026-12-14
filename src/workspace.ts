@@ -5,6 +5,8 @@ import {
   simulateDeployment,
 } from "./deployment.ts";
 
+import { type ModelProfile, parseModel } from "./domain.ts";
+import { workspaceModels } from "./model-registry.ts";
 import { modifyVirtualFiles, type VirtualEntry } from "./workspace-files.ts";
 
 export type DeviceKind =
@@ -87,6 +89,7 @@ export interface WorkspaceSnapshot {
   allocations: Allocation[];
   environments: VirtualOS[];
   files: VirtualEntry[];
+  customModels: ModelProfile[];
   deployment: Deployment | null;
 }
 
@@ -111,6 +114,7 @@ type ActionBody =
       path: string;
       text?: string;
     }
+  | { type: "REGISTER_MODEL"; metadata: unknown }
   | { type: "RUN_ENGINE_COMMAND"; settings: DeploymentSettings }
   | { type: "CONFIGURE_DEPLOYMENT"; settings: DeploymentSettings }
   | {
@@ -480,6 +484,30 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
       }
       return action.allocations.length > 0;
     }
+    case "REGISTER_MODEL": {
+      let model: ModelProfile;
+      try {
+        model = parseModel(action.metadata);
+      } catch (error) {
+        throw new Rejected(
+          "INVALID",
+          error instanceof Error ? error.message : "Invalid model metadata",
+        );
+      }
+      requireValue(
+        /^[a-z0-9][a-z0-9.-]{0,79}$/.test(model.id) && !model.id.includes(".."),
+        "INVALID",
+        "Model ID must be a lower-case identifier",
+      );
+      requireValue(state.customModels.length < 48, "INVALID", "Custom model limit reached");
+      requireValue(
+        ![...workspaceModels, ...state.customModels].some(({ id }) => id === model.id),
+        "CONFLICT",
+        "Model ID already exists; give revisions different IDs",
+      );
+      state.customModels.push(model);
+      return true;
+    }
     case "EDIT_VIRTUAL_FILE": {
       requireValue(
         state.devices.some((device) => device.kind === "host" && device.enabled),
@@ -509,7 +537,7 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
         "Select engine and model devices",
       );
       try {
-        assertSettings(action.settings);
+        assertSettings(action.settings, state.customModels);
       } catch (error) {
         throw new Rejected(
           "INVALID",
@@ -717,6 +745,7 @@ export class Workspace {
     allocations: [],
     environments: [],
     files: [],
+    customModels: [],
     deployment: null,
   };
   #listeners = new Set<() => void>();

@@ -78,7 +78,9 @@ export function encodeProject(
   positions: ReadonlyMap<string, Position>,
   createdAt: string,
 ): string {
-  const { devices, connections, environments, deployment, files } = workspace.snapshot;
+  const { devices, connections, environments, deployment, files, customModels } =
+    workspace.snapshot;
+  boundedText(name, 120);
   return JSON.stringify(
     {
       schemaVersion: 1,
@@ -90,6 +92,7 @@ export function encodeProject(
       connections,
       environments,
       files,
+      customModels,
       deployment: deployment ? deploymentSettings(deployment) : null,
       positions: devices.flatMap(({ id }) => {
         const point = positions.get(id);
@@ -105,19 +108,36 @@ export function decodeProject(text: string) {
   if (typeof text !== "string" || new TextEncoder().encode(text).length > projectLimit)
     throw new Error("Project exceeds the 1 MiB limit");
   const parsed: unknown = JSON.parse(text);
-  const root = object(parsed, [
-    "schemaVersion",
-    "projectId",
-    "name",
-    "createdAt",
-    "updatedAt",
-    "devices",
-    "connections",
-    "environments",
-    "files",
-    "deployment",
-    "positions",
-  ]);
+  const root = object(
+    parsed,
+    [
+      "schemaVersion",
+      "projectId",
+      "name",
+      "createdAt",
+      "updatedAt",
+      "devices",
+      "connections",
+      "environments",
+      "files",
+      "deployment",
+      "positions",
+      "customModels",
+    ],
+    [
+      "schemaVersion",
+      "projectId",
+      "name",
+      "createdAt",
+      "updatedAt",
+      "devices",
+      "connections",
+      "environments",
+      "files",
+      "deployment",
+      "positions",
+    ],
+  );
   if (root.schemaVersion !== 1) throw new Error("Unsupported project schema version");
   const projectId = boundedText(root.projectId, 80);
   if (!/^[a-zA-Z0-9_-]+$/.test(projectId)) throw new Error("Invalid project ID");
@@ -224,6 +244,8 @@ export function decodeProject(text: string) {
       text: body,
     });
   }
+  for (const metadata of array(root.customModels ?? [], 48))
+    send({ type: "REGISTER_MODEL", metadata });
   if (root.deployment !== null)
     send({
       type: "CONFIGURE_DEPLOYMENT",

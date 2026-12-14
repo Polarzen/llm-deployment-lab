@@ -1,4 +1,4 @@
-import { allocate, type Config, validate } from "./domain.ts";
+import { allocate, type Config, type ModelProfile, validate } from "./domain.ts";
 import { Lab, type SimulationEvent } from "./lab.ts";
 import { workspaceModels } from "./model-registry.ts";
 import type { Device, WorkspaceSnapshot } from "./workspace.ts";
@@ -19,7 +19,10 @@ export interface Deployment extends DeploymentSettings {
   events: SimulationEvent[];
 }
 
-export function assertSettings(settings: DeploymentSettings): void {
+export function assertSettings(
+  settings: DeploymentSettings,
+  custom: readonly ModelProfile[] = [],
+): void {
   const allowed = [
     "engineDeviceId",
     "modelDeviceId",
@@ -50,7 +53,7 @@ export function assertSettings(settings: DeploymentSettings): void {
       gpuLayers: settings.gpuLayers,
       precision: settings.precision,
     },
-    workspaceModels,
+    [...workspaceModels, ...custom],
   );
 }
 
@@ -120,8 +123,9 @@ export function simulateDeployment(
     gpuLayers: plan.gpuLayers,
     precision: plan.precision,
   };
-  const model = validate(config, workspaceModels);
-  const lab = new Lab(config, workspaceModels);
+  const catalog = [...workspaceModels, ...state.customModels];
+  const model = validate(config, catalog);
+  const lab = new Lab(config, catalog);
   if (eventLimit === undefined) lab.run();
   else {
     for (let count = 0; count < eventLimit && lab.hasPendingEvents; count += 1) lab.step();

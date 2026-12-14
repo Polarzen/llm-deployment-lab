@@ -1,6 +1,6 @@
 import type { DeploymentSettings } from "./deployment.ts";
 import { GiB } from "./domain.ts";
-import { workspaceModels as models, referenceModels } from "./model-registry.ts";
+import { referenceModels, workspaceModels } from "./model-registry.ts";
 import type { Action, Workspace } from "./workspace.ts";
 
 type Payload<T = Action> = T extends Action ? Omit<T, "id" | "source" | "expectedRevision"> : never;
@@ -19,7 +19,7 @@ const commands = [
   "llama-server -m /models/{dense|gqa}.gguf -c <context> -ngl <layers>",
   "config show",
   "engine set llama.cpp|ollama",
-  "model list | model show <id> | model select <id>",
+  "model list | model show <id> | model select <id> | model register <virtual-path>",
   "config set context|parallel|gpuLayers <integer>",
   "config set precision fp16|int8",
   "gpu set --vram <integer>GiB",
@@ -43,6 +43,7 @@ export class WorkspaceShell {
     if (line.length > 512 || /[^a-zA-Z0-9_./: -]/.test(line))
       throw new Error("Unsupported virtual command characters");
     const snapshot = this.#workspace.snapshot;
+    const models = [...workspaceModels, ...snapshot.customModels];
     const [command, action, key, value, ...rest] = line.trim().split(/ +/);
     const argc = line.trim().split(/ +/).length;
     const send = (payload: Payload) => {
@@ -167,6 +168,11 @@ export class WorkspaceShell {
         }),
       });
       return `Simulation\n${this.#workspace.snapshot.deployment?.status}`;
+    }
+    if (command === "model" && action === "register" && argc === 3) {
+      const text = virtualRead(snapshot.files, virtualPath(key, this.#cwd));
+      send({ type: "REGISTER_MODEL", metadata: JSON.parse(text) });
+      return "Simulation\nVirtual model metadata registered";
     }
     if (command === "model" && action === "list" && argc === 2)
       return `Simulation\n${models.map(({ id }) => id).join("\n")}`;

@@ -156,11 +156,14 @@ function App(){
           <label>引擎设备<select name="engineDeviceId" defaultValue={deployment?.engineDeviceId}>{snapshot.devices.filter(d=>d.kind==="engine").map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
           <label>模型设备<select name="modelDeviceId" defaultValue={deployment?.modelDeviceId}>{snapshot.devices.filter(d=>d.kind==="model").map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
           <label>引擎<select name="engine" defaultValue={deployment?.engine}><option>llama.cpp</option><option>ollama</option></select></label>
-          <label>模型（元数据）<select name="model" defaultValue={deployment?.model??"gqa"}>{models.map(m=><option key={m.id}>{m.id}</option>)}</select></label>
+          <label>模型（元数据）<select name="model" defaultValue={deployment?.model??"gqa"}>{[...models,...snapshot.customModels].map(m=><option key={m.id}>{m.id}</option>)}</select></label>
           <label>上下文<input name="context" type="number" min="1" defaultValue={deployment?.context??4096}/></label>
           <label>并发<input name="parallel" type="number" min="1" defaultValue={deployment?.parallel??1}/></label>
           <label>GPU 层<input name="gpuLayers" type="number" min="0" defaultValue={deployment?.gpuLayers??32}/></label>
           <label>精度<select name="precision" defaultValue={deployment?.precision}><option>fp16</option><option>int8</option></select></label><button disabled={busy}>应用部署</button>
+        </form>
+        <form className="fields divider" onSubmit={e=>{e.preventDefault();try {const metadata=JSON.parse(String(new FormData(e.currentTarget).get("modelJson")));dispatch({type:"REGISTER_MODEL",metadata});}catch(problem){setMessage(errorText(problem));}}}>
+          <label>登记本地模型元数据<textarea name="modelJson" maxLength={8192} rows={3} placeholder="粘贴本地 JSON；不读取权重"/></label><button disabled={busy}>登记模型</button>
         </form>
         <div className="resources divider"><h2>资源账本</h2>{snapshot.devices.filter(d=>d.capacityBytes!==undefined).map(d=><div key={d.id}>{d.name}: {bytes(snapshot.allocations.filter(a=>a.deviceId===d.id).reduce((n,a)=>n+a.allocatedBytes,0))} / {bytes(d.capacityBytes??0)}</div>)}<small>理论估算；吞吐和真实运行时开销未知</small></div>
       </aside>
