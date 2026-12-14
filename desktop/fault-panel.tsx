@@ -45,7 +45,7 @@ export function FaultPanel({workspace,snapshot,busy}: {
       <button disabled={busy||!candidates.length}>添加虚拟故障</button>
     </form>
     <small role="status">{message}</small>
-    {(snapshot.faults??[]).map(fault=><div key={fault.id} className="divider">
+    {(snapshot.faults??[]).map(fault=><div key={fault.id} className="divider" data-fault-id={fault.id}>
       <small>{fault.id} · {names[fault.kind]} · {fault.target} · {fault.enabled?"已启用":"已停用"}</small>
       <div className="row">
         {fault.enabled?<button disabled={busy} onClick={()=>{

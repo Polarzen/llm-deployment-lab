@@ -298,6 +298,89 @@ async function run() {
   await click("打开");
   await until(origin("Modelfile"));
   await until(status("idle"));
-  console.log("DESKTOP_SMOKE_PASS | offline renderer, config and 4 sources, fault recovery, v1 migration, A/B, resize, stopped reopen, trace replay and first mismatch");
+  await click("参考实验");
+  await until(status("idle"));
+  await js("document.querySelector('[data-testid=fault-panel]').open=true");
+  function faultButton(id,label){
+    return js(`Array.from(document.querySelector('[data-fault-id="'+${JSON.stringify(id)}+'"]').querySelectorAll('button')).find(b=>b.textContent.trim()===${JSON.stringify(label)}).click()`);
+  }
+  async function addFault(id,kind,parameter){
+    await js(`(()=>{const s=document.querySelector('select[name=faultKind]');s.value=${JSON.stringify(kind)};s.dispatchEvent(new Event("change",{bubbles:true}));})()`);
+    await until(`document.querySelector('select[name=faultKind]').value===${JSON.stringify(kind)}`);
+    await js(`(()=>{document.querySelector('input[name=faultId]').value=${JSON.stringify(id)};const p=document.querySelector('input[name=faultParameter]');if(p)p.value=${JSON.stringify(parameter)};})()`);
+    await click("添加虚拟故障");
+    await until(`document.querySelector('[data-fault-id="'+${JSON.stringify(id)}+'"]')?.textContent.includes('已启用')`);
+  }
+  function setLayers(value){
+    return js(`(()=>{const f=document.querySelector('input[name=gpuLayers]');f.value=${JSON.stringify(String(value))};f.form.requestSubmit();})()`);
+  }
+  function hasEvent(event){
+    return `Array.from(document.querySelectorAll('[data-testid=timeline] .events button')).some(b=>b.textContent.endsWith(${JSON.stringify(event)}))`;
+  }
+  for (const [index,kind,parameter,layers,expected] of [
+    [1,"ram-pressure","9663676416",0,"SYSTEM_MEMORY_EXCEEDED"],
+    [2,"gpu-unavailable","",32,"GPU_DEVICE_UNAVAILABLE"],
+    [3,"metadata-missing","kvHeads",32,"MODEL_METADATA_MISSING"],
+    [4,"engine-conflict","v0.0.1",32,"ENGINE_PROFILE_CONFLICT"],
+  ]){
+    const id="desktop-fault-"+index;
+    await setLayers(layers);
+    await addFault(id,kind,parameter);
+    await until(status("idle"));
+    await click("Step");
+    await until(status("paused"));
+    await until(hasEvent(kind==="engine-conflict"?"FAULT_APPLIED":"CONFIG_VALIDATED"));
+    await click("Resume");
+    await until(status("failed"));
+    await until(hasEvent(expected));
+    await click("隔离重放轨迹");
+    await until("document.querySelector('[data-testid=trace-verdict]')?.textContent.includes('重放一致')");
+    await faultButton(id,"预览停用故障");
+    await until("document.querySelector('[data-testid=fault-preview]')?.textContent.includes('ready')");
+    await click("确认停用故障");
+    await until(status("idle"));
+    await click("Run");
+    await until(status("ready"));
+    assert.equal(await js(hasEvent("FAULT_APPLIED")),false);
+    await click("Stop");
+    await until(status("idle"));
+    await faultButton(id,"清除故障");
+    await until(`!document.querySelector('[data-fault-id="'+${JSON.stringify(id)}+'"]')`);
+  }
+  await click("冻结 A 并复制 B");
+  await until("document.querySelector('[data-testid=scenario-active]').textContent==='B'");
+  await js("document.querySelector('[data-testid=fault-panel]').open=true");
+  await setLayers(16);
+  await addFault("z-ram","ram-pressure","15032385536");
+  await addFault("a-vram","vram-pressure","7516192768");
+  await click("Run");
+  await until(status("failed"));
+  await until(hasEvent("SYSTEM_MEMORY_EXCEEDED"));
+  await until(hasEvent("GPU_MEMORY_EXCEEDED"));
+  const faultEvents=await js("Array.from(document.querySelectorAll('[data-testid=timeline] .events button')).filter(b=>b.textContent.endsWith('FAULT_APPLIED')).map(b=>b.textContent)");
+  assert.equal(faultEvents.length,2);
+  await js("Array.from(document.querySelectorAll('[data-testid=timeline] .events button')).find(b=>b.textContent.endsWith('FAULT_APPLIED')).click();document.querySelector('[data-testid=timeline] details').open=true");
+  await until("document.querySelector('[data-testid=timeline] .details').textContent.includes('a-vram')");
+  await js("document.querySelector('[data-testid=timeline] details summary').scrollIntoView()");
+  await capture("13-fault-combination.png");
+  await click("场景 A");
+  await until("document.querySelector('[data-testid=scenario-active]').textContent.includes('冻结')");
+  await until(status("idle"));
+  assert.equal(await js("document.querySelector('input[name=gpuLayers]').value"),"32");
+  assert.equal(await js("document.querySelectorAll('[data-fault-id]').length"),0);
+  await click("Run");
+  await until(status("ready"));
+  await click("Stop");
+  await until(status("idle"));
+  await click("场景 B");
+  await until(status("failed"));
+  await js("document.querySelector('[data-testid=fault-panel]').open=true");
+  await click("Stop");
+  await until(status("idle"));
+  await faultButton("z-ram","清除故障");
+  await until("!document.querySelector('[data-fault-id=z-ram]')");
+  await faultButton("a-vram","清除故障");
+  await until("!document.querySelector('[data-fault-id=a-vram]')");
+  console.log("DESKTOP_SMOKE_PASS | offline renderer, config and 4 sources, five fault lessons and combination, v1 migration, A/B, resize, stopped reopen, trace replay and first mismatch");
 }
 run().then(()=>{clearTimeout(timer);app.exit(0);},(error)=>{clearTimeout(timer);console.error(error);app.exit(1);});
