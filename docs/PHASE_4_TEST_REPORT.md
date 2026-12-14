@@ -46,4 +46,3 @@ Windows NT 10.0.26200.0 x64，Node v24.16.0，npm 11.13.0，Electron 45.7.0。�
 | p4-cancelled.png | 保留两点，其余未运行 |
 | p4-narrow-125.png | 1040×760 DIP 窗口设置与 125% 缩放下可滚动 |
 | p4-restart-rebind.png | 新 Electron 进程重开参考项目并复跑同一份已保存计划 |
-
