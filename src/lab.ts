@@ -1,4 +1,3 @@
-import assert from "node:assert/strict";
 import {
   allocate,
   type Config,
@@ -10,6 +9,10 @@ import {
   weightBytes,
 } from "./domain.ts";
 import { VirtualFileSystem } from "./vfs.ts";
+
+function invariant(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new Error(message);
+}
 
 type ResourceBytes = { gpu: number; ram: number };
 type PoolCheck = { requiredBytes: number; availableBytes: number; fits: boolean };
@@ -181,7 +184,7 @@ export class Lab {
 
       case "MODEL_METADATA_RESOLVED": {
         const model = models.find((candidate) => candidate.id === config.model);
-        assert(model);
+        invariant(model, "Simulation model is missing");
         this.#state = { ...state, model };
         return {
           category: "Exact Metadata",
@@ -192,7 +195,7 @@ export class Lab {
 
       case "WEIGHTS_MEMORY_ESTIMATED": {
         const { model } = state;
-        assert(model);
+        invariant(model, "Simulation model is missing");
         this.#state = { ...state, weightBytes: weightBytes(config, model) };
         return {
           category: "Analytical Estimate",
@@ -206,7 +209,7 @@ export class Lab {
 
       case "KV_CACHE_ESTIMATED": {
         const { model } = state;
-        assert(model);
+        invariant(model, "Simulation model is missing");
         const { layers, kvHeads, headDim } = model;
         this.#state = { ...state, kvBytes: kvBytes(config, model) };
         return {
@@ -228,7 +231,10 @@ export class Lab {
 
       case "RESOURCE_CHECK_COMPLETED": {
         const { model, weightBytes, kvBytes } = state;
-        assert(model && weightBytes !== null && kvBytes !== null);
+        invariant(
+          model && weightBytes !== null && kvBytes !== null,
+          "Resource estimates are missing",
+        );
         const demand = allocate(config, model, weightBytes, kvBytes);
         const capacity = {
           gpu: checkPool(demand.gpu, config.hardware.vram),
@@ -263,7 +269,7 @@ export class Lab {
       }
 
       case "SIMULATED_SERVICE_READY": {
-        assert(state.capacity?.gpu.fits && state.capacity.ram.fits);
+        invariant(state.capacity?.gpu.fits && state.capacity.ram.fits, "Both pools must pass");
         const { gpu, ram } = state.capacity;
         this.#state = {
           ...state,
@@ -279,7 +285,7 @@ export class Lab {
 
       case "GPU_MEMORY_EXCEEDED":
       case "SYSTEM_MEMORY_EXCEEDED":
-        assert(state.capacity);
+        invariant(state.capacity, "Capacity check is missing");
         this.#state = { ...state, status: "failed" };
         return {
           category: "Analytical Estimate",
