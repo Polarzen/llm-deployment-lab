@@ -184,3 +184,185 @@ test("P3-10: equivalent GUI, Shell and JSON inputs use one workspace, preserve p
   as.execute("simulate");
   assert.match(as.execute("resource explain"), /q8_0-q8_0/);
 });
+
+import { describePhase3Manifest } from "../src/resource-evidence.ts";
+import { parseTeachingManifest, teachingPreset } from "../src/teaching-manifest.ts";
+
+test("P3-02/03/12: the teaching input is editable, bounded, persisted, and isolated", () => {
+  const old = decodeExperiment(historic);
+  const s = old.b;
+  assert.ok(s);
+  const before = s.workspace.snapshot;
+  s.teachingManifest = teachingPreset("mixed");
+  const evidence = describePhase3Manifest(s.teachingManifest);
+  assert.equal(evidence.encodedTensors.bytes, 264);
+  assert.equal(evidence.containerFile.bytes, 416);
+  const encoded = encodeExperiment(old);
+  const raw = JSON.parse(encoded);
+  assert.equal(raw.schemaVersion, 3);
+  assert.deepEqual(raw.b.teachingManifest, s.teachingManifest);
+  assert.equal(Object.hasOwn(raw.a, "teachingManifest"), false);
+  assert.equal(Object.hasOwn(raw.b.teachingManifest, "containerFile"), false);
+  const result = decodeExperiment(encoded);
+  assert.ok(result.b?.teachingManifest);
+  assert.deepEqual(describePhase3Manifest(result.b.teachingManifest), evidence);
+  assert.deepEqual(s.workspace.snapshot, before);
+  const input = JSON.stringify({ ...s.teachingManifest, complete: false });
+  assert.equal(describePhase3Manifest(parseTeachingManifest(input)).encodedTensors.bytes, null);
+  assert.throws(
+    () => parseTeachingManifest('{"complete":true,"tensors":[{"shape":[31],"encoding":"Q4_1"}]}'),
+    /divisible/,
+  );
+  assert.throws(
+    () =>
+      parseTeachingManifest(
+        '{"complete":true,"tensors":[],"synthetic":{"headerBytes":77,"alignment":33}}',
+      ),
+    /power of two/,
+  );
+  assert.throws(
+    () => parseTeachingManifest('{"complete":true,"tensors":[],"path":"C:\\tmp"}'),
+    /fields/,
+  );
+  raw.b.teachingManifest.tensors = Array(65).fill({ shape: [64], encoding: "Q4_1" });
+  assert.throws(() => decodeExperiment(JSON.stringify(raw)), /tensor count/);
+});
+
+import { compareScenarios, type Experiment } from "../src/experiment.ts";
+import { createReferenceWorkspace } from "../src/reference-workspace.ts";
+
+test("P3-11: cross-version A/B has equal weights and exact K/V and GPU deltas", () => {
+  const a = createReferenceWorkspace();
+  const as = new WorkspaceShell(a);
+  as.execute("config set context 8192");
+  const initial: Experiment = {
+    projectId: "p3-ab",
+    name: "P3 A/B",
+    createdAt: "2026-12-14T00:00:00.000Z",
+    active: "A",
+    a: { workspace: a, positions: new Map() },
+  };
+  const twin = copyBaseline(initial);
+  assert.ok(twin.b);
+  const b = twin.b.workspace;
+  const bs = new WorkspaceShell(b);
+  applyLayout(b, previewLayout(b, "q8_0-q8_0", "GUI"), "GUI");
+  const idle = compareScenarios(twin);
+  assert.equal(idle?.tokenDelta, 3972);
+  assert.equal(idle?.byteDelta.kv, null);
+  assert.equal(as.execute("simulate"), "Simulation\nfailed");
+  assert.equal(bs.execute("simulate"), "Simulation\nready");
+  const diff = compareScenarios(twin);
+  assert.ok(diff);
+  assert.equal(diff.byteDelta.weights, 0);
+  assert.equal(diff.byteDelta.kv, -503_316_480);
+  assert.equal(diff.byteDelta.gpu, -503_316_480);
+  assert.equal(diff.byteDelta.k, -251_658_240);
+  assert.equal(diff.byteDelta.v, -251_658_240);
+  assert.equal(diff.difference?.step, 4);
+  assert.deepEqual(diff.inputChanges, ["kvRule", "kvLayout"]);
+  assert.equal(diff.a.status, "failed");
+  assert.equal(diff.b.status, "ready");
+});
+
+test("P3-08: quantized K/V placement conserves both pools with independent owners and pressure", () => {
+  const w = createReferenceWorkspace();
+  const sh = new WorkspaceShell(w);
+  applyLayout(w, previewLayout(w, "q8_0-q8_0", "GUI"), "GUI");
+  const base = { source: "GUI", id: "p3-two-pool" } as const;
+  assert.ok(
+    w.dispatch({
+      ...base,
+      type: "CREATE_DEVICE",
+      device: { id: "other", kind: "engine", name: "Other", enabled: true },
+    }).ok,
+  );
+  for (const [pool, bytes] of [
+    ["gpu", 23],
+    ["ram", 37],
+  ] as const)
+    assert.ok(
+      w.dispatch({
+        ...base,
+        type: "ALLOCATE",
+        allocations: [
+          {
+            id: `other-${pool}`,
+            ownerId: "other",
+            deviceId: pool,
+            kind: "MODEL_WEIGHTS",
+            method: "configured",
+            requestedBytes: bytes,
+          },
+        ],
+      }).ok,
+    );
+  const persistent = w.snapshot.allocations;
+  const capacity = () =>
+    w.snapshot.deployment?.events.find((event) => event.type === "RESOURCE_CHECK_COMPLETED")?.after
+      .capacity;
+  const total = 8_000_000_000 + 69_632 * 4096;
+  for (const [layers, gpu, ram] of [
+    [0, 0, total],
+    [16, total / 2, total / 2],
+    [32, total, 0],
+  ] as const) {
+    sh.execute(`config set gpuLayers ${layers}`);
+    assert.equal(sh.execute("simulate"), "Simulation\nready");
+    assert.equal(capacity()?.gpu.requiredBytes, gpu);
+    assert.equal(capacity()?.ram.requiredBytes, ram);
+    for (const [pool, need] of [
+      ["gpu", gpu],
+      ["ram", ram],
+    ] as const)
+      assert.equal(
+        w.snapshot.allocations
+          .filter((a) => a.deviceId === pool && a.ownerId === "engine")
+          .reduce((sum, a) => sum + a.allocatedBytes, 0),
+        need,
+      );
+    sh.execute("service stop");
+    assert.deepEqual(w.snapshot.allocations, persistent);
+  }
+  sh.execute("config set gpuLayers 16");
+  const exact = 4_142_606_336;
+  assert.equal(total / 2, exact);
+  for (const [pool, bytes] of [
+    ["gpu", 23],
+    ["ram", 37],
+  ] as const) {
+    assert.ok(
+      w.dispatch({
+        ...base,
+        type: "UPDATE_DEVICE",
+        target: pool,
+        patch: { capacityBytes: exact + 100 + bytes + 2, reservedBytes: 100 },
+      }).ok,
+    );
+    assert.ok(
+      w.dispatch({
+        ...base,
+        type: "PUT_FAULT",
+        fault: {
+          id: `tight-${pool}`,
+          kind: pool === "gpu" ? "vram-pressure" : "ram-pressure",
+          target: pool,
+          duration: "run",
+          enabled: true,
+          bytes: 3,
+        },
+      }).ok,
+    );
+  }
+  for (let attempt = 0; attempt < 2; attempt++) {
+    assert.equal(sh.execute("simulate"), "Simulation\nfailed");
+    for (const pool of ["gpu", "ram"] as const)
+      assert.deepEqual(capacity()?.[pool], {
+        requiredBytes: exact,
+        availableBytes: exact - 1,
+        fits: false,
+      });
+    assert.deepEqual(w.snapshot.allocations, persistent);
+    sh.execute("service stop");
+  }
+});
