@@ -109,8 +109,10 @@ export function encodeProject(
   positions: ReadonlyMap<string, Position>,
   createdAt: string,
 ): string {
-  if (workspace.snapshot.faults?.length)
-    throw new Error("Schema v1 cannot save fault plans; use an experiment file");
+  if (workspace.snapshot.faults?.length || workspace.snapshot.resourceProfile)
+    throw new Error(
+      "Schema v1 cannot save fault plans or resource profiles; use an experiment file",
+    );
   return JSON.stringify(
     stoppedProjectInput(workspace, projectId, name, positions, createdAt, new Date().toISOString()),
     null,

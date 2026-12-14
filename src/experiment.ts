@@ -4,6 +4,7 @@ import { engineVersions } from "./engine-versions.ts";
 import { type Fault, faultLimit, faultRule } from "./faults.ts";
 import { referenceModels, workspaceModels } from "./model-registry.ts";
 import { decodeProject, type Position, projectLimit, stoppedProjectInput } from "./project-file.ts";
+import { phase3ResourceRules, resourceRules } from "./resource-evidence.ts";
 import { normalizedEvent } from "./run-record.ts";
 import { makeTrace, type StoredTrace, validateTrace } from "./run-trace.ts";
 import type { Workspace } from "./workspace.ts";
@@ -24,6 +25,12 @@ export type Experiment = {
 };
 const rule = "offline-experiment/1";
 const rules = { experiment: rule, config: configRule, faults: faultRule, engines: engineVersions };
+const rules3 = {
+  ...rules,
+  experiment: "offline-experiment/2",
+  resource: phase3ResourceRules,
+  historicalResource: resourceRules,
+};
 type Dict = Record<string, unknown>;
 function record(input: unknown, required: string[], extra: string[] = []): Dict {
   if (
@@ -36,11 +43,15 @@ function record(input: unknown, required: string[], extra: string[] = []): Dict 
     throw new Error("Invalid experiment fields");
   return input as Dict;
 }
-function parseRules(input: unknown): void {
-  const saved = record(input, ["experiment", "config", "faults", "engines"]);
+function parseRules(input: unknown, version: 2 | 3): void {
+  const expected = version === 3 ? rules3 : rules;
+  const saved = record(input, Object.keys(expected));
   const engines = record(saved.engines, ["llama.cpp", "ollama"]);
   if (
-    saved.experiment !== rule ||
+    saved.experiment !== expected.experiment ||
+    (version === 3 &&
+      (saved.resource !== rules3.resource ||
+        saved.historicalResource !== rules3.historicalResource)) ||
     saved.config !== configRule ||
     saved.faults !== faultRule ||
     engines["llama.cpp"] !== engineVersions["llama.cpp"] ||
@@ -62,18 +73,33 @@ function scenarioInput(project: Experiment, scene: Scenario, includeTrace?: bool
     ),
     ...(trace ? { trace } : {}),
     ...(state.configOrigin ? { configOrigin: state.configOrigin } : {}),
+    ...(state.resourceProfile ? { resourceProfile: state.resourceProfile } : {}),
     faults: [...(state.faults ?? [])].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
   };
 }
 function restoreScenario(
   input: unknown,
+  version: 2 | 3,
 ): ReturnType<typeof decodeProject> & Pick<Scenario, "importedTrace"> {
-  const root = record(input, ["workspace", "faults"], ["trace", "configOrigin"]);
+  const root = record(
+    input,
+    ["workspace", "faults"],
+    ["trace", "configOrigin", ...(version === 3 ? ["resourceProfile"] : [])],
+  );
   if (!Array.isArray(root.faults) || root.faults.length > faultLimit)
     throw new Error("Invalid experiment fault count");
   const restored = decodeProject(JSON.stringify(root.workspace));
   if (Object.hasOwn(root, "configOrigin"))
     restored.workspace.restoreConfigOrigin(root.configOrigin);
+  if (Object.hasOwn(root, "resourceProfile")) {
+    const result = restored.workspace.dispatch({
+      type: "SET_RESOURCE_PROFILE",
+      profile: root.resourceProfile,
+      id: "experiment-load-resource",
+      source: "PROJECT_LOAD",
+    });
+    if (!result.ok) throw new Error(result.message);
+  }
   for (const fault of root.faults) {
     const outcome = restored.workspace.dispatch({
       type: "PUT_FAULT",
@@ -83,9 +109,11 @@ function restoreScenario(
     });
     if (!outcome.ok) throw new Error(outcome.message);
   }
-  return Object.hasOwn(root, "trace")
-    ? { ...restored, importedTrace: validateTrace(root.trace) }
-    : restored;
+  if (!Object.hasOwn(root, "trace")) return restored;
+  const importedTrace = validateTrace(root.trace);
+  if (version === 2 && importedTrace.versions.schemaVersion !== 1)
+    throw new Error("Experiment schema v2 cannot contain a Phase 3 trace");
+  return { ...restored, importedTrace };
 }
 export function decodeExperiment(text: string): Experiment {
   const parsed = readStrictJson(text, projectLimit, 20);
@@ -101,13 +129,13 @@ export function decodeExperiment(text: string): Experiment {
       a: old,
     };
   }
-  if ((parsed as Dict).schemaVersion !== 2)
-    throw new Error("Unsupported experiment schema version");
+  const version = (parsed as Dict).schemaVersion;
+  if (version !== 2 && version !== 3) throw new Error("Unsupported experiment schema version");
   const root = record(parsed, ["schemaVersion", "rules", "active", "a"], ["b"]);
-  parseRules(root.rules);
+  parseRules(root.rules, version);
   if (root.active !== "A" && root.active !== "B") throw new Error("Invalid active scene");
-  const a = restoreScenario(root.a);
-  const b = Object.hasOwn(root, "b") ? restoreScenario(root.b) : undefined;
+  const a = restoreScenario(root.a, version);
+  const b = Object.hasOwn(root, "b") ? restoreScenario(root.b, version) : undefined;
   if (root.active === "B" && !b) throw new Error("Scene B is missing");
   if (b) {
     if (a.projectId !== b.projectId || a.name !== b.name || a.createdAt !== b.createdAt)
@@ -124,13 +152,18 @@ export function decodeExperiment(text: string): Experiment {
   };
 }
 export function encodeExperiment(project: Experiment, includeTrace?: boolean): string {
+  const a = scenarioInput(project, project.a, includeTrace);
+  const b = project.b ? scenarioInput(project, project.b, includeTrace) : undefined;
+  const update = [a, b].some(
+    (scene) => scene?.resourceProfile || scene?.trace?.versions.schemaVersion === 2,
+  );
   const text = JSON.stringify(
     {
-      schemaVersion: 2,
-      rules,
+      schemaVersion: update ? 3 : 2,
+      rules: update ? rules3 : rules,
       active: project.active,
-      a: scenarioInput(project, project.a, includeTrace),
-      ...(project.b ? { b: scenarioInput(project, project.b, includeTrace) } : {}),
+      a,
+      ...(b ? { b } : {}),
     },
     null,
     2,
@@ -163,7 +196,10 @@ export function copyBaseline(project: Experiment): Experiment {
     b?.allocations.length
   )
     throw new Error("Stop A and any existing B before copying");
-  const clone = restoreScenario(scenarioInput(project, project.a, false));
+  const clone = restoreScenario(
+    scenarioInput(project, project.a, false),
+    a.resourceProfile ? 3 : 2,
+  );
   project.a.workspace.freezeInputs();
   return { ...project, b: clone, active: "B" };
 }

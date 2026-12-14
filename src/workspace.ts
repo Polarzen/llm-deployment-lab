@@ -15,6 +15,7 @@ import {
 import { type ModelProfile, parseModel } from "./domain.ts";
 import { checkFault, type Fault, faultLimit } from "./faults.ts";
 import { workspaceModels } from "./model-registry.ts";
+import { type ResourceProfile, readResourceProfile } from "./resource-profile.ts";
 import { type RunRecord, recordRun } from "./run-record.ts";
 import { modifyVirtualFiles, type VirtualEntry } from "./workspace-files.ts";
 
@@ -102,6 +103,7 @@ export interface WorkspaceSnapshot {
   deployment: Deployment | null;
   faults?: Fault[];
   configOrigin?: ConfigOrigin;
+  resourceProfile?: ResourceProfile;
 }
 
 type ActionBody =
@@ -126,6 +128,7 @@ type ActionBody =
       text?: string;
     }
   | { type: "REGISTER_MODEL"; metadata: unknown }
+  | { type: "SET_RESOURCE_PROFILE"; profile: unknown }
   | { type: "APPLY_CONFIG_FILE"; path: string }
   | { type: "PUT_FAULT"; fault: Fault }
   | { type: "SET_FAULT_ENABLED"; target: string; enabled: boolean }
@@ -410,8 +413,10 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
       if (
         state.deployment?.engineDeviceId === action.target ||
         state.deployment?.modelDeviceId === action.target
-      )
+      ) {
         state.deployment = null;
+        delete state.resourceProfile;
+      }
       delete state.configOrigin;
       state.connections = state.connections.filter(
         (entry) => entry.from !== action.target && entry.to !== action.target,
@@ -638,7 +643,7 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
         "Select engine and model devices",
       );
       try {
-        assertSettings(action.settings, state.customModels);
+        assertSettings(action.settings, state.customModels, state.resourceProfile);
         const kind =
           action.source === "GUI"
             ? "GUI"
@@ -660,6 +665,24 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
         );
       }
       state.deployment = { ...action.settings, status: "idle", events: [] };
+      return true;
+    }
+    case "SET_RESOURCE_PROFILE": {
+      const plan = state.deployment;
+      requireValue(plan, "NOT_FOUND", "Configure a deployment first");
+      try {
+        const profile = readResourceProfile(action.profile);
+        const { status: _status, events: _events, ...settings } = plan;
+        assertSettings(settings, state.customModels, profile);
+        state.resourceProfile = profile;
+        plan.status = "idle";
+        plan.events = [];
+      } catch (error) {
+        throw new Rejected(
+          "INVALID",
+          error instanceof Error ? error.message : "Invalid resource profile",
+        );
+      }
       return true;
     }
     case "START_SIMULATION":
