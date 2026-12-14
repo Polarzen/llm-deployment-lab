@@ -8,6 +8,7 @@ import {
   validate,
   weightBytes,
 } from "./domain.ts";
+import type { ByteEvidence } from "./resource-evidence.ts";
 import { VirtualFileSystem } from "./vfs.ts";
 
 function invariant(condition: unknown, message: string): asserts condition {
@@ -83,13 +84,19 @@ export class Lab {
   readonly files = new VirtualFileSystem();
   readonly #initialConfig: Config;
   readonly #catalog: readonly ModelProfile[];
+  readonly #storageEvidence: ByteEvidence | undefined;
   #config: Config;
   #state = initialState();
   #queue: Stage[] = [];
   #events: SimulationEvent[] = [];
   #running = false;
 
-  constructor(config: Config = defaultConfig, catalog: readonly ModelProfile[] = models) {
+  constructor(
+    config: Config = defaultConfig,
+    catalog: readonly ModelProfile[] = models,
+    storageEvidence?: ByteEvidence,
+  ) {
+    this.#storageEvidence = storageEvidence ? structuredClone(storageEvidence) : undefined;
     this.#catalog = structuredClone(catalog);
     this.#initialConfig = validatedSnapshot(config, this.#catalog);
     this.#config = this.#initialConfig;
@@ -243,12 +250,13 @@ export class Lab {
           "Resource estimates are missing",
         );
         const demand = allocate(config, model, weightBytes, kvBytes);
+        const storageFileBytes = this.#storageEvidence?.bytes ?? null;
         const capacity: CapacityCheck = {
           gpu: checkPool(demand.gpu, config.hardware.vram),
           ram: checkPool(demand.ram, config.hardware.ram),
-          ...(config.hardware.storage === null
+          ...(config.hardware.storage === null || storageFileBytes === null
             ? {}
-            : { storage: checkPool(weightBytes, config.hardware.storage) }),
+            : { storage: checkPool(storageFileBytes, config.hardware.storage) }),
         };
         this.#state = { ...state, capacity };
         if (!capacity.gpu.fits) this.#queue.push("GPU_MEMORY_EXCEEDED");
@@ -265,6 +273,12 @@ export class Lab {
             gpuLayers: config.gpuLayers,
             layers: model.layers,
             ...capacity,
+            ...(this.#storageEvidence
+              ? {
+                  fileEvidence: this.#storageEvidence,
+                  storageVerified: capacity.storage !== undefined,
+                }
+              : {}),
           },
           assumptions: [
             "Split weights and KV cache uniformly by layer. Round each GPU share down to whole bytes and place the remainder in RAM.",
@@ -272,7 +286,9 @@ export class Lab {
           unknowns: [
             "Activation memory",
             "Runtime overhead",
-            ...(capacity.storage === undefined ? ["Storage demand"] : []),
+            ...(capacity.storage === undefined
+              ? ["Storage not verified: modeled memory checks only"]
+              : []),
             "Tokens/s",
             "TTFT",
             "TPOT",

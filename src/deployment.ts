@@ -1,6 +1,7 @@
 import { allocate, type Config, type ModelProfile, validate } from "./domain.ts";
 import { Lab, type SimulationEvent } from "./lab.ts";
 import { workspaceModels } from "./model-registry.ts";
+import { virtualStorageEvidence } from "./resource-evidence.ts";
 import type { Device, WorkspaceSnapshot } from "./workspace.ts";
 
 export interface DeploymentSettings {
@@ -127,7 +128,8 @@ export function simulateDeployment(
   };
   const catalog = [...workspaceModels, ...state.customModels];
   const model = validate(config, catalog);
-  const lab = new Lab(config, catalog);
+  const fileEvidence = virtualStorageEvidence(model.id, model.parameters, config.precision);
+  const lab = new Lab(config, catalog, fileEvidence);
   if (eventLimit === undefined) lab.run();
   else {
     for (let count = 0; count < eventLimit && lab.hasPendingEvents; count += 1) lab.step();
@@ -169,14 +171,14 @@ export function simulateDeployment(
     )
     .filter((entry) => entry.requestedBytes > 0);
   const storageAllocations =
-    storage.length === 1
+    storage.length === 1 && fileEvidence.bytes !== null
       ? [
           {
             id: "sim-storage",
             deviceId: storage[0].id,
             ownerId: engine.id,
             kind: "VIRTUAL_STORAGE",
-            requestedBytes: outcome.weightBytes,
+            requestedBytes: fileEvidence.bytes,
             method: "analytical",
           } as const,
         ]

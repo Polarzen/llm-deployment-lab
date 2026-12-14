@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "projectId": "a6f00ac5-f4bf-4578-9ab8-dfee159ce1e0",
+  "name": "单机参考实验",
+  "createdAt": "2026-12-14T10:16:56.228Z",
+  "updatedAt": "2026-12-14T10:17:00.151Z",
+  "devices": [
+    {
+      "id": "host",
+      "kind": "host",
+      "name": "host",
+      "enabled": true
+    },
+    {
+      "id": "cpu",
+      "kind": "cpu",
+      "name": "cpu",
+      "enabled": true
+    },
+    {
+      "id": "gpu",
+      "kind": "gpu",
+      "capacityBytes": 8589934592,
+      "name": "gpu",
+      "enabled": true
+    },
+    {
+      "id": "ram",
+      "kind": "ram",
+      "capacityBytes": 17179869184,
+      "name": "ram",
+      "enabled": true
+    },
+    {
+      "id": "os",
+      "kind": "os",
+      "name": "os",
+      "enabled": true
+    },
+    {
+      "id": "engine",
+      "kind": "engine",
+      "name": "engine",
+      "enabled": true
+    },
+    {
+      "id": "model",
+      "kind": "model",
+      "name": "model",
+      "enabled": true
+    }
+  ],
+  "connections": [
+    {
+      "id": "has-cpu",
+      "kind": "CONTAINS",
+      "from": "host",
+      "to": "cpu"
+    },
+    {
+      "id": "has-gpu",
+      "kind": "CONTAINS",
+      "from": "host",
+      "to": "gpu"
+    },
+    {
+      "id": "has-ram",
+      "kind": "CONTAINS",
+      "from": "host",
+      "to": "ram"
+    },
+    {
+      "id": "has-os",
+      "kind": "CONTAINS",
+      "from": "host",
+      "to": "os"
+    },
+    {
+      "id": "runs-on",
+      "kind": "RUNS_ON",
+      "from": "engine",
+      "to": "os"
+    },
+    {
+      "id": "loads",
+      "kind": "LOADS",
+      "from": "engine",
+      "to": "model"
+    }
+  ],
+  "environments": [
+    {
+      "deviceId": "os",
+      "platform": "windows",
+      "version": "11",
+      "hostname": "lab",
+      "variables": [],
+      "software": [
+        {
+          "id": "llama.cpp",
+          "status": "INSTALLED",
+          "support": "configuration-only"
+        }
+      ]
+    }
+  ],
+  "files": [],
+  "customModels": [],
+  "deployment": {
+    "engineDeviceId": "engine",
+    "modelDeviceId": "model",
+    "engine": "llama.cpp",
+    "model": "gqa",
+    "context": 8192,
+    "parallel": 1,
+    "gpuLayers": 32,
+    "precision": "fp16"
+  },
+  "positions": []
+}

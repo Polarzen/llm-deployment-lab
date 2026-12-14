@@ -1,0 +1,24 @@
+# Phase 2 Resource Evidence · Simulation
+
+Rule identifier: `phase2-resource-v1`. This first increment is arithmetic and provenance, not an engine or a calibrated performance model.
+
+## Pinned layout evidence
+
+The upstream implementation is llama.cpp v1.1.1, commit [1579b02545274244eb159d204218d8dfab37baf0](https://github.com/ggml-org/llama.cpp/commit/1579b02545274244eb159d204218d8dfab37baf0), with the [MIT licence](https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/LICENSE). This project uses its format facts and does not copy upstream implementation.
+
+- [ggml-common.h](https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/ggml/src/ggml-common.h#L185-L241): Q4_0 uses 32 values, sixteen bytes of packed nibbles and a two-byte half scale (18 B total). Q8_0 uses 32 bytes of signed values and a two-byte half scale (34 B total). Static assertions rule out extra padding in these blocks.
+- [ggml.c row sizing](https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/ggml/src/ggml.c#L1305-L1309) and [ggml-quants.c](https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/ggml/src/ggml-quants.c#L101-L104): axis 0 is the contiguous row; it must be divisible by the block size. The simulator rejects nonintegral rows instead of assuming zero fill.
+- [gguf.cpp size and padding](https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/ggml/src/gguf.cpp#L723-L752): separate alignment for metadata/headers and padded tensor sizes. The synthetic file estimate accepts an explicitly supplied complete header byte count, never reads a GGUF or a model weight file, and is distinct from runtime resident memory.
+
+## Independent hand checks
+
+| Input | Calculation | Expected |
+|---|---|---:|
+| Q4_0 tensor, 64 × 3 | 2 blocks × 3 rows × 18 B | 108 B |
+| Q8_0 tensor, 64 × 3 | 2 × 3 × 34 B | 204 B |
+| Mixed manifest: above Q4_0 plus Q8_0 32 × 2 and FP16 3 × 2 | 108 + 68 + 12 | 188 B tensor payload |
+| Synthetic file, mixed manifest, 77 B complete header and 32 B alignment | 96 + 128 + 96 + 32 | 352 B synthetic container |
+| Q4_0, 48 values in one row | 48 is not divisible by 32 | Rejected |
+| Mixed tensors without a verified container manifest | No verified file layout | Unknown |
+
+Capacity accounting accepts only safe integer byte counts; reservations and unrelated allocations are subtracted exactly. Calibrated measurements are not claimed. Workspace storage reservations require a file estimate. The built-in synthetic virtual-file rule uses a 64-byte complete teaching header plus aligned payload. For published metadata presets and manual imports without file-layout evidence, the storage result remains Unknown and no storage allocation is committed. Memory-only readiness is labeled separately.
