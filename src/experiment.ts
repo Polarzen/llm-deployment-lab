@@ -182,6 +182,17 @@ export function encodeExperiment(project: Experiment, includeTrace?: boolean): s
   );
   if (new TextEncoder().encode(text).length > projectLimit)
     throw new Error("Experiment exceeds 1 MiB");
+  if (a.trace || b?.trace) {
+    try {
+      // Validate the exact bytes and outer schema that the Open path will see.
+      decodeExperiment(text);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "Unsupported trace";
+      throw new Error(
+        `Cannot save project with trace: ${reason}. Save without trace explicitly if needed.`,
+      );
+    }
+  }
   return text;
 }
 export function activeScene(project: Experiment): Scenario {

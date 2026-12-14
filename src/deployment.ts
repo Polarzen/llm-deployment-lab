@@ -225,5 +225,15 @@ export function simulateDeployment(
           } as const,
         ]
       : [];
-  return { status: "ready", events, allocations: [...allocations, ...storageAllocations] } as const;
+  // Preserve legacy IDs wherever possible. A foreign reservation can use any
+  // legal ID, including one of ours. Pick the first unused suffix without
+  // rewriting the existing ledger or introducing replay-dependent randomness.
+  const used = new Set(state.allocations.map(({ id }) => id));
+  const committedCandidates = [...allocations, ...storageAllocations].map((entry) => {
+    let id: string = entry.id;
+    for (let suffix = 1; used.has(id); suffix += 1) id = `${entry.id}-${suffix}`;
+    used.add(id);
+    return { ...entry, id };
+  });
+  return { status: "ready", events, allocations: committedCandidates } as const;
 }
