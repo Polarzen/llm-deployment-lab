@@ -18,7 +18,7 @@ main{height:100vh;display:grid;grid-template-rows:auto auto minmax(290px,1fr) 25
 .sweep-layout textarea {width:100%;box-sizing:border-box;resize:vertical;font-family:monospace;}
 .sweep-layout pre {overflow:auto;max-height:22rem;padding:8px;background:#0c1826;}
 .sweep-scroll {max-width:100%;overflow:auto;margin:10px 0;}
-.sweep-scroll table {border-collapse:collapse;min-width:52rem;width:100%;font-variant-numeric:tabular-nums;}
+.sweep-scroll table {border-collapse:collapse;min-width:60rem;width:100%;font-variant-numeric:tabular-nums;}
 .sweep-scroll th,.sweep-scroll td {border:1px solid #476078;text-align:right;padding:6px;white-space:nowrap}
 .sweep-scroll td:first-child,.sweep-scroll td:last-child {text-align:left}
 

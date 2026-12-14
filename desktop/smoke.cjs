@@ -716,7 +716,9 @@ async function run() {
   await until("innerWidth<=900");
   await see(".sweep-scroll");
   assert.equal(await js("document.documentElement.scrollWidth<=innerWidth+1"),true);
-  assert.equal(await js("(()=>{const el=document.querySelector('.sweep-scroll');return el.scrollWidth>el.clientWidth;})()"),true);
+  assert.equal(view.getZoomFactor(),1.25);
+  await until("(()=>{const el=document.querySelector('.sweep-scroll');return el.scrollWidth>el.clientWidth;})()");
+  assert.equal(await js("(()=>{const el=document.querySelector('.sweep-scroll');el.scrollLeft=el.scrollWidth;const reachesEnd=el.scrollLeft>0&&Math.abs(el.scrollLeft+el.clientWidth-el.scrollWidth)<=1;el.scrollLeft=0;return reachesEnd;})()"),true);
   await capture("p4-narrow-125.png");
   const shotNames=["plan-preview","result-table","8473-deficit","8472-memory-only","confirm-apply","stale-refused","report-preview","cancelled","narrow-125"];
   const phase4Frames=await Promise.all(shotNames.map(name=>fs.readFile(path.join(target,"p4-"+name+".png"))));
