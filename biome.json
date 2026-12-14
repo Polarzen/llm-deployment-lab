@@ -1,0 +1,14 @@
+{
+  "files": {
+    "includes": ["src/**", "tests/**", "examples/**", "package.json", "tsconfig.json", "biome.json"]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "lineWidth": 100
+  },
+  "linter": {
+    "rules": {
+      "recommended": true
+    }
+  }
+}
