@@ -24,3 +24,13 @@ The upstream implementation is llama.cpp v1.1.1, commit [1579b02545274244eb159d2
 | Mixed tensors without a verified container manifest | No verified file layout | Unknown |
 
 Capacity accounting accepts only safe integer byte counts; reservations and unrelated allocations are subtracted exactly. Calibrated measurements are not claimed. Workspace storage reservations require a file estimate. The built-in synthetic virtual-file rule uses a 64-byte complete teaching header plus aligned payload. For published metadata presets and manual imports without file-layout evidence, the storage result remains Unknown and no storage allocation is committed. Memory-only readiness is labeled separately.
+
+## Phase 3 teaching layouts
+
+`phase3-resource-v1` adds Q4_1 and Q5_0 for numeric manifest exercises only. `phase2-resource-v1` continues to reject these encodings. No change to Phase 2 deployment storage or trace semantics is implied.
+
+- [Q4_1 block](https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/ggml/src/ggml-common.h#L191-L202): 32 contiguous values, 16 bytes of packed quants plus two 2-byte fields; 20 B per block.
+- [Q5_0 block](https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/ggml/src/ggml-common.h#L216-L222): 32 contiguous values, 16 low-bit bytes plus 4 high-bit bytes and a 2-byte scale; 22 B per block.
+- [GGML row rule](https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/ggml/src/ggml.c#L1305-L1309): exact divisibility on axis 0. 48 ? 2 is invalid for all four block encodings even though 96 is divisible by 32. Source licence: MIT at the same revision.
+- Independent hand check, shape 64 ? 3: six blocks, so Q4_0/Q4_1/Q5_0/Q8_0 yield 108/120/132/204 B respectively. Q4_1 plus Q5_0 plus FP16 3 ? 2 gives 264 B of payload. With a synthetic 77 B header and 32 B alignment, separate terms are 96, 128, 160 and 32 B; the total is 416 B, including 75 B of padding.
+- The [container alignment rule](https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/ggml/src/gguf.cpp#L722-L759) is the evidence for aligning sections, not evidence that any real file has this header. Missing header metadata leaves file size Unknown while independently known tensor rows remain inspectable. No true weights, resident memory or performance are inferred.
