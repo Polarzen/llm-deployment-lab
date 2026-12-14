@@ -16,7 +16,7 @@
     "lint": "biome check .",
     "check": "npm run typecheck && npm run lint && npm test",
     "desktop:build": "node desktop/build.mjs",
-    "desktop": "electron desktop/main.cjs",
+    "desktop": "electron desktop/launch.cjs",
     "desktop:smoke": "electron desktop/smoke.cjs"
   },
   "devDependencies": {
