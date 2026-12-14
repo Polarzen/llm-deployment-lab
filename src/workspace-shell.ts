@@ -1,6 +1,8 @@
 import { ConfigError, parseLlamaCommand, previewConfig } from "./config-draft.ts";
 import type { DeploymentSettings } from "./deployment.ts";
 import { GiB } from "./domain.ts";
+import { previewFaultDisable } from "./fault-repair.ts";
+import { makeFault } from "./faults.ts";
 import { referenceModels, workspaceModels } from "./model-registry.ts";
 import type { Action, Workspace } from "./workspace.ts";
 
@@ -23,6 +25,8 @@ const commands = [
   "model list | model show <id> | model select <id> | model register <virtual-path>",
   "config set context|parallel|gpuLayers <integer>",
   "config set precision fp16|int8",
+  "fault list | fault add <kind> <id> <target> [parameter] | fault enable|disable|remove <id>",
+  "fault preview-disable <id> | fault apply-disable <id> | fault cancel",
   "gpu set --vram <integer>GiB",
   "simulate",
   "simulation start|step|pause|resume|reset",
@@ -36,6 +40,7 @@ export class WorkspaceShell {
   readonly #workspace: Workspace;
   #sequence = 0;
   #cwd = "/";
+  #faultPreview?: { id: string; revision: number };
   #configPreview?: { path: string; revision: number };
   constructor(workspace: Workspace) {
     this.#workspace = workspace;
@@ -210,6 +215,40 @@ export class WorkspaceShell {
           );
         throw error;
       }
+    }
+    if (command === "fault") {
+      if (action === "list" && argc === 2)
+        return `Simulation\n${JSON.stringify(snapshot.faults ?? [], null, 2)}`;
+      if (action === "add" && (argc === 5 || argc === 6)) {
+        send({ type: "PUT_FAULT", fault: makeFault(key, value, rest[0], rest[1]) });
+        return "Simulation\nVirtual fault added";
+      }
+      if (action === "cancel" && argc === 2) {
+        this.#faultPreview = undefined;
+        return "Simulation\nFault repair preview canceled";
+      }
+      if (action === "preview-disable" && argc === 3) {
+        this.#faultPreview = undefined;
+        const preview = previewFaultDisable(snapshot, key);
+        this.#faultPreview = preview;
+        return `Simulation\n${JSON.stringify(preview, null, 2)}`;
+      }
+      if (action === "apply-disable" && argc === 3) {
+        const preview = this.#faultPreview;
+        this.#faultPreview = undefined;
+        if (preview?.id !== key) throw new Error("Preview this repair first");
+        send({ type: "SET_FAULT_ENABLED", target: key, enabled: false }, preview.revision);
+        return "Simulation\nFault disabled; simulation not started";
+      }
+      if ((action === "enable" || action === "disable") && argc === 3) {
+        send({ type: "SET_FAULT_ENABLED", target: key, enabled: action === "enable" });
+        return "Simulation\nVirtual fault state updated";
+      }
+      if (action === "remove" && argc === 3) {
+        send({ type: "REMOVE_FAULT", target: key });
+        return "Simulation\nVirtual fault removed";
+      }
+      throw new Error("Unsupported virtual fault command");
     }
     if (command === "simulate" && argc === 1) send({ type: "RUN_SIMULATION" });
     else if (command === "simulation" && argc === 2) {

@@ -7,6 +7,7 @@ import {
 } from "./deployment.ts";
 
 import { type ModelProfile, parseModel } from "./domain.ts";
+import { checkFault, type Fault, faultLimit } from "./faults.ts";
 import { workspaceModels } from "./model-registry.ts";
 import { modifyVirtualFiles, type VirtualEntry } from "./workspace-files.ts";
 
@@ -92,6 +93,7 @@ export interface WorkspaceSnapshot {
   files: VirtualEntry[];
   customModels: ModelProfile[];
   deployment: Deployment | null;
+  faults?: Fault[];
   configOrigin?: Pick<
     ReturnType<typeof previewConfig>,
     "path" | "rule" | "engineVersion" | "fields"
@@ -121,6 +123,9 @@ type ActionBody =
     }
   | { type: "REGISTER_MODEL"; metadata: unknown }
   | { type: "APPLY_CONFIG_FILE"; path: string }
+  | { type: "PUT_FAULT"; fault: Fault }
+  | { type: "SET_FAULT_ENABLED"; target: string; enabled: boolean }
+  | { type: "REMOVE_FAULT"; target: string }
   | { type: "RUN_ENGINE_COMMAND"; settings: DeploymentSettings }
   | { type: "CONFIGURE_DEPLOYMENT"; settings: DeploymentSettings }
   | {
@@ -384,6 +389,11 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
       return true;
     }
     case "DELETE_DEVICE": {
+      requireValue(
+        !state.faults?.some((fault) => fault.target === action.target),
+        "IN_USE",
+        "Remove faults targeting this device before deleting it",
+      );
       findDevice(state, action.target);
       requireValue(
         !usesDevice(state, action.target) && !environmentInUse(state, action.target),
@@ -533,6 +543,39 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
       const metadata = { id: action.id, source: action.source };
       apply(state, { ...metadata, type: "CONFIGURE_DEPLOYMENT", settings: action.settings });
       apply(state, { ...metadata, type: "RUN_SIMULATION" });
+      return true;
+    }
+    case "PUT_FAULT": {
+      try {
+        checkFault(action.fault, state.devices);
+      } catch (error) {
+        throw new Rejected(
+          "INVALID",
+          error instanceof Error ? error.message : "Invalid virtual fault",
+        );
+      }
+      state.faults ??= [];
+      const faults = state.faults;
+      requireValue(
+        !faults.some((fault) => fault.id === action.fault.id),
+        "CONFLICT",
+        "Fault ID already exists",
+      );
+      requireValue(faults.length < faultLimit, "INVALID", "Virtual fault limit reached");
+      faults.push(action.fault);
+      return true;
+    }
+    case "SET_FAULT_ENABLED":
+    case "REMOVE_FAULT": {
+      const faults = state.faults ?? [];
+      const index = faults.findIndex((fault) => fault.id === action.target);
+      requireValue(index >= 0, "NOT_FOUND", "Fault does not exist");
+      if (action.type === "REMOVE_FAULT") faults.splice(index, 1);
+      else {
+        requireValue(typeof action.enabled === "boolean", "INVALID", "Invalid fault enabled state");
+        if (faults[index].enabled === action.enabled) return false;
+        faults[index].enabled = action.enabled;
+      }
       return true;
     }
     case "APPLY_CONFIG_FILE": {

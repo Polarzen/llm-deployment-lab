@@ -78,8 +78,9 @@ export function encodeProject(
   positions: ReadonlyMap<string, Position>,
   createdAt: string,
 ): string {
-  const { devices, connections, environments, deployment, files, customModels } =
+  const { devices, connections, environments, deployment, files, customModels, faults } =
     workspace.snapshot;
+  if (faults?.length) throw new Error("Schema v1 cannot save fault plans; remove them first");
   boundedText(name, 120);
   return JSON.stringify(
     {

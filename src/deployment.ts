@@ -1,4 +1,5 @@
 import { allocate, type Config, type ModelProfile, validate } from "./domain.ts";
+import { engineVersions } from "./engine-versions.ts";
 import { Lab, type SimulationEvent } from "./lab.ts";
 import { workspaceModels } from "./model-registry.ts";
 import { virtualStorageEvidence } from "./resource-evidence.ts";
@@ -129,7 +130,24 @@ export function simulateDeployment(
   const catalog = [...workspaceModels, ...state.customModels];
   const model = validate(config, catalog);
   const fileEvidence = virtualStorageEvidence(model.id, model.parameters, config.precision);
-  const lab = new Lab(config, catalog, fileEvidence);
+  const lab = new Lab(
+    config,
+    catalog,
+    fileEvidence,
+    state.faults?.some((fault) => fault.enabled)
+      ? {
+          plan: state.faults,
+          engineVersion: engineVersions[plan.engine],
+          targets: {
+            engine: engine.id,
+            model: plan.modelDeviceId,
+            gpu: gpu?.id,
+            ram: ram.id,
+            storage: storage[0]?.id,
+          },
+        }
+      : undefined,
+  );
   if (eventLimit === undefined) lab.run();
   else {
     for (let count = 0; count < eventLimit && lab.hasPendingEvents; count += 1) lab.step();

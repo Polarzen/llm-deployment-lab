@@ -3,7 +3,9 @@ import type { WorkspaceSnapshot } from "./workspace.ts";
 import { virtualPath, virtualRead } from "./workspace-files.ts";
 
 export const configRule = "offline-config/1";
-export const engineVersions = { "llama.cpp": "v1.1.1", ollama: "v0.40.22" } as const;
+
+import { engineVersions } from "./engine-versions.ts";
+
 type Field = "engine" | "model" | "context" | "parallel" | "gpuLayers" | "precision";
 const fields: readonly Field[] = [
   "engine",

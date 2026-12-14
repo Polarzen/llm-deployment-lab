@@ -5,6 +5,7 @@ import { Terminal } from "@xterm/xterm";
 import "@xyflow/react/dist/style.css";
 import "@xterm/xterm/css/xterm.css";
 import "./style.css";
+import { FaultPanel } from "./fault-panel.tsx";
 import { ConfigError, previewConfig } from "../src/config-draft.ts";
 import { virtualPath } from "../src/workspace-files.ts";
 import { GiB } from "../src/domain.ts";
@@ -234,6 +235,7 @@ function App(){
           <label>登记本地模型元数据<textarea name="modelJson" maxLength={8192} rows={3} placeholder="粘贴本地 JSON；不读取权重"/></label><button disabled={busy}>登记模型</button>
         </form>
         <ConfigEditor key={"config-editor-"+configSession} workspace={workspace} snapshot={snapshot} busy={busy}/>
+        <FaultPanel key={"fault-panel-"+configSession} workspace={workspace} snapshot={snapshot} busy={busy}/>
         <div className="resources divider"><h2>资源账本</h2>{snapshot.devices.filter(d=>d.capacityBytes!==undefined).map(d=><div key={d.id}>{d.name}: {bytes(snapshot.allocations.filter(a=>a.deviceId===d.id).reduce((n,a)=>n+a.allocatedBytes,0))} / {bytes(d.capacityBytes??0)}</div>)}{deployment?.status === "ready" && !deployment.events.at(-1)?.after.capacity?.storage && <small>已建模内存项通过，存储未验证</small>}<small>理论估算；吞吐和真实运行时开销未知</small></div>
       </aside>
     </div>
