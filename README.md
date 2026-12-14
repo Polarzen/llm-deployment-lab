@@ -66,3 +66,7 @@ Windows PowerShell 如遇脚本执行策略限制，用 npm.cmd 替代 npm。[�
 - [阶段总结](docs/PHASE_0_FINAL_REPORT.md) · [测试记录](docs/PHASE_0_TEST_REPORT.md) · [路线图](docs/roadmap/DEVELOPMENT_ROADMAP.md)
 - [架构](docs/architecture/SYSTEM_ARCHITECTURE.md) · [估算规则](docs/architecture/SIMULATION_ENGINE.md) · [源码审查](docs/research/OPEN_SOURCE_REVIEW.md)
 - [安全边界](docs/security/SAFETY_BOUNDARIES.md) · [第三方许可](THIRD_PARTY.md) · [Apache-2.0](LICENSE)
+
+## Phase 3：离线资源规则
+
+打开 examples/phase3-resource-reference.llmlab 查看同一合成模型的缓存差异。新增块格式教学、K/V 分项、按整数反查上下文、规则版本以及可迁移的场景文件。运行 npm run example:phase3 可在不启动 GUI 的情况下复算。详见 [离线实验](docs/PHASE_3_EXPERIMENTS.md)、[测试报告](docs/PHASE_3_TEST_REPORT.md) 和 [交付报告](docs/PHASE_3_FINAL_REPORT.md)。

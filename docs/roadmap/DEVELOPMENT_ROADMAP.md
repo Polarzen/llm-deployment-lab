@@ -8,3 +8,7 @@
 |3 资源扩展（提案）|[候选 GOAL](PHASE_3_GOAL.md)：更细的离线证据和缓存边界|需单独授权，按证据验证，缺证据保持 Unknown|
 
 后续阶段按实测需求评估多机、多卡、Linux 和 macOS。各阶段保持无权重、无推理、无宿主命令。当前任务止于提交 Phase 2 独立 PR 并验证 CI。Phase 3 需要另行授权。
+
+## Phase 3 / Phase 4
+
+Phase 3 资源规则和验证以 [交付报告](../PHASE_3_FINAL_REPORT.md) 为准。Phase 4 仅有 [待审 GOAL](PHASE_4_GOAL.md)，必须在 Phase 3 合并审查及所有者授权之后才启动。

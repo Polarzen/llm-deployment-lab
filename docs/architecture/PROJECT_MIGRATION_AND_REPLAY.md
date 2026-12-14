@@ -30,3 +30,14 @@ The Windows E11 smoke substitutes only file dialog selections, while exercising 
 | Experiment schema v3 | Per-scene optional `phase3-resource-v1` profile; an omitted profile preserves Phase 2 | Historical trace v1 remains replayable; trace v2 has its own explicit resource profile |
 
 The nested stopped workspace is still a bounded v1 input and rejects new fields. The v3 envelope carries the exact resource profile separately. A trace v2 independently embeds the profile that generated it, rather than borrowing the current A/B settings. Import never restores allocations or launches the queue. Trace replay seeds the independent workspace, explicitly runs bounded recorded actions, and identifies the first difference. A Phase 3 profile can be used only with supported geometry and is not a real backend capability statement.
+
+## Phase 3 兼容矩阵
+
+| 项目 | 轨迹 | 读取后 |
+|---|---|---|
+| schema v1 | 无 | 单场景，历史规则，停止 |
+| schema v2 | 无 / trace v1 | 旧规则，保留 A/B 冻结、配置及故障；显式重放 |
+| schema v3 | 无 / trace v1 或 v2 | 每场景选用旧/新规则；教学输入可保存，证据复算 |
+| 未知或不匹配的格式 | 任意 | 验证拒绝后保持当前场景 |
+
+只有实际引入新规则、教学清单或 trace v2 才写 schema v3。每个 v3 场景保留严格的停止型内嵌 v1，不把 Phase 3 字段混入旧解析器。旧轨迹仍使用 v1 的事件/诊断形状。v2 轨迹固定运行选用的规则和 K/V 来源，独立复算后逐路径报告首个差异。保存不恢复活动账本、在途事件或进程。
