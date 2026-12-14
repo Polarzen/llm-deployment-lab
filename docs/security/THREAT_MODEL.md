@@ -12,3 +12,7 @@
 |开发依赖与 CI|锁定摘要与 Action SHA，PR 只读，不持久化凭据，不运行安装脚本|仍需信任审查过的编译器、检查器与 CI 环境。升级前检查新增二进制和传递依赖|
 
 当前无远程用户、服务监听和项目文件导入。超长本地输入与无界文件数量可耗尽进程内存。接入粘贴、导入或 IPC 前限制每条消息、文件数、字节总量和解析深度。进程被本机其他恶意代码接管超出本原型保证。
+
+## Phase 4 additions
+
+Threats: duplicate JSON keys, invalid UTF-8, over-budget input, malicious textual markers, stale confirmation, leaked external allocations, report/plan format confusion, and failed atomic replacement. Controls: strict parser, preflight, isolated Workspace and bounded yield, identity/revision check, typed whitelisted projection, sender-checked fixed IPC and local-file checks. Native dialogs choose endpoints; the renderer cannot pass paths. Windows Electron evidence covers denied invalid files, canceled dialog, atomic failure, explicit apply, and restart. This does not claim full OS monitoring, a third-party audit or real-inference security.

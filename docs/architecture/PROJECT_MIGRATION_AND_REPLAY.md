@@ -41,3 +41,7 @@ The nested stopped workspace is still a bounded v1 input and rejects new fields.
 | 未知或不匹配的格式 | 任意 | 验证拒绝后保持当前场景 |
 
 只有实际引入新规则、教学清单或 trace v2 才写 schema v3。每个 v3 场景保留严格的停止型内嵌 v1，不把 Phase 3 字段混入旧解析器。旧轨迹仍使用 v1 的事件/诊断形状。v2 轨迹固定运行选用的规则和 K/V 来源，独立复算后逐路径报告首个差异。保存不恢复活动账本、在途事件或进程。
+
+## Phase 4: independent files and trace write protection
+
+Project v1 and experiment v2/v3 are unchanged. The opened outer schema is remembered outside persisted project data for plan binding. Plan v1 and report v1 are separate formats. A new or re-saved project displays the version used for subsequent plan binding. Exports containing traces are read by the same project decoder before saving. An unsupported trace produces an explicit error and leaves existing files untouched; saving without the trace remains an explicit choice. IDs originating from non-colliding historical allocations remain stable.

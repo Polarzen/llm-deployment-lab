@@ -70,3 +70,7 @@ Windows PowerShell 如遇脚本执行策略限制，用 npm.cmd 替代 npm。[�
 ## Phase 3：离线资源规则
 
 打开 examples/phase3-resource-reference.llmlab 查看同一合成模型的缓存差异。新增块格式教学、K/V 分项、按整数反查上下文、规则版本以及可迁移的场景文件。运行 npm run example:phase3 可在不启动 GUI 的情况下复算。详见 [离线实验](docs/PHASE_3_EXPERIMENTS.md)、[测试报告](docs/PHASE_3_TEST_REPORT.md) 和 [交付报告](docs/PHASE_3_FINAL_REPORT.md)。
+
+## Phase 4: 离线批量实验 · Simulation
+
+在 Windows 应用中打开 examples/phase3-resource-reference.llmlab，选择「批量实验 · Simulation」，导入 examples/phase4-*.llmplan 之一，先校验、预览，再显式运行。支持上下文、并发与 GPU 卸载层数；可取消、检查每个点、确认应用到同一可编辑场景并手动 Run。JSON 与 Markdown 是脱敏的只读报告。运行 npm run example:phase4 查看同核心的四组离线示例；详见 [实验手册](docs/PHASE_4_EXPERIMENTS.md)。
