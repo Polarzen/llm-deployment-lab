@@ -5,6 +5,7 @@ import { Terminal } from "@xterm/xterm";
 import "@xyflow/react/dist/style.css";
 import "@xterm/xterm/css/xterm.css";
 import "./style.css";
+import { ResourcePanel } from "./resource-panel.tsx";
 import { TimelinePanel } from "./timeline-panel.tsx";
 import { ComparisonPanel } from "./comparison-panel.tsx";
 import { FaultPanel } from "./fault-panel.tsx";
@@ -270,6 +271,7 @@ function App(){
         <ConfigEditor key={"config-editor-"+configSession} workspace={workspace} snapshot={snapshot} busy={editBlocked}/>
         <FaultPanel key={"fault-panel-"+configSession} workspace={workspace} snapshot={snapshot} busy={editBlocked}/>
         <ComparisonPanel key={"comparison-"+configSession} project={project}/>
+        <ResourcePanel key={"resource-"+configSession} snapshot={snapshot}/>
         <div className="resources divider"><h2>资源账本</h2>{snapshot.devices.filter(d=>d.capacityBytes!==undefined).map(d=><div key={d.id}>{d.name}: {bytes(snapshot.allocations.filter(a=>a.deviceId===d.id).reduce((n,a)=>n+a.allocatedBytes,0))} / {bytes(d.capacityBytes??0)}</div>)}{deployment?.status === "ready" && !deployment.events.at(-1)?.after.capacity?.storage && <small>已建模内存项通过，存储未验证</small>}<small>理论估算；吞吐和真实运行时开销未知</small></div>
       </aside>
     </div>

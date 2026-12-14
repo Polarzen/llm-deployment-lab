@@ -1,6 +1,6 @@
 # Phase 2 Resource Evidence · Simulation
 
-Rule identifier: `phase2-resource-v1`. This first increment is arithmetic and provenance, not an engine or a calibrated performance model.
+Rule identifier: `phase2-resource-v1`. This is arithmetic and provenance, not an engine or a calibrated performance model. The desktop resource panel reads the active scene’s actual model, weight, KV, and resource-check events. Its separate layout exercise uses the same checked manifest rules and never changes deployment settings or allocates memory.
 
 ## Pinned layout evidence
 
@@ -18,6 +18,8 @@ The upstream implementation is llama.cpp v1.1.1, commit [1579b02545274244eb159d2
 | Q8_0 tensor, 64 × 3 | 2 × 3 × 34 B | 204 B |
 | Mixed manifest: above Q4_0 plus Q8_0 32 × 2 and FP16 3 × 2 | 108 + 68 + 12 | 188 B tensor payload |
 | Synthetic file, mixed manifest, 77 B complete header and 32 B alignment | 96 + 128 + 96 + 32 | 352 B synthetic container |
+| E06 Q4_0 exercise, shared matrix plus the FP16 vector | payload 108 + 12; file 96 + 128 + 32 | 120 B / 256 B |
+| E06 Q8_0 exercise, same dimensions and header | payload 204 + 12; file 96 + 224 + 32 | 216 B / 352 B |
 | Q4_0, 48 values in one row | 48 is not divisible by 32 | Rejected |
 | Mixed tensors without a verified container manifest | No verified file layout | Unknown |
 

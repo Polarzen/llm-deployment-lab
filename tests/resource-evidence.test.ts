@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createReferenceWorkspace } from "../src/reference-workspace.ts";
-import { availableBytes, describeManifest, tensorPayload } from "../src/resource-evidence.ts";
+import {
+  availableBytes,
+  describeManifest,
+  manifestExercise,
+  tensorPayload,
+} from "../src/resource-evidence.ts";
 import { WorkspaceShell } from "../src/workspace-shell.ts";
 
 test("GGML layout uses 32 values with separate scale and payload bytes", () => {
@@ -38,6 +43,25 @@ test("mixed tensor payload does not imply file size; explicit synthetic alignmen
       describeManifest({ complete: true, tensors, synthetic: { headerBytes: 77, alignment: 24 } }),
     /power of two/,
   );
+});
+
+test("E06: stable manifest exercise separates layout, alignment, and missing information", () => {
+  const a = manifestExercise("Q4_0");
+  const b = manifestExercise("Q8_0");
+  assert.deepEqual(
+    a.manifest.tensors.map((row) => row.shape),
+    b.manifest.tensors.map((row) => row.shape),
+  );
+  assert.equal(a.evidence.encodedTensors.bytes, 120); // 2 × 3 × 18 + 6 × 2
+  assert.equal(b.evidence.encodedTensors.bytes, 216); // 2 × 3 × 34 + 6 × 2
+  assert.equal(a.evidence.containerFile.bytes, 256); // 96 + 128 + 32
+  assert.equal(b.evidence.containerFile.bytes, 352); // 96 + 224 + 32
+  for (const selection of ["incomplete", "unsupported"] as const) {
+    const result = manifestExercise(selection);
+    assert.equal(result.evidence.encodedTensors.confidence, "Unknown");
+    assert.equal(result.evidence.encodedTensors.bytes, null);
+    assert.equal(result.evidence.containerFile.bytes, null);
+  }
 });
 
 test("pool budgets subtract reserved and other use exactly, with no hidden clipping", () => {

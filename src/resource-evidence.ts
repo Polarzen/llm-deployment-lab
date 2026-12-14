@@ -150,21 +150,51 @@ export function availableBytes(capacity: number, reserved: number, otherUsed: nu
   );
 }
 
-/** An explicitly virtual container rule; never estimate a real file from runtime weights. */
-export function virtualStorageEvidence(
+/** Explicit synthetic fixture values only; never infer an actual file from resident weights. */
+export function virtualModelFileEvidence(
   modelId: string,
   parameters: number,
   precision: "fp16" | "int8",
-): ByteEvidence {
+): ReturnType<typeof describeManifest> {
   if (!["dense", "gqa", "synthetic-mqa"].includes(modelId)) {
-    return unknown(
-      "No checkpoint file size, complete encoding manifest, or container metadata",
-      "Catalog metadata only",
-    );
+    return {
+      encodedTensors: unknown("No complete encoded tensor manifest", "Catalog metadata only"),
+      containerFile: unknown(
+        "No checkpoint file size, complete encoding manifest, or container metadata",
+        "Catalog metadata only",
+      ),
+    };
   }
   return describeManifest({
     complete: true,
     tensors: [{ shape: [parameters], encoding: precision === "fp16" ? "FP16" : "INT8_IDEAL" }],
     synthetic: { headerBytes: 64, alignment: 32 },
-  }).containerFile;
+  });
+}
+
+export function virtualStorageEvidence(
+  modelId: string,
+  parameters: number,
+  precision: "fp16" | "int8",
+): ByteEvidence {
+  return virtualModelFileEvidence(modelId, parameters, precision).containerFile;
+}
+
+export const manifestExerciseOptions = ["Q4_0", "Q8_0", "incomplete", "unsupported"] as const;
+export type ManifestExercise = (typeof manifestExerciseOptions)[number];
+export function manifestExercise(selection: ManifestExercise) {
+  // Same 64 by 3 matrix and 3 by 2 FP16 vector in all versions of this exercise.
+  const manifest: TensorManifest = {
+    complete: selection !== "incomplete",
+    tensors: [
+      {
+        shape: [64, 3],
+        encoding:
+          selection === "unsupported" ? "Q5_K" : selection === "incomplete" ? "Q4_0" : selection,
+      },
+      { shape: [3, 2], encoding: "FP16" },
+    ],
+    synthetic: { headerBytes: 77, alignment: 32 },
+  };
+  return { manifest, evidence: describeManifest(manifest) };
 }
