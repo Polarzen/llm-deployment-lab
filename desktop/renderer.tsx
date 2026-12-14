@@ -6,6 +6,7 @@ import "@xyflow/react/dist/style.css";
 import "@xterm/xterm/css/xterm.css";
 import "./style.css";
 import { ResourcePanel } from "./resource-panel.tsx";
+import { Phase3ResourcePanel } from "./phase3-resource-panel.tsx";
 import { TimelinePanel } from "./timeline-panel.tsx";
 import { ComparisonPanel } from "./comparison-panel.tsx";
 import { FaultPanel } from "./fault-panel.tsx";
@@ -122,6 +123,7 @@ function ConfigEditor({workspace, snapshot, busy}: {
       <small role="status">{stale?"工作区已变化，请重新预览。":message}</small>
       {preview&&<div data-testid="config-preview"><small>{preview.rule} · {preview.engineVersion} · 服务 {preview.affectedService.id}</small>
         <ul>{preview.fields.map(field=><li key={field.field}>{field.field}: {field.before} → {field.normalized}<br/><small>{String(field.input)} · {field.source} · {field.reason}</small></li>)}</ul>
+        {preview.resourceDiff&&<p data-testid="config-kv-diff">K/V：{preview.resourceDiff.before} → {preview.resourceDiff.normalized} · {preview.resourceDiff.rule} · {preview.resourceDiff.source}</p>}
         <details><summary>预计资源变化</summary><pre className="details">{JSON.stringify(preview.resources,null,2)}</pre></details>
         <div className="row"><button onClick={commit} disabled={busy||!saved||stale||!preview.mayApply}>确认应用配置</button><button onClick={clear}>取消预览</button></div>
       </div>}
@@ -273,6 +275,7 @@ function App(){
         <FaultPanel key={"fault-panel-"+configSession} workspace={workspace} snapshot={snapshot} busy={editBlocked}/>
         <ComparisonPanel key={"comparison-"+configSession} project={project}/>
         <ResourcePanel key={"resource-"+configSession} snapshot={snapshot}/>
+        <Phase3ResourcePanel key={"phase3-"+configSession} workspace={workspace} snapshot={snapshot} busy={editBlocked}/>
         <div className="resources divider"><h2>资源账本</h2>{snapshot.devices.filter(d=>d.capacityBytes!==undefined).map(d=><div key={d.id}>{d.name}: {bytes(snapshot.allocations.filter(a=>a.deviceId===d.id).reduce((n,a)=>n+a.allocatedBytes,0))} / {bytes(d.capacityBytes??0)}</div>)}{deployment?.status === "ready" && !deployment.events.at(-1)?.after.capacity?.storage && <small>已建模内存项通过，存储未验证</small>}<small>理论估算；吞吐和真实运行时开销未知</small></div>
       </aside>
     </div>
