@@ -1,4 +1,7 @@
 import { assertSettings, type DeploymentSettings, simulateDeployment } from "./deployment.ts";
+import { isKvLayout, type KvLayout } from "./kv-layout.ts";
+import { phase3ResourceRules } from "./resource-evidence.ts";
+import { readResourceProfile } from "./resource-profile.ts";
 import type { WorkspaceSnapshot } from "./workspace.ts";
 import { virtualPath, virtualRead } from "./workspace-files.ts";
 
@@ -234,14 +237,18 @@ type Edit = {
   normalized: DeploymentSettings[Field];
   location: string;
 };
-function parseDraft(source: string, path: string, base: DeploymentSettings): Edit[] {
+function parseDraft(
+  source: string,
+  path: string,
+  base: DeploymentSettings,
+): { edits: Edit[]; kvLayout?: KvLayout } {
   if (path.endsWith(".json")) {
     const raw = readStrictJson(source);
     if (!raw || typeof raw !== "object" || Array.isArray(raw))
       reject("INVALID", path, "Expected a JSON object");
     const obj = raw as Record<string, unknown>;
     for (const field of Object.keys(obj))
-      if (field !== "engineVersion" && !fields.includes(field as Field))
+      if (field !== "engineVersion" && field !== "kvLayout" && !fields.includes(field as Field))
         reject("UNKNOWN_ARGUMENT", field, "Unknown simulation config field");
     const engine = Object.hasOwn(obj, "engine") ? obj.engine : base.engine;
     if (engine !== "ollama" && engine !== "llama.cpp")
@@ -272,8 +279,15 @@ function parseDraft(source: string, path: string, base: DeploymentSettings): Edi
       }
       edits.push({ field, input, normalized, location: field });
     }
-    if (!edits.length) reject("INVALID", path, "Specify at least one configuration field");
-    return edits;
+    let kvLayout: KvLayout | undefined;
+    if (Object.hasOwn(obj, "kvLayout")) {
+      if (!isKvLayout(obj.kvLayout))
+        reject("INVALID", "kvLayout", "Unsupported simulated K/V layout");
+      kvLayout = obj.kvLayout;
+    }
+    if (!edits.length && !kvLayout)
+      reject("INVALID", path, "Specify at least one configuration field");
+    return { edits, kvLayout };
   }
   if (path.split("/").at(-1) !== "Modelfile" && !path.endsWith(".modelfile"))
     reject("INVALID", path, "Expected a .json, Modelfile, or .modelfile virtual file");
@@ -321,7 +335,7 @@ function parseDraft(source: string, path: string, base: DeploymentSettings): Edi
     });
   }
   if (!seen.has("model")) reject("INVALID", path, "An explicit virtual FROM is required");
-  return edits;
+  return { edits };
 }
 
 function measure(state: WorkspaceSnapshot, settings: DeploymentSettings): object {
@@ -355,13 +369,21 @@ export function previewConfig(state: WorkspaceSnapshot, rawPath: string) {
     gpuLayers: plan.gpuLayers,
     precision: plan.precision,
   };
-  const edits = parseDraft(virtualRead(state.files, path), path, before);
+  const { edits, kvLayout } = parseDraft(virtualRead(state.files, path), path, before);
+  const resourceProfile = kvLayout
+    ? readResourceProfile({
+        rule: phase3ResourceRules,
+        kvLayout,
+        source: "JSON",
+        location: `${path}:kvLayout`,
+      })
+    : state.resourceProfile;
   const settings: DeploymentSettings = {
     ...before,
     ...Object.fromEntries(edits.map(({ field, normalized }) => [field, normalized])),
   };
   try {
-    assertSettings(settings, state.customModels);
+    assertSettings(settings, state.customModels, resourceProfile);
   } catch (cause) {
     reject("INVALID", path, cause instanceof Error ? cause.message : "Invalid configuration");
   }
@@ -374,6 +396,17 @@ export function previewConfig(state: WorkspaceSnapshot, rawPath: string) {
     engineVersion: engineVersions[settings.engine],
     affectedService: { id: plan.engineDeviceId, status: plan.status },
     settings,
+    ...(resourceProfile ? { resourceProfile } : {}),
+    ...(kvLayout
+      ? {
+          resourceDiff: {
+            before: state.resourceProfile?.kvLayout ?? "f16-f16",
+            normalized: kvLayout,
+            source: resourceProfile?.location,
+            rule: phase3ResourceRules,
+          },
+        }
+      : {}),
     fields: fields.map((field) => {
       const edit = edits.find((entry) => entry.field === field);
       return {
@@ -386,7 +419,7 @@ export function previewConfig(state: WorkspaceSnapshot, rawPath: string) {
       };
     }),
     resources: mayApply
-      ? { before: measure(state, before), after: measure(state, settings) }
+      ? { before: measure(state, before), after: measure({ ...state, resourceProfile }, settings) }
       : { status: "Unknown", reason: "Stop the active simulation before estimating a fresh run" },
   };
 }

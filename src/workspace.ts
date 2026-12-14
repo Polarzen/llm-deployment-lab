@@ -626,6 +626,7 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
           error instanceof Error ? error.message : "Invalid configuration origin",
         );
       }
+      if (preview.resourceProfile) state.resourceProfile = preview.resourceProfile;
       apply(state, {
         id: action.id,
         source: action.source,

@@ -110,3 +110,77 @@ test("new resource profile changes are atomic and do not imply eligibility for a
   );
   assert.deepEqual(b.snapshot, before);
 });
+
+import {
+  applyContext,
+  applyLayout,
+  previewContext,
+  previewLayout,
+} from "../src/resource-actions.ts";
+
+test("P3-10: equivalent GUI, Shell and JSON inputs use one workspace, preserve provenance and check revisions", () => {
+  const a = decodeExperiment(historic).b?.workspace;
+  const b = decodeExperiment(historic).b?.workspace;
+  const c = decodeExperiment(historic).b?.workspace;
+  assert.ok(a && b && c);
+  const as = new WorkspaceShell(a),
+    bs = new WorkspaceShell(b),
+    cs = new WorkspaceShell(c);
+  const initial = a.snapshot;
+  const gui = previewLayout(a, "q8_0-q8_0", "GUI");
+  assert.deepEqual(a.snapshot, initial);
+  assert.throws(() => applyLayout(b, gui, "GUI"), /different scene/);
+  applyLayout(a, gui, "GUI");
+  const sb = b.snapshot;
+  assert.match(bs.execute("config set kvLayout q8_0-q8_0"), /config kv confirm/);
+  assert.deepEqual(b.snapshot, sb);
+  bs.execute("config kv cancel");
+  assert.throws(() => bs.execute("config kv confirm"), /Preview/);
+  bs.execute("config set kvLayout q8_0-q8_0");
+  bs.execute("config set context 4096");
+  const revised = b.snapshot;
+  assert.throws(() => bs.execute("config kv confirm"), /revision/);
+  assert.deepEqual(b.snapshot, revised);
+  bs.execute("config set kvLayout q8_0-q8_0");
+  bs.execute("config kv confirm");
+  assert.ok(
+    c.dispatch({
+      type: "EDIT_VIRTUAL_FILE",
+      mode: "write",
+      path: "/config/phase3.json",
+      text: '{"context":4096,"kvLayout":"q8_0-q8_0"}',
+      source: "GUI",
+      id: "json",
+    }).ok,
+  );
+  const pending = c.snapshot;
+  assert.match(cs.execute("config diff /config/phase3.json"), /resourceDiff/);
+  assert.deepEqual(c.snapshot, pending);
+  cs.execute("config apply /config/phase3.json");
+  assert.equal(a.snapshot.resourceProfile?.source, "GUI");
+  assert.equal(b.snapshot.resourceProfile?.source, "Shell");
+  assert.deepEqual(c.snapshot.resourceProfile, {
+    rule: phase3ResourceRules,
+    kvLayout: "q8_0-q8_0",
+    source: "JSON",
+    location: "/config/phase3.json:kvLayout",
+  });
+  const limits = [a, b, c].map((w) => workspaceContextCapacity(w.snapshot));
+  assert.deepEqual(limits[0], limits[1]);
+  assert.deepEqual(limits[1], limits[2]);
+  const limit = limits[0];
+  assert.equal(limit?.status, "bounded");
+  if (limit?.status !== "bounded") return assert.fail("Expected a bounded query");
+  assert.equal(limit.max.context, 7508);
+  const cap = previewContext(a);
+  assert.throws(() => applyContext(b, cap, "GUI"), /different scene/);
+  applyContext(a, cap, "GUI");
+  assert.equal(a.snapshot.deployment?.context, limit.max.context);
+  assert.equal(a.snapshot.deployment?.status, "idle");
+  assert.match(bs.execute("capacity context"), new RegExp(String(limit.max.context)));
+  bs.execute("capacity apply");
+  assert.equal(b.snapshot.deployment?.context, limit.max.context);
+  assert.equal(b.snapshot.allocations.length, 0);
+  as.execute("simulate");
+  assert.match(as.execute("resource explain"), /q8_0-q8_0/);
+});
