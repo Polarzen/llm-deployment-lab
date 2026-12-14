@@ -32,14 +32,16 @@ export function ComparisonPanel({project}: {project:Experiment}) {
     {!comparison?<small>复制停止的 A 来建立独立的 B。</small>:<>
       <div className="row"><small>变化的输入：{comparison.inputChanges.join("、")||"无"}</small></div>
       <table className="compare-table"><thead><tr><th>指标</th><th>A</th><th>B</th></tr></thead><tbody>
-        {(["model","engine","engineVersion","context","parallel","gpuLayers","precision","status"] as const).map(key=>
+        {(["model","modelSource","engine","engineVersion","context","parallel","gpuLayers","precision","status"] as const).map(key=>
           <tr key={key}><th>{key}</th><td>{word(comparison.a[key])}</td><td>{word(comparison.b[key])}</td></tr>)}
         {(["gpu","ram","storage"] as const).map(key=>
           <tr key={key}><th>{key} 容量／保留</th><td>{bytes(comparison.a.pools[key].capacity)}<br/>{bytes(comparison.a.pools[key].reserved)}</td><td>{bytes(comparison.b.pools[key].capacity)}<br/>{bytes(comparison.b.pools[key].reserved)}</td></tr>)}
         {(["weights","kv","gpu","ram","storage"] as const).map(key=>
           <tr key={key}><th>{key} 需求<br/>B−A: {bytes(comparison.byteDelta[key])}</th><td>{bytes(comparison.a.exact[key])}</td><td>{bytes(comparison.b.exact[key])}</td></tr>)}
         <tr><th>模型文件</th><td>{bytes(comparison.a.storedFileBytes)}</td><td>{bytes(comparison.b.storedFileBytes)}</td></tr>
+        <tr><th>终态诊断</th><td>{word(comparison.a.terminal?.type)}<br/><small>{comparison.a.terminal?.rule}</small></td><td>{word(comparison.b.terminal?.type)}<br/><small>{comparison.b.terminal?.rule}</small></td></tr>
       </tbody></table>
+      {comparison.inputChanges.length>1&&<small>多项输入同时变化；此比较不能归因于单个字段。</small>}
       <small>首个不同事件：{comparison.difference?[comparison.difference.step,word(comparison.difference.a),word(comparison.difference.b)].join(" / "):"未发现"}。无观测证据的结果显示 Unknown。</small>
       {edit&&<div className="fields divider">
         <label>B 的虚拟显存 (GiB)<input name="previewVram" type="number" min="0" step="any" value={size} onChange={event=>{setSize(event.target.value);reset();}}/></label>

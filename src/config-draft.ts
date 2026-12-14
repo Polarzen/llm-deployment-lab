@@ -132,6 +132,69 @@ const llamaFlags = new Map<string, "model" | "context" | "gpuLayers">([
   ["--gpu-layers", "gpuLayers"],
   ["--n-gpu-layers", "gpuLayers"],
 ]);
+const ollamaModeled = new Set(["list", "show", "run", "ps", "stop"]);
+const ollamaUnmodeled = new Set([
+  "serve",
+  "pull",
+  "push",
+  "create",
+  "cp",
+  "rm",
+  "signin",
+  "signout",
+]);
+const ollamaRunFlags = new Set([
+  "--keepalive",
+  "--format",
+  "--think",
+  "--hidethinking",
+  "--nowordwrap",
+  "--insecure",
+]);
+export function parseOllamaCommand(tokens: string[]) {
+  const [action, model, ...extra] = tokens;
+  if (!action) reject("INVALID", "ollama", "A virtual command is required");
+  if (ollamaUnmodeled.has(action))
+    reject(
+      "UNMODELED_ARGUMENT",
+      action,
+      action === "pull"
+        ? "Model downloads are disabled in Simulation"
+        : "Outside the offline virtual service profile",
+    );
+  if (!ollamaModeled.has(action))
+    reject("UNKNOWN_ARGUMENT", action, "Unknown virtual Ollama command");
+  const flags = tokens.slice(1).filter((token) => token.startsWith("-"));
+  const unique = new Set<string>();
+  for (const flag of flags) {
+    if (unique.has(flag)) reject("CONFLICT", flag, "Repeat options are not accepted");
+    unique.add(flag);
+  }
+  if (flags.length) {
+    if (action === "run" && ollamaRunFlags.has(flags[0]))
+      reject(
+        "UNMODELED_ARGUMENT",
+        flags[0],
+        "This upstream option is outside the deployment simulation",
+      );
+    reject("UNKNOWN_ARGUMENT", flags[0], "Unknown option for this virtual command");
+  }
+  if (action === "list" || action === "ps") {
+    if (model !== undefined) reject("INVALID", action, "Expected no arguments");
+    return { action, model: undefined, rawModel: undefined };
+  }
+  if (!model) reject("INVALID", action, "A registered virtual model alias is required");
+  if (extra.length)
+    reject(
+      action === "run" ? "UNMODELED_ARGUMENT" : "INVALID",
+      action,
+      action === "run" ? "Inference prompts are not modeled" : "Expected exactly one model alias",
+    );
+  if (!/^[a-z0-9][a-z0-9.-]{0,79}(?::latest)?$/.test(model))
+    reject("INVALID", action, "Use a local virtual alias, optionally with :latest");
+  return { action, model: model.replace(/:latest$/, ""), rawModel: model };
+}
+
 export function parseLlamaCommand(args: string[]) {
   const seen = new Set<Field>();
   let model: string | undefined;

@@ -2,7 +2,9 @@ import { configRule, readStrictJson } from "./config-draft.ts";
 import { simulateDeployment } from "./deployment.ts";
 import { engineVersions } from "./engine-versions.ts";
 import { type Fault, faultLimit, faultRule } from "./faults.ts";
+import { referenceModels, workspaceModels } from "./model-registry.ts";
 import { decodeProject, type Position, projectLimit, stoppedProjectInput } from "./project-file.ts";
+import { normalizedEvent } from "./run-record.ts";
 import { makeTrace, type StoredTrace, validateTrace } from "./run-trace.ts";
 import type { Workspace } from "./workspace.ts";
 
@@ -99,8 +101,9 @@ export function decodeExperiment(text: string): Experiment {
       a: old,
     };
   }
+  if ((parsed as Dict).schemaVersion !== 2)
+    throw new Error("Unsupported experiment schema version");
   const root = record(parsed, ["schemaVersion", "rules", "active", "a"], ["b"]);
-  if (root.schemaVersion !== 2) throw new Error("Unsupported experiment schema version");
   parseRules(root.rules);
   if (root.active !== "A" && root.active !== "B") throw new Error("Invalid active scene");
   const a = restoreScenario(root.a);
@@ -169,6 +172,17 @@ function summary(workspace: Workspace) {
   const state = workspace.snapshot;
   const plan = state.deployment;
   const events = plan?.events ?? [];
+  const catalog = referenceModels.find((entry) => entry.id === plan?.model);
+  const fixture = workspaceModels.some((entry) => entry.id === plan?.model);
+  const source = !plan
+    ? null
+    : catalog
+      ? catalog.source
+      : fixture
+        ? "Synthetic · built-in"
+        : state.customModels.some((entry) => entry.id === plan.model)
+          ? "Manual metadata · external source Unknown"
+          : null;
   const resources = events.find((event) => event.type === "RESOURCE_CHECK_COMPLETED");
   const exact = Object.create(null) as Record<string, number | null>;
   exact.weights = resources?.after.weightBytes ?? null;
@@ -189,6 +203,23 @@ function summary(workspace: Workspace) {
     | undefined;
   return {
     model: plan?.model ?? null,
+    modelSource: source,
+    customProfile: state.customModels.find((entry) => entry.id === plan?.model) ?? null,
+    faultPlan: [...(state.faults ?? [])].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
+    topology: {
+      devices: state.devices
+        .map(({ capacityBytes: _capacity, reservedBytes: _reserved, ...device }) => device)
+        .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
+      connections: [...state.connections].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
+      environments: [...state.environments].sort((a, b) =>
+        a.deviceId < b.deviceId ? -1 : a.deviceId > b.deviceId ? 1 : 0,
+      ),
+      engineDeviceId: plan?.engineDeviceId ?? null,
+      modelDeviceId: plan?.modelDeviceId ?? null,
+    },
+    terminal: events.at(-1)
+      ? { type: events.at(-1)?.type, rule: events.at(-1)?.diagnostic.rule }
+      : null,
     engine: plan?.engine ?? null,
     engineVersion: plan ? engineVersions[plan.engine] : null,
     context: plan?.context ?? null,
@@ -210,13 +241,16 @@ export function compareScenarios(project: Experiment) {
   let difference: { step: number; a: string | null; b: string | null } | null = null;
   const inputChanges = Object.keys(a).filter(
     (key) =>
-      !["events", "exact", "status", "storedFileBytes"].includes(key) &&
+      !["events", "exact", "status", "storedFileBytes", "terminal", "modelSource"].includes(key) &&
       JSON.stringify(a[key as keyof typeof a]) !== JSON.stringify(b[key as keyof typeof b]),
   );
   for (let i = 0; i < count; i++) {
     const before = a.events[i],
       after = b.events[i];
-    if (JSON.stringify(before) !== JSON.stringify(after)) {
+    if (
+      JSON.stringify(before && normalizedEvent(before)) !==
+      JSON.stringify(after && normalizedEvent(after))
+    ) {
       difference = { step: i + 1, a: before?.type ?? null, b: after?.type ?? null };
       break;
     }

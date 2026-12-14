@@ -1,4 +1,9 @@
-import { ConfigError, parseLlamaCommand, previewConfig } from "./config-draft.ts";
+import {
+  ConfigError,
+  parseLlamaCommand,
+  parseOllamaCommand,
+  previewConfig,
+} from "./config-draft.ts";
 import type { DeploymentSettings } from "./deployment.ts";
 import { GiB } from "./domain.ts";
 import { previewFaultDisable } from "./fault-repair.ts";
@@ -18,8 +23,8 @@ const commands = [
   "help",
   "pwd | ls [path] | cd <path> | cat <path>",
   "mkdir <path> | touch <path> | write <path> <text> | rm <path>",
-  "ollama list|show|run|ps|stop",
-  "llama-server -m /models/{dense|gqa}.gguf -c <context> -ngl <layers>",
+  "ollama list|ps; ollama show|run|stop <virtual-alias[:latest]> (v0.40.22; no prompts, downloads or flags)",
+  "llama-server -m /models/<id>.gguf -c <tokens> -ngl <layers> (v1.1.1; explicit settings only)",
   "config show | config validate <path> | config diff <path> | config apply <path> | config cancel",
   "engine set llama.cpp|ollama",
   "model list | model show <id> | model select <id> | model register <virtual-path>",
@@ -120,29 +125,38 @@ export class WorkspaceShell {
       return "Simulation\nVirtual file operation complete";
     }
     if (command === "ollama") {
-      const virtualId = key?.replace(/:latest$/, "");
-      if (action === "list" && argc === 2)
+      let parsed: ReturnType<typeof parseOllamaCommand>;
+      try {
+        parsed = parseOllamaCommand(line.trim().split(/ +/).slice(1));
+      } catch (error) {
+        if (error instanceof ConfigError)
+          throw new Error(`${error.code} at ${error.at}: ${error.message}`);
+        throw error;
+      }
+      if (parsed.action === "list")
         return `Simulation\n${models.map(({ id }) => `${id}:latest`).join("\n")}`;
-      if (action === "ps" && argc === 2)
+      if (parsed.action === "ps")
         return `Simulation\n${plan?.status === "ready" && plan.engine === "ollama" ? plan.model : "No virtual Ollama service"}`;
-      const model = models.find(({ id }) => id === virtualId);
-      if (action === "pull")
-        throw new Error("UNSUPPORTED_ARGUMENT: model downloads are disabled in Simulation");
-      if (argc !== 3 || !model)
-        throw new Error("INVALID_ARGUMENT: unknown virtual model or arguments");
-      if (action === "show") return `Simulation | Model metadata\n${JSON.stringify(model)}`;
-      if (action === "run")
+      const model = models.find(({ id }) => id === parsed.model);
+      if (!model)
+        throw new Error(
+          "INVALID at model: unknown virtual alias; downloads are disabled in Simulation",
+        );
+      if (parsed.action === "show") return `Simulation | Model metadata\n${JSON.stringify(model)}`;
+      if (parsed.action === "run")
         send({
           type: "RUN_ENGINE_COMMAND",
           settings: settings({ engine: "ollama", model: model.id }),
-          raw: { engine: "ollama", model: model.id },
+          raw: { engine: "ollama", model: parsed.rawModel },
         });
-      else if (action === "stop" && plan?.engine === "ollama" && plan.model === model.id)
+      else if (
+        parsed.action === "stop" &&
+        plan?.engine === "ollama" &&
+        plan.model === model.id &&
+        plan.status === "ready"
+      )
         send({ type: "STOP_SIMULATION" });
-      else
-        throw new Error(
-          "UNSUPPORTED_ARGUMENT: unsupported virtual Ollama command or inactive model",
-        );
+      else throw new Error("INVALID at stop: the selected virtual Ollama service is not ready");
       return `Simulation\n${this.#workspace.snapshot.deployment?.status}`;
     }
     if (command === "llama-server") {

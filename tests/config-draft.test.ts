@@ -208,6 +208,58 @@ test("saving a draft preserves a failed simulation's events", () => {
   assert.deepEqual(space.snapshot.allocations, before.allocations);
 });
 
+test("E09: both shell references classify supported, unmodeled, unknown, conflict and invalid requests", () => {
+  const space = createReferenceWorkspace();
+  const shell = new WorkspaceShell(space);
+  const installed = space.dispatch({
+    id: "e09-install",
+    source: "GUI",
+    type: "INSTALL_VIRTUAL_SOFTWARE",
+    target: "os",
+    software: "ollama",
+  });
+  assert.ok(installed.ok);
+  assert.match(shell.execute("ollama list"), /gqa:latest/);
+  assert.match(shell.execute("ollama show gqa:latest"), /gqa/);
+  assert.match(shell.execute("ollama ps"), /No virtual/);
+  assert.equal(shell.execute("ollama run gqa:latest"), "Simulation\nready");
+  assert.match(shell.execute("ollama ps"), /gqa/);
+  assert.equal(
+    space.snapshot.configOrigin?.fields.find((field) => field.field === "model")?.input,
+    "gqa:latest",
+  );
+  assert.equal(shell.execute("ollama stop gqa"), "Simulation\nidle");
+  assert.equal(
+    shell.execute("llama-server --model /models/gqa.gguf -c 4096 --gpu-layers 32"),
+    "Simulation\nready",
+  );
+  shell.execute("service stop");
+  for (const [command, code] of [
+    ["ollama run gqa --keepalive 0", "UNMODELED_ARGUMENT"],
+    ["ollama run gqa --keepalive 0 --keepalive 1", "CONFLICT"],
+    ["ollama run gqa --nonesuch", "UNKNOWN_ARGUMENT"],
+    ["ollama run gqa hello", "UNMODELED_ARGUMENT"],
+    ["ollama run unregistered", "INVALID"],
+    ["ollama pull gqa", "UNMODELED_ARGUMENT"],
+    ["ollama typo gqa", "UNKNOWN_ARGUMENT"],
+    ["llama-server -m /models/gqa.gguf -c 4096 -c 4095 -ngl 32", "CONFLICT"],
+    ["llama-server -m /models/gqa.gguf -c 4096 -ngl 32 --host omitted", "UNMODELED_ARGUMENT"],
+    ["llama-server -m /models/gqa.gguf -c 4096 -ngl 32 --nonesuch", "UNKNOWN_ARGUMENT"],
+    ["llama-server -m /models/gqa.gguf -c abc -ngl 32", "INVALID"],
+  ]) {
+    const unchanged = space.snapshot;
+    assert.throws(() => shell.execute(command), new RegExp(code));
+    assert.deepEqual(space.snapshot, unchanged);
+  }
+  for (const engine of ["llama.cpp", "ollama"]) {
+    save(space, path, JSON.stringify({ engine, engineVersion: "v0.0.1", context: 4096 }));
+    const unchanged = space.snapshot;
+    assert.match(shell.execute(`config diff ${path}`), /UNSUPPORTED_VERSION/);
+    assert.throws(() => shell.execute(`config apply ${path}`), /config diff first/);
+    assert.deepEqual(space.snapshot, unchanged);
+  }
+});
+
 test("pinned llama.cpp aliases are canonical and implicit upstream modes reject", () => {
   assert.deepEqual(
     parseLlamaCommand([

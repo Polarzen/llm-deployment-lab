@@ -1,9 +1,26 @@
 # llm-deployment-lab
 A Packet Tracer-inspired local LLM deployment simulation platform with virtual hardware, interactive CLI, visual topology, resource estimation, and event-driven simulation, without downloading or running model weights.
 
-## Phase 0 · Simulation
+## Windows 桌面 · Phase 2 Simulation
 
-当前交付可离线运行的单机 CLI。图形工作区列入 [Phase 1](docs/roadmap/PHASE_1_GOAL.md)。不需要 GPU、Python、CUDA、模型文件或真实推理服务。
+这是离线模拟器：不会下载模型权重、启动推理引擎或执行宿主命令。默认示例可在普通电脑上运行，不要求实体 GPU。首次开发安装需获取锁定的 npm 依赖与 Electron；若依赖和运行时已就绪，可跳过安装。
+
+```console
+npm.cmd ci --ignore-scripts --no-audit --no-fund
+node node_modules/electron/install.js
+npm.cmd run desktop:build
+npm.cmd run desktop
+```
+
+先打开 `examples/phase1-reference-v1.llmlab`。把上下文设为 4096，冻结 A 并复制 B；运行 A。切到 B，只改上下文为 8192 并运行，观察 483,807,232 B 显存缺口。在 A/B 对照里预览把 B 调到 12 GiB，确认后手动重跑。停止后选择是否附带轨迹再另存。重开保持停止；只有按下“隔离重放轨迹”才会在独立副本重新计算。
+
+- [实验手册 E01–E12](docs/PHASE_2_EXPERIMENTS.md)
+- [资源依据](docs/research/RESOURCE_EVIDENCE.md) · [版本与配置范围](docs/research/ENGINE_VERSION_MATRIX.md) · [项目迁移与重放](docs/architecture/PROJECT_MIGRATION_AND_REPLAY.md)
+- [测试证据与边界](docs/PHASE_2_TEST_REPORT.md) · [交付状态](docs/PHASE_2_FINAL_REPORT.md)
+
+## 基础 CLI · Phase 0 Simulation
+
+保留离线单机 CLI，供无桌面环境和基础实验使用。不需要 GPU、Python、CUDA、模型文件或真实推理服务。
 
 在项目根使用 Node.js 24.16.0。直接运行以下任一入口，无需 npm 安装。
 

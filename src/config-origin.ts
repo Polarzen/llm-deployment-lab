@@ -53,7 +53,7 @@ function decodeInput(field: ConfigField, value: unknown, kind: OriginKind) {
   if (kind === "JSON" || kind === "Modelfile" || kind === "Shell")
     id = id.replace(/^\/models\//, "");
   if (kind === "Shell" && value.startsWith("/models/")) id = id.replace(/\.gguf$/, "");
-  if (kind === "Modelfile") id = id.replace(/:latest$/, "");
+  if (kind === "Modelfile" || kind === "Shell") id = id.replace(/:latest$/, "");
   return id;
 }
 function checkLocation(kind: OriginKind, field: ConfigField, location: unknown): string {

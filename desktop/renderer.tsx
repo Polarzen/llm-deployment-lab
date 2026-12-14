@@ -110,6 +110,7 @@ function ConfigEditor({workspace, snapshot, busy}: {
   }
   return <details className="fields divider" data-testid="config-editor">
     <summary>虚拟配置文件 · Simulation</summary>
+    <small>llama.cpp v1.1.1：虚拟模型路径、显式上下文和 GPU 层。Ollama v0.40.22：虚拟 list/show/run/ps/stop，无推理、无下载。真实兼容性 Unknown。</small>
     <div className="fields">
       <label>打开虚拟草稿<select aria-label="打开虚拟草稿" value="" onChange={event=>{
         const file = files.find(item => item.path === event.target.value);
