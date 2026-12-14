@@ -5,6 +5,8 @@ import { Terminal } from "@xterm/xterm";
 import "@xyflow/react/dist/style.css";
 import "@xterm/xterm/css/xterm.css";
 import "./style.css";
+import { ConfigError, previewConfig } from "../src/config-draft.ts";
+import { virtualPath } from "../src/workspace-files.ts";
 import { GiB } from "../src/domain.ts";
 import { workspaceModels as models } from "../src/model-registry.ts";
 import { createReferenceWorkspace } from "../src/reference-workspace.ts";
@@ -61,6 +63,66 @@ function Console({workspace}:{workspace:Workspace}) {
   return <div className="terminal" ref={holder} aria-label="Simulation Shell"/>;
 }
 
+function ConfigEditor({workspace, snapshot, busy}: {
+  workspace: Workspace;
+  snapshot: Workspace["snapshot"];
+  busy: boolean;
+}) {
+  const [path, setPath] = useState("/config/deploy.json");
+  const [text, setText] = useState('{\n  "context": 8192\n}');
+  const [message, setMessage] = useState("");
+  const [preview, setPreview] = useState<ReturnType<typeof previewConfig>>();
+  const files = snapshot.files.filter(file => file.kind === "text" && file.path.startsWith("/config/"));
+  const current = files.find(file => file.path === path);
+  const saved = current?.text === text;
+  const stale = preview && preview.revision !== snapshot.revision;
+  function clear() { setPreview(undefined); setMessage(""); }
+  function edit() {
+    clear();
+    try {
+      const normalized = virtualPath(path);
+      if (!normalized.startsWith("/config/") || normalized !== path) throw new Error("请输入 /config/ 下的虚拟文件路径");
+      const result = workspace.dispatch({type:"EDIT_VIRTUAL_FILE", mode:"write", path:normalized, text, id:crypto.randomUUID(), source:"GUI", expectedRevision:snapshot.revision});
+      setMessage(result.ok ? "虚拟草稿已保存，尚未应用" : result.message);
+    } catch (error) { setMessage(errorText(error)); }
+  }
+  function inspect(diff:boolean) {
+    clear();
+    try {
+      const result = previewConfig(workspace.snapshot, path);
+      if (diff) setPreview(result);
+      setMessage(diff ? "仅预览，尚未应用" : "配置校验通过，尚未应用");
+    } catch (error) {
+      setMessage(error instanceof ConfigError ? [error.code,error.at,error.message].join(" · ") : errorText(error));
+    }
+  }
+  function commit() {
+    if (!preview || !saved || stale || !preview.mayApply) return;
+    const result = workspace.dispatch({type:"APPLY_CONFIG_FILE", path:preview.path, id:crypto.randomUUID(), source:"GUI", expectedRevision:preview.revision});
+    setPreview(undefined);
+    setMessage(result.ok ? "配置已应用，模拟未启动" : result.message);
+  }
+  return <details className="fields divider" data-testid="config-editor">
+    <summary>虚拟配置文件 · Simulation</summary>
+    <div className="fields">
+      <label>打开虚拟草稿<select aria-label="打开虚拟草稿" value="" onChange={event=>{
+        const file = files.find(item => item.path === event.target.value);
+        if(file) {clear(); setPath(file.path); setText(file.text ?? "");}
+      }}><option value="">选择 /config 文件</option>{files.map(file=><option key={file.path}>{file.path}</option>)}</select></label>
+      <label>虚拟配置路径<input aria-label="虚拟配置路径" value={path} maxLength={160} onChange={event=>{clear();setPath(event.target.value);}}/></label>
+      <label>草稿内容<textarea aria-label="草稿内容" maxLength={8192} rows={5} value={text} onChange={event=>{clear();setText(event.target.value);}}/></label>
+      <div className="row"><button disabled={busy || saved} onClick={edit}>保存草稿</button><button disabled={!saved} onClick={()=>inspect(false)}>校验草稿</button><button disabled={!saved} onClick={()=>inspect(true)}>预览差异</button></div>
+      <small role="status">{stale?"工作区已变化，请重新预览。":message}</small>
+      {preview&&<div data-testid="config-preview"><small>{preview.rule} · {preview.engineVersion} · 服务 {preview.affectedService.id}</small>
+        <ul>{preview.fields.map(field=><li key={field.field}>{field.field}: {field.before} → {field.normalized}<br/><small>{String(field.input)} · {field.source} · {field.reason}</small></li>)}</ul>
+        <details><summary>预计资源变化</summary><pre className="details">{JSON.stringify(preview.resources,null,2)}</pre></details>
+        <div className="row"><button onClick={commit} disabled={busy||!saved||stale||!preview.mayApply}>确认应用配置</button><button onClick={clear}>取消预览</button></div>
+      </div>}
+      {snapshot.configOrigin&&<details><summary>当前配置来源</summary><pre className="details">{JSON.stringify(snapshot.configOrigin,null,2)}</pre></details>}
+    </div>
+  </details>;
+}
+
 function App(){
   const [project,setProject]=useState(()=>initial(true));
   const [revision,setRevision]=useState(0);
@@ -68,11 +130,16 @@ function App(){
   const [edgeType,setEdgeType]=useState<ConnectionKind>("CONTAINS");
   const [message,setMessage]=useState("");
   const [eventId,setEventId]=useState(0);
+  const [configSession,setConfigSession]=useState(0);
   const {workspace,positions}=project;
   useEffect(()=>workspace.subscribe(()=>setRevision(n=>n+1)),[workspace]);
   const snapshot=workspace.snapshot;
   const current=snapshot.devices.find(d=>d.id===selected);
   const deployment=snapshot.deployment;
+  const engineDevices=snapshot.devices.filter(d=>d.kind==="engine");
+  const modelDevices=snapshot.devices.filter(d=>d.kind==="model");
+  const selectedEngine=deployment?.engineDeviceId??engineDevices[0]?.id??"";
+  const selectedModel=deployment?.modelDeviceId??modelDevices[0]?.id??"";
   const busy=["running","paused","ready"].includes(deployment?.status??"");
   const dispatch=(action:Input, expectedRevision=workspace.snapshot.revision)=>{
     const result=workspace.dispatch({...action,id:crypto.randomUUID(),source:"GUI",expectedRevision});
@@ -89,7 +156,7 @@ function App(){
     return ()=>clearTimeout(timer);
   },[workspace,deployment?.status,revision]);
   function replace(next:typeof project){
-    setProject(next);setSelected("");setEventId(0);setMessage("");
+    setProject(next);setSelected("");setEventId(0);setMessage("");setConfigSession(n=>n+1);
   }
   const add=(kind:DeviceKind, point?:Position)=>{
     const id=crypto.randomUUID();
@@ -110,8 +177,9 @@ function App(){
     try {const text=await window.projectFiles.open();if(text!==null)replace(decodeProject(text));}catch(e){setMessage(errorText(e));}
   }
   function configure(form:FormData){
-    const engineDeviceId=String(form.get("engineDeviceId"));
-    const modelDeviceId=String(form.get("modelDeviceId"));
+    const engineDeviceId=String(form.get("engineDeviceId")??"");
+    const modelDeviceId=String(form.get("modelDeviceId")??"");
+    if (!engineDeviceId || !modelDeviceId) {setMessage("请选择引擎和模型设备");return;}
     dispatch({type:"CONFIGURE_DEPLOYMENT",settings:{engineDeviceId,modelDeviceId,engine:form.get("engine")==="ollama"?"ollama":"llama.cpp",
       model:String(form.get("model")),context:Number(form.get("context")),parallel:Number(form.get("parallel")),
       gpuLayers:Number(form.get("gpuLayers")),precision:form.get("precision")==="int8"?"int8":"fp16"}});
@@ -151,20 +219,21 @@ function App(){
           {current.kind==="os"&&<div className="row">{(["windows","linux"] as const).map(platform=><button key={platform} type="button" disabled={busy} onClick={()=>dispatch({type:"CONFIGURE_VIRTUAL_OS",target:current.id,platform,hostname:"lab",version:null})}>{platform}</button>)}
           {(["llama.cpp","ollama"] as const).map(software=><button key={software} type="button" disabled={busy} onClick={()=>dispatch({type:"INSTALL_VIRTUAL_SOFTWARE",target:current.id,software})}>登记 {software}</button>)}</div>}
         </form>}
-        <form className="fields divider" key={snapshot.revision} onSubmit={e=>{e.preventDefault();configure(new FormData(e.currentTarget));}}>
+        <form className="fields divider" key={"deployment-"+snapshot.revision} onSubmit={e=>{e.preventDefault();configure(new FormData(e.currentTarget));}}>
           <h2>部署方案</h2>
-          <label>引擎设备<select name="engineDeviceId" defaultValue={deployment?.engineDeviceId}>{snapshot.devices.filter(d=>d.kind==="engine").map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
-          <label>模型设备<select name="modelDeviceId" defaultValue={deployment?.modelDeviceId}>{snapshot.devices.filter(d=>d.kind==="model").map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
+          <label>引擎设备<select required name="engineDeviceId" defaultValue={selectedEngine}>{engineDevices.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
+          <label>模型设备<select required name="modelDeviceId" defaultValue={selectedModel}>{modelDevices.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
           <label>引擎<select name="engine" defaultValue={deployment?.engine}><option>llama.cpp</option><option>ollama</option></select></label>
           <label>模型（元数据）<select name="model" defaultValue={deployment?.model??"gqa"}>{[...models,...snapshot.customModels].map(m=><option key={m.id}>{m.id}</option>)}</select></label>
           <label>上下文<input name="context" type="number" min="1" defaultValue={deployment?.context??4096}/></label>
           <label>并发<input name="parallel" type="number" min="1" defaultValue={deployment?.parallel??1}/></label>
           <label>GPU 层<input name="gpuLayers" type="number" min="0" defaultValue={deployment?.gpuLayers??32}/></label>
-          <label>精度<select name="precision" defaultValue={deployment?.precision}><option>fp16</option><option>int8</option></select></label><button disabled={busy}>应用部署</button>
+          <label>精度<select name="precision" defaultValue={deployment?.precision}><option>fp16</option><option>int8</option></select></label><button disabled={busy||!snapshot.devices.some(d=>d.kind==="engine")||!snapshot.devices.some(d=>d.kind==="model")}>应用部署</button>
         </form>
         <form className="fields divider" onSubmit={e=>{e.preventDefault();try {const metadata=JSON.parse(String(new FormData(e.currentTarget).get("modelJson")));dispatch({type:"REGISTER_MODEL",metadata});}catch(problem){setMessage(errorText(problem));}}}>
           <label>登记本地模型元数据<textarea name="modelJson" maxLength={8192} rows={3} placeholder="粘贴本地 JSON；不读取权重"/></label><button disabled={busy}>登记模型</button>
         </form>
+        <ConfigEditor key={"config-editor-"+configSession} workspace={workspace} snapshot={snapshot} busy={busy}/>
         <div className="resources divider"><h2>资源账本</h2>{snapshot.devices.filter(d=>d.capacityBytes!==undefined).map(d=><div key={d.id}>{d.name}: {bytes(snapshot.allocations.filter(a=>a.deviceId===d.id).reduce((n,a)=>n+a.allocatedBytes,0))} / {bytes(d.capacityBytes??0)}</div>)}{deployment?.status === "ready" && !deployment.events.at(-1)?.after.capacity?.storage && <small>已建模内存项通过，存储未验证</small>}<small>理论估算；吞吐和真实运行时开销未知</small></div>
       </aside>
     </div>

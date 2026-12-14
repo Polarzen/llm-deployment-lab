@@ -1,3 +1,4 @@
+import { ConfigError, parseLlamaCommand, previewConfig } from "./config-draft.ts";
 import type { DeploymentSettings } from "./deployment.ts";
 import { GiB } from "./domain.ts";
 import { referenceModels, workspaceModels } from "./model-registry.ts";
@@ -17,7 +18,7 @@ const commands = [
   "mkdir <path> | touch <path> | write <path> <text> | rm <path>",
   "ollama list|show|run|ps|stop",
   "llama-server -m /models/{dense|gqa}.gguf -c <context> -ngl <layers>",
-  "config show",
+  "config show | config validate <path> | config diff <path> | config apply <path> | config cancel",
   "engine set llama.cpp|ollama",
   "model list | model show <id> | model select <id> | model register <virtual-path>",
   "config set context|parallel|gpuLayers <integer>",
@@ -35,6 +36,7 @@ export class WorkspaceShell {
   readonly #workspace: Workspace;
   #sequence = 0;
   #cwd = "/";
+  #configPreview?: { path: string; revision: number };
   constructor(workspace: Workspace) {
     this.#workspace = workspace;
   }
@@ -46,10 +48,10 @@ export class WorkspaceShell {
     const models = [...workspaceModels, ...snapshot.customModels];
     const [command, action, key, value, ...rest] = line.trim().split(/ +/);
     const argc = line.trim().split(/ +/).length;
-    const send = (payload: Payload) => {
+    const send = (payload: Payload, expectedRevision = snapshot.revision) => {
       const result = this.#workspace.dispatch({
         ...payload,
-        expectedRevision: snapshot.revision,
+        expectedRevision,
         source: "SHELL",
         id: `workspace-shell-${++this.#sequence}`,
       });
@@ -134,39 +136,18 @@ export class WorkspaceShell {
       return `Simulation\n${this.#workspace.snapshot.deployment?.status}`;
     }
     if (command === "llama-server") {
-      const args = line.trim().split(/ +/).slice(1);
-      if (args.length % 2 !== 0) throw new Error("INVALID_ARGUMENT: expected flag and value pairs");
-      const flags = new Map<string, string>();
-      for (let i = 0; i < args.length; i += 2) {
-        const flag = args[i];
-        if (["--parallel", "-np", "--batch-size", "-b"].includes(flag))
-          throw new Error("UNMODELED_ARGUMENT: flag is outside the synthetic single-slot profile");
-        if (!["-m", "-c", "-ngl"].includes(flag))
-          throw new Error("UNSUPPORTED_ARGUMENT: unknown llama-server flag");
-        if (flags.has(flag)) throw new Error("INVALID_ARGUMENT: duplicate llama-server flag");
-        flags.set(flag, args[i + 1]);
+      try {
+        const input = parseLlamaCommand(line.trim().split(/ +/).slice(1));
+        if (!models.some(({ id }) => id === input.model)) throw new Error("Unknown virtual model");
+        send({ type: "RUN_ENGINE_COMMAND", settings: settings(input) });
+      } catch (error) {
+        if (error instanceof ConfigError) {
+          const category =
+            error.code === "UNKNOWN_ARGUMENT" ? `UNSUPPORTED_ARGUMENT/${error.code}` : error.code;
+          throw new Error(`${category} at ${error.at}: ${error.message}`);
+        }
+        throw error;
       }
-      const file = flags.get("-m");
-      const match = file?.match(/^\/models\/([a-z0-9.-]+)\.gguf$/);
-      const ctx = flags.get("-c");
-      const layers = flags.get("-ngl");
-      if (
-        !match ||
-        !models.some(({ id }) => id === match[1]) ||
-        ctx === undefined ||
-        layers === undefined
-      )
-        throw new Error("INVALID_ARGUMENT: expected a synthetic model and -c / -ngl");
-      send({
-        type: "RUN_ENGINE_COMMAND",
-        settings: settings({
-          engine: "llama.cpp",
-          model: match[1],
-          parallel: 1,
-          context: integer(ctx),
-          gpuLayers: integer(layers),
-        }),
-      });
       return `Simulation\n${this.#workspace.snapshot.deployment?.status}`;
     }
     if (command === "model" && action === "register" && argc === 3) {
@@ -184,7 +165,52 @@ export class WorkspaceShell {
     }
     if (command === "help" && argc === 1) return `Simulation\n${commands.join("\n")}`;
     if (command === "config" && action === "show" && argc === 2)
-      return `Simulation\n${JSON.stringify(plan, null, 2)}`;
+      return (
+        "Simulation\n" +
+        JSON.stringify(
+          snapshot.configOrigin ? { deployment: plan, origin: snapshot.configOrigin } : plan,
+          null,
+          2,
+        )
+      );
+    if (command === "config" && action === "cancel" && argc === 2) {
+      this.#configPreview = undefined;
+      return "Simulation\nConfiguration preview canceled";
+    }
+    if (command === "config" && argc === 3 && ["validate", "diff", "apply"].includes(action)) {
+      const path = virtualPath(key, this.#cwd);
+      if (action === "apply") {
+        const preview = this.#configPreview;
+        this.#configPreview = undefined;
+        if (preview?.path !== path)
+          throw new Error("Preview this virtual file with config diff first");
+        send({ type: "APPLY_CONFIG_FILE", path }, preview.revision);
+        return "Simulation\nConfiguration applied; simulation not started";
+      }
+      if (action === "diff") this.#configPreview = undefined;
+      try {
+        const preview = previewConfig(snapshot, path);
+        if (action === "diff") this.#configPreview = { path, revision: preview.revision };
+        const result =
+          action === "validate"
+            ? { path, rule: preview.rule, engineVersion: preview.engineVersion, valid: true }
+            : preview;
+        return `Simulation\n${JSON.stringify(result, null, 2)}`;
+      } catch (error) {
+        if (error instanceof ConfigError)
+          return (
+            "Simulation\n" +
+            JSON.stringify({
+              valid: false,
+              path,
+              code: error.code,
+              at: error.at,
+              message: error.message,
+            })
+          );
+        throw error;
+      }
+    }
     if (command === "simulate" && argc === 1) send({ type: "RUN_SIMULATION" });
     else if (command === "simulation" && argc === 2) {
       if (action === "start") send({ type: "START_SIMULATION" });

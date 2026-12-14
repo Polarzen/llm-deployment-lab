@@ -1,3 +1,4 @@
+import { ConfigError, previewConfig } from "./config-draft.ts";
 import {
   assertSettings,
   type Deployment,
@@ -91,6 +92,10 @@ export interface WorkspaceSnapshot {
   files: VirtualEntry[];
   customModels: ModelProfile[];
   deployment: Deployment | null;
+  configOrigin?: Pick<
+    ReturnType<typeof previewConfig>,
+    "path" | "rule" | "engineVersion" | "fields"
+  >;
 }
 
 type ActionBody =
@@ -115,6 +120,7 @@ type ActionBody =
       text?: string;
     }
   | { type: "REGISTER_MODEL"; metadata: unknown }
+  | { type: "APPLY_CONFIG_FILE"; path: string }
   | { type: "RUN_ENGINE_COMMAND"; settings: DeploymentSettings }
   | { type: "CONFIGURE_DEPLOYMENT"; settings: DeploymentSettings }
   | {
@@ -529,6 +535,35 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
       apply(state, { ...metadata, type: "RUN_SIMULATION" });
       return true;
     }
+    case "APPLY_CONFIG_FILE": {
+      requireValue(
+        Number.isSafeInteger(action.expectedRevision),
+        "CONFLICT",
+        "A preview revision is required",
+      );
+      let preview: ReturnType<typeof previewConfig>;
+      try {
+        preview = previewConfig(state, action.path);
+      } catch (error) {
+        throw new Rejected(
+          "INVALID",
+          error instanceof ConfigError
+            ? `${error.code} at ${error.at}: ${error.message}`
+            : error instanceof Error
+              ? error.message
+              : "Invalid virtual draft",
+        );
+      }
+      apply(state, {
+        id: action.id,
+        source: action.source,
+        type: "CONFIGURE_DEPLOYMENT",
+        settings: preview.settings,
+      });
+      const { path, rule, engineVersion, fields } = preview;
+      state.configOrigin = { path, rule, engineVersion, fields };
+      return true;
+    }
     case "CONFIGURE_DEPLOYMENT": {
       requireValue(
         findDevice(state, action.settings.engineDeviceId).kind === "engine" &&
@@ -545,6 +580,7 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
         );
       }
       state.deployment = { ...action.settings, status: "idle", events: [] };
+      delete state.configOrigin;
       return true;
     }
     case "START_SIMULATION":
@@ -780,7 +816,8 @@ export class Workspace {
         if (
           draft.deployment?.status === "failed" &&
           !action.type.endsWith("_SIMULATION") &&
-          action.type !== "RUN_ENGINE_COMMAND"
+          action.type !== "RUN_ENGINE_COMMAND" &&
+          action.type !== "EDIT_VIRTUAL_FILE"
         ) {
           draft.deployment.status = "idle";
           draft.deployment.events = [];

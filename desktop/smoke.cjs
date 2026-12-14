@@ -17,7 +17,8 @@ async function run() {
   const js = (source) => view.executeJavaScript(source);
   async function until(source) {
     for (let i=0;i<70;i++){if(await js(source))return;await pause(140);}
-    throw new Error("Expected UI state was not observed: "+source);
+    const observed=await js("({ status: document.querySelector('[data-testid=simulation-status]')?.textContent, messages: Array.from(document.querySelectorAll('[role=status]')).map(node=>node.textContent), invalid: Array.from(document.querySelectorAll('input:invalid,select:invalid')).map(node=>[node.name,node.validationMessage,node.value,Array.from(node.options??[]).map(option=>[option.value,option.selected])]) })");
+    throw new Error("Expected UI state was not observed: "+source+"; observed "+JSON.stringify(observed));
   }
   const click = (label) => js(`Array.from(document.querySelectorAll("button")).find(b=>b.textContent.trim()===${JSON.stringify(label)}).click()`);
   const status = (expected) => `document.querySelector('[data-testid="simulation-status"]')?.textContent === ${JSON.stringify(expected)}`;
@@ -61,6 +62,23 @@ async function run() {
   view.sendInputEvent({type:"char",keyCode:"\r"});
   view.sendInputEvent({type:"keyUp",keyCode:"Enter"});
   await until("document.querySelector('input[name=context]').value==='4096'");
+  await js("document.querySelector('[data-testid=config-editor]').open = true");
+  await click("保存草稿");
+  await until("document.querySelector('[data-testid=config-editor] [role=status]').textContent.includes('草稿已保存')");
+  assert.equal(await js("document.querySelector('input[name=context]').value"),"4096");
+  await click("校验草稿");
+  await until("document.querySelector('[data-testid=config-editor] [role=status]').textContent.includes('校验通过')");
+  await click("预览差异");
+  await until("document.querySelector('[data-testid=config-preview]').textContent.includes('4096 → 8192')");
+  await js("document.querySelector('[data-testid=config-preview]').scrollIntoView()");
+  await capture("04-config-preview.png");
+  await click("取消预览");
+  await until("!document.querySelector('[data-testid=config-preview]')");
+  assert.equal(await js("document.querySelector('input[name=context]').value"),"4096");
+  await click("预览差异");
+  await click("确认应用配置");
+  await until("document.querySelector('input[name=context]').value==='8192'");
+  await until(status("idle"));
   await click("Step");
   await until(status("paused"));
   await until("document.body.textContent.includes('CONFIG_VALIDATED')");
@@ -88,6 +106,7 @@ async function run() {
   for(const target of ["CPU","GPU","RAM","存储","操作系统"]) await connect("CONTAINS","虚拟主机",target,++edges);
   await connect("RUNS_ON","引擎","操作系统",++edges);
   await connect("LOADS","引擎","模型",++edges);
+  await until("Boolean(document.querySelector('select[name=engineDeviceId]')?.value && document.querySelector('select[name=modelDeviceId]')?.value)");
   await click("应用部署");
   await until(status("idle"));
   await click("Run");
