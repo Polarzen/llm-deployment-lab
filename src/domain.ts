@@ -12,7 +12,7 @@ export interface HardwareProfile {
 
 export interface ModelProfile {
   id: string;
-  architecture: "mha" | "gqa";
+  architecture: "mha" | "gqa" | "mqa";
   parameters: number;
   layers: number;
   hidden: number;
@@ -86,8 +86,11 @@ export function parseModel(raw: unknown): ModelProfile {
   );
   const id = nonempty(data.id, "id", code);
   const { architecture } = data;
-  if (architecture !== "mha" && architecture !== "gqa") {
-    fail("UNSUPPORTED_MODEL_ARCHITECTURE", "Supported attention architectures are mha and gqa.");
+  if (architecture !== "mha" && architecture !== "gqa" && architecture !== "mqa") {
+    fail(
+      "UNSUPPORTED_MODEL_ARCHITECTURE",
+      "Supported attention architectures are mha, gqa, and mqa.",
+    );
   }
   const parameters = integer(data.parameters, "parameters", code);
   const layers = integer(data.layers, "layers", code);
@@ -99,7 +102,13 @@ export function parseModel(raw: unknown): ModelProfile {
   if (hidden !== heads * headDim) {
     fail(code, "hidden must equal heads × headDim.");
   }
-  if (architecture === "mha" ? kvHeads !== heads : kvHeads >= heads || heads % kvHeads !== 0) {
+  if (
+    architecture === "mha"
+      ? kvHeads !== heads
+      : architecture === "mqa"
+        ? kvHeads !== 1
+        : kvHeads >= heads || heads % kvHeads !== 0
+  ) {
     fail(
       code,
       "MHA requires one KV head per query head. GQA requires equal groups of query heads.",
@@ -139,7 +148,7 @@ export const defaultConfig: Config = {
   precision: "fp16",
 };
 
-export function validate(c: Config): ModelProfile {
+export function validate(c: Config, catalog: readonly ModelProfile[] = models): ModelProfile {
   const code = "INVALID_ENGINE_ARGUMENT";
   const config = fields(
     c,
@@ -156,7 +165,7 @@ export function validate(c: Config): ModelProfile {
     integer(hardware.storage, "storage", code, 0);
   }
   const id = nonempty(config.model, "model", code);
-  const model = models.find((candidate) => candidate.id === id);
+  const model = catalog.find((candidate) => candidate.id === id);
   if (!model) {
     fail("MODEL_METADATA_MISSING", `Unknown model: ${id}.`);
   }
