@@ -3,10 +3,15 @@ import { simulateDeployment } from "./deployment.ts";
 import { engineVersions } from "./engine-versions.ts";
 import { type Fault, faultLimit, faultRule } from "./faults.ts";
 import { decodeProject, type Position, projectLimit, stoppedProjectInput } from "./project-file.ts";
+import { makeTrace, type StoredTrace, validateTrace } from "./run-trace.ts";
 import type { Workspace } from "./workspace.ts";
 
 export type ScenarioId = "A" | "B";
-export type Scenario = { workspace: Workspace; positions: Map<string, Position> };
+export type Scenario = {
+  workspace: Workspace;
+  positions: Map<string, Position>;
+  importedTrace?: StoredTrace;
+};
 export type Experiment = {
   projectId: string;
   name: string;
@@ -41,7 +46,9 @@ function parseRules(input: unknown): void {
   )
     throw new Error("Unsupported simulation rule reference");
 }
-function scenarioInput(project: Experiment, scene: Scenario) {
+function scenarioInput(project: Experiment, scene: Scenario, includeTrace?: boolean) {
+  const run = includeTrace === true ? scene.workspace.lastRun : undefined;
+  const trace = includeTrace === false ? undefined : run ? makeTrace(run) : scene.importedTrace;
   const state = scene.workspace.snapshot;
   return {
     workspace: stoppedProjectInput(
@@ -51,11 +58,14 @@ function scenarioInput(project: Experiment, scene: Scenario) {
       scene.positions,
       project.createdAt,
     ),
+    ...(trace ? { trace } : {}),
     faults: [...(state.faults ?? [])].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
   };
 }
-function restoreScenario(input: unknown): ReturnType<typeof decodeProject> {
-  const root = record(input, ["workspace", "faults"]);
+function restoreScenario(
+  input: unknown,
+): ReturnType<typeof decodeProject> & Pick<Scenario, "importedTrace"> {
+  const root = record(input, ["workspace", "faults"], ["trace"]);
   if (!Array.isArray(root.faults) || root.faults.length > faultLimit)
     throw new Error("Invalid experiment fault count");
   const restored = decodeProject(JSON.stringify(root.workspace));
@@ -68,7 +78,9 @@ function restoreScenario(input: unknown): ReturnType<typeof decodeProject> {
     });
     if (!outcome.ok) throw new Error(outcome.message);
   }
-  return restored;
+  return Object.hasOwn(root, "trace")
+    ? { ...restored, importedTrace: validateTrace(root.trace) }
+    : restored;
 }
 export function decodeExperiment(text: string): Experiment {
   const parsed = readStrictJson(text, projectLimit, 20);
@@ -105,14 +117,14 @@ export function decodeExperiment(text: string): Experiment {
     b,
   };
 }
-export function encodeExperiment(project: Experiment): string {
+export function encodeExperiment(project: Experiment, includeTrace?: boolean): string {
   const text = JSON.stringify(
     {
       schemaVersion: 2,
       rules,
       active: project.active,
-      a: scenarioInput(project, project.a),
-      ...(project.b ? { b: scenarioInput(project, project.b) } : {}),
+      a: scenarioInput(project, project.a, includeTrace),
+      ...(project.b ? { b: scenarioInput(project, project.b, includeTrace) } : {}),
     },
     null,
     2,
@@ -145,7 +157,7 @@ export function copyBaseline(project: Experiment): Experiment {
     b?.allocations.length
   )
     throw new Error("Stop A and any existing B before copying");
-  const clone = restoreScenario(scenarioInput(project, project.a));
+  const clone = restoreScenario(scenarioInput(project, project.a, false));
   project.a.workspace.freezeInputs();
   return { ...project, b: clone, active: "B" };
 }

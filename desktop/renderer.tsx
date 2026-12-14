@@ -5,6 +5,7 @@ import { Terminal } from "@xterm/xterm";
 import "@xyflow/react/dist/style.css";
 import "@xterm/xterm/css/xterm.css";
 import "./style.css";
+import { TimelinePanel } from "./timeline-panel.tsx";
 import { ComparisonPanel } from "./comparison-panel.tsx";
 import { FaultPanel } from "./fault-panel.tsx";
 import { ConfigError, previewConfig } from "../src/config-draft.ts";
@@ -132,9 +133,10 @@ function App(){
   const [selected,setSelected]=useState("");
   const [edgeType,setEdgeType]=useState<ConnectionKind>("CONTAINS");
   const [message,setMessage]=useState("");
-  const [eventId,setEventId]=useState(0);
+  const [includeTrace,setIncludeTrace]=useState(false);
   const [configSession,setConfigSession]=useState(0);
-  const {workspace,positions}=activeScene(project);
+  const scene=activeScene(project);
+  const {workspace,positions}=scene;
   const liveWorkspace=useRef(workspace);
   useEffect(()=>workspace.subscribe(()=>setRevision(n=>n+1)),[workspace]);
   const snapshot=workspace.snapshot;
@@ -163,7 +165,7 @@ function App(){
   },[workspace,deployment?.status,revision]);
   function replace(next:typeof project){
     liveWorkspace.current=activeScene(next).workspace;
-    setProject(next);setSelected("");setEventId(0);setMessage("");setConfigSession(n=>n+1);
+    setProject(next);setSelected("");setMessage("");setConfigSession(n=>n+1);
   }
   function changeScene(id:ScenarioId) {
     if (id===project.active) return;
@@ -189,15 +191,14 @@ function App(){
       if(point)move(id,point);
     }
   };
-  const event=deployment?.events.find(e=>e.id===eventId)??deployment?.events.at(-1);
   async function save(){
     try {
-      const result=await window.projectFiles.save(encodeExperiment(project));
+      const result=await window.projectFiles.save(encodeExperiment(project,includeTrace));
       if(result)setMessage(`已保存 ${result}`);
     } catch(e){setMessage(errorText(e));}
   }
   async function open(){
-    try {const text=await window.projectFiles.open();if(text!==null)replace(decodeExperiment(text));}catch(e){setMessage(errorText(e));}
+    try {const text=await window.projectFiles.open();if(text!==null){const opened=decodeExperiment(text);replace(opened);setIncludeTrace(Boolean(opened.a.importedTrace||opened.b?.importedTrace));}}catch(e){setMessage(errorText(e));}
   }
   function configure(form:FormData){
     const engineDeviceId=String(form.get("engineDeviceId")??"");
@@ -210,9 +211,9 @@ function App(){
   const nodes=snapshot.devices.map((d,i)=>({id:d.id,data:{label:`${d.name}${d.enabled?"":"（禁用）"}`},type:"default",position:positions.get(d.id)??{x:(i%3)*176,y:Math.floor(i/3)*100},selected:d.id===selected}));
   const labels=snapshot.connections.map(e=>({id:e.id,source:e.from,target:e.to,label:e.kind}));
   return <main>
-    <header className="top"><div><h1>LLM Deployment Lab</h1><small>本地部署仿真 · 不启动推理引擎</small></div><span className="pill">Simulation</span><span className="grow"/><button onClick={()=>{if(window.confirm("新建实验并替换当前工作区？"))replace(initial(false));}}>新建</button><button onClick={()=>{if(window.confirm("加载参考实验并替换当前工作区？"))replace(initial(true));}}>参考实验</button><button onClick={open}>打开</button><button onClick={save}>保存 / 另存为</button></header>
+    <header className="top"><div><h1>LLM Deployment Lab</h1><small>本地部署仿真 · 不启动推理引擎</small></div><span className="pill">Simulation</span><span className="grow"/><button onClick={()=>{if(window.confirm("新建实验并替换当前工作区？")){setIncludeTrace(false);replace(initial(false));}}}>新建</button><button onClick={()=>{if(window.confirm("加载参考实验并替换当前工作区？")){setIncludeTrace(false);replace(initial(true));}}}>参考实验</button><button onClick={open}>打开</button><label><input type="checkbox" aria-label="保存时附带轨迹" checked={includeTrace} onChange={e=>setIncludeTrace(e.target.checked)}/>保存时附带轨迹</label><button onClick={save}>保存 / 另存为</button></header>
     <section className="toolbar"><input value={project.name} maxLength={120} aria-label="项目名称" onChange={e=>setProject({...project,name:e.target.value})}/>
-      <button onClick={()=>dispatch({type:"START_SIMULATION"})}>Run</button><button onClick={()=>dispatch({type:"STEP_SIMULATION"})}>Step</button><button onClick={()=>dispatch({type:"PAUSE_SIMULATION"})}>Pause</button><button onClick={()=>dispatch({type:"RESUME_SIMULATION"})}>Resume</button><button onClick={()=>dispatch({type:"STOP_SIMULATION"})}>Stop</button><button onClick={()=>{setEventId(0);dispatch({type:"RESET_SIMULATION"});}}>Reset</button>
+      <button onClick={()=>dispatch({type:"START_SIMULATION"})}>Run</button><button onClick={()=>dispatch({type:"STEP_SIMULATION"})}>Step</button><button onClick={()=>dispatch({type:"PAUSE_SIMULATION"})}>Pause</button><button onClick={()=>dispatch({type:"RESUME_SIMULATION"})}>Resume</button><button onClick={()=>dispatch({type:"STOP_SIMULATION"})}>Stop</button><button onClick={()=>dispatch({type:"RESET_SIMULATION"})}>Reset</button>
       <button aria-pressed={project.active==="A"} onClick={()=>changeScene("A")}>场景 A</button><button aria-pressed={project.active==="B"} disabled={!project.b} onClick={()=>changeScene("B")}>场景 B</button>
       <button onClick={copyA}>{project.b?"恢复 B":"冻结 A 并复制 B"}</button><span data-testid="scenario-active">{project.active}{workspace.inputsFrozen?" · 冻结":""}</span>
       <span data-testid="simulation-status" className={deployment?.status==="failed"?"warn":"pill"}>{deployment?.status??"unconfigured"}</span><small className="message" role="status">{message}</small>
@@ -265,7 +266,7 @@ function App(){
       </aside>
     </div>
     <div className="foot"><section className="panel"><h2>Deployment Shell</h2><Console workspace={workspace}/></section>
-      <section className="panel"><h2>模拟事件</h2><ol className="events">{deployment?.events.map(e=><li key={e.id}><button onClick={()=>setEventId(e.id)}>{e.id}. {e.type}</button></li>)}</ol>{event&&<pre className="details">{JSON.stringify(event.diagnostic,null,2)}</pre>}</section>
+      <TimelinePanel key={"timeline-"+configSession} scene={scene} snapshot={snapshot}/>
     </div>
   </main>;
 }

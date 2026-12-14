@@ -73,7 +73,7 @@ function deploymentSettings(value: object): DeploymentSettings {
 }
 
 export function stoppedProjectInput(
-  workspace: Workspace,
+  workspace: Pick<Workspace, "snapshot">,
   projectId: string,
   name: string,
   positions: ReadonlyMap<string, Position>,

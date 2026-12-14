@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { previewFaultDisable } from "../src/fault-repair.ts";
 import { createReferenceWorkspace } from "../src/reference-workspace.ts";
+import { makeTrace, replayTrace } from "../src/run-trace.ts";
 import { WorkspaceShell } from "../src/workspace-shell.ts";
 
 const fixture = () => {
@@ -37,6 +38,12 @@ for (const [command, diagnostic] of cases) {
     shell.execute("simulate");
     const failed = workspace.snapshot;
     assert.equal(failed.deployment?.status, "failed");
+    const run = workspace.lastRun;
+    assert.ok(run);
+    const replayed = replayTrace(makeTrace(run));
+    assert.ok(replayed.ok);
+    assert.equal(replayed.status, "failed");
+    assert.deepEqual(workspace.snapshot, failed);
     assert.deepEqual(failed.devices, devices);
     assert.deepEqual(failed.allocations, []);
     const events = failed.deployment?.events ?? [];
@@ -95,6 +102,11 @@ test("combined faults share the ordered pipeline and never allocate either pool 
     ram: { requiredBytes: 4_268_435_456, availableBytes: 2_147_483_648, fits: false },
   });
   assert.deepEqual(workspace.snapshot.allocations, []);
+  const run = workspace.lastRun;
+  assert.ok(run);
+  const replayed = replayTrace(makeTrace(run));
+  assert.ok(replayed.ok);
+  assert.equal(replayed.status, "failed");
 });
 
 test("fault plans reject invalid targets and stale repair previews", () => {

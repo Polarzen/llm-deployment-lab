@@ -9,6 +9,7 @@ import {
 import { type ModelProfile, parseModel } from "./domain.ts";
 import { checkFault, type Fault, faultLimit } from "./faults.ts";
 import { workspaceModels } from "./model-registry.ts";
+import { type RunRecord, recordRun } from "./run-record.ts";
 import { modifyVirtualFiles, type VirtualEntry } from "./workspace-files.ts";
 
 export type DeviceKind =
@@ -829,6 +830,11 @@ export class Workspace {
   };
   #listeners = new Set<() => void>();
   #inputsFrozen = false;
+  #lastRun: RunRecord | undefined;
+
+  get lastRun(): RunRecord | undefined {
+    return structuredClone(this.#lastRun);
+  }
 
   get inputsFrozen(): boolean {
     return this.#inputsFrozen;
@@ -882,6 +888,7 @@ export class Workspace {
           draft.deployment.events = [];
         }
         draft.revision += 1;
+        this.#lastRun = recordRun(this.#lastRun, this.#state, draft, action);
         this.#state = draft;
       }
     } catch (error) {
