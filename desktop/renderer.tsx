@@ -5,6 +5,7 @@ import { Terminal } from "@xterm/xterm";
 import "@xyflow/react/dist/style.css";
 import "@xterm/xterm/css/xterm.css";
 import "./style.css";
+import { SweepPanel } from "./sweep-panel.tsx";
 import { ResourcePanel } from "./resource-panel.tsx";
 import { Phase3ResourcePanel } from "./phase3-resource-panel.tsx";
 import { TeachingManifest } from "./teaching-manifest.tsx";
@@ -147,6 +148,7 @@ function App(){
   const [message,setMessage]=useState("");
   const [includeTrace,setIncludeTrace]=useState(false);
   const [configSession,setConfigSession]=useState(0);
+  const [sweepOpen,setSweepOpen]=useState(false);
   const scene=activeScene(project);
   const {workspace,positions}=scene;
   const liveWorkspace=useRef(workspace);
@@ -212,7 +214,12 @@ function App(){
   }
   async function save(){
     try {
-      const result=await window.projectFiles.save(encodeExperiment(project,includeTrace));
+      const text=encodeExperiment(project,includeTrace);
+      const result=await window.projectFiles.save(text);
+      if(result){
+        const sourceSchema=JSON.parse(text).schemaVersion as 2|3;
+        setProject(old=>activeScene(old).workspace===workspace?{...old,sourceSchema}:old);
+      }
       if(result)setMessage(`已保存 ${result}`);
     } catch(e){setMessage(errorText(e));}
   }
@@ -231,15 +238,17 @@ function App(){
   }
   const nodes=snapshot.devices.map((d,i)=>({id:d.id,data:{label:`${d.name}${d.enabled?"":"（禁用）"}`},type:"default",position:positions.get(d.id)??{x:(i%3)*176,y:Math.floor(i/3)*100},selected:d.id===selected}));
   const labels=snapshot.connections.map(e=>({id:e.id,source:e.from,target:e.to,label:e.kind}));
-  return <main>
+  return <main className={sweepOpen?"sweep-mode":undefined}>
     <header className="top"><div><h1>LLM Deployment Lab</h1><small>本地部署仿真 · 不启动推理引擎</small></div><span className="pill">Simulation</span><span className="grow"/><button onClick={()=>{if(window.confirm("新建实验并替换当前工作区？")){setIncludeTrace(false);replace(initial(false));}}}>新建</button><button onClick={()=>{if(window.confirm("加载参考实验并替换当前工作区？")){setIncludeTrace(false);replace(initial(true));}}}>参考实验</button><button onClick={open}>打开</button><label><input type="checkbox" aria-label="保存时附带轨迹" checked={includeTrace} onChange={e=>setIncludeTrace(e.target.checked)}/>保存时附带轨迹</label><button onClick={save}>保存 / 另存为</button></header>
     <section className="toolbar"><input value={project.name} maxLength={120} aria-label="项目名称" onChange={e=>setProject({...project,name:e.target.value})}/>
       <button onClick={()=>dispatch({type:"START_SIMULATION"})}>Run</button><button onClick={()=>dispatch({type:"STEP_SIMULATION"})}>Step</button><button onClick={()=>dispatch({type:"PAUSE_SIMULATION"})}>Pause</button><button onClick={()=>dispatch({type:"RESUME_SIMULATION"})}>Resume</button><button onClick={()=>dispatch({type:"STOP_SIMULATION"})}>Stop</button><button onClick={()=>dispatch({type:"RESET_SIMULATION"})}>Reset</button>
       <button aria-pressed={project.active==="A"} onClick={()=>changeScene("A")}>场景 A</button><button aria-pressed={project.active==="B"} disabled={!project.b} onClick={()=>changeScene("B")}>场景 B</button>
       <button onClick={copyA}>{project.b?"恢复 B":"冻结 A 并复制 B"}</button><span data-testid="scenario-active">{project.active}{workspace.inputsFrozen?" · 冻结":""}</span>
+      <button data-testid="toggle-sweep" aria-expanded={sweepOpen} onClick={()=>setSweepOpen(v=>!v)}>{sweepOpen?"返回工作区":"批量实验 · Simulation"}</button>
       <span data-testid="simulation-status" className={deployment?.status==="failed"?"warn":"pill"}>{deployment?.status??"unconfigured"}</span><small className="message" role="status">{message}</small>
     </section>
-    <div className="layout">
+    <SweepPanel project={project} session={configSession} visible={sweepOpen}/>
+    <div className="layout" hidden={sweepOpen}>
       <aside className="panel"><h2>设备库</h2><div className="palette">{Object.entries(names).map(([kind,label])=><button key={kind} draggable disabled={editBlocked} onDragStart={e=>e.dataTransfer.setData("application/x-llmlab-device",kind)} onClick={()=>add(kind as DeviceKind)}>{label}</button>)}</div>
         <form className="fields divider" onSubmit={e=>{e.preventDefault();const values=new FormData(e.currentTarget);dispatch({type:"CONNECT_DEVICES",connection:{id:crypto.randomUUID(),kind:edgeType,from:String(values.get("sourceNode")),to:String(values.get("targetNode"))}});}}>
           <label>连线类型<select name="edgeType" value={edgeType} onChange={e=>setEdgeType(e.target.value as ConnectionKind)}>{edges.map(kind=><option key={kind}>{kind}</option>)}</select></label>

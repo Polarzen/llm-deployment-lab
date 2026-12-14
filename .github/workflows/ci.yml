@@ -23,6 +23,7 @@ jobs:
       - run: npm run check
       - run: npm run example
       - run: npm run example:phase3
+      - run: npm run example:phase4
 
       - name: Install checksum-verified desktop runtime
         if: runner.os == 'Windows'
@@ -33,6 +34,9 @@ jobs:
       - name: Run Windows desktop smoke
         if: runner.os == 'Windows'
         run: npm run desktop:smoke
+      - name: Verify a fresh desktop process can rebind the saved plan
+        if: runner.os == 'Windows'
+        run: npm run desktop:smoke:restart
       - name: Preserve Windows GUI evidence
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

@@ -100,6 +100,9 @@ async function start({offline=false}={}) {
   window.webContents.on("will-navigate",(event)=>event.preventDefault());
   window.webContents.on("will-attach-webview",(event)=>event.preventDefault());
   attachProjectHandlers();
+  const { attachSweepHandlers } = require("./sweep-files.cjs");
+  const validation = require("../dist/desktop-main/validation.cjs");
+  attachSweepHandlers({ window, ipcMain, dialog, checkSender, duringDialog, validation });
   await window.loadFile(renderer);
   return window;
 }

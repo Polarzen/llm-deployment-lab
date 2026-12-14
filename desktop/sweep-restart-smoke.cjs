@@ -1,0 +1,46 @@
+const assert=require("node:assert/strict");
+const fs=require("node:fs/promises");
+const path=require("node:path");
+const {app,dialog}=require("electron");
+const {start}=require("./main.cjs");
+app.disableHardwareAcceleration();
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const timeout=setTimeout(()=>app.exit(1),45000);
+async function run(){
+  const dir=path.resolve("dist/desktop-smoke");
+  const fixture=path.resolve("examples/phase3-resource-reference.llmlab");
+  const plan=path.join(dir,"rebind.llmplan");
+  const previous=JSON.parse(await fs.readFile(path.join(dir,"experiment-report.json"),"utf8"));
+  const original=await fs.readFile(fixture);
+  const selection=[fixture,plan];
+  dialog.showOpenDialog=async()=>({canceled:false,filePaths:[selection.shift()]});
+  const save=path.join(dir,"restart-report.json");
+  dialog.showSaveDialog=async()=>({canceled:false,filePath:save});
+  const win=await start({offline:true});
+  const view=win.webContents;
+  const js=s=>view.executeJavaScript(s);
+  async function until(s){for(let i=0;i<80;i++){if(await js(s))return;await pause(125);}throw Error("Restart expected UI condition: "+s);}
+  const click=label=>js("Array.from(document.querySelectorAll('button')).find(btn=>btn.textContent.trim()==="+JSON.stringify(label)+").click()");
+  await until("!!document.querySelector('[data-testid=toggle-sweep]')");
+  await click("打开");
+  await until("Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='场景 B'&&!b.disabled)");
+  await click("场景 B");
+  await click("批量实验 · Simulation");
+  await click("导入计划");
+  await until("document.querySelector('[data-testid=sweep-message]').textContent.includes('尚未运行')");
+  assert.equal(await js("!!document.querySelector('[data-testid=sweep-results]')"),false);
+  await click("校验与预览");
+  await click("运行批量实验");
+  await until("document.querySelector('[data-testid=sweep-results]')?.textContent.includes('已采样最大通过值：8472')");
+  assert.equal(await js("document.querySelector('[data-testid=simulation-status]').textContent"),"idle");
+  await click("导出 JSON");
+  await until("document.querySelector('[data-testid=sweep-message]').textContent.includes('报告已导出')");
+  const actual=JSON.parse(await fs.readFile(save,"utf8"));
+  assert.deepEqual(actual,previous);
+  assert.deepEqual(await fs.readFile(fixture),original);
+  const image=await view.capturePage();
+  assert.equal(image.isEmpty(),false);
+  await fs.writeFile(path.join(dir,"p4-restart-rebind.png"),image.toPNG());
+  console.log("PHASE4_RESTART_PASS | independent Electron process, same project and saved plan, deep-equal canonical report");
+}
+run().then(()=>{clearTimeout(timeout);app.exit(0);},e=>{clearTimeout(timeout);console.error(e);app.exit(1);});
