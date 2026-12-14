@@ -14,7 +14,7 @@ export interface DeploymentSettings {
 }
 
 export interface Deployment extends DeploymentSettings {
-  status: "idle" | "ready" | "failed";
+  status: "idle" | "running" | "paused" | "ready" | "failed";
   events: SimulationEvent[];
 }
 
@@ -60,7 +60,11 @@ function capacity(state: WorkspaceSnapshot, device: Device): number {
   );
 }
 
-export function simulateDeployment(state: WorkspaceSnapshot, plan: DeploymentSettings) {
+export function simulateDeployment(
+  state: WorkspaceSnapshot,
+  plan: DeploymentSettings,
+  eventLimit?: number,
+) {
   const active = (id: string, kind: Device["kind"]) =>
     state.devices.find((device) => device.id === id && device.kind === kind && device.enabled);
   const host = state.devices.find((device) => device.kind === "host" && device.enabled);
@@ -114,7 +118,12 @@ export function simulateDeployment(state: WorkspaceSnapshot, plan: DeploymentSet
   };
   const model = validate(config);
   const lab = new Lab(config);
-  const events = lab.run();
+  if (eventLimit === undefined) lab.run();
+  else {
+    for (let count = 0; count < eventLimit && lab.hasPendingEvents; count += 1) lab.step();
+  }
+  const events = lab.events;
+  if (lab.hasPendingEvents) return { status: "in-progress", events, allocations: [] } as const;
   const outcome = lab.state;
   if (outcome.status !== "ready" || outcome.weightBytes === null || outcome.kvBytes === null) {
     return { status: "failed", events, allocations: [] } as const;

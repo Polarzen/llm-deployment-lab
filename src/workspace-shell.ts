@@ -19,6 +19,7 @@ const commands = [
   "config set precision fp16|int8",
   "gpu set --vram <integer>GiB",
   "simulate",
+  "simulation start|step|pause|resume|reset",
   "service status",
   "service stop",
 ];
@@ -67,7 +68,14 @@ export class WorkspaceShell {
     if (command === "config" && action === "show" && argc === 2)
       return `Simulation\n${JSON.stringify(plan, null, 2)}`;
     if (command === "simulate" && argc === 1) send({ type: "RUN_SIMULATION" });
-    else if (command === "service" && action === "stop" && argc === 2)
+    else if (command === "simulation" && argc === 2) {
+      if (action === "start") send({ type: "START_SIMULATION" });
+      else if (action === "step") send({ type: "STEP_SIMULATION" });
+      else if (action === "pause") send({ type: "PAUSE_SIMULATION" });
+      else if (action === "resume") send({ type: "RESUME_SIMULATION" });
+      else if (action === "reset") send({ type: "RESET_SIMULATION" });
+      else throw new Error("Unsupported simulation control");
+    } else if (command === "service" && action === "stop" && argc === 2)
       send({ type: "STOP_SIMULATION" });
     else if (command === "service" && action === "status" && argc === 2)
       return `Simulation\n${plan?.status ?? "unconfigured"}`;

@@ -103,7 +103,17 @@ type ActionBody =
     }
   | { type: "RELEASE"; target: string }
   | { type: "CONFIGURE_DEPLOYMENT"; settings: DeploymentSettings }
-  | { type: "RUN_SIMULATION" | "STOP_SIMULATION" }
+  | {
+      type:
+        | "START_SIMULATION"
+        | "RUN_SIMULATION"
+        | "STEP_SIMULATION"
+        | "TICK_SIMULATION"
+        | "PAUSE_SIMULATION"
+        | "RESUME_SIMULATION"
+        | "RESET_SIMULATION"
+        | "STOP_SIMULATION";
+    }
   | {
       type: "CONFIGURE_VIRTUAL_OS";
       target: string;
@@ -298,7 +308,9 @@ function environmentInUse(state: WorkspaceSnapshot, id: string): boolean {
 }
 
 function apply(state: WorkspaceSnapshot, action: Action): boolean {
-  if (state.deployment?.status === "ready" && action.type !== "STOP_SIMULATION") {
+  const status = state.deployment?.status;
+  const control = action.type.endsWith("_SIMULATION");
+  if ((status === "running" || status === "paused" || status === "ready") && !control) {
     throw new Rejected(
       "IN_USE",
       "Stop the current simulated deployment before changing its workspace",
@@ -475,33 +487,65 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
       state.deployment = { ...action.settings, status: "idle", events: [] };
       return true;
     }
-    case "RUN_SIMULATION": {
+    case "START_SIMULATION":
+    case "RUN_SIMULATION":
+    case "STEP_SIMULATION":
+    case "TICK_SIMULATION": {
       const plan = state.deployment;
       requireValue(plan, "NOT_FOUND", "Configure a deployment first");
+      if (action.type === "TICK_SIMULATION" && plan.status !== "running") return false;
+      if (action.type === "START_SIMULATION" && plan.status !== "idle") return false;
+      if (plan.status === "failed" || plan.status === "ready") {
+        throw new Rejected("IN_USE", "Reset the previous simulation before starting again");
+      }
       requireValue(
         !state.allocations.some(({ ownerId }) => ownerId === plan.engineDeviceId),
         "IN_USE",
         "Release existing engine allocations before starting",
       );
+      const eventLimit =
+        action.type === "START_SIMULATION"
+          ? 0
+          : action.type === "RUN_SIMULATION"
+            ? undefined
+            : plan.events.length + 1;
       let run: ReturnType<typeof simulateDeployment>;
       try {
-        run = simulateDeployment(state, plan);
+        run = simulateDeployment(state, plan, eventLimit);
       } catch (error) {
         throw new Rejected(
           "INVALID",
           error instanceof Error ? error.message : "Invalid deployment topology",
         );
       }
-      apply(state, {
-        type: "ALLOCATE",
-        id: action.id,
-        source: action.source,
-        allocations: [...run.allocations],
-      });
-      plan.status = run.status;
+      if (run.status === "in-progress") {
+        plan.status = action.type === "STEP_SIMULATION" ? "paused" : "running";
+      } else {
+        // The pipeline and accounting are both applied to this draft. No
+        // external observer can see a ready state without committed allocations.
+        plan.status = "idle";
+        apply(state, {
+          type: "ALLOCATE",
+          id: action.id,
+          source: "INTERNAL",
+          allocations: [...run.allocations],
+        });
+        plan.status = run.status;
+      }
       plan.events = run.events;
       return true;
     }
+    case "PAUSE_SIMULATION": {
+      if (state.deployment?.status !== "running") return false;
+      state.deployment.status = "paused";
+      return true;
+    }
+    case "RESUME_SIMULATION": {
+      if (state.deployment?.status !== "paused") return false;
+      state.deployment.status = "running";
+      return true;
+    }
+    case "RESET_SIMULATION":
     case "STOP_SIMULATION": {
       const plan = state.deployment;
       if (!plan || plan.status === "idle") return false;
@@ -671,7 +715,7 @@ export class Workspace {
       const draft = this.snapshot;
       changed = apply(draft, structuredClone(action));
       if (changed) {
-        if (draft.deployment?.status === "failed" && action.type !== "RUN_SIMULATION") {
+        if (draft.deployment?.status === "failed" && !action.type.endsWith("_SIMULATION")) {
           draft.deployment.status = "idle";
           draft.deployment.events = [];
         }

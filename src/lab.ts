@@ -101,6 +101,10 @@ export class Lab {
     return structuredClone(this.#state);
   }
 
+  get hasPendingEvents(): boolean {
+    return this.#queue.length > 0;
+  }
+
   get events(): SimulationEvent[] {
     return structuredClone(this.#events);
   }

@@ -15,7 +15,7 @@ for await (const line of terminal) {
   if (!line.trim()) continue;
   try {
     stdout.write(`${shell.execute(line)}\n`);
-    if (line.trim() === "simulate") {
+    if (line.trim() === "simulate" || line.trim() === "simulation step") {
       const snapshot = workspace.snapshot;
       const event = snapshot.deployment?.events.at(-1);
       stdout.write(
