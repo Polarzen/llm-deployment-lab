@@ -69,6 +69,12 @@ function checkPool(requiredBytes: number, availableBytes: number): PoolCheck {
   return { requiredBytes, availableBytes, fits: requiredBytes <= availableBytes };
 }
 
+function validatedSnapshot(config: Config): Config {
+  const snapshot = structuredClone(config);
+  validate(snapshot);
+  return snapshot;
+}
+
 export class Lab {
   readonly files = new VirtualFileSystem();
   readonly #initialConfig: Config;
@@ -79,8 +85,7 @@ export class Lab {
   #running = false;
 
   constructor(config: Config = defaultConfig) {
-    validate(config);
-    this.#initialConfig = structuredClone(config);
+    this.#initialConfig = validatedSnapshot(config);
     this.#config = this.#initialConfig;
     this.restart();
   }
@@ -102,8 +107,7 @@ export class Lab {
   }
 
   reset(snapshot: Config = this.#initialConfig): void {
-    validate(snapshot);
-    this.#config = structuredClone(snapshot);
+    this.#config = validatedSnapshot(snapshot);
     this.restart();
   }
 

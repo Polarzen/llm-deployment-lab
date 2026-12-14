@@ -102,6 +102,23 @@ test("config mutations commit atomically and reset restores an isolated snapshot
   assert.equal(lab.run().at(-1)?.after.kvBytes, GiB);
 });
 
+test("incomplete cloned snapshots never replace configuration, history or pending work", () => {
+  const snapshot = structuredClone(defaultConfig);
+  Object.defineProperty(snapshot, "context", { enumerable: false });
+  assert.throws(() => new Lab(snapshot), /Missing field: context/);
+
+  const lab = new Lab();
+  lab.step();
+  const prior = lab.events;
+  assert.throws(() => lab.reset(snapshot), /Missing field: context/);
+  const hardware = lab.config.hardware;
+  Object.defineProperty(hardware, "ram", { enumerable: false });
+  assert.throws(() => lab.update({ hardware, context: 1024 }), /Missing field: ram/);
+  assert.deepEqual(lab.config, defaultConfig);
+  assert.deepEqual(lab.events, prior);
+  assert.equal(lab.step()?.type, "MODEL_METADATA_RESOLVED");
+});
+
 test("capacity failures report both pools and never reserve a partial allocation", () => {
   for (const scenario of [
     { vram: GiB, ram: 24 * GiB, failures: ["GPU_MEMORY_EXCEEDED"] },
