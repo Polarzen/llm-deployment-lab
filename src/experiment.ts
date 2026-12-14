@@ -23,6 +23,7 @@ export type Experiment = {
   name: string;
   createdAt: string;
   active: ScenarioId;
+  sourceSchema?: 1 | 2 | 3;
   a: Scenario;
   b?: Scenario;
 };
@@ -136,6 +137,7 @@ export function decodeExperiment(text: string): Experiment {
       createdAt: old.createdAt,
       active: "A",
       a: old,
+      sourceSchema: 1,
     };
   }
   const version = (parsed as Dict).schemaVersion;
@@ -156,6 +158,7 @@ export function decodeExperiment(text: string): Experiment {
     name: a.name,
     createdAt: a.createdAt,
     active: root.active,
+    sourceSchema: version,
     a,
     b,
   };

@@ -1,0 +1,19 @@
+{
+  "kind": "llmlab-sweep",
+  "version": 1,
+  "projectSchema": 3,
+  "scene": "A",
+  "resourceRule": "phase2-resource-v1",
+  "kvLayout": "f16-f16",
+  "axis": "gpuLayers",
+  "values": [
+    0,
+    16,
+    30,
+    31,
+    32
+  ],
+  "budget": {
+    "maxPoints": 5
+  }
+}
