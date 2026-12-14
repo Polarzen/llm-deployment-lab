@@ -9,7 +9,7 @@
 - **GPU unavailable:** sets placement availability to false before a GPU capacity check. A CPU-only plan remains independent.
 - **VRAM/RAM pressure:** applies before capacity checks and reduces only the matching effective virtual budget, never physical memory or workspace capacity. Pressure beyond the remaining budget leaves zero available bytes. Normal demand and all-or-nothing allocation still apply.
 
-The fault event identifies its target, parameters, firing stage and clearing condition. The following resource or validation event reports the actual resulting condition. The repair preview runs the same simulation with the selected fault disabled on a private copy; it changes no state. Confirming disables only that fault against the preview revision. Rerunning is a separate action. Other faults can still prevent recovery. For the interim v1 format, save rejects a nonempty fault plan rather than dropping it; migration to the new project format is a separate step.
+The fault event identifies its target, parameters, firing stage and clearing condition. The following resource or validation event reports the actual resulting condition. The repair preview runs the same simulation with the selected fault disabled on a private copy; it changes no state. Confirming disables only that fault against the preview revision. Rerunning is a separate action. Other faults can still prevent recovery. The legacy v1 encoder rejects a nonempty fault plan rather than dropping it. The desktop now saves schema v2, preserving each scenario's plan without restoring a running service.
 
 ## Example
 

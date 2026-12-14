@@ -828,6 +828,17 @@ export class Workspace {
     deployment: null,
   };
   #listeners = new Set<() => void>();
+  #inputsFrozen = false;
+
+  get inputsFrozen(): boolean {
+    return this.#inputsFrozen;
+  }
+
+  freezeInputs(): void {
+    if (this.#state.deployment && this.#state.deployment.status !== "idle")
+      throw new Error("Stop the simulation before freezing inputs");
+    this.#inputsFrozen = true;
+  }
 
   get snapshot(): WorkspaceSnapshot {
     return structuredClone(this.#state);
@@ -852,6 +863,11 @@ export class Workspace {
         action.expectedRevision === undefined || action.expectedRevision === this.#state.revision,
         "CONFLICT",
         "Workspace revision changed",
+      );
+      requireValue(
+        !this.#inputsFrozen || action.type.endsWith("_SIMULATION"),
+        "IN_USE",
+        "Baseline A inputs are frozen",
       );
       const draft = this.snapshot;
       changed = apply(draft, structuredClone(action));

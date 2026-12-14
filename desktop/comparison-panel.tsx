@@ -1,0 +1,56 @@
+import React, { useState } from "react";
+import { GiB } from "../src/domain.ts";
+import { activeScene, compareScenarios, previewGpuResize, type Experiment } from "../src/experiment.ts";
+
+const word = (value:unknown) => value===null || value===undefined ? "Unknown" : String(value);
+const bytes = (value:number|null|undefined) => value===null || value===undefined
+  ? "Unknown" : [value,"B", "("+(value/GiB).toFixed(3)+" GiB)"].join(" ");
+export function ComparisonPanel({project}: {project:Experiment}) {
+  const [size,setSize] = useState("12");
+  const [notice,setNotice] = useState("");
+  const [preview,setPreview] = useState<ReturnType<typeof previewGpuResize>>();
+  const active = activeScene(project);
+  const snapshot = active.workspace.snapshot;
+  const comparison = compareScenarios(project);
+  const edit = project.active==="B" && snapshot.deployment && ["idle","failed"].includes(snapshot.deployment.status);
+  const reset = () => { setNotice("");setPreview(undefined); };
+  const stale = preview?.revision!==snapshot.revision;
+  function proposed() {
+    reset();
+    try{setPreview(previewGpuResize(active,Number(size)*GiB));}
+    catch(error){setNotice(error instanceof Error?error.message:"显存预览失败");}
+  }
+  function apply() {
+    if(!edit||!preview||stale)return;
+    const outcome=active.workspace.dispatch({id:crypto.randomUUID(),source:"GUI",type:"UPDATE_DEVICE",target:preview.target,
+      patch:{capacityBytes:preview.capacityBytes},expectedRevision:preview.revision});
+    setPreview(undefined);
+    setNotice(outcome.ok?"B 的虚拟显存已调整，未启动模拟":outcome.message);
+  }
+  return <details className="fields divider" data-testid="ab-comparison">
+    <summary>A/B 对照 · Simulation</summary>
+    {!comparison?<small>复制停止的 A 来建立独立的 B。</small>:<>
+      <div className="row"><small>变化的输入：{comparison.inputChanges.join("、")||"无"}</small></div>
+      <table className="compare-table"><thead><tr><th>指标</th><th>A</th><th>B</th></tr></thead><tbody>
+        {(["model","engine","engineVersion","context","parallel","gpuLayers","precision","status"] as const).map(key=>
+          <tr key={key}><th>{key}</th><td>{word(comparison.a[key])}</td><td>{word(comparison.b[key])}</td></tr>)}
+        {(["gpu","ram","storage"] as const).map(key=>
+          <tr key={key}><th>{key} 容量／保留</th><td>{bytes(comparison.a.pools[key].capacity)}<br/>{bytes(comparison.a.pools[key].reserved)}</td><td>{bytes(comparison.b.pools[key].capacity)}<br/>{bytes(comparison.b.pools[key].reserved)}</td></tr>)}
+        {(["weights","kv","gpu","ram","storage"] as const).map(key=>
+          <tr key={key}><th>{key} 需求<br/>B−A: {bytes(comparison.byteDelta[key])}</th><td>{bytes(comparison.a.exact[key])}</td><td>{bytes(comparison.b.exact[key])}</td></tr>)}
+        <tr><th>模型文件</th><td>{bytes(comparison.a.storedFileBytes)}</td><td>{bytes(comparison.b.storedFileBytes)}</td></tr>
+      </tbody></table>
+      <small>首个不同事件：{comparison.difference?[comparison.difference.step,word(comparison.difference.a),word(comparison.difference.b)].join(" / "):"未发现"}。无观测证据的结果显示 Unknown。</small>
+      {edit&&<div className="fields divider">
+        <label>B 的虚拟显存 (GiB)<input name="previewVram" type="number" min="0" step="any" value={size} onChange={event=>{setSize(event.target.value);reset();}}/></label>
+        <button disabled={!size} onClick={proposed}>预览 B 的显存调整</button>
+        {preview&&<div data-testid="vram-preview">
+          <small>{bytes(preview.beforeBytes)} → {bytes(preview.capacityBytes)}；{preview.before.status} → {preview.after.status}</small>
+          <pre className="details">{JSON.stringify({before:preview.before,after:preview.after},null,2)}</pre>
+          <div className="row"><button disabled={stale} onClick={apply}>确认调整 B</button><button onClick={reset}>取消显存预览</button></div>
+        </div>}
+        <small role="status">{stale&&preview?"工作区已变化，请重新预览。":notice}</small>
+      </div>}
+    </>}
+  </details>;
+}

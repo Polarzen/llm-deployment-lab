@@ -1,0 +1,258 @@
+import { configRule, readStrictJson } from "./config-draft.ts";
+import { simulateDeployment } from "./deployment.ts";
+import { engineVersions } from "./engine-versions.ts";
+import { type Fault, faultLimit, faultRule } from "./faults.ts";
+import { decodeProject, type Position, projectLimit, stoppedProjectInput } from "./project-file.ts";
+import type { Workspace } from "./workspace.ts";
+
+export type ScenarioId = "A" | "B";
+export type Scenario = { workspace: Workspace; positions: Map<string, Position> };
+export type Experiment = {
+  projectId: string;
+  name: string;
+  createdAt: string;
+  active: ScenarioId;
+  a: Scenario;
+  b?: Scenario;
+};
+const rule = "offline-experiment/1";
+const rules = { experiment: rule, config: configRule, faults: faultRule, engines: engineVersions };
+type Dict = Record<string, unknown>;
+function record(input: unknown, required: string[], extra: string[] = []): Dict {
+  if (
+    !input ||
+    typeof input !== "object" ||
+    Array.isArray(input) ||
+    required.some((key) => !Object.hasOwn(input, key)) ||
+    Object.keys(input).some((key) => !required.includes(key) && !extra.includes(key))
+  )
+    throw new Error("Invalid experiment fields");
+  return input as Dict;
+}
+function parseRules(input: unknown): void {
+  const saved = record(input, ["experiment", "config", "faults", "engines"]);
+  const engines = record(saved.engines, ["llama.cpp", "ollama"]);
+  if (
+    saved.experiment !== rule ||
+    saved.config !== configRule ||
+    saved.faults !== faultRule ||
+    engines["llama.cpp"] !== engineVersions["llama.cpp"] ||
+    engines.ollama !== engineVersions.ollama
+  )
+    throw new Error("Unsupported simulation rule reference");
+}
+function scenarioInput(project: Experiment, scene: Scenario) {
+  const state = scene.workspace.snapshot;
+  return {
+    workspace: stoppedProjectInput(
+      scene.workspace,
+      project.projectId,
+      project.name,
+      scene.positions,
+      project.createdAt,
+    ),
+    faults: [...(state.faults ?? [])].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
+  };
+}
+function restoreScenario(input: unknown): ReturnType<typeof decodeProject> {
+  const root = record(input, ["workspace", "faults"]);
+  if (!Array.isArray(root.faults) || root.faults.length > faultLimit)
+    throw new Error("Invalid experiment fault count");
+  const restored = decodeProject(JSON.stringify(root.workspace));
+  for (const fault of root.faults) {
+    const outcome = restored.workspace.dispatch({
+      type: "PUT_FAULT",
+      fault: fault as Fault,
+      id: "experiment-load-fault",
+      source: "PROJECT_LOAD",
+    });
+    if (!outcome.ok) throw new Error(outcome.message);
+  }
+  return restored;
+}
+export function decodeExperiment(text: string): Experiment {
+  const parsed = readStrictJson(text, projectLimit, 20);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+    throw new Error("Invalid experiment");
+  if ((parsed as Dict).schemaVersion === 1) {
+    const old = decodeProject(text);
+    return {
+      projectId: old.projectId,
+      name: old.name,
+      createdAt: old.createdAt,
+      active: "A",
+      a: old,
+    };
+  }
+  const root = record(parsed, ["schemaVersion", "rules", "active", "a"], ["b"]);
+  if (root.schemaVersion !== 2) throw new Error("Unsupported experiment schema version");
+  parseRules(root.rules);
+  if (root.active !== "A" && root.active !== "B") throw new Error("Invalid active scene");
+  const a = restoreScenario(root.a);
+  const b = Object.hasOwn(root, "b") ? restoreScenario(root.b) : undefined;
+  if (root.active === "B" && !b) throw new Error("Scene B is missing");
+  if (b) {
+    if (a.projectId !== b.projectId || a.name !== b.name || a.createdAt !== b.createdAt)
+      throw new Error("Scenario project identity mismatch");
+    a.workspace.freezeInputs();
+  }
+  return {
+    projectId: a.projectId,
+    name: a.name,
+    createdAt: a.createdAt,
+    active: root.active,
+    a,
+    b,
+  };
+}
+export function encodeExperiment(project: Experiment): string {
+  const text = JSON.stringify(
+    {
+      schemaVersion: 2,
+      rules,
+      active: project.active,
+      a: scenarioInput(project, project.a),
+      ...(project.b ? { b: scenarioInput(project, project.b) } : {}),
+    },
+    null,
+    2,
+  );
+  if (new TextEncoder().encode(text).length > projectLimit)
+    throw new Error("Experiment exceeds 1 MiB");
+  return text;
+}
+export function activeScene(project: Experiment): Scenario {
+  return project.active === "B" && project.b ? project.b : project.a;
+}
+function canSwitch(workspace: Workspace): boolean {
+  const status = workspace.snapshot.deployment?.status;
+  return status !== "running" && status !== "paused";
+}
+export function switchScene(project: Experiment, active: ScenarioId): Experiment {
+  if (active === "B" && !project.b) throw new Error("Copy A before switching to B");
+  if (active !== project.active && !canSwitch(activeScene(project).workspace))
+    throw new Error("Stop the active run before switching scenes");
+  return { ...project, active };
+}
+export function copyBaseline(project: Experiment): Experiment {
+  const a = project.a.workspace.snapshot;
+  const b = project.b?.workspace.snapshot;
+  if (
+    !a.deployment ||
+    a.deployment.status !== "idle" ||
+    a.allocations.length ||
+    (b?.deployment && b.deployment.status !== "idle") ||
+    b?.allocations.length
+  )
+    throw new Error("Stop A and any existing B before copying");
+  const clone = restoreScenario(scenarioInput(project, project.a));
+  project.a.workspace.freezeInputs();
+  return { ...project, b: clone, active: "B" };
+}
+
+function summary(workspace: Workspace) {
+  const state = workspace.snapshot;
+  const plan = state.deployment;
+  const events = plan?.events ?? [];
+  const resources = events.find((event) => event.type === "RESOURCE_CHECK_COMPLETED");
+  const exact = Object.create(null) as Record<string, number | null>;
+  exact.weights = resources?.after.weightBytes ?? null;
+  exact.kv = resources?.after.kvBytes ?? null;
+  exact.gpu = resources?.after.capacity?.gpu.requiredBytes ?? null;
+  exact.ram = resources?.after.capacity?.ram.requiredBytes ?? null;
+  exact.storage = resources?.after.capacity?.storage?.requiredBytes ?? null;
+  function pool(kind: string) {
+    const resource = state.devices.filter((device) => device.kind === kind && device.enabled);
+    if (resource.length !== 1) return { capacity: null, reserved: null };
+    return {
+      capacity: resource[0].capacityBytes ?? null,
+      reserved: resource[0].reservedBytes ?? 0,
+    };
+  }
+  const file = resources?.diagnostic.inputs as
+    | { fileEvidence?: { bytes?: number | null } }
+    | undefined;
+  return {
+    model: plan?.model ?? null,
+    engine: plan?.engine ?? null,
+    engineVersion: plan ? engineVersions[plan.engine] : null,
+    context: plan?.context ?? null,
+    parallel: plan?.parallel ?? null,
+    gpuLayers: plan?.gpuLayers ?? null,
+    precision: plan?.precision ?? null,
+    storedFileBytes: file?.fileEvidence?.bytes ?? null,
+    pools: { gpu: pool("gpu"), ram: pool("ram"), storage: pool("storage") },
+    status: plan?.status ?? "unconfigured",
+    exact,
+    events,
+  };
+}
+export function compareScenarios(project: Experiment) {
+  if (!project.b) return null;
+  const a = summary(project.a.workspace);
+  const b = summary(project.b.workspace);
+  const count = Math.max(a.events.length, b.events.length);
+  let difference: { step: number; a: string | null; b: string | null } | null = null;
+  const inputChanges = Object.keys(a).filter(
+    (key) =>
+      !["events", "exact", "status", "storedFileBytes"].includes(key) &&
+      JSON.stringify(a[key as keyof typeof a]) !== JSON.stringify(b[key as keyof typeof b]),
+  );
+  for (let i = 0; i < count; i++) {
+    const before = a.events[i],
+      after = b.events[i];
+    if (JSON.stringify(before) !== JSON.stringify(after)) {
+      difference = { step: i + 1, a: before?.type ?? null, b: after?.type ?? null };
+      break;
+    }
+  }
+  const byteDelta = Object.fromEntries(
+    Object.keys(a.exact).map((key) => [
+      key,
+      a.exact[key] === null || b.exact[key] === null ? null : b.exact[key] - a.exact[key],
+    ]),
+  );
+  return { a, b, byteDelta, difference, inputChanges };
+}
+
+export function previewGpuResize(scene: Scenario, capacityBytes: number) {
+  const state = scene.workspace.snapshot;
+  const deployment = state.deployment;
+  if (
+    scene.workspace.inputsFrozen ||
+    !deployment ||
+    !["idle", "failed"].includes(deployment.status)
+  )
+    throw new Error("Select an editable, stopped scenario before previewing");
+  const host = state.devices.find((device) => device.kind === "host" && device.enabled);
+  const gpu = state.devices.find(
+    (device) =>
+      device.kind === "gpu" &&
+      device.enabled &&
+      state.connections.some(
+        (link) => link.kind === "CONTAINS" && link.from === host?.id && link.to === device.id,
+      ),
+  );
+  if (!gpu || !Number.isSafeInteger(capacityBytes) || capacityBytes < (gpu.reservedBytes ?? 0))
+    throw new Error("Invalid virtual GPU capacity");
+  const altered = structuredClone(state);
+  const revised = altered.devices.find((device) => device.id === gpu.id);
+  if (!revised) throw new Error("Virtual GPU not found");
+  revised.capacityBytes = capacityBytes;
+  const before = simulateDeployment(state, deployment);
+  const after = simulateDeployment(altered, deployment);
+  const show = (run: typeof before) => ({
+    status: run.status,
+    capacity:
+      run.events.find((event) => event.type === "RESOURCE_CHECK_COMPLETED")?.after.capacity?.gpu ??
+      null,
+  });
+  return {
+    revision: state.revision,
+    target: gpu.id,
+    beforeBytes: gpu.capacityBytes,
+    capacityBytes,
+    before: show(before),
+    after: show(after),
+  };
+}

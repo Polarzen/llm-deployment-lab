@@ -34,9 +34,9 @@ function reject(code: Category, at: string, message: string): never {
   throw new ConfigError(code, at, message);
 }
 
-export function readStrictJson(source: string): unknown {
-  if (new TextEncoder().encode(source).length > 8192)
-    reject("INVALID", "document", "Virtual config exceeds 8192 UTF-8 bytes");
+export function readStrictJson(source: string, byteLimit = 8192, depthLimit = 12): unknown {
+  if (new TextEncoder().encode(source).length > byteLimit)
+    reject("INVALID", "document", `JSON exceeds ${byteLimit} UTF-8 bytes`);
   let i = 0;
   const space = () => {
     while (i < source.length && /[ \t\n\r]/.test(source[i])) i++;
@@ -54,7 +54,7 @@ export function readStrictJson(source: string): unknown {
     return JSON.parse(match[0]);
   }
   function value(depth: number): void {
-    if (depth > 12) reject("INVALID", "document", "JSON nesting limit exceeded");
+    if (depth > depthLimit) reject("INVALID", "document", "JSON nesting limit exceeded");
     space();
     const start = source[i];
     if (start === "{" || start === "[") {
