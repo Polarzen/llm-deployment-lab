@@ -34,6 +34,7 @@ const commands = [
   "service stop",
 ];
 
+import { explainConfigOrigin } from "./config-origin.ts";
 import { virtualDirectory, virtualList, virtualPath, virtualRead } from "./workspace-files.ts";
 
 export class WorkspaceShell {
@@ -77,8 +78,11 @@ export class WorkspaceShell {
         ...patch,
       };
     }
-    function configure(patch: Partial<DeploymentSettings>) {
-      send({ type: "CONFIGURE_DEPLOYMENT", settings: settings(patch) });
+    function configure(
+      patch: Partial<DeploymentSettings>,
+      raw: import("./config-origin.ts").DirectInput = patch,
+    ) {
+      send({ type: "CONFIGURE_DEPLOYMENT", settings: settings(patch), raw });
     }
     if (!virtualDirectory(snapshot.files, this.#cwd)) this.#cwd = "/";
     if (command === "pwd" && argc === 1) return `Simulation\n${this.#cwd}`;
@@ -131,6 +135,7 @@ export class WorkspaceShell {
         send({
           type: "RUN_ENGINE_COMMAND",
           settings: settings({ engine: "ollama", model: model.id }),
+          raw: { engine: "ollama", model: model.id },
         });
       else if (action === "stop" && plan?.engine === "ollama" && plan.model === model.id)
         send({ type: "STOP_SIMULATION" });
@@ -144,7 +149,20 @@ export class WorkspaceShell {
       try {
         const input = parseLlamaCommand(line.trim().split(/ +/).slice(1));
         if (!models.some(({ id }) => id === input.model)) throw new Error("Unknown virtual model");
-        send({ type: "RUN_ENGINE_COMMAND", settings: settings(input) });
+        const args = line.trim().split(/ +/).slice(1);
+        const rawValue = (matching: readonly string[]) =>
+          args.findIndex((value, index) => index % 2 === 0 && matching.includes(value));
+        send({
+          type: "RUN_ENGINE_COMMAND",
+          settings: settings(input),
+          raw: {
+            engine: input.engine,
+            parallel: input.parallel,
+            model: args[rawValue(["-m", "--model"]) + 1],
+            context: args[rawValue(["-c", "--ctx-size"]) + 1],
+            gpuLayers: args[rawValue(["-ngl", "--gpu-layers", "--n-gpu-layers"]) + 1],
+          },
+        });
       } catch (error) {
         if (error instanceof ConfigError) {
           const category =
@@ -173,7 +191,18 @@ export class WorkspaceShell {
       return (
         "Simulation\n" +
         JSON.stringify(
-          snapshot.configOrigin ? { deployment: plan, origin: snapshot.configOrigin } : plan,
+          snapshot.configOrigin
+            ? {
+                deployment: plan,
+                origin: {
+                  ...snapshot.configOrigin,
+                  fields: snapshot.configOrigin.fields.map((entry) => ({
+                    ...entry,
+                    reason: explainConfigOrigin(entry.kind),
+                  })),
+                },
+              }
+            : plan,
           null,
           2,
         )
@@ -292,7 +321,7 @@ export class WorkspaceShell {
       configure({ model: key });
     else if (command === "config" && action === "set" && argc === 4 && rest.length === 0) {
       if (key === "context" || key === "parallel" || key === "gpuLayers")
-        configure({ [key]: integer(value) });
+        configure({ [key]: integer(value) }, { [key]: value });
       else if (key === "precision" && (value === "fp16" || value === "int8"))
         configure({ precision: value });
       else throw new Error("Unsupported virtual configuration field");

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseLlamaCommand, previewConfig, readStrictJson } from "../src/config-draft.ts";
+import { decodeExperiment, encodeExperiment } from "../src/experiment.ts";
 import { createReferenceWorkspace } from "../src/reference-workspace.ts";
 import type { Workspace } from "../src/workspace.ts";
 import { WorkspaceShell } from "../src/workspace-shell.ts";
@@ -95,6 +96,92 @@ test("Ollama Modelfile and strict JSON normalize identically with distinct origi
     save(space, path, input);
     assert.throws(() => previewConfig(space.snapshot, path), { code });
   }
+});
+
+test("E08: four sources preserve original input, normalize identically, and survive migration", () => {
+  const space = createReferenceWorkspace();
+  const shell = new WorkspaceShell(space);
+  const ready = space.dispatch({
+    id: "ollama-fixture",
+    source: "GUI",
+    type: "INSTALL_VIRTUAL_SOFTWARE",
+    target: "os",
+    software: "ollama",
+  });
+  assert.ok(ready.ok);
+  const configured = space.dispatch({
+    id: "provenance",
+    source: "GUI",
+    type: "CONFIGURE_DEPLOYMENT",
+    settings: {
+      engine: "ollama",
+      engineDeviceId: "engine",
+      modelDeviceId: "model",
+      model: "gqa",
+      context: 4096,
+      parallel: 1,
+      gpuLayers: 32,
+      precision: "fp16",
+    },
+    raw: { engine: "ollama", context: "04096" },
+  });
+  assert.ok(configured.ok);
+  const origin = () =>
+    space.snapshot.configOrigin?.fields.find((field) => field.field === "context");
+  const observed = () => {
+    shell.execute("simulate");
+    const state = space.snapshot;
+    assert.equal(state.deployment?.status, "ready");
+    const result = { events: state.deployment.events, ledger: state.allocations };
+    shell.execute("service stop");
+    return result;
+  };
+  const gui = observed();
+  assert.deepEqual(origin(), {
+    field: "context",
+    kind: "GUI",
+    location: "context",
+    input: "04096",
+    normalized: 4096,
+  });
+  shell.execute("config set context 004096");
+  assert.equal(origin()?.kind, "Shell");
+  assert.equal(origin()?.input, "004096");
+  assert.deepEqual(observed(), gui);
+  save(space, path, '{"context":4096,"model":"/models/gqa"}');
+  shell.execute(`config diff ${path}`);
+  shell.execute(`config apply ${path}`);
+  assert.equal(origin()?.kind, "JSON");
+  assert.equal(origin()?.location, "/config/deploy.json:context");
+  assert.equal(origin()?.input, 4096);
+  assert.deepEqual(observed(), gui);
+  const mod = "/config/Modelfile";
+  save(space, mod, "FROM gqa:latest\nPARAMETER num_ctx 4096");
+  shell.execute(`config diff ${mod}`);
+  shell.execute(`config apply ${mod}`);
+  assert.equal(origin()?.kind, "Modelfile");
+  assert.equal(origin()?.location, "/config/Modelfile:line 2");
+  assert.deepEqual(observed(), gui);
+  const project = {
+    name: "source roundtrip",
+    projectId: "e08",
+    createdAt: "2026-12-14T00:00:00.000Z",
+    active: "A" as const,
+    a: { workspace: space, positions: new Map() },
+  };
+  const encoded = encodeExperiment(project);
+  const opened = decodeExperiment(encoded);
+  assert.deepEqual(opened.a.workspace.snapshot.configOrigin, space.snapshot.configOrigin);
+  assert.equal(encodeExperiment(opened), encoded);
+  const bad = JSON.parse(encoded);
+  bad.a.configOrigin.fields.find((field: { field: string }) => field.field === "context").input =
+    "8192";
+  assert.throws(() => decodeExperiment(JSON.stringify(bad)), /origin mismatch/);
+  save(space, mod, "FROM gqa\nPARAMETER num_ctx 4096\nPARAMETER num_ctx 8192");
+  const before = space.snapshot;
+  assert.match(shell.execute(`config diff ${mod}`), /CONFLICT/);
+  assert.throws(() => shell.execute(`config apply ${mod}`), /config diff first/);
+  assert.deepEqual(space.snapshot, before);
 });
 
 test("workspace cannot apply a draft while the simulation holds allocations", () => {

@@ -8,6 +8,7 @@ import "./style.css";
 import { TimelinePanel } from "./timeline-panel.tsx";
 import { ComparisonPanel } from "./comparison-panel.tsx";
 import { FaultPanel } from "./fault-panel.tsx";
+import { explainConfigOrigin } from "../src/config-origin.ts";
 import { ConfigError, previewConfig } from "../src/config-draft.ts";
 import { virtualPath } from "../src/workspace-files.ts";
 import { GiB } from "../src/domain.ts";
@@ -122,7 +123,12 @@ function ConfigEditor({workspace, snapshot, busy}: {
         <details><summary>预计资源变化</summary><pre className="details">{JSON.stringify(preview.resources,null,2)}</pre></details>
         <div className="row"><button onClick={commit} disabled={busy||!saved||stale||!preview.mayApply}>确认应用配置</button><button onClick={clear}>取消预览</button></div>
       </div>}
-      {snapshot.configOrigin&&<details><summary>当前配置来源</summary><pre className="details">{JSON.stringify(snapshot.configOrigin,null,2)}</pre></details>}
+      {snapshot.configOrigin&&<details data-testid="config-origin"><summary>当前配置来源</summary>
+        <small>{snapshot.configOrigin.rule} · {snapshot.configOrigin.engineVersion}</small>
+        <ul className="config-origin-rows">{snapshot.configOrigin.fields.map(entry=><li key={entry.field} data-field={entry.field} data-origin={entry.kind}>
+          <strong>{entry.field}</strong>: {String(entry.input)} → {String(entry.normalized)}<br/><small>{entry.kind} · {entry.location} · {explainConfigOrigin(entry.kind)}</small>
+        </li>)}</ul>
+      </details>}
     </div>
   </details>;
 }
@@ -204,9 +210,11 @@ function App(){
     const engineDeviceId=String(form.get("engineDeviceId")??"");
     const modelDeviceId=String(form.get("modelDeviceId")??"");
     if (!engineDeviceId || !modelDeviceId) {setMessage("请选择引擎和模型设备");return;}
-    dispatch({type:"CONFIGURE_DEPLOYMENT",settings:{engineDeviceId,modelDeviceId,engine:form.get("engine")==="ollama"?"ollama":"llama.cpp",
-      model:String(form.get("model")),context:Number(form.get("context")),parallel:Number(form.get("parallel")),
-      gpuLayers:Number(form.get("gpuLayers")),precision:form.get("precision")==="int8"?"int8":"fp16"}});
+    const raw={engine:String(form.get("engine")),model:String(form.get("model")),context:String(form.get("context")),
+      parallel:String(form.get("parallel")),gpuLayers:String(form.get("gpuLayers")),precision:String(form.get("precision"))};
+    dispatch({type:"CONFIGURE_DEPLOYMENT",raw,settings:{engineDeviceId,modelDeviceId,engine:raw.engine==="ollama"?"ollama":"llama.cpp",
+      model:raw.model,context:Number(raw.context),parallel:Number(raw.parallel),
+      gpuLayers:Number(raw.gpuLayers),precision:raw.precision==="int8"?"int8":"fp16"}});
   }
   const nodes=snapshot.devices.map((d,i)=>({id:d.id,data:{label:`${d.name}${d.enabled?"":"（禁用）"}`},type:"default",position:positions.get(d.id)??{x:(i%3)*176,y:Math.floor(i/3)*100},selected:d.id===selected}));
   const labels=snapshot.connections.map(e=>({id:e.id,source:e.from,target:e.to,label:e.kind}));

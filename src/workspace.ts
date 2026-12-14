@@ -1,11 +1,17 @@
 import { ConfigError, previewConfig } from "./config-draft.ts";
 import {
+  type ConfigOrigin,
+  checkConfigOrigin,
+  type DirectInput,
+  directConfigOrigin,
+  draftConfigOrigin,
+} from "./config-origin.ts";
+import {
   assertSettings,
   type Deployment,
   type DeploymentSettings,
   simulateDeployment,
 } from "./deployment.ts";
-
 import { type ModelProfile, parseModel } from "./domain.ts";
 import { checkFault, type Fault, faultLimit } from "./faults.ts";
 import { workspaceModels } from "./model-registry.ts";
@@ -95,10 +101,7 @@ export interface WorkspaceSnapshot {
   customModels: ModelProfile[];
   deployment: Deployment | null;
   faults?: Fault[];
-  configOrigin?: Pick<
-    ReturnType<typeof previewConfig>,
-    "path" | "rule" | "engineVersion" | "fields"
-  >;
+  configOrigin?: ConfigOrigin;
 }
 
 type ActionBody =
@@ -127,8 +130,8 @@ type ActionBody =
   | { type: "PUT_FAULT"; fault: Fault }
   | { type: "SET_FAULT_ENABLED"; target: string; enabled: boolean }
   | { type: "REMOVE_FAULT"; target: string }
-  | { type: "RUN_ENGINE_COMMAND"; settings: DeploymentSettings }
-  | { type: "CONFIGURE_DEPLOYMENT"; settings: DeploymentSettings }
+  | { type: "RUN_ENGINE_COMMAND"; settings: DeploymentSettings; raw?: DirectInput }
+  | { type: "CONFIGURE_DEPLOYMENT"; settings: DeploymentSettings; raw?: DirectInput }
   | {
       type:
         | "START_SIMULATION"
@@ -409,6 +412,7 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
         state.deployment?.modelDeviceId === action.target
       )
         state.deployment = null;
+      delete state.configOrigin;
       state.connections = state.connections.filter(
         (entry) => entry.from !== action.target && entry.to !== action.target,
       );
@@ -542,7 +546,12 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
     }
     case "RUN_ENGINE_COMMAND": {
       const metadata = { id: action.id, source: action.source };
-      apply(state, { ...metadata, type: "CONFIGURE_DEPLOYMENT", settings: action.settings });
+      apply(state, {
+        ...metadata,
+        type: "CONFIGURE_DEPLOYMENT",
+        settings: action.settings,
+        raw: action.raw,
+      });
       apply(state, { ...metadata, type: "RUN_SIMULATION" });
       return true;
     }
@@ -598,14 +607,27 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
               : "Invalid virtual draft",
         );
       }
+      let origin: ConfigOrigin;
+      try {
+        origin = draftConfigOrigin(
+          preview.settings,
+          state.configOrigin,
+          preview.path,
+          preview.fields,
+        );
+      } catch (error) {
+        throw new Rejected(
+          "INVALID",
+          error instanceof Error ? error.message : "Invalid configuration origin",
+        );
+      }
       apply(state, {
         id: action.id,
         source: action.source,
         type: "CONFIGURE_DEPLOYMENT",
         settings: preview.settings,
       });
-      const { path, rule, engineVersion, fields } = preview;
-      state.configOrigin = { path, rule, engineVersion, fields };
+      state.configOrigin = origin;
       return true;
     }
     case "CONFIGURE_DEPLOYMENT": {
@@ -617,6 +639,20 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
       );
       try {
         assertSettings(action.settings, state.customModels);
+        const kind =
+          action.source === "GUI"
+            ? "GUI"
+            : action.source === "SHELL"
+              ? "Shell"
+              : action.source === "PROJECT_LOAD"
+                ? "Project v1"
+                : "Reference";
+        state.configOrigin = directConfigOrigin(
+          action.settings,
+          kind,
+          state.configOrigin,
+          action.raw,
+        );
       } catch (error) {
         throw new Rejected(
           "INVALID",
@@ -624,7 +660,6 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
         );
       }
       state.deployment = { ...action.settings, status: "idle", events: [] };
-      delete state.configOrigin;
       return true;
     }
     case "START_SIMULATION":
@@ -844,6 +879,13 @@ export class Workspace {
     if (this.#state.deployment && this.#state.deployment.status !== "idle")
       throw new Error("Stop the simulation before freezing inputs");
     this.#inputsFrozen = true;
+  }
+
+  restoreConfigOrigin(input: unknown): void {
+    const plan = this.#state.deployment;
+    if (this.#inputsFrozen || plan?.status !== "idle" || this.#state.allocations.length)
+      throw new Error("Configuration origin requires a stopped isolated project");
+    this.#state.configOrigin = checkConfigOrigin(input, plan);
   }
 
   get snapshot(): WorkspaceSnapshot {

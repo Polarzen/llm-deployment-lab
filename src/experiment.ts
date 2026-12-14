@@ -59,16 +59,19 @@ function scenarioInput(project: Experiment, scene: Scenario, includeTrace?: bool
       project.createdAt,
     ),
     ...(trace ? { trace } : {}),
+    ...(state.configOrigin ? { configOrigin: state.configOrigin } : {}),
     faults: [...(state.faults ?? [])].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
   };
 }
 function restoreScenario(
   input: unknown,
 ): ReturnType<typeof decodeProject> & Pick<Scenario, "importedTrace"> {
-  const root = record(input, ["workspace", "faults"], ["trace"]);
+  const root = record(input, ["workspace", "faults"], ["trace", "configOrigin"]);
   if (!Array.isArray(root.faults) || root.faults.length > faultLimit)
     throw new Error("Invalid experiment fault count");
   const restored = decodeProject(JSON.stringify(root.workspace));
+  if (Object.hasOwn(root, "configOrigin"))
+    restored.workspace.restoreConfigOrigin(root.configOrigin);
   for (const fault of root.faults) {
     const outcome = restored.workspace.dispatch({
       type: "PUT_FAULT",

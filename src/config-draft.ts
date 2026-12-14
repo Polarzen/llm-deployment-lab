@@ -6,8 +6,8 @@ export const configRule = "offline-config/1";
 
 import { engineVersions } from "./engine-versions.ts";
 
-type Field = "engine" | "model" | "context" | "parallel" | "gpuLayers" | "precision";
-const fields: readonly Field[] = [
+export type ConfigField = "engine" | "model" | "context" | "parallel" | "gpuLayers" | "precision";
+export const configFields: readonly ConfigField[] = [
   "engine",
   "model",
   "context",
@@ -15,6 +15,8 @@ const fields: readonly Field[] = [
   "gpuLayers",
   "precision",
 ];
+type Field = ConfigField;
+const fields = configFields;
 type Category =
   | "INVALID"
   | "UNKNOWN_ARGUMENT"
