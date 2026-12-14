@@ -1,0 +1,25 @@
+# Simulation · 资源计算与事件
+
+[domain.ts](../../src/domain.ts) 定义两个合成 Dense Transformer 样本，固定 40 亿参数、32 层、hidden 4096、32 个查询头、每头 128 维、最大上下文 32768。dense 使用 32 个 KV 头，gqa 使用 8 个。参数量为独立实验输入，不从形状反推真实模型结构。缺字段报 MODEL_METADATA_MISSING，拒绝 MLA、MoE 和未建模精度。当前只接受目录中的 ID。
+
+## 数值约定
+
+|分类|本次含义|
+|---|---|
+|Exact Metadata|配置和合成目录的原值，精确性仅针对输入|
+|Analytical Estimate|下列推导的需求、容量判定和模拟分配|
+|Calibrated Estimate|预留给有设备、版本、数据与误差范围的校准。当前没有|
+|Unknown|激活、运行时缓冲、存储需求、性能与未建模后端行为。未纳入合计|
+
+- 权重 W = 参数量 × 每参数字节。均匀 FP16 为 2，理想化 INT8 为 1，不计缩放、零点、混合张量、对齐或文件头。
+- 对每层每序列保存两份 [K/V 张量](https://huggingface.co/docs/transformers/en/cache_explanation)。KV 字节 K = 2 × 层数 × KV 头数 × 每头维数 × 2 × context × parallel。缓存始终 FP16，按每个请求填满窗口、不共享前缀计算。默认 GQA 每 token 131072 B，4096 个 token 共 536870912 B，MHA 为四倍。
+- 每个分项 X 各算一次 floor(X × gpuLayers / layers)，两项相加是 GPU 需求，W + K 减去 GPU 需求为 RAM 需求。整数分配中间量使用 BigInt。假设各层等大，不包含真实引擎的输入输出层例外、映射文件驻留或自动回退。
+- 1 GB = 1,000,000,000 B，1 GiB = 1,073,741,824 B。以非负安全整数字节比较，恰好相等可容纳。parallel 限 1 到 65536，属于模型计算范围保护，未验证实际引擎支持。容量由实验指定为可用预算。
+
+## 事件推进
+
+[Lab](../../src/lab.ts) 初始队列依次校验配置、解析合成目录、计算 W、计算 K、比较双池。这五步每次弹出一个任务，执行后才生成带 mode、id、timestamp、source、target、type、before、after 和 diagnostic 的事件。诊断记录输入、规则、假设或未知项。时钟为从 1 开始的逻辑步数，不能换算为毫秒。
+
+检查成功才排入 SIMULATED_SERVICE_READY 并在该步占用资源。失败按 GPU、RAM 顺序排入对应的 MEMORY_EXCEEDED 事件，双失败保留两条且占用均为零。队列耗尽后 step 返回 undefined。run(callback) 每步后调用回调，可调用 pause 停在事件边界，再次 run 继续。CLI 同步执行，命令之间可单步观察，不能在一次同步 run 中途键入打断命令。
+
+快照是配置副本。重启清零时钟、事件和分配，规则不读取系统时间或随机源，相同输入可深比较全部事件。见[状态测试](../../tests/lab.test.ts)与[参考实验](../../examples/scenarios.ts)。
