@@ -5,9 +5,19 @@ import {
   kvBytes,
   type ModelProfile,
   models,
+  parseModel,
   validate,
   weightBytes,
 } from "./domain.ts";
+import {
+  type Fault,
+  type FaultRun,
+  faultRule,
+  faultStage,
+  targetFaults,
+  withoutFields,
+} from "./faults.ts";
+import type { ByteEvidence } from "./resource-evidence.ts";
 import { VirtualFileSystem } from "./vfs.ts";
 
 function invariant(condition: unknown, message: string): asserts condition {
@@ -36,7 +46,11 @@ type Stage =
   | "SIMULATED_SERVICE_READY"
   | "GPU_MEMORY_EXCEEDED"
   | "SYSTEM_MEMORY_EXCEEDED"
-  | "STORAGE_CAPACITY_EXCEEDED";
+  | "STORAGE_CAPACITY_EXCEEDED"
+  | "FAULT_APPLIED"
+  | "GPU_DEVICE_UNAVAILABLE"
+  | "MODEL_METADATA_MISSING"
+  | "ENGINE_PROFILE_CONFLICT";
 
 type Diagnostic = {
   category: "Exact Metadata" | "Analytical Estimate";
@@ -51,7 +65,7 @@ export interface SimulationEvent {
   id: number;
   timestamp: number;
   source: "simulation-engine";
-  target: "virtual-deployment";
+  target: string;
   type: Stage;
   before: SimulationState;
   after: SimulationState;
@@ -83,14 +97,27 @@ export class Lab {
   readonly files = new VirtualFileSystem();
   readonly #initialConfig: Config;
   readonly #catalog: readonly ModelProfile[];
+  readonly #storageEvidence: ByteEvidence | undefined;
+  readonly #faults: Fault[];
+  readonly #faultRun: FaultRun | undefined;
+  #applied = new Set<string>();
   #config: Config;
   #state = initialState();
   #queue: Stage[] = [];
   #events: SimulationEvent[] = [];
   #running = false;
 
-  constructor(config: Config = defaultConfig, catalog: readonly ModelProfile[] = models) {
+  constructor(
+    config: Config = defaultConfig,
+    catalog: readonly ModelProfile[] = models,
+    storageEvidence?: ByteEvidence,
+    faultRun?: FaultRun,
+  ) {
+    this.#storageEvidence = storageEvidence ? structuredClone(storageEvidence) : undefined;
     this.#catalog = structuredClone(catalog);
+    const copy = faultRun ? structuredClone(faultRun) : undefined;
+    this.#faults = copy ? targetFaults(copy) : [];
+    this.#faultRun = this.#faults.length ? copy : undefined;
     this.#initialConfig = validatedSnapshot(config, this.#catalog);
     this.#config = this.#initialConfig;
     this.restart();
@@ -125,6 +152,7 @@ export class Lab {
     this.pause();
     this.#state = initialState();
     this.#events = [];
+    this.#applied.clear();
     this.#queue = [
       "CONFIG_VALIDATED",
       "MODEL_METADATA_RESOLVED",
@@ -154,11 +182,38 @@ export class Lab {
   }
 
   step(): SimulationEvent | undefined {
-    const stage = this.#queue.shift();
-    if (!stage) return undefined;
-
+    const next = this.#queue[0];
+    if (!next) return undefined;
+    const fault = this.#faults.find(
+      (item) => faultStage(item) === next && !this.#applied.has(item.id),
+    );
+    let stage: Stage = next;
+    let target = "virtual-deployment";
+    let diagnostic: Diagnostic;
     const before = this.#state;
-    const diagnostic = this.#transition(stage);
+    if (fault) {
+      this.#applied.add(fault.id);
+      stage = "FAULT_APPLIED";
+      target = fault.target;
+      diagnostic = {
+        category: "Exact Metadata",
+        rule: faultRule,
+        inputs: {
+          source: "virtual fault plan",
+          fault,
+          stage: next,
+          clearCondition: "Disable or remove the fault, then rerun",
+        },
+      };
+    } else {
+      this.#queue.shift();
+      const result = this.#transition(next);
+      diagnostic = result;
+      if ("failure" in result) {
+        stage = result.failure;
+        target = result.target;
+      }
+    }
 
     const sequence = this.#events.length + 1;
     const event: SimulationEvent = {
@@ -166,7 +221,7 @@ export class Lab {
       id: sequence,
       timestamp: sequence,
       source: "simulation-engine",
-      target: "virtual-deployment",
+      target,
       type: stage,
       before,
       after: this.#state,
@@ -176,22 +231,82 @@ export class Lab {
     return structuredClone(event);
   }
 
-  #transition(stage: Stage): Diagnostic {
+  #transition(stage: Stage):
+    | Diagnostic
+    | (Diagnostic & {
+        failure: "ENGINE_PROFILE_CONFLICT" | "MODEL_METADATA_MISSING" | "GPU_DEVICE_UNAVAILABLE";
+        target: string;
+      }) {
     const config = this.#config;
     const state = this.#state;
     switch (stage) {
-      case "CONFIG_VALIDATED":
+      case "CONFIG_VALIDATED": {
         validate(config, this.#catalog);
+        const conflicts = this.#faults.flatMap((fault) =>
+          fault.kind === "engine-conflict" &&
+          this.#applied.has(fault.id) &&
+          fault.version !== this.#faultRun?.engineVersion
+            ? [fault.version]
+            : [],
+        );
+        if (conflicts.length) {
+          this.#queue = [];
+          this.#state = { ...state, status: "failed" };
+          return {
+            failure: "ENGINE_PROFILE_CONFLICT",
+            target: this.#faultRun?.targets.engine ?? "virtual-deployment",
+            category: "Exact Metadata",
+            rule: faultRule,
+            inputs: {
+              stage,
+              source: "virtual fault plan",
+              conflictingVersions: conflicts,
+              supportedVersion: this.#faultRun?.engineVersion,
+              repair: "Disable the conflicting version override and rerun",
+            },
+          };
+        }
         this.#state = { ...state, status: "deploying" };
         return {
           category: "Exact Metadata",
           rule: "Validate the configuration against the model limits.",
           inputs: config,
         };
+      }
 
       case "MODEL_METADATA_RESOLVED": {
         const model = this.#catalog.find((candidate) => candidate.id === config.model);
         invariant(model, "Simulation model is missing");
+        const masked = this.#faults.flatMap((fault) =>
+          fault.kind === "metadata-missing" && this.#applied.has(fault.id) ? [fault.field] : [],
+        );
+        if (masked.length) {
+          try {
+            parseModel(withoutFields(model, masked));
+          } catch (error) {
+            if (
+              !(error instanceof Error) ||
+              !("code" in error) ||
+              error.code !== "MODEL_METADATA_MISSING"
+            )
+              throw error;
+            this.#queue = [];
+            this.#state = { ...state, status: "failed" };
+            return {
+              failure: "MODEL_METADATA_MISSING",
+              target: this.#faultRun?.targets.model ?? "virtual-deployment",
+              category: "Exact Metadata",
+              rule: faultRule,
+              inputs: {
+                stage,
+                source: "virtual fault plan",
+                model: model.id,
+                missingFields: [...new Set(masked)],
+                repair: "Disable metadata masking and rerun; the catalog was not modified",
+              },
+            };
+          }
+        }
         this.#state = { ...state, model };
         return {
           category: "Exact Metadata",
@@ -243,18 +358,38 @@ export class Lab {
           "Resource estimates are missing",
         );
         const demand = allocate(config, model, weightBytes, kvBytes);
+        const storageFileBytes = this.#storageEvidence?.bytes ?? null;
+        const active = this.#faults.filter((fault) => this.#applied.has(fault.id));
+        const unavailable =
+          active.some((fault) => fault.kind === "gpu-unavailable") && config.gpuLayers > 0;
+        const gpuAvailable = active.reduce(
+          (bytes, fault) =>
+            fault.kind === "vram-pressure" ? Math.max(0, bytes - fault.bytes) : bytes,
+          config.hardware.vram,
+        );
+        const ramAvailable = active.reduce(
+          (bytes, fault) =>
+            fault.kind === "ram-pressure" ? Math.max(0, bytes - fault.bytes) : bytes,
+          config.hardware.ram,
+        );
         const capacity: CapacityCheck = {
-          gpu: checkPool(demand.gpu, config.hardware.vram),
-          ram: checkPool(demand.ram, config.hardware.ram),
-          ...(config.hardware.storage === null
+          gpu: checkPool(demand.gpu, unavailable ? 0 : gpuAvailable),
+          ram: checkPool(demand.ram, ramAvailable),
+          ...(config.hardware.storage === null || storageFileBytes === null
             ? {}
-            : { storage: checkPool(weightBytes, config.hardware.storage) }),
+            : { storage: checkPool(storageFileBytes, config.hardware.storage) }),
         };
         this.#state = { ...state, capacity };
-        if (!capacity.gpu.fits) this.#queue.push("GPU_MEMORY_EXCEEDED");
+        if (unavailable) this.#queue.push("GPU_DEVICE_UNAVAILABLE");
+        else if (!capacity.gpu.fits) this.#queue.push("GPU_MEMORY_EXCEEDED");
         if (!capacity.ram.fits) this.#queue.push("SYSTEM_MEMORY_EXCEEDED");
         if (capacity.storage?.fits === false) this.#queue.push("STORAGE_CAPACITY_EXCEEDED");
-        if (capacity.gpu.fits && capacity.ram.fits && capacity.storage?.fits !== false)
+        if (
+          !unavailable &&
+          capacity.gpu.fits &&
+          capacity.ram.fits &&
+          capacity.storage?.fits !== false
+        )
           this.#queue.push("SIMULATED_SERVICE_READY");
         return {
           category: "Analytical Estimate",
@@ -265,6 +400,20 @@ export class Lab {
             gpuLayers: config.gpuLayers,
             layers: model.layers,
             ...capacity,
+            ...(active.length
+              ? {
+                  activeFaults: active.map((fault) => fault.id),
+                  gpuAvailableBeforeFaults: config.hardware.vram,
+                  ramAvailableBeforeFaults: config.hardware.ram,
+                  gpuUnavailable: unavailable,
+                }
+              : {}),
+            ...(this.#storageEvidence
+              ? {
+                  fileEvidence: this.#storageEvidence,
+                  storageVerified: capacity.storage !== undefined,
+                }
+              : {}),
           },
           assumptions: [
             "Split weights and KV cache uniformly by layer. Round each GPU share down to whole bytes and place the remainder in RAM.",
@@ -272,7 +421,9 @@ export class Lab {
           unknowns: [
             "Activation memory",
             "Runtime overhead",
-            ...(capacity.storage === undefined ? ["Storage demand"] : []),
+            ...(capacity.storage === undefined
+              ? ["Storage not verified: modeled memory checks only"]
+              : []),
             "Tokens/s",
             "TTFT",
             "TPOT",
@@ -295,6 +446,29 @@ export class Lab {
         };
       }
 
+      case "GPU_DEVICE_UNAVAILABLE": {
+        const pool = state.capacity?.gpu;
+        invariant(pool, "Capacity check is missing");
+        this.#state = { ...state, status: "failed" };
+        return {
+          failure: "GPU_DEVICE_UNAVAILABLE",
+          target: this.#faultRun?.targets.gpu ?? "virtual-deployment",
+          category: "Exact Metadata",
+          rule: faultRule,
+          inputs: {
+            source: "virtual fault plan",
+            stage: "RESOURCE_CHECK_COMPLETED",
+            ...pool,
+            shortageBytes: pool.requiredBytes,
+            repair: "Disable GPU unavailability and rerun",
+          },
+        };
+      }
+      case "FAULT_APPLIED":
+      case "MODEL_METADATA_MISSING":
+      case "ENGINE_PROFILE_CONFLICT":
+        throw new Error("Unexpected diagnostic stage in the simulation queue");
+
       case "GPU_MEMORY_EXCEEDED":
       case "SYSTEM_MEMORY_EXCEEDED":
       case "STORAGE_CAPACITY_EXCEEDED":
@@ -303,7 +477,27 @@ export class Lab {
         return {
           category: "Analytical Estimate",
           rule: "Leave both pools unallocated when any pool exceeds capacity.",
-          inputs: state.capacity,
+          inputs: this.#faultRun
+            ? {
+                ...state.capacity,
+                stage: "RESOURCE_CHECK_COMPLETED",
+                source: "virtual workspace pools; see preceding fault events",
+                poolTarget:
+                  stage === "GPU_MEMORY_EXCEEDED"
+                    ? this.#faultRun.targets.gpu
+                    : stage === "SYSTEM_MEMORY_EXCEEDED"
+                      ? this.#faultRun.targets.ram
+                      : this.#faultRun.targets.storage,
+                shortages: Object.fromEntries(
+                  Object.entries(state.capacity).map(([key, pool]) => [
+                    key,
+                    Math.max(0, pool.requiredBytes - pool.availableBytes),
+                  ]),
+                ),
+                repair:
+                  "Review the preceding check; clear pressure or adjust the corresponding virtual pool before rerunning",
+              }
+            : state.capacity,
         };
     }
   }

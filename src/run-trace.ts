@@ -1,0 +1,289 @@
+import { configRule } from "./config-draft.ts";
+import { engineVersions } from "./engine-versions.ts";
+import { type Fault, faultLimit, faultRule } from "./faults.ts";
+import { decodeProject, stoppedProjectInput } from "./project-file.ts";
+import {
+  controlNames,
+  normalizedEvent,
+  type observeRun,
+  type RecordedStep,
+  type RunCommand,
+  type RunRecord,
+  reservation,
+  reservationLimit,
+  runLimit,
+} from "./run-record.ts";
+
+const versions = {
+  schemaVersion: 1,
+  simulator: "offline-trace/1",
+  config: configRule,
+  faults: faultRule,
+  engines: engineVersions,
+  random: null,
+};
+const maxEvents = 64;
+const engineKeys = [
+  "engineDeviceId",
+  "modelDeviceId",
+  "engine",
+  "model",
+  "context",
+  "parallel",
+  "gpuLayers",
+  "precision",
+];
+const statuses = ["idle", "running", "paused", "ready", "failed"];
+type Dict = Record<string, unknown>;
+type Reservation = ReturnType<typeof reservation>;
+type Trace = {
+  versions: typeof versions;
+  workspace: ReturnType<typeof stoppedProjectInput>;
+  faults: Fault[];
+  reservations: Reservation[];
+  actions: RecordedStep[];
+  expected: ReturnType<typeof observeRun>;
+};
+export type StoredTrace = Trace;
+function object(input: unknown, keys: readonly string[]): Dict {
+  if (
+    !input ||
+    typeof input !== "object" ||
+    Array.isArray(input) ||
+    Object.keys(input).length !== keys.length ||
+    keys.some((k) => !Object.hasOwn(input, k))
+  ) {
+    throw new Error("Invalid trace object fields");
+  }
+  return input as Dict;
+}
+function array(input: unknown, max: number): unknown[] {
+  if (!Array.isArray(input) || input.length > max) throw new Error("Invalid trace item count");
+  return input;
+}
+function text(input: unknown, max: number): string {
+  if (typeof input !== "string" || !input || input.length > max)
+    throw new Error("Invalid trace text");
+  return input;
+}
+function integer(input: unknown, min: number, max: number): number {
+  if (typeof input !== "number" || !Number.isSafeInteger(input) || input < min || input > max)
+    throw new Error("Invalid trace number");
+  return input;
+}
+function firstDifference(a: unknown, b: unknown, at: string): string | null {
+  if (Object.is(a, b)) return null;
+  if (Array.isArray(a) && Array.isArray(b)) {
+    for (let i = 0; i < Math.min(a.length, b.length); i += 1) {
+      const delta = firstDifference(a[i], b[i], `${at}[${i + 1}]`);
+      if (delta) return delta;
+    }
+    return a.length === b.length ? null : `${at}.length`;
+  }
+  if (
+    a &&
+    b &&
+    typeof a === "object" &&
+    typeof b === "object" &&
+    !Array.isArray(a) &&
+    !Array.isArray(b)
+  ) {
+    const before = a as Dict,
+      after = b as Dict;
+    for (const key of [...new Set([...Object.keys(before), ...Object.keys(after)])].sort()) {
+      if (!Object.hasOwn(before, key) || !Object.hasOwn(after, key)) return `${at}.${key}`;
+      const delta = firstDifference(before[key], after[key], `${at}.${key}`);
+      if (delta) return delta;
+    }
+    return null;
+  }
+  return at;
+}
+function plain<T>(x: T): T {
+  return JSON.parse(JSON.stringify(x)) as T;
+}
+
+export function makeTrace(run: RunRecord): StoredTrace {
+  if (run.overflow) throw new Error("Trace action or reservation limit exceeded");
+  const { faults, ...snapshot } = run.input;
+  const workspace = stoppedProjectInput(
+    { snapshot: { ...snapshot, files: [] } },
+    "trace-input",
+    "Trace input",
+    new Map(),
+    "2000-01-01T00:00:00.000Z",
+  );
+  return plain({
+    versions,
+    workspace,
+    faults: faults ?? [],
+    reservations: run.input.allocations.map(reservation),
+    actions: run.actions,
+    expected: run.result,
+  });
+}
+function workspaceFromTrace(root: Dict) {
+  const restored = decodeProject(JSON.stringify(root.workspace));
+  if (restored.workspace.snapshot.files.length || restored.positions.size)
+    throw new Error("Trace input contains unrelated project content");
+  for (const fault of array(root.faults, faultLimit)) {
+    const result = restored.workspace.dispatch({
+      type: "PUT_FAULT",
+      fault: fault as Fault,
+      id: "trace-fault",
+      source: "PROJECT_LOAD",
+    });
+    if (!result.ok) throw new Error(result.message);
+  }
+  const items = array(root.reservations, reservationLimit).map((item) => {
+    const row = object(item, ["id", "ownerId", "deviceId", "kind", "requestedBytes", "method"]);
+    for (const key of ["id", "ownerId", "deviceId", "kind", "method"]) text(row[key], 128);
+    integer(row.requestedBytes, 1, Number.MAX_SAFE_INTEGER);
+    return row as Reservation;
+  });
+  const seeded = restored.workspace.dispatch({
+    type: "ALLOCATE",
+    allocations: items,
+    source: "PROJECT_LOAD",
+    id: "trace-reservations",
+  });
+  if (!seeded.ok) throw new Error(seeded.message);
+  return restored.workspace;
+}
+function runAction(input: unknown): RecordedStep {
+  const row = object(input, ["command", "status", "steps"]);
+  const type = (row.command as Dict | null)?.type;
+  const command = object(
+    row.command,
+    type === "RUN_ENGINE_COMMAND" ? ["type", "settings"] : ["type"],
+  );
+  if (type === "RUN_ENGINE_COMMAND") {
+    const settings = object(command.settings, engineKeys);
+    for (const key of ["engineDeviceId", "modelDeviceId", "engine", "model", "precision"])
+      text(settings[key], 128);
+    for (const key of ["context", "gpuLayers", "parallel"])
+      integer(settings[key], 0, 1_000_000_000);
+  } else if (!controlNames.some((control) => control === type))
+    throw new Error("Unknown trace action");
+  const status = text(row.status, 16);
+  if (!statuses.includes(status)) throw new Error("Unknown trace status");
+  return { command: command as RunCommand, status, steps: integer(row.steps, 0, maxEvents) };
+}
+export function validateTrace(input: unknown): StoredTrace {
+  const root = object(input, [
+    "versions",
+    "workspace",
+    "faults",
+    "reservations",
+    "actions",
+    "expected",
+  ]);
+  if (firstDifference(root.versions, versions, "versions"))
+    throw new Error("Unsupported trace rule or version");
+  workspaceFromTrace(root);
+  const actions = array(root.actions, runLimit).map(runAction);
+  if (
+    !actions.length ||
+    !["START_SIMULATION", "STEP_SIMULATION", "RUN_SIMULATION", "RUN_ENGINE_COMMAND"].includes(
+      actions[0].command.type,
+    )
+  )
+    throw new Error("Missing initial trace action");
+  if (
+    actions
+      .slice(0, -1)
+      .some(
+        ({ command }) => command.type === "STOP_SIMULATION" || command.type === "RESET_SIMULATION",
+      )
+  )
+    throw new Error("Trace includes actions after its stopping point");
+  const expected = object(root.expected, ["status", "events", "allocations"]);
+  if (!statuses.includes(text(expected.status, 16))) throw new Error("Invalid trace endpoint");
+  for (const [index, event] of array(expected.events, maxEvents).entries()) {
+    const item = object(event, [
+      "mode",
+      "id",
+      "source",
+      "target",
+      "type",
+      "before",
+      "after",
+      "diagnostic",
+    ]);
+    if (item.mode !== "Simulation" || item.source !== "simulation-engine" || item.id !== index + 1)
+      throw new Error("Invalid trace event order or source");
+    text(item.target, 128);
+    text(item.type, 64);
+  }
+  const seen = new Set<string>();
+  for (const value of array(expected.allocations, reservationLimit + 8)) {
+    const entry = object(value, [
+      "id",
+      "ownerId",
+      "deviceId",
+      "kind",
+      "requestedBytes",
+      "allocatedBytes",
+      "method",
+      "status",
+    ]);
+    for (const key of ["id", "ownerId", "deviceId", "kind", "method"]) text(entry[key], 128);
+    if (entry.status !== "ALLOCATED" || seen.has(entry.id as string))
+      throw new Error("Invalid trace allocation");
+    seen.add(entry.id as string);
+    integer(entry.requestedBytes, 1, Number.MAX_SAFE_INTEGER);
+    integer(entry.allocatedBytes, 1, Number.MAX_SAFE_INTEGER);
+  }
+  return structuredClone(root) as unknown as StoredTrace;
+}
+export type TraceResult =
+  | { ok: true; events: number; actions: number; status: string; allocations: number }
+  | { ok: false; at: string; reason: string };
+export function replayTrace(input: StoredTrace): TraceResult {
+  const trace = validateTrace(input);
+  const workspace = workspaceFromTrace(trace as unknown as Dict);
+  for (const [index, entry] of trace.actions.entries()) {
+    const at = `actions[${index + 1}]`;
+    const prior = workspace.snapshot.revision;
+    const action = workspace.dispatch({
+      ...entry.command,
+      source: "INTERNAL",
+      id: "trace-replay",
+      expectedRevision: prior,
+    });
+    if (!action.ok) return { ok: false, at, reason: action.message };
+    if (action.revision === prior)
+      return { ok: false, at, reason: "Action did not advance the replay" };
+    const state = workspace.snapshot;
+    if ((state.deployment?.status ?? "idle") !== entry.status)
+      return { ok: false, at: `${at}.status`, reason: "Logical status differs" };
+    if ((state.deployment?.events.length ?? 0) !== entry.steps)
+      return { ok: false, at: `${at}.steps`, reason: "Logical stopping step differs" };
+    if (entry.steps) {
+      const actual = plain((state.deployment?.events ?? []).map(normalizedEvent));
+      const first = firstDifference(
+        trace.expected.events.slice(0, actual.length),
+        actual,
+        "events",
+      );
+      if (first)
+        return { ok: false, at: first, reason: "Recorded evidence differs from recomputation" };
+    }
+  }
+  const result = workspace.lastRun?.result;
+  if (!result) return { ok: false, at: "result", reason: "No deployment result was recomputed" };
+  const observed = plain(result);
+  const delta =
+    firstDifference(trace.expected.events, observed.events, "events") ??
+    firstDifference(trace.expected.allocations, observed.allocations, "allocations") ??
+    firstDifference(trace.expected.status, observed.status, "status");
+  if (delta)
+    return { ok: false, at: delta, reason: "Recorded evidence differs from recomputation" };
+  return {
+    ok: true,
+    events: observed.events.length,
+    actions: trace.actions.length,
+    status: observed.status,
+    allocations: observed.allocations.length,
+  };
+}

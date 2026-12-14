@@ -1,12 +1,21 @@
+import { ConfigError, previewConfig } from "./config-draft.ts";
+import {
+  type ConfigOrigin,
+  checkConfigOrigin,
+  type DirectInput,
+  directConfigOrigin,
+  draftConfigOrigin,
+} from "./config-origin.ts";
 import {
   assertSettings,
   type Deployment,
   type DeploymentSettings,
   simulateDeployment,
 } from "./deployment.ts";
-
 import { type ModelProfile, parseModel } from "./domain.ts";
+import { checkFault, type Fault, faultLimit } from "./faults.ts";
 import { workspaceModels } from "./model-registry.ts";
+import { type RunRecord, recordRun } from "./run-record.ts";
 import { modifyVirtualFiles, type VirtualEntry } from "./workspace-files.ts";
 
 export type DeviceKind =
@@ -91,6 +100,8 @@ export interface WorkspaceSnapshot {
   files: VirtualEntry[];
   customModels: ModelProfile[];
   deployment: Deployment | null;
+  faults?: Fault[];
+  configOrigin?: ConfigOrigin;
 }
 
 type ActionBody =
@@ -115,8 +126,12 @@ type ActionBody =
       text?: string;
     }
   | { type: "REGISTER_MODEL"; metadata: unknown }
-  | { type: "RUN_ENGINE_COMMAND"; settings: DeploymentSettings }
-  | { type: "CONFIGURE_DEPLOYMENT"; settings: DeploymentSettings }
+  | { type: "APPLY_CONFIG_FILE"; path: string }
+  | { type: "PUT_FAULT"; fault: Fault }
+  | { type: "SET_FAULT_ENABLED"; target: string; enabled: boolean }
+  | { type: "REMOVE_FAULT"; target: string }
+  | { type: "RUN_ENGINE_COMMAND"; settings: DeploymentSettings; raw?: DirectInput }
+  | { type: "CONFIGURE_DEPLOYMENT"; settings: DeploymentSettings; raw?: DirectInput }
   | {
       type:
         | "START_SIMULATION"
@@ -378,6 +393,11 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
       return true;
     }
     case "DELETE_DEVICE": {
+      requireValue(
+        !state.faults?.some((fault) => fault.target === action.target),
+        "IN_USE",
+        "Remove faults targeting this device before deleting it",
+      );
       findDevice(state, action.target);
       requireValue(
         !usesDevice(state, action.target) && !environmentInUse(state, action.target),
@@ -392,6 +412,7 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
         state.deployment?.modelDeviceId === action.target
       )
         state.deployment = null;
+      delete state.configOrigin;
       state.connections = state.connections.filter(
         (entry) => entry.from !== action.target && entry.to !== action.target,
       );
@@ -525,8 +546,88 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
     }
     case "RUN_ENGINE_COMMAND": {
       const metadata = { id: action.id, source: action.source };
-      apply(state, { ...metadata, type: "CONFIGURE_DEPLOYMENT", settings: action.settings });
+      apply(state, {
+        ...metadata,
+        type: "CONFIGURE_DEPLOYMENT",
+        settings: action.settings,
+        raw: action.raw,
+      });
       apply(state, { ...metadata, type: "RUN_SIMULATION" });
+      return true;
+    }
+    case "PUT_FAULT": {
+      try {
+        checkFault(action.fault, state.devices);
+      } catch (error) {
+        throw new Rejected(
+          "INVALID",
+          error instanceof Error ? error.message : "Invalid virtual fault",
+        );
+      }
+      state.faults ??= [];
+      const faults = state.faults;
+      requireValue(
+        !faults.some((fault) => fault.id === action.fault.id),
+        "CONFLICT",
+        "Fault ID already exists",
+      );
+      requireValue(faults.length < faultLimit, "INVALID", "Virtual fault limit reached");
+      faults.push(action.fault);
+      return true;
+    }
+    case "SET_FAULT_ENABLED":
+    case "REMOVE_FAULT": {
+      const faults = state.faults ?? [];
+      const index = faults.findIndex((fault) => fault.id === action.target);
+      requireValue(index >= 0, "NOT_FOUND", "Fault does not exist");
+      if (action.type === "REMOVE_FAULT") faults.splice(index, 1);
+      else {
+        requireValue(typeof action.enabled === "boolean", "INVALID", "Invalid fault enabled state");
+        if (faults[index].enabled === action.enabled) return false;
+        faults[index].enabled = action.enabled;
+      }
+      return true;
+    }
+    case "APPLY_CONFIG_FILE": {
+      requireValue(
+        Number.isSafeInteger(action.expectedRevision),
+        "CONFLICT",
+        "A preview revision is required",
+      );
+      let preview: ReturnType<typeof previewConfig>;
+      try {
+        preview = previewConfig(state, action.path);
+      } catch (error) {
+        throw new Rejected(
+          "INVALID",
+          error instanceof ConfigError
+            ? `${error.code} at ${error.at}: ${error.message}`
+            : error instanceof Error
+              ? error.message
+              : "Invalid virtual draft",
+        );
+      }
+      let origin: ConfigOrigin;
+      try {
+        origin = draftConfigOrigin(
+          preview.settings,
+          state.configOrigin,
+          preview.path,
+          preview.fields,
+        );
+      } catch (error) {
+        throw new Rejected(
+          "INVALID",
+          error instanceof Error ? error.message : "Invalid configuration origin",
+        );
+      }
+      apply(state, {
+        id: action.id,
+        source: action.source,
+        type: "CONFIGURE_DEPLOYMENT",
+        settings: preview.settings,
+      });
+      state.configOrigin = origin;
       return true;
     }
     case "CONFIGURE_DEPLOYMENT": {
@@ -538,6 +639,20 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
       );
       try {
         assertSettings(action.settings, state.customModels);
+        const kind =
+          action.source === "GUI"
+            ? "GUI"
+            : action.source === "SHELL"
+              ? "Shell"
+              : action.source === "PROJECT_LOAD"
+                ? "Project v1"
+                : "Reference";
+        state.configOrigin = directConfigOrigin(
+          action.settings,
+          kind,
+          state.configOrigin,
+          action.raw,
+        );
       } catch (error) {
         throw new Rejected(
           "INVALID",
@@ -749,6 +864,29 @@ export class Workspace {
     deployment: null,
   };
   #listeners = new Set<() => void>();
+  #inputsFrozen = false;
+  #lastRun: RunRecord | undefined;
+
+  get lastRun(): RunRecord | undefined {
+    return structuredClone(this.#lastRun);
+  }
+
+  get inputsFrozen(): boolean {
+    return this.#inputsFrozen;
+  }
+
+  freezeInputs(): void {
+    if (this.#state.deployment && this.#state.deployment.status !== "idle")
+      throw new Error("Stop the simulation before freezing inputs");
+    this.#inputsFrozen = true;
+  }
+
+  restoreConfigOrigin(input: unknown): void {
+    const plan = this.#state.deployment;
+    if (this.#inputsFrozen || plan?.status !== "idle" || this.#state.allocations.length)
+      throw new Error("Configuration origin requires a stopped isolated project");
+    this.#state.configOrigin = checkConfigOrigin(input, plan);
+  }
 
   get snapshot(): WorkspaceSnapshot {
     return structuredClone(this.#state);
@@ -774,18 +912,25 @@ export class Workspace {
         "CONFLICT",
         "Workspace revision changed",
       );
+      requireValue(
+        !this.#inputsFrozen || action.type.endsWith("_SIMULATION"),
+        "IN_USE",
+        "Baseline A inputs are frozen",
+      );
       const draft = this.snapshot;
       changed = apply(draft, structuredClone(action));
       if (changed) {
         if (
           draft.deployment?.status === "failed" &&
           !action.type.endsWith("_SIMULATION") &&
-          action.type !== "RUN_ENGINE_COMMAND"
+          action.type !== "RUN_ENGINE_COMMAND" &&
+          action.type !== "EDIT_VIRTUAL_FILE"
         ) {
           draft.deployment.status = "idle";
           draft.deployment.events = [];
         }
         draft.revision += 1;
+        this.#lastRun = recordRun(this.#lastRun, this.#state, draft, action);
         this.#state = draft;
       }
     } catch (error) {

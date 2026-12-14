@@ -1,3 +1,4 @@
+import { readStrictJson } from "./config-draft.ts";
 import type { DeploymentSettings } from "./deployment.ts";
 import {
   type Action,
@@ -71,6 +72,36 @@ function deploymentSettings(value: object): DeploymentSettings {
   return fields as unknown as DeploymentSettings;
 }
 
+export function stoppedProjectInput(
+  workspace: Pick<Workspace, "snapshot">,
+  projectId: string,
+  name: string,
+  positions: ReadonlyMap<string, Position>,
+  createdAt: string,
+  updatedAt = createdAt,
+) {
+  const { devices, connections, environments, deployment, files, customModels } =
+    workspace.snapshot;
+  boundedText(name, 120);
+  return {
+    schemaVersion: 1,
+    projectId,
+    name,
+    createdAt,
+    updatedAt,
+    devices,
+    connections,
+    environments,
+    files,
+    customModels,
+    deployment: deployment ? deploymentSettings(deployment) : null,
+    positions: devices.flatMap(({ id }) => {
+      const point = positions.get(id);
+      return point ? [{ id, ...point }] : [];
+    }),
+  };
+}
+
 export function encodeProject(
   workspace: Workspace,
   projectId: string,
@@ -78,27 +109,10 @@ export function encodeProject(
   positions: ReadonlyMap<string, Position>,
   createdAt: string,
 ): string {
-  const { devices, connections, environments, deployment, files, customModels } =
-    workspace.snapshot;
-  boundedText(name, 120);
+  if (workspace.snapshot.faults?.length)
+    throw new Error("Schema v1 cannot save fault plans; use an experiment file");
   return JSON.stringify(
-    {
-      schemaVersion: 1,
-      projectId,
-      name,
-      createdAt,
-      updatedAt: new Date().toISOString(),
-      devices,
-      connections,
-      environments,
-      files,
-      customModels,
-      deployment: deployment ? deploymentSettings(deployment) : null,
-      positions: devices.flatMap(({ id }) => {
-        const point = positions.get(id);
-        return point ? [{ id, ...point }] : [];
-      }),
-    },
+    stoppedProjectInput(workspace, projectId, name, positions, createdAt, new Date().toISOString()),
     null,
     2,
   );
@@ -107,7 +121,7 @@ export function encodeProject(
 export function decodeProject(text: string) {
   if (typeof text !== "string" || new TextEncoder().encode(text).length > projectLimit)
     throw new Error("Project exceeds the 1 MiB limit");
-  const parsed: unknown = JSON.parse(text);
+  const parsed = readStrictJson(text, projectLimit, 16);
   const root = object(
     parsed,
     [

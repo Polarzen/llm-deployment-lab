@@ -21,4 +21,4 @@ exit
 
 The initially ready deployment allocates 8,536,870,912 bytes. The 8,192-token case produces GPU_MEMORY_EXCEEDED with zero allocated bytes. Resizing the virtual GPU to 12 GiB makes that case ready and allocates 9,073,741,824 bytes. Stop clears only the simulation's owner allocations and permits configuration changes.
 
-The new CLI uses the shared workspace dispatcher and synthetic model fixtures. It is not a real engine launcher or a replacement for Phase 0 commands. Engine-specific command adapters, interactive stepping in this workspace, graph UI, and project persistence are not part of this increment.
+The new CLI uses the shared workspace dispatcher and synthetic model fixtures. It is not a real engine launcher or a replacement for Phase 0 commands. The merged Phase 1 desktop adds a graph UI, virtual engine command adapters, interactive stepping, and project persistence. See [the desktop guide](PHASE_1_DESKTOP.md).

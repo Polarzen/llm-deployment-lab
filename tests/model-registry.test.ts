@@ -55,13 +55,13 @@ test("known virtual storage is checked and reserved without transferring model f
       ...base,
       type: "UPDATE_DEVICE",
       target: "storage",
-      patch: { capacityBytes: 8_000_000_000 },
+      patch: { capacityBytes: 8_000_000_064 },
     }).ok,
   );
   assert.equal(shell.execute("simulate"), "Simulation\nready");
   assert.equal(
     workspace.snapshot.allocations.find(({ deviceId }) => deviceId === "storage")?.allocatedBytes,
-    8_000_000_000,
+    8_000_000_064,
   );
   assert.equal(workspace.snapshot.files.length, 0);
 });

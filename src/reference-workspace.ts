@@ -52,6 +52,7 @@ export function createReferenceWorkspace() {
   apply({ ...base, type: "INSTALL_VIRTUAL_SOFTWARE", target: "os", software: "llama.cpp" });
   apply({
     ...base,
+    source: "INTERNAL",
     type: "CONFIGURE_DEPLOYMENT",
     settings: {
       engineDeviceId: "engine",

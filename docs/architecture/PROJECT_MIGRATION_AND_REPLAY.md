@@ -1,0 +1,22 @@
+# Project migration and A/B isolation
+
+A `.llmlab` file is input, not a running process. The Windows desktop opens both schema v1 and schema v2 using the existing local file dialog and strict 1 MiB UTF-8 cap. The JSON scanner rejects duplicate members and excessive nesting. Documents open into a staged, isolated workspace. If any field, rule reference, fault, layout entry, or virtual resource is invalid, the current project is not replaced.
+
+| Schema | Behavior |
+| --- | --- |
+| 1 | Phase 1 input. Opens as an editable, stopped A with the original deployment, topology, virtual files, and layout. The preserved example is not rewritten. |
+| 2 | Saves the A layout and all stopped workspace settings, optional independent B, selected scenario, virtual fault plans and pinned rules. Supports stable re-encoding if inputs are unchanged. No runtime state, events, or allocations are restored. |
+
+Create B from stopped A. A's input dispatcher then rejects configuration and topology mutations; explicit run, pause, resume, step, and stop still work. B is constructed with independent copies of the inputs, positions, and fault plan. Switching is blocked while the active scene is running or paused. To recreate B from A, stop both scenes and confirm replacement in the desktop. Comparison reads events and results from each scene; missing or unobserved values are Unknown.
+
+For the first exercise, open the v1 fixture, set context to 4096, then freeze A and create B. Run A at 8 GiB. Switch to B, set only context to 8192 and run. In the comparison panel preview raising B's virtual GPU to 12 GiB, confirm, and run again. A stays at 4096 and 8 GiB. Stop B to release its allocations. Save as a new file, then reopen and confirm both are stopped.
+
+## Optional trace and explicit replay
+
+In a scene, run or step the simulation, optionally pause and resume, and stop it. Check “保存时附带轨迹” before choosing “保存 / 另存为” to include that scene's latest recorded run (and any recorded run for the other scene). Leave it unchecked to export inputs only. Ordinary open restores stopped inputs and does not apply any historical allocations or events. The timeline button “隔离重放轨迹” explicitly verifies the latest trace of the selected scene without writing to either A or B.
+
+Trace version 1 records the pinned simulator/config/fault/engine rules, stopped virtual topology and effective settings, model metadata, pre-run reservations, fault plan, logical actions and checkpoints, and the observed event sequence and ledger. No random process or seed is used. Replaying recomputes each action through Workspace and the Lab scheduler. It reports the first divergent checkpoint or event field, followed by ledger and terminal outcome checks. Wall-clock presentation, transport IDs and origins of replayed actions, and allocation presentation source are excluded. Event source, sequence and diagnostic details are compared. Stop/Reset retains historical evidence immediately before clearing events and releasing runtime allocations; the post-stop idle state and zero logical event count are checked separately. The trace does not duplicate the virtual file bodies or layout; those remain scene inputs in the project.
+
+A project including traces remains within 1 MiB, with the same depth and duplicate-key protection. Each trace has at most 64 actions, 64 expected events, eight faults and 96 pre-run reservations. Excess is reported rather than silently cropped. Unknown versions or malformed structure fail during staged open; well-formed but altered evidence remains inert and reports a mismatch on explicit verification.
+
+The Windows E11 smoke substitutes only file dialog selections, while exercising real IPC, files, validation and rendering. It steps, pauses, resumes, saves with a trace, reopens stopped, verifies successfully, and changes event 2’s diagnostic rule in a separate fixture to assert exact first-difference reporting.
