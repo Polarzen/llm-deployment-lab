@@ -127,7 +127,7 @@ function App(){
     <div className="layout">
       <aside className="panel"><h2>设备库</h2><div className="palette">{Object.entries(names).map(([kind,label])=><button key={kind} draggable disabled={busy} onDragStart={e=>e.dataTransfer.setData("application/x-llmlab-device",kind)} onClick={()=>add(kind as DeviceKind)}>{label}</button>)}</div>
         <form className="fields divider" onSubmit={e=>{e.preventDefault();const values=new FormData(e.currentTarget);dispatch({type:"CONNECT_DEVICES",connection:{id:crypto.randomUUID(),kind:edgeType,from:String(values.get("sourceNode")),to:String(values.get("targetNode"))}});}}>
-          <label>连线类型<select value={edgeType} onChange={e=>setEdgeType(e.target.value as ConnectionKind)}>{edges.map(kind=><option key={kind}>{kind}</option>)}</select></label>
+          <label>连线类型<select name="edgeType" value={edgeType} onChange={e=>setEdgeType(e.target.value as ConnectionKind)}>{edges.map(kind=><option key={kind}>{kind}</option>)}</select></label>
           <label>从<select name="sourceNode" aria-label="连线起点">{snapshot.devices.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
           <label>到<select name="targetNode" aria-label="连线终点">{snapshot.devices.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
           <button disabled={busy||snapshot.devices.length<2}>连接设备</button>

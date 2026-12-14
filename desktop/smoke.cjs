@@ -3,7 +3,8 @@ const { app, dialog } = require("electron");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { start } = require("./main.cjs");
-const timer = setTimeout(() => { console.error("Desktop smoke timed out"); app.exit(1); }, 20000);
+app.disableHardwareAcceleration();
+const timer = setTimeout(() => { console.error("Desktop smoke timed out"); app.exit(1); }, 60000);
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function run() {
   const target = path.resolve("dist/desktop-smoke");
@@ -11,7 +12,7 @@ async function run() {
   const project = path.join(target, "roundtrip.llmlab");
   dialog.showOpenDialog = async () => ({canceled:false, filePaths:[project]});
   dialog.showSaveDialog = async () => ({canceled:false, filePath:project});
-  const window = await start();
+  const window = await start({offline:true});
   const view = window.webContents;
   const js = (source) => view.executeJavaScript(source);
   async function until(source) {
@@ -64,6 +65,48 @@ async function run() {
   await until(status("paused"));
   await until("document.body.textContent.includes('CONFIG_VALIDATED')");
   await capture("03-restored-step.png");
-  console.log("DESKTOP_SMOKE_PASS | DOM, real window, ready, insufficient VRAM, file roundtrip, Shell-to-form, step, isolation");
+  await js("void (window.confirm=()=>true)");
+  await click("新建");
+  await until("document.querySelectorAll('.react-flow__node').length===0");
+  const nodes=["虚拟主机","CPU","GPU","RAM","存储","操作系统","引擎","模型"];
+  for(const [index,label] of nodes.entries()) {
+    await click(label);
+    await until(`document.querySelectorAll('.react-flow__node').length===${index+1}`);
+  }
+  await js(`Array.from(document.querySelectorAll('.react-flow__node')).find(node=>node.textContent.trim()==='操作系统').click()`);
+  await until("Array.from(document.querySelectorAll('button')).some(button=>button.textContent.trim()==='windows')");
+  await click("windows");
+  await click("登记 llama.cpp");
+  async function connect(kind,from,to,count) {
+    await js(`(()=>{const select=document.querySelector('select[name=edgeType]'); const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set; set.call(select,${JSON.stringify(kind)});select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+    await pause(100);
+    await js(`(()=>{for(const [name,label] of Object.entries(${JSON.stringify({sourceNode:from,targetNode:to})})){const s=document.querySelector('select[name='+name+']');s.value=Array.from(s.options).find(option=>option.label===label).value;}})()`);
+    await click("连接设备");
+    await until(`document.querySelector('select[name=linkId]').options.length===${count}`);
+  }
+  let edges=0;
+  for(const target of ["CPU","GPU","RAM","存储","操作系统"]) await connect("CONTAINS","虚拟主机",target,++edges);
+  await connect("RUNS_ON","引擎","操作系统",++edges);
+  await connect("LOADS","引擎","模型",++edges);
+  await click("应用部署");
+  await until(status("idle"));
+  await click("Run");
+  await until(status("ready"));
+  await click("Stop");
+  await until(status("idle"));
+  await js(`(()=>{const form=document.querySelector('input[name=context]').form;form.elements.model.value='qwen3-0.6b';form.elements.gpuLayers.value='28';form.elements.precision.value='int8';form.requestSubmit();})()`);
+  await until("document.querySelector('select[name=model]').value==='qwen3-0.6b'");
+  await js("document.querySelector('textarea.xterm-helper-textarea').focus()");
+  for (const char of "config set parallel 2") view.sendInputEvent({type:"char",keyCode:char});
+  view.sendInputEvent({type:"keyDown",keyCode:"Enter"});
+  view.sendInputEvent({type:"char",keyCode:"\r"});
+  view.sendInputEvent({type:"keyUp",keyCode:"Enter"});
+  await until("document.querySelector('input[name=parallel]').value==='2'");
+  await click("Run");
+  await until(status("ready"));
+  await capture("04-created-workspace.png");
+  await click("Stop");
+  await until(status("idle"));
+  console.log("DESKTOP_SMOKE_PASS | offline renderer, create and connect a blank workspace, ready, VRAM failure, file roundtrip, Shell-to-form, step, isolation");
 }
 run().then(()=>{clearTimeout(timer);app.exit(0);},(error)=>{clearTimeout(timer);console.error(error);app.exit(1);});

@@ -75,11 +75,12 @@ function attachProjectHandlers() {
   });
 }
 
-async function start() {
+async function start({offline=false}={}) {
   await app.whenReady();
   const isolated = session.fromPartition("llmlab-desktop");
   isolated.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   isolated.setPermissionCheckHandler(() => false);
+  if (offline) isolated.enableNetworkEmulation({offline:true});
   isolated.webRequest.onBeforeRequest((details, callback) => callback({ cancel: !details.url.startsWith(outputRootUrl) }));
   isolated.on("will-download", (event) => event.preventDefault());
   window = new BrowserWindow({

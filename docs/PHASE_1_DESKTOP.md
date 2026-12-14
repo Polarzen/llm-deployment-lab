@@ -37,3 +37,7 @@ npm.cmd run desktop:smoke
 ```
 
 See [the approved scope](roadmap/PHASE_1_GOAL.md), [Phase 0 baseline](PHASE_0_FINAL_REPORT.md), and [third-party notices](../THIRD_PARTY.md).
+
+## Engine command references
+
+The simulator maps only integer `-ngl` and `-c` plus a virtual `-m` name against the [llama.cpp v1.1.1 server reference](https://github.com/ggml-org/llama.cpp/blob/v1.1.1/tools/server/README.md). It deliberately supports one slot for this adapter and reports parallel and batch options as unmodeled. The [Ollama v0.40.22 command source](https://github.com/ollama/ollama/blob/v0.40.22/cmd/cmd.go) verifies the command names; simulation handles the model-only form with its own explicit context and concurrency. No upstream command is executed. Custom model metadata can be pasted into the GUI or read from an in-project virtual JSON file. The source-only checks are not live engine tests.
