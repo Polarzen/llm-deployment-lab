@@ -1,0 +1,190 @@
+{
+  "schemaVersion": 2,
+  "rules": {
+    "experiment": "offline-experiment/1",
+    "config": "offline-config/1",
+    "faults": "offline-faults/1",
+    "engines": {
+      "llama.cpp": "v1.1.1",
+      "ollama": "v0.40.22"
+    }
+  },
+  "active": "A",
+  "a": {
+    "workspace": {
+      "schemaVersion": 1,
+      "projectId": "a6f00ac5-f4bf-4578-9ab8-dfee159ce1e0",
+      "name": "单机参考实验",
+      "createdAt": "2026-12-14T10:16:56.228Z",
+      "updatedAt": "2026-12-14T10:16:56.228Z",
+      "devices": [
+        {
+          "id": "host",
+          "kind": "host",
+          "name": "host",
+          "enabled": true
+        },
+        {
+          "id": "cpu",
+          "kind": "cpu",
+          "name": "cpu",
+          "enabled": true
+        },
+        {
+          "id": "gpu",
+          "kind": "gpu",
+          "capacityBytes": 8589934592,
+          "name": "gpu",
+          "enabled": true
+        },
+        {
+          "id": "ram",
+          "kind": "ram",
+          "capacityBytes": 17179869184,
+          "name": "ram",
+          "enabled": true
+        },
+        {
+          "id": "os",
+          "kind": "os",
+          "name": "os",
+          "enabled": true
+        },
+        {
+          "id": "engine",
+          "kind": "engine",
+          "name": "engine",
+          "enabled": true
+        },
+        {
+          "id": "model",
+          "kind": "model",
+          "name": "model",
+          "enabled": true
+        }
+      ],
+      "connections": [
+        {
+          "id": "has-cpu",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "cpu"
+        },
+        {
+          "id": "has-gpu",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "gpu"
+        },
+        {
+          "id": "has-ram",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "ram"
+        },
+        {
+          "id": "has-os",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "os"
+        },
+        {
+          "id": "runs-on",
+          "kind": "RUNS_ON",
+          "from": "engine",
+          "to": "os"
+        },
+        {
+          "id": "loads",
+          "kind": "LOADS",
+          "from": "engine",
+          "to": "model"
+        }
+      ],
+      "environments": [
+        {
+          "deviceId": "os",
+          "platform": "windows",
+          "version": "11",
+          "hostname": "lab",
+          "variables": [],
+          "software": [
+            {
+              "id": "llama.cpp",
+              "status": "INSTALLED",
+              "support": "configuration-only"
+            }
+          ]
+        }
+      ],
+      "files": [
+        {
+          "path": "/config/migration.txt",
+          "kind": "text",
+          "text": "baseline"
+        }
+      ],
+      "customModels": [],
+      "deployment": {
+        "engineDeviceId": "engine",
+        "modelDeviceId": "model",
+        "engine": "llama.cpp",
+        "model": "gqa",
+        "context": 4096,
+        "parallel": 1,
+        "gpuLayers": 32,
+        "precision": "fp16"
+      },
+      "positions": []
+    },
+    "configOrigin": {
+      "rule": "offline-config/1",
+      "engineVersion": "v1.1.1",
+      "fields": [
+        {
+          "field": "engine",
+          "kind": "Project v1",
+          "location": "engine",
+          "input": "llama.cpp",
+          "normalized": "llama.cpp"
+        },
+        {
+          "field": "model",
+          "kind": "Project v1",
+          "location": "model",
+          "input": "gqa",
+          "normalized": "gqa"
+        },
+        {
+          "field": "context",
+          "kind": "Shell",
+          "location": "context",
+          "input": "4096",
+          "normalized": 4096
+        },
+        {
+          "field": "parallel",
+          "kind": "Project v1",
+          "location": "parallel",
+          "input": 1,
+          "normalized": 1
+        },
+        {
+          "field": "gpuLayers",
+          "kind": "Project v1",
+          "location": "gpuLayers",
+          "input": 32,
+          "normalized": 32
+        },
+        {
+          "field": "precision",
+          "kind": "Project v1",
+          "location": "precision",
+          "input": "fp16",
+          "normalized": "fp16"
+        }
+      ]
+    },
+    "faults": []
+  }
+}

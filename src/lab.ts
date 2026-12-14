@@ -1,5 +1,4 @@
 import {
-  allocate,
   type Config,
   defaultConfig,
   kvBytes,
@@ -17,6 +16,8 @@ import {
   targetFaults,
   withoutFields,
 } from "./faults.ts";
+import { estimateKv, type KvEvidenceBasis, type KvLayout } from "./kv-layout.ts";
+import { type CapacityCheck, checkResources } from "./resource-check.ts";
 import type { ByteEvidence } from "./resource-evidence.ts";
 import { VirtualFileSystem } from "./vfs.ts";
 
@@ -25,8 +26,7 @@ function invariant(condition: unknown, message: string): asserts condition {
 }
 
 type ResourceBytes = { gpu: number; ram: number };
-type PoolCheck = { requiredBytes: number; availableBytes: number; fits: boolean };
-type CapacityCheck = { gpu: PoolCheck; ram: PoolCheck; storage?: PoolCheck };
+export type Phase3KvProfile = { layout: KvLayout; basis: KvEvidenceBasis };
 
 export interface SimulationState {
   status: "idle" | "deploying" | "ready" | "failed";
@@ -83,10 +83,6 @@ function initialState(): SimulationState {
   };
 }
 
-function checkPool(requiredBytes: number, availableBytes: number): PoolCheck {
-  return { requiredBytes, availableBytes, fits: requiredBytes <= availableBytes };
-}
-
 function validatedSnapshot(config: Config, catalog: readonly ModelProfile[]): Config {
   const snapshot = structuredClone(config);
   validate(snapshot, catalog);
@@ -100,6 +96,7 @@ export class Lab {
   readonly #storageEvidence: ByteEvidence | undefined;
   readonly #faults: Fault[];
   readonly #faultRun: FaultRun | undefined;
+  readonly #kvProfile: Phase3KvProfile | undefined;
   #applied = new Set<string>();
   #config: Config;
   #state = initialState();
@@ -112,7 +109,9 @@ export class Lab {
     catalog: readonly ModelProfile[] = models,
     storageEvidence?: ByteEvidence,
     faultRun?: FaultRun,
+    kvProfile?: Phase3KvProfile,
   ) {
+    this.#kvProfile = kvProfile ? structuredClone(kvProfile) : undefined;
     this.#storageEvidence = storageEvidence ? structuredClone(storageEvidence) : undefined;
     this.#catalog = structuredClone(catalog);
     const copy = faultRun ? structuredClone(faultRun) : undefined;
@@ -333,6 +332,34 @@ export class Lab {
         const { model } = state;
         invariant(model, "Simulation model is missing");
         const { layers, kvHeads, headDim } = model;
+        if (this.#kvProfile) {
+          const result = estimateKv({
+            layers,
+            kvHeads,
+            headDim,
+            context: config.context,
+            parallel: config.parallel,
+            ...this.#kvProfile,
+          });
+          this.#state = { ...state, kvBytes: result.kvBytes };
+          return {
+            category: "Analytical Estimate",
+            rule: result.rule,
+            inputs: {
+              layers,
+              kvHeads,
+              headDim,
+              context: config.context,
+              parallel: config.parallel,
+              ...result,
+            },
+            assumptions: [
+              "Full-window, independently encoded rows per token, layer and sequence.",
+              "No prefix sharing, padding slots or runtime buffers modeled.",
+            ],
+            unknowns: ["Real runtime and backend support"],
+          };
+        }
         this.#state = { ...state, kvBytes: kvBytes(config, model) };
         return {
           category: "Analytical Estimate",
@@ -357,28 +384,16 @@ export class Lab {
           model && weightBytes !== null && kvBytes !== null,
           "Resource estimates are missing",
         );
-        const demand = allocate(config, model, weightBytes, kvBytes);
         const storageFileBytes = this.#storageEvidence?.bytes ?? null;
         const active = this.#faults.filter((fault) => this.#applied.has(fault.id));
-        const unavailable =
-          active.some((fault) => fault.kind === "gpu-unavailable") && config.gpuLayers > 0;
-        const gpuAvailable = active.reduce(
-          (bytes, fault) =>
-            fault.kind === "vram-pressure" ? Math.max(0, bytes - fault.bytes) : bytes,
-          config.hardware.vram,
+        const { capacity, gpuUnavailable: unavailable } = checkResources(
+          config,
+          model,
+          weightBytes,
+          kvBytes,
+          storageFileBytes,
+          active,
         );
-        const ramAvailable = active.reduce(
-          (bytes, fault) =>
-            fault.kind === "ram-pressure" ? Math.max(0, bytes - fault.bytes) : bytes,
-          config.hardware.ram,
-        );
-        const capacity: CapacityCheck = {
-          gpu: checkPool(demand.gpu, unavailable ? 0 : gpuAvailable),
-          ram: checkPool(demand.ram, ramAvailable),
-          ...(config.hardware.storage === null || storageFileBytes === null
-            ? {}
-            : { storage: checkPool(storageFileBytes, config.hardware.storage) }),
-        };
         this.#state = { ...state, capacity };
         if (unavailable) this.#queue.push("GPU_DEVICE_UNAVAILABLE");
         else if (!capacity.gpu.fits) this.#queue.push("GPU_MEMORY_EXCEEDED");

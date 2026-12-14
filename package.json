@@ -10,6 +10,7 @@
   "scripts": {
     "start": "node src/cli.ts",
     "example": "node examples/scenarios.ts",
+    "example:phase3": "node examples/phase3.ts",
     "test": "node --test \"tests/*.test.ts\"",
     "typecheck": "tsc -p tsconfig.json",
     "format": "biome format --write .",

@@ -5,6 +5,14 @@ import { activeScene, compareScenarios, previewGpuResize, type Experiment } from
 const word = (value:unknown) => value===null || value===undefined ? "Unknown" : String(value);
 const bytes = (value:number|null|undefined) => value===null || value===undefined
   ? "Unknown" : [value,"B", "("+(value/GiB).toFixed(3)+" GiB)"].join(" ");
+type Compared = NonNullable<ReturnType<typeof compareScenarios>>["a"];
+function bound(x:Compared){
+  const v=x.upperContext;
+  if(!v)return "Unknown · "+x.capacityNote;
+  if(v.status==="indeterminate")return "Unknown · "+v.reason+" · "+v.detail;
+  if(v.status==="no-feasible-context")return "无可行值 · "+v.first.limitingPools.join(", ");
+  return v.max.context+" tokens · "+v.limitedBy.join(", ")+" · "+(v.scope==="memory-only"?"仅内存；存储 Unknown":"已建模资源池");
+}
 export function ComparisonPanel({project}: {project:Experiment}) {
   const [size,setSize] = useState("12");
   const [notice,setNotice] = useState("");
@@ -32,12 +40,13 @@ export function ComparisonPanel({project}: {project:Experiment}) {
     {!comparison?<small>复制停止的 A 来建立独立的 B。</small>:<>
       <div className="row"><small>变化的输入：{comparison.inputChanges.join("、")||"无"}</small></div>
       <table className="compare-table"><thead><tr><th>指标</th><th>A</th><th>B</th></tr></thead><tbody>
-        {(["model","modelSource","engine","engineVersion","context","parallel","gpuLayers","precision","status"] as const).map(key=>
+        {(["model","modelSource","engine","engineVersion","context","parallel","gpuLayers","precision","kvRule","kvLayout","status"] as const).map(key=>
           <tr key={key}><th>{key}</th><td>{word(comparison.a[key])}</td><td>{word(comparison.b[key])}</td></tr>)}
         {(["gpu","ram","storage"] as const).map(key=>
           <tr key={key}><th>{key} 容量／保留</th><td>{bytes(comparison.a.pools[key].capacity)}<br/>{bytes(comparison.a.pools[key].reserved)}</td><td>{bytes(comparison.b.pools[key].capacity)}<br/>{bytes(comparison.b.pools[key].reserved)}</td></tr>)}
-        {(["weights","kv","gpu","ram","storage"] as const).map(key=>
+        {(["weights","k","v","kv","gpu","ram","storage"] as const).map(key=>
           <tr key={key}><th>{key} 需求<br/>B−A: {bytes(comparison.byteDelta[key])}</th><td>{bytes(comparison.a.exact[key])}</td><td>{bytes(comparison.b.exact[key])}</td></tr>)}
+        <tr><th>最大上下文<br/>B−A: {comparison.tokenDelta===null?"Unknown · 查询缺失或范围不同":comparison.tokenDelta+" tokens"}</th><td>{bound(comparison.a)}</td><td>{bound(comparison.b)}</td></tr>
         <tr><th>模型文件</th><td>{bytes(comparison.a.storedFileBytes)}</td><td>{bytes(comparison.b.storedFileBytes)}</td></tr>
         <tr><th>终态诊断</th><td>{word(comparison.a.terminal?.type)}<br/><small>{comparison.a.terminal?.rule}</small></td><td>{word(comparison.b.terminal?.type)}<br/><small>{comparison.b.terminal?.rule}</small></td></tr>
       </tbody></table>

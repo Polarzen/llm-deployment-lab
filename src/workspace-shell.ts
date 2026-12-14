@@ -8,7 +8,9 @@ import type { DeploymentSettings } from "./deployment.ts";
 import { GiB } from "./domain.ts";
 import { previewFaultDisable } from "./fault-repair.ts";
 import { makeFault } from "./faults.ts";
+import { isKvLayout } from "./kv-layout.ts";
 import { referenceModels, workspaceModels } from "./model-registry.ts";
+import { applyContext, applyLayout, previewContext, previewLayout } from "./resource-actions.ts";
 import type { Action, Workspace } from "./workspace.ts";
 
 type Payload<T = Action> = T extends Action ? Omit<T, "id" | "source" | "expectedRevision"> : never;
@@ -30,6 +32,8 @@ const commands = [
   "model list | model show <id> | model select <id> | model register <virtual-path>",
   "config set context|parallel|gpuLayers <integer>",
   "config set precision fp16|int8",
+  "config set kvLayout f16-f16|q8_0-f16|q8_0-q8_0 (preview); config kv confirm|cancel",
+  "resource explain | capacity context | capacity apply | capacity cancel",
   "fault list | fault add <kind> <id> <target> [parameter] | fault enable|disable|remove <id>",
   "fault preview-disable <id> | fault apply-disable <id> | fault cancel",
   "gpu set --vram <integer>GiB",
@@ -48,6 +52,8 @@ export class WorkspaceShell {
   #cwd = "/";
   #faultPreview?: { id: string; revision: number };
   #configPreview?: { path: string; revision: number };
+  #layoutPreview?: ReturnType<typeof previewLayout>;
+  #capacityPreview?: ReturnType<typeof previewContext>;
   constructor(workspace: Workspace) {
     this.#workspace = workspace;
   }
@@ -208,6 +214,7 @@ export class WorkspaceShell {
           snapshot.configOrigin
             ? {
                 deployment: plan,
+                ...(snapshot.resourceProfile ? { resourceProfile: snapshot.resourceProfile } : {}),
                 origin: {
                   ...snapshot.configOrigin,
                   fields: snapshot.configOrigin.fields.map((entry) => ({
@@ -221,6 +228,45 @@ export class WorkspaceShell {
           2,
         )
       );
+    if (
+      command === "config" &&
+      action === "kv" &&
+      argc === 3 &&
+      (key === "confirm" || key === "cancel")
+    ) {
+      const pending = this.#layoutPreview;
+      this.#layoutPreview = undefined;
+      if (key === "cancel") return "Simulation\nK/V preview canceled";
+      if (!pending) throw new Error("Preview a K/V layout first");
+      applyLayout(this.#workspace, pending, "SHELL");
+      return "Simulation\nK/V layout applied; simulation not started";
+    }
+    if (command === "capacity" && argc === 2) {
+      if (action === "context") {
+        this.#capacityPreview = undefined;
+        const pending = previewContext(this.#workspace);
+        this.#capacityPreview = pending;
+        return `Simulation\n${JSON.stringify({ context: pending.context, ...pending.result }, null, 2)}`;
+      }
+      if (action === "apply" || action === "cancel") {
+        const pending = this.#capacityPreview;
+        this.#capacityPreview = undefined;
+        if (action === "cancel") return "Simulation\nCapacity preview canceled";
+        if (!pending) throw new Error("Preview context capacity first");
+        applyContext(this.#workspace, pending, "SHELL");
+        return "Simulation\nContext applied; simulation not started";
+      }
+    }
+    if (command === "resource" && action === "explain" && argc === 2) {
+      if (!plan) throw new Error("Configure a virtual deployment first");
+      const resourceEvents = plan.events.filter(
+        (e) =>
+          e.type === "WEIGHTS_MEMORY_ESTIMATED" ||
+          e.type === "KV_CACHE_ESTIMATED" ||
+          e.type === "RESOURCE_CHECK_COMPLETED",
+      );
+      return `Simulation\n${JSON.stringify({ profile: snapshot.resourceProfile ?? { rule: "phase2-resource-v1", kvLayout: "f16-f16" }, observed: resourceEvents.map((e) => e.diagnostic), note: resourceEvents.length ? "Recorded run, not runtime measurements" : "No run evidence yet. Run or query context capacity." }, null, 2)}`;
+    }
     if (command === "config" && action === "cancel" && argc === 2) {
       this.#configPreview = undefined;
       return "Simulation\nConfiguration preview canceled";
@@ -334,6 +380,13 @@ export class WorkspaceShell {
     )
       configure({ model: key });
     else if (command === "config" && action === "set" && argc === 4 && rest.length === 0) {
+      if (key === "kvLayout") {
+        this.#layoutPreview = undefined;
+        if (!isKvLayout(value)) throw new Error("Unsupported simulated K/V layout");
+        const pending = previewLayout(this.#workspace, value, "Shell");
+        this.#layoutPreview = pending;
+        return `Simulation\n${JSON.stringify({ before: pending.before, after: pending.after, profile: pending.profile, confirmWith: "config kv confirm" }, null, 2)}`;
+      }
       if (key === "context" || key === "parallel" || key === "gpuLayers")
         configure({ [key]: integer(value) }, { [key]: value });
       else if (key === "precision" && (value === "fp16" || value === "int8"))

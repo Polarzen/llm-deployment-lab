@@ -17,3 +17,7 @@ The Shell rejects each unmodeled, unknown, conflicting, invalid, or unsupported-
 JSON deployment drafts accept flat `engine`, optional pinned `engineVersion`, `model`, `context`, `parallel`, `gpuLayers`, and `precision`. A single draft supplies its explicit fields; omitted fields keep their effective values. This is a simulation merge rule, not a claim about real engines' configuration precedence. The Modelfile requires the selected Ollama profile. Repeat fields and unknown fields fail atomically. Scope is bounded to 8192 UTF-8 bytes per virtual file and 12 JSON nesting levels.
 
 Save the virtual draft separately. In the Deployment Shell use `config validate /config/deploy.json`, `config diff /config/deploy.json`, then `config apply /config/deploy.json` to commit against that preview's revision, or `config cancel` to discard the preview. In the desktop, open **虚拟配置文件 · Simulation** in the configuration panel, save a virtual draft, preview, and confirm or cancel. Saving or previewing does not start a simulation. The preview uses the existing simulation calculation on a copy. Active services must stop before applying; intervening workspace changes require a new preview.
+
+## Phase 3 不扩展真实后端契约
+
+K/V 布局是模拟项目配置，而非 llama.cpp 启动参数或 Ollama Modelfile 扩展。原锁定的虚拟引擎接口版本不变，拒绝未建模参数。上游独立 K/V 参数、Flash Attention、统一缓存及后端条件见 [资源证据](RESOURCE_EVIDENCE.md)。运行兼容性、动态显存与真实性能保留 Unknown。

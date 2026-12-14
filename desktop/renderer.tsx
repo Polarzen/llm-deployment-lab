@@ -6,6 +6,9 @@ import "@xyflow/react/dist/style.css";
 import "@xterm/xterm/css/xterm.css";
 import "./style.css";
 import { ResourcePanel } from "./resource-panel.tsx";
+import { Phase3ResourcePanel } from "./phase3-resource-panel.tsx";
+import { TeachingManifest } from "./teaching-manifest.tsx";
+import type { TensorManifest } from "../src/resource-evidence.ts";
 import { TimelinePanel } from "./timeline-panel.tsx";
 import { ComparisonPanel } from "./comparison-panel.tsx";
 import { FaultPanel } from "./fault-panel.tsx";
@@ -122,6 +125,7 @@ function ConfigEditor({workspace, snapshot, busy}: {
       <small role="status">{stale?"工作区已变化，请重新预览。":message}</small>
       {preview&&<div data-testid="config-preview"><small>{preview.rule} · {preview.engineVersion} · 服务 {preview.affectedService.id}</small>
         <ul>{preview.fields.map(field=><li key={field.field}>{field.field}: {field.before} → {field.normalized}<br/><small>{String(field.input)} · {field.source} · {field.reason}</small></li>)}</ul>
+        {preview.resourceDiff&&<p data-testid="config-kv-diff">K/V：{preview.resourceDiff.before} → {preview.resourceDiff.normalized} · {preview.resourceDiff.rule} · {preview.resourceDiff.source}</p>}
         <details><summary>预计资源变化</summary><pre className="details">{JSON.stringify(preview.resources,null,2)}</pre></details>
         <div className="row"><button onClick={commit} disabled={busy||!saved||stale||!preview.mayApply}>确认应用配置</button><button onClick={clear}>取消预览</button></div>
       </div>}
@@ -188,7 +192,7 @@ function App(){
     setProject(old=>{
       if(activeScene(old).workspace!==workspace)return old;
       const field=old.active==="B"?"b":"a";
-      return {...old,[field]:{workspace,positions:new Map(activeScene(old).positions).set(id,point)}};
+      return {...old,[field]:{...activeScene(old),positions:new Map(activeScene(old).positions).set(id,point)}};
     });
   }
   const add=(kind:DeviceKind, point?:Position)=>{
@@ -199,6 +203,13 @@ function App(){
       if(point)move(id,point);
     }
   };
+  function saveExercise(teachingManifest:TensorManifest){
+    if(editBlocked)return;
+    setProject(old=>{
+      if(activeScene(old).workspace!==workspace||workspace.inputsFrozen)return old;
+      return {...old,[old.active==="B"?"b":"a"]:{...activeScene(old),teachingManifest}};
+    });
+  }
   async function save(){
     try {
       const result=await window.projectFiles.save(encodeExperiment(project,includeTrace));
@@ -242,7 +253,7 @@ function App(){
         </form>
       </aside>
       <div className="canvas" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const kind=e.dataTransfer.getData("application/x-llmlab-device");const area=e.currentTarget.getBoundingClientRect();if(Object.hasOwn(names,kind))add(kind as DeviceKind,{x:e.clientX-area.left,y:e.clientY-area.top});}}>
-        <ReactFlow nodes={nodes} edges={labels} minZoom={0.25} maxZoom={2} fitView nodesDraggable={!editBlocked}
+        <ReactFlow key={configSession} nodes={nodes} edges={labels} minZoom={0.25} maxZoom={2} fitView nodesDraggable={!editBlocked}
           onNodeClick={(_e,n)=>setSelected(n.id)} onNodesChange={changes=>{for(const change of changes){if(change.type==="position"&&change.position){move(change.id,change.position);}}}}
           onConnect={e=>{if(e.source&&e.target)dispatch({type:"CONNECT_DEVICES",connection:{id:crypto.randomUUID(),from:e.source,to:e.target,kind:edgeType}});}}
           onEdgesDelete={list=>{for(const edge of list)dispatch({type:"DISCONNECT_DEVICES",target:edge.id});}} nodesConnectable={!editBlocked} deleteKeyCode={null}><Background/><Controls/></ReactFlow>
@@ -273,6 +284,8 @@ function App(){
         <FaultPanel key={"fault-panel-"+configSession} workspace={workspace} snapshot={snapshot} busy={editBlocked}/>
         <ComparisonPanel key={"comparison-"+configSession} project={project}/>
         <ResourcePanel key={"resource-"+configSession} snapshot={snapshot}/>
+        <Phase3ResourcePanel key={"phase3-"+configSession} workspace={workspace} snapshot={snapshot} busy={editBlocked}/>
+        <TeachingManifest key={"manifest-"+configSession} value={scene.teachingManifest} freeze={editBlocked} onSave={saveExercise}/>
         <div className="resources divider"><h2>资源账本</h2>{snapshot.devices.filter(d=>d.capacityBytes!==undefined).map(d=><div key={d.id}>{d.name}: {bytes(snapshot.allocations.filter(a=>a.deviceId===d.id).reduce((n,a)=>n+a.allocatedBytes,0))} / {bytes(d.capacityBytes??0)}</div>)}{deployment?.status === "ready" && !deployment.events.at(-1)?.after.capacity?.storage && <small>已建模内存项通过，存储未验证</small>}<small>理论估算；吞吐和真实运行时开销未知</small></div>
       </aside>
     </div>

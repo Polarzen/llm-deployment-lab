@@ -1,11 +1,14 @@
 import { configRule, readStrictJson } from "./config-draft.ts";
-import { simulateDeployment } from "./deployment.ts";
+import { simulateDeployment, workspaceContextCapacity } from "./deployment.ts";
 import { engineVersions } from "./engine-versions.ts";
 import { type Fault, faultLimit, faultRule } from "./faults.ts";
 import { referenceModels, workspaceModels } from "./model-registry.ts";
 import { decodeProject, type Position, projectLimit, stoppedProjectInput } from "./project-file.ts";
+import type { TensorManifest } from "./resource-evidence.ts";
+import { phase3ResourceRules, resourceRules } from "./resource-evidence.ts";
 import { normalizedEvent } from "./run-record.ts";
 import { makeTrace, type StoredTrace, validateTrace } from "./run-trace.ts";
+import { readTeachingManifest } from "./teaching-manifest.ts";
 import type { Workspace } from "./workspace.ts";
 
 export type ScenarioId = "A" | "B";
@@ -13,6 +16,7 @@ export type Scenario = {
   workspace: Workspace;
   positions: Map<string, Position>;
   importedTrace?: StoredTrace;
+  teachingManifest?: TensorManifest;
 };
 export type Experiment = {
   projectId: string;
@@ -24,6 +28,12 @@ export type Experiment = {
 };
 const rule = "offline-experiment/1";
 const rules = { experiment: rule, config: configRule, faults: faultRule, engines: engineVersions };
+const rules3 = {
+  ...rules,
+  experiment: "offline-experiment/2",
+  resource: phase3ResourceRules,
+  historicalResource: resourceRules,
+};
 type Dict = Record<string, unknown>;
 function record(input: unknown, required: string[], extra: string[] = []): Dict {
   if (
@@ -36,11 +46,15 @@ function record(input: unknown, required: string[], extra: string[] = []): Dict 
     throw new Error("Invalid experiment fields");
   return input as Dict;
 }
-function parseRules(input: unknown): void {
-  const saved = record(input, ["experiment", "config", "faults", "engines"]);
+function parseRules(input: unknown, version: 2 | 3): void {
+  const expected = version === 3 ? rules3 : rules;
+  const saved = record(input, Object.keys(expected));
   const engines = record(saved.engines, ["llama.cpp", "ollama"]);
   if (
-    saved.experiment !== rule ||
+    saved.experiment !== expected.experiment ||
+    (version === 3 &&
+      (saved.resource !== rules3.resource ||
+        saved.historicalResource !== rules3.historicalResource)) ||
     saved.config !== configRule ||
     saved.faults !== faultRule ||
     engines["llama.cpp"] !== engineVersions["llama.cpp"] ||
@@ -61,19 +75,37 @@ function scenarioInput(project: Experiment, scene: Scenario, includeTrace?: bool
       project.createdAt,
     ),
     ...(trace ? { trace } : {}),
+    ...(scene.teachingManifest
+      ? { teachingManifest: readTeachingManifest(scene.teachingManifest) }
+      : {}),
     ...(state.configOrigin ? { configOrigin: state.configOrigin } : {}),
+    ...(state.resourceProfile ? { resourceProfile: state.resourceProfile } : {}),
     faults: [...(state.faults ?? [])].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
   };
 }
 function restoreScenario(
   input: unknown,
-): ReturnType<typeof decodeProject> & Pick<Scenario, "importedTrace"> {
-  const root = record(input, ["workspace", "faults"], ["trace", "configOrigin"]);
+  version: 2 | 3,
+): ReturnType<typeof decodeProject> & Pick<Scenario, "importedTrace" | "teachingManifest"> {
+  const root = record(
+    input,
+    ["workspace", "faults"],
+    ["trace", "configOrigin", ...(version === 3 ? ["resourceProfile", "teachingManifest"] : [])],
+  );
   if (!Array.isArray(root.faults) || root.faults.length > faultLimit)
     throw new Error("Invalid experiment fault count");
   const restored = decodeProject(JSON.stringify(root.workspace));
   if (Object.hasOwn(root, "configOrigin"))
     restored.workspace.restoreConfigOrigin(root.configOrigin);
+  if (Object.hasOwn(root, "resourceProfile")) {
+    const result = restored.workspace.dispatch({
+      type: "SET_RESOURCE_PROFILE",
+      profile: root.resourceProfile,
+      id: "experiment-load-resource",
+      source: "PROJECT_LOAD",
+    });
+    if (!result.ok) throw new Error(result.message);
+  }
   for (const fault of root.faults) {
     const outcome = restored.workspace.dispatch({
       type: "PUT_FAULT",
@@ -83,9 +115,14 @@ function restoreScenario(
     });
     if (!outcome.ok) throw new Error(outcome.message);
   }
-  return Object.hasOwn(root, "trace")
-    ? { ...restored, importedTrace: validateTrace(root.trace) }
-    : restored;
+  const exercise = Object.hasOwn(root, "teachingManifest")
+    ? { teachingManifest: readTeachingManifest(root.teachingManifest) }
+    : {};
+  if (!Object.hasOwn(root, "trace")) return { ...restored, ...exercise };
+  const importedTrace = validateTrace(root.trace);
+  if (version === 2 && importedTrace.versions.schemaVersion !== 1)
+    throw new Error("Experiment schema v2 cannot contain a Phase 3 trace");
+  return { ...restored, ...exercise, importedTrace };
 }
 export function decodeExperiment(text: string): Experiment {
   const parsed = readStrictJson(text, projectLimit, 20);
@@ -101,13 +138,13 @@ export function decodeExperiment(text: string): Experiment {
       a: old,
     };
   }
-  if ((parsed as Dict).schemaVersion !== 2)
-    throw new Error("Unsupported experiment schema version");
+  const version = (parsed as Dict).schemaVersion;
+  if (version !== 2 && version !== 3) throw new Error("Unsupported experiment schema version");
   const root = record(parsed, ["schemaVersion", "rules", "active", "a"], ["b"]);
-  parseRules(root.rules);
+  parseRules(root.rules, version);
   if (root.active !== "A" && root.active !== "B") throw new Error("Invalid active scene");
-  const a = restoreScenario(root.a);
-  const b = Object.hasOwn(root, "b") ? restoreScenario(root.b) : undefined;
+  const a = restoreScenario(root.a, version);
+  const b = Object.hasOwn(root, "b") ? restoreScenario(root.b, version) : undefined;
   if (root.active === "B" && !b) throw new Error("Scene B is missing");
   if (b) {
     if (a.projectId !== b.projectId || a.name !== b.name || a.createdAt !== b.createdAt)
@@ -124,13 +161,21 @@ export function decodeExperiment(text: string): Experiment {
   };
 }
 export function encodeExperiment(project: Experiment, includeTrace?: boolean): string {
+  const a = scenarioInput(project, project.a, includeTrace);
+  const b = project.b ? scenarioInput(project, project.b, includeTrace) : undefined;
+  const update = [a, b].some(
+    (scene) =>
+      scene?.resourceProfile ||
+      scene?.teachingManifest ||
+      scene?.trace?.versions.schemaVersion === 2,
+  );
   const text = JSON.stringify(
     {
-      schemaVersion: 2,
-      rules,
+      schemaVersion: update ? 3 : 2,
+      rules: update ? rules3 : rules,
       active: project.active,
-      a: scenarioInput(project, project.a, includeTrace),
-      ...(project.b ? { b: scenarioInput(project, project.b, includeTrace) } : {}),
+      a,
+      ...(b ? { b } : {}),
     },
     null,
     2,
@@ -163,7 +208,10 @@ export function copyBaseline(project: Experiment): Experiment {
     b?.allocations.length
   )
     throw new Error("Stop A and any existing B before copying");
-  const clone = restoreScenario(scenarioInput(project, project.a, false));
+  const clone = restoreScenario(
+    scenarioInput(project, project.a, false),
+    a.resourceProfile || project.a.teachingManifest ? 3 : 2,
+  );
   project.a.workspace.freezeInputs();
   return { ...project, b: clone, active: "B" };
 }
@@ -190,6 +238,25 @@ function summary(workspace: Workspace) {
   exact.gpu = resources?.after.capacity?.gpu.requiredBytes ?? null;
   exact.ram = resources?.after.capacity?.ram.requiredBytes ?? null;
   exact.storage = resources?.after.capacity?.storage?.requiredBytes ?? null;
+  const kv = events.find((event) => event.type === "KV_CACHE_ESTIMATED");
+  const observed = kv?.after.kvBytes;
+  const legacyHalf =
+    !state.resourceProfile && typeof observed === "number" && observed % 2 === 0
+      ? observed / 2
+      : null;
+  const split = kv?.diagnostic.inputs as { kBytes?: unknown; vBytes?: unknown } | undefined;
+  exact.k = typeof split?.kBytes === "number" ? split.kBytes : legacyHalf;
+  exact.v = typeof split?.vBytes === "number" ? split.vBytes : legacyHalf;
+  let upperContext: ReturnType<typeof workspaceContextCapacity> | null = null;
+  let capacityNote = "Stop the simulation to query the context bound";
+  if (plan?.status === "idle") {
+    try {
+      upperContext = workspaceContextCapacity(state);
+      capacityNote = "";
+    } catch (error) {
+      capacityNote = error instanceof Error ? error.message : String(error);
+    }
+  }
   function pool(kind: string) {
     const resource = state.devices.filter((device) => device.kind === kind && device.enabled);
     if (resource.length !== 1) return { capacity: null, reserved: null };
@@ -220,6 +287,10 @@ function summary(workspace: Workspace) {
     terminal: events.at(-1)
       ? { type: events.at(-1)?.type, rule: events.at(-1)?.diagnostic.rule }
       : null,
+    kvRule: plan ? (state.resourceProfile?.rule ?? resourceRules) : null,
+    kvLayout: plan ? (state.resourceProfile?.kvLayout ?? "f16-f16") : null,
+    upperContext,
+    capacityNote,
     engine: plan?.engine ?? null,
     engineVersion: plan ? engineVersions[plan.engine] : null,
     context: plan?.context ?? null,
@@ -241,7 +312,16 @@ export function compareScenarios(project: Experiment) {
   let difference: { step: number; a: string | null; b: string | null } | null = null;
   const inputChanges = Object.keys(a).filter(
     (key) =>
-      !["events", "exact", "status", "storedFileBytes", "terminal", "modelSource"].includes(key) &&
+      ![
+        "events",
+        "exact",
+        "status",
+        "storedFileBytes",
+        "terminal",
+        "modelSource",
+        "upperContext",
+        "capacityNote",
+      ].includes(key) &&
       JSON.stringify(a[key as keyof typeof a]) !== JSON.stringify(b[key as keyof typeof b]),
   );
   for (let i = 0; i < count; i++) {
@@ -261,7 +341,13 @@ export function compareScenarios(project: Experiment) {
       a.exact[key] === null || b.exact[key] === null ? null : b.exact[key] - a.exact[key],
     ]),
   );
-  return { a, b, byteDelta, difference, inputChanges };
+  const aBound = a.upperContext,
+    bBound = b.upperContext;
+  const tokenDelta =
+    aBound?.status === "bounded" && bBound?.status === "bounded" && aBound.scope === bBound.scope
+      ? bBound.max.context - aBound.max.context
+      : null;
+  return { a, b, byteDelta, tokenDelta, difference, inputChanges };
 }
 
 export function previewGpuResize(scene: Scenario, capacityBytes: number) {

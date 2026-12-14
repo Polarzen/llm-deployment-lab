@@ -22,6 +22,7 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run check
       - run: npm run example
+      - run: npm run example:phase3
 
       - name: Install checksum-verified desktop runtime
         if: runner.os == 'Windows'

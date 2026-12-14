@@ -2,6 +2,8 @@ import { configRule } from "./config-draft.ts";
 import { engineVersions } from "./engine-versions.ts";
 import { type Fault, faultLimit, faultRule } from "./faults.ts";
 import { decodeProject, stoppedProjectInput } from "./project-file.ts";
+import { phase3ResourceRules } from "./resource-evidence.ts";
+import type { ResourceProfile } from "./resource-profile.ts";
 import {
   controlNames,
   normalizedEvent,
@@ -15,12 +17,18 @@ import {
 } from "./run-record.ts";
 
 const versions = {
-  schemaVersion: 1,
+  schemaVersion: 1 as const,
   simulator: "offline-trace/1",
   config: configRule,
   faults: faultRule,
   engines: engineVersions,
   random: null,
+};
+const versions2 = {
+  ...versions,
+  schemaVersion: 2 as const,
+  simulator: "offline-trace/2",
+  resource: phase3ResourceRules,
 };
 const maxEvents = 64;
 const engineKeys = [
@@ -37,14 +45,17 @@ const statuses = ["idle", "running", "paused", "ready", "failed"];
 type Dict = Record<string, unknown>;
 type Reservation = ReturnType<typeof reservation>;
 type Trace = {
-  versions: typeof versions;
   workspace: ReturnType<typeof stoppedProjectInput>;
   faults: Fault[];
   reservations: Reservation[];
   actions: RecordedStep[];
   expected: ReturnType<typeof observeRun>;
 };
-export type StoredTrace = Trace;
+export type StoredTrace = Trace &
+  (
+    | { versions: typeof versions; resourceProfile?: never }
+    | { versions: typeof versions2; resourceProfile: ResourceProfile }
+  );
 function object(input: unknown, keys: readonly string[]): Dict {
   if (
     !input ||
@@ -105,7 +116,7 @@ function plain<T>(x: T): T {
 
 export function makeTrace(run: RunRecord): StoredTrace {
   if (run.overflow) throw new Error("Trace action or reservation limit exceeded");
-  const { faults, ...snapshot } = run.input;
+  const { faults, resourceProfile, ...snapshot } = run.input;
   const workspace = stoppedProjectInput(
     { snapshot: { ...snapshot, files: [] } },
     "trace-input",
@@ -114,7 +125,7 @@ export function makeTrace(run: RunRecord): StoredTrace {
     "2000-01-01T00:00:00.000Z",
   );
   return plain({
-    versions,
+    ...(resourceProfile ? { versions: versions2, resourceProfile } : { versions }),
     workspace,
     faults: faults ?? [],
     reservations: run.input.allocations.map(reservation),
@@ -126,6 +137,15 @@ function workspaceFromTrace(root: Dict) {
   const restored = decodeProject(JSON.stringify(root.workspace));
   if (restored.workspace.snapshot.files.length || restored.positions.size)
     throw new Error("Trace input contains unrelated project content");
+  if (Object.hasOwn(root, "resourceProfile")) {
+    const configured = restored.workspace.dispatch({
+      type: "SET_RESOURCE_PROFILE",
+      profile: root.resourceProfile,
+      source: "PROJECT_LOAD",
+      id: "trace-resource",
+    });
+    if (!configured.ok) throw new Error(configured.message);
+  }
   for (const fault of array(root.faults, faultLimit)) {
     const result = restored.workspace.dispatch({
       type: "PUT_FAULT",
@@ -170,6 +190,9 @@ function runAction(input: unknown): RecordedStep {
   return { command: command as RunCommand, status, steps: integer(row.steps, 0, maxEvents) };
 }
 export function validateTrace(input: unknown): StoredTrace {
+  const versionRef = (input as Dict | null)?.versions;
+  const version = (versionRef as Dict | null)?.schemaVersion;
+  if (version !== 1 && version !== 2) throw new Error("Unsupported trace rule or version");
   const root = object(input, [
     "versions",
     "workspace",
@@ -177,8 +200,9 @@ export function validateTrace(input: unknown): StoredTrace {
     "reservations",
     "actions",
     "expected",
+    ...(version === 2 ? ["resourceProfile"] : []),
   ]);
-  if (firstDifference(root.versions, versions, "versions"))
+  if (firstDifference(root.versions, version === 2 ? versions2 : versions, "versions"))
     throw new Error("Unsupported trace rule or version");
   workspaceFromTrace(root);
   const actions = array(root.actions, runLimit).map(runAction);

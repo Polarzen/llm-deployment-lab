@@ -1,8 +1,11 @@
+import { queryContextCapacity } from "./context-capacity.ts";
 import { allocate, type Config, type ModelProfile, validate } from "./domain.ts";
 import { engineVersions } from "./engine-versions.ts";
+import type { FaultRun } from "./faults.ts";
 import { Lab, type SimulationEvent } from "./lab.ts";
 import { workspaceModels } from "./model-registry.ts";
 import { virtualStorageEvidence } from "./resource-evidence.ts";
+import { type ResourceProfile, toKvProfile } from "./resource-profile.ts";
 import type { Device, WorkspaceSnapshot } from "./workspace.ts";
 
 export interface DeploymentSettings {
@@ -24,6 +27,7 @@ export interface Deployment extends DeploymentSettings {
 export function assertSettings(
   settings: DeploymentSettings,
   custom: readonly ModelProfile[] = [],
+  resourceProfile?: ResourceProfile,
 ): void {
   const allowed = [
     "engineDeviceId",
@@ -39,7 +43,7 @@ export function assertSettings(
     throw new Error("Unknown deployment field");
   if (settings.engine !== "llama.cpp" && settings.engine !== "ollama")
     throw new Error("Unsupported simulation engine");
-  validate(
+  const model = validate(
     {
       hardware: {
         cpu: "Virtual CPU",
@@ -57,6 +61,7 @@ export function assertSettings(
     },
     [...workspaceModels, ...custom],
   );
+  toKvProfile(resourceProfile, settings, model);
 }
 
 function capacity(state: WorkspaceSnapshot, device: Device): number {
@@ -69,11 +74,7 @@ function capacity(state: WorkspaceSnapshot, device: Device): number {
   );
 }
 
-export function simulateDeployment(
-  state: WorkspaceSnapshot,
-  plan: DeploymentSettings,
-  eventLimit?: number,
-) {
+function prepareDeployment(state: WorkspaceSnapshot, plan: DeploymentSettings) {
   const active = (id: string, kind: Device["kind"]) =>
     state.devices.find((device) => device.id === id && device.kind === kind && device.enabled);
   const host = state.devices.find((device) => device.kind === "host" && device.enabled);
@@ -130,24 +131,47 @@ export function simulateDeployment(
   const catalog = [...workspaceModels, ...state.customModels];
   const model = validate(config, catalog);
   const fileEvidence = virtualStorageEvidence(model.id, model.parameters, config.precision);
-  const lab = new Lab(
+  const faultRun: FaultRun | undefined = state.faults?.some((fault) => fault.enabled)
+    ? {
+        plan: state.faults,
+        engineVersion: engineVersions[plan.engine],
+        targets: {
+          engine: engine.id,
+          model: plan.modelDeviceId,
+          gpu: gpu?.id,
+          ram: ram.id,
+          storage: storage[0]?.id,
+        },
+      }
+    : undefined;
+  const kvProfile = toKvProfile(state.resourceProfile, config, model);
+  return { config, catalog, model, fileEvidence, faultRun, kvProfile, storage, gpu, ram, engine };
+}
+
+export function workspaceContextCapacity(state: WorkspaceSnapshot) {
+  const plan = state.deployment;
+  if (!plan || plan.status !== "idle")
+    throw new Error("Stop the deployment before querying context capacity");
+  if (state.allocations.some((entry) => entry.ownerId === plan.engineDeviceId))
+    throw new Error("Release existing engine allocations before querying capacity");
+  const { config, model, fileEvidence, faultRun, kvProfile } = prepareDeployment(state, plan);
+  return queryContextCapacity({
     config,
-    catalog,
-    fileEvidence,
-    state.faults?.some((fault) => fault.enabled)
-      ? {
-          plan: state.faults,
-          engineVersion: engineVersions[plan.engine],
-          targets: {
-            engine: engine.id,
-            model: plan.modelDeviceId,
-            gpu: gpu?.id,
-            ram: ram.id,
-            storage: storage[0]?.id,
-          },
-        }
-      : undefined,
-  );
+    model,
+    storageFileBytes: fileEvidence.bytes,
+    faultRun,
+    kvProfile,
+  });
+}
+
+export function simulateDeployment(
+  state: WorkspaceSnapshot,
+  plan: DeploymentSettings,
+  eventLimit?: number,
+) {
+  const { config, catalog, model, fileEvidence, faultRun, kvProfile, storage, gpu, ram, engine } =
+    prepareDeployment(state, plan);
+  const lab = new Lab(config, catalog, fileEvidence, faultRun, kvProfile);
   if (eventLimit === undefined) lab.run();
   else {
     for (let count = 0; count < eventLimit && lab.hasPendingEvents; count += 1) lab.step();

@@ -1,0 +1,1630 @@
+{
+  "schemaVersion": 2,
+  "rules": {
+    "experiment": "offline-experiment/1",
+    "config": "offline-config/1",
+    "faults": "offline-faults/1",
+    "engines": {
+      "llama.cpp": "v1.1.1",
+      "ollama": "v0.40.22"
+    }
+  },
+  "active": "B",
+  "a": {
+    "workspace": {
+      "schemaVersion": 1,
+      "projectId": "a6f00ac5-f4bf-4578-9ab8-dfee159ce1e0",
+      "name": "单机参考实验",
+      "createdAt": "2026-12-14T10:16:56.228Z",
+      "updatedAt": "2026-12-14T10:16:56.228Z",
+      "devices": [
+        {
+          "id": "host",
+          "kind": "host",
+          "name": "host",
+          "enabled": true
+        },
+        {
+          "id": "cpu",
+          "kind": "cpu",
+          "name": "cpu",
+          "enabled": true
+        },
+        {
+          "id": "gpu",
+          "kind": "gpu",
+          "capacityBytes": 8589934592,
+          "name": "gpu",
+          "enabled": true
+        },
+        {
+          "id": "ram",
+          "kind": "ram",
+          "capacityBytes": 17179869184,
+          "name": "ram",
+          "enabled": true
+        },
+        {
+          "id": "os",
+          "kind": "os",
+          "name": "os",
+          "enabled": true
+        },
+        {
+          "id": "engine",
+          "kind": "engine",
+          "name": "engine",
+          "enabled": true
+        },
+        {
+          "id": "model",
+          "kind": "model",
+          "name": "model",
+          "enabled": true
+        }
+      ],
+      "connections": [
+        {
+          "id": "has-cpu",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "cpu"
+        },
+        {
+          "id": "has-gpu",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "gpu"
+        },
+        {
+          "id": "has-ram",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "ram"
+        },
+        {
+          "id": "has-os",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "os"
+        },
+        {
+          "id": "runs-on",
+          "kind": "RUNS_ON",
+          "from": "engine",
+          "to": "os"
+        },
+        {
+          "id": "loads",
+          "kind": "LOADS",
+          "from": "engine",
+          "to": "model"
+        }
+      ],
+      "environments": [
+        {
+          "deviceId": "os",
+          "platform": "windows",
+          "version": "11",
+          "hostname": "lab",
+          "variables": [],
+          "software": [
+            {
+              "id": "llama.cpp",
+              "status": "INSTALLED",
+              "support": "configuration-only"
+            }
+          ]
+        }
+      ],
+      "files": [
+        {
+          "path": "/config/migration.txt",
+          "kind": "text",
+          "text": "baseline"
+        }
+      ],
+      "customModels": [],
+      "deployment": {
+        "engineDeviceId": "engine",
+        "modelDeviceId": "model",
+        "engine": "llama.cpp",
+        "model": "gqa",
+        "context": 4096,
+        "parallel": 1,
+        "gpuLayers": 32,
+        "precision": "fp16"
+      },
+      "positions": []
+    },
+    "trace": {
+      "versions": {
+        "schemaVersion": 1,
+        "simulator": "offline-trace/1",
+        "config": "offline-config/1",
+        "faults": "offline-faults/1",
+        "engines": {
+          "llama.cpp": "v1.1.1",
+          "ollama": "v0.40.22"
+        },
+        "random": null
+      },
+      "workspace": {
+        "schemaVersion": 1,
+        "projectId": "trace-input",
+        "name": "Trace input",
+        "createdAt": "2000-01-01T00:00:00.000Z",
+        "updatedAt": "2000-01-01T00:00:00.000Z",
+        "devices": [
+          {
+            "id": "host",
+            "kind": "host",
+            "name": "host",
+            "enabled": true
+          },
+          {
+            "id": "cpu",
+            "kind": "cpu",
+            "name": "cpu",
+            "enabled": true
+          },
+          {
+            "id": "gpu",
+            "kind": "gpu",
+            "capacityBytes": 8589934592,
+            "name": "gpu",
+            "enabled": true
+          },
+          {
+            "id": "ram",
+            "kind": "ram",
+            "capacityBytes": 17179869184,
+            "name": "ram",
+            "enabled": true
+          },
+          {
+            "id": "os",
+            "kind": "os",
+            "name": "os",
+            "enabled": true
+          },
+          {
+            "id": "engine",
+            "kind": "engine",
+            "name": "engine",
+            "enabled": true
+          },
+          {
+            "id": "model",
+            "kind": "model",
+            "name": "model",
+            "enabled": true
+          }
+        ],
+        "connections": [
+          {
+            "id": "has-cpu",
+            "kind": "CONTAINS",
+            "from": "host",
+            "to": "cpu"
+          },
+          {
+            "id": "has-gpu",
+            "kind": "CONTAINS",
+            "from": "host",
+            "to": "gpu"
+          },
+          {
+            "id": "has-ram",
+            "kind": "CONTAINS",
+            "from": "host",
+            "to": "ram"
+          },
+          {
+            "id": "has-os",
+            "kind": "CONTAINS",
+            "from": "host",
+            "to": "os"
+          },
+          {
+            "id": "runs-on",
+            "kind": "RUNS_ON",
+            "from": "engine",
+            "to": "os"
+          },
+          {
+            "id": "loads",
+            "kind": "LOADS",
+            "from": "engine",
+            "to": "model"
+          }
+        ],
+        "environments": [
+          {
+            "deviceId": "os",
+            "platform": "windows",
+            "version": "11",
+            "hostname": "lab",
+            "variables": [],
+            "software": [
+              {
+                "id": "llama.cpp",
+                "status": "INSTALLED",
+                "support": "configuration-only"
+              }
+            ]
+          }
+        ],
+        "files": [],
+        "customModels": [],
+        "deployment": {
+          "engineDeviceId": "engine",
+          "modelDeviceId": "model",
+          "engine": "llama.cpp",
+          "model": "gqa",
+          "context": 4096,
+          "parallel": 1,
+          "gpuLayers": 32,
+          "precision": "fp16"
+        },
+        "positions": []
+      },
+      "faults": [],
+      "reservations": [],
+      "actions": [
+        {
+          "command": {
+            "type": "RUN_SIMULATION"
+          },
+          "status": "ready",
+          "steps": 6
+        },
+        {
+          "command": {
+            "type": "STOP_SIMULATION"
+          },
+          "status": "idle",
+          "steps": 0
+        }
+      ],
+      "expected": {
+        "status": "ready",
+        "events": [
+          {
+            "mode": "Simulation",
+            "id": 1,
+            "source": "simulation-engine",
+            "target": "virtual-deployment",
+            "type": "CONFIG_VALIDATED",
+            "before": {
+              "status": "idle",
+              "model": null,
+              "weightBytes": null,
+              "kvBytes": null,
+              "capacity": null,
+              "allocatedBytes": {
+                "gpu": 0,
+                "ram": 0
+              }
+            },
+            "after": {
+              "status": "deploying",
+              "model": null,
+              "weightBytes": null,
+              "kvBytes": null,
+              "capacity": null,
+              "allocatedBytes": {
+                "gpu": 0,
+                "ram": 0
+              }
+            },
+            "diagnostic": {
+              "category": "Exact Metadata",
+              "rule": "Validate the configuration against the model limits.",
+              "inputs": {
+                "hardware": {
+                  "cpu": "cpu",
+                  "gpu": "gpu",
+                  "vram": 8589934592,
+                  "ram": 17179869184,
+                  "storage": null,
+                  "os": "windows"
+                },
+                "model": "gqa",
+                "context": 4096,
+                "parallel": 1,
+                "gpuLayers": 32,
+                "precision": "fp16"
+              }
+            }
+          },
+          {
+            "mode": "Simulation",
+            "id": 2,
+            "source": "simulation-engine",
+            "target": "virtual-deployment",
+            "type": "MODEL_METADATA_RESOLVED",
+            "before": {
+              "status": "deploying",
+              "model": null,
+              "weightBytes": null,
+              "kvBytes": null,
+              "capacity": null,
+              "allocatedBytes": {
+                "gpu": 0,
+                "ram": 0
+              }
+            },
+            "after": {
+              "status": "deploying",
+              "model": {
+                "id": "gqa",
+                "architecture": "gqa",
+                "parameters": 4000000000,
+                "layers": 32,
+                "hidden": 4096,
+                "heads": 32,
+                "kvHeads": 8,
+                "headDim": 128,
+                "maxContext": 32768
+              },
+              "weightBytes": null,
+              "kvBytes": null,
+              "capacity": null,
+              "allocatedBytes": {
+                "gpu": 0,
+                "ram": 0
+              }
+            },
+            "diagnostic": {
+              "category": "Exact Metadata",
+              "rule": "Look up the model in the synthetic catalog.",
+              "inputs": {
+                "id": "gqa",
+                "architecture": "gqa",
+                "parameters": 4000000000,
+                "layers": 32,
+                "hidden": 4096,
+                "heads": 32,
+                "kvHeads": 8,
+                "headDim": 128,
+                "maxContext": 32768
+              }
+            }
+          },
+          {
+            "mode": "Simulation",
+            "id": 3,
+            "source": "simulation-engine",
+            "target": "virtual-deployment",
+            "type": "WEIGHTS_MEMORY_ESTIMATED",
+            "before": {
+              "status": "deploying",
+              "model": {
+                "id": "gqa",
+                "architecture": "gqa",
+                "parameters": 4000000000,
+                "layers": 32,
+                "hidden": 4096,
+                "heads": 32,
+                "kvHeads": 8,
+                "headDim": 128,
+                "maxContext": 32768
+              },
+              "weightBytes": null,
+              "kvBytes": null,
+              "capacity": null,
+              "allocatedBytes": {
+                "gpu": 0,
+                "ram": 0
+              }
+            },
+            "after": {
+              "status": "deploying",
+              "model": {
+                "id": "gqa",
+                "architecture": "gqa",
+                "parameters": 4000000000,
+                "layers": 32,
+                "hidden": 4096,
+                "heads": 32,
+                "kvHeads": 8,
+                "headDim": 128,
+                "maxContext": 32768
+              },
+              "weightBytes": 8000000000,
+              "kvBytes": null,
+              "capacity": null,
+              "allocatedBytes": {
+                "gpu": 0,
+                "ram": 0
+              }
+            },
+            "diagnostic": {
+              "category": "Analytical Estimate",
+              "rule": "Weight bytes = parameters × bytes per parameter.",
+              "inputs": {
+                "parameters": 4000000000,
+                "precision": "fp16"
+              },
+              "assumptions": [
+                "Uniform weights use 2 bytes for FP16 or 1 byte for INT8, excluding padding and quantization metadata."
+              ]
+            }
+          },
+          {
+            "mode": "Simulation",
+            "id": 4,
+            "source": "simulation-engine",
+            "target": "virtual-deployment",
+            "type": "KV_CACHE_ESTIMATED",
+            "before": {
+              "status": "deploying",
+              "model": {
+                "id": "gqa",
+                "architecture": "gqa",
+                "parameters": 4000000000,
+                "layers": 32,
+                "hidden": 4096,
+                "heads": 32,
+                "kvHeads": 8,
+                "headDim": 128,
+                "maxContext": 32768
+              },
+              "weightBytes": 8000000000,
+              "kvBytes": null,
+              "capacity": null,
+              "allocatedBytes": {
+                "gpu": 0,
+                "ram": 0
+              }
+            },
+            "after": {
+              "status": "deploying",
+              "model": {
+                "id": "gqa",
+                "architecture": "gqa",
+                "parameters": 4000000000,
+                "layers": 32,
+                "hidden": 4096,
+                "heads": 32,
+                "kvHeads": 8,
+                "headDim": 128,
+                "maxContext": 32768
+              },
+              "weightBytes": 8000000000,
+              "kvBytes": 536870912,
+              "capacity": null,
+              "allocatedBytes": {
+                "gpu": 0,
+                "ram": 0
+              }
+            },
+            "diagnostic": {
+              "category": "Analytical Estimate",
+              "rule": "KV bytes = 2 × layers × KV heads × head dimension × bytes per element × context × parallel.",
+              "inputs": {
+                "layers": 32,
+                "kvHeads": 8,
+                "headDim": 128,
+                "context": 4096,
+                "parallel": 1,
+                "bytesPerElement": 2
+              },
+              "assumptions": [
+                "Each parallel request reserves its full context with FP16 keys and values."
+              ]
+            }
+          },
+          {
+            "mode": "Simulation",
+            "id": 5,
+            "source": "simulation-engine",
+            "target": "virtual-deployment",
+            "type": "RESOURCE_CHECK_COMPLETED",
+            "before": {
+              "status": "deploying",
+              "model": {
+                "id": "gqa",
+                "architecture": "gqa",
+                "parameters": 4000000000,
+                "layers": 32,
+                "hidden": 4096,
+                "heads": 32,
+                "kvHeads": 8,
+                "headDim": 128,
+                "maxContext": 32768
+              },
+              "weightBytes": 8000000000,
+              "kvBytes": 536870912,
+              "capacity": null,
+              "allocatedBytes": {
+                "gpu": 0,
+                "ram": 0
+              }
+            },
+            "after": {
+              "status": "deploying",
+              "model": {
+                "id": "gqa",
+                "architecture": "gqa",
+                "parameters": 4000000000,
+                "layers": 32,
+                "hidden": 4096,
+                "heads": 32,
+                "kvHeads": 8,
+                "headDim": 128,
+                "maxContext": 32768
+              },
+              "weightBytes": 8000000000,
+              "kvBytes": 536870912,
+              "capacity": {
+                "gpu": {
+                  "requiredBytes": 8536870912,
+                  "availableBytes": 8589934592,
+                  "fits": true
+                },
+                "ram": {
+                  "requiredBytes": 0,
+                  "availableBytes": 17179869184,
+                  "fits": true
+                }
+              },
+              "allocatedBytes": {
+                "gpu": 0,
+                "ram": 0
+              }
+            },
+            "diagnostic": {
+              "category": "Analytical Estimate",
+              "rule": "Compare each pool's required bytes with its available bytes.",
+              "inputs": {
+                "weightBytes": 8000000000,
+                "kvBytes": 536870912,
+                "gpuLayers": 32,
+                "layers": 32,
+                "gpu": {
+                  "requiredBytes": 8536870912,
+                  "availableBytes": 8589934592,
+                  "fits": true
+                },
+                "ram": {
+                  "requiredBytes": 0,
+                  "availableBytes": 17179869184,
+                  "fits": true
+                },
+                "fileEvidence": {
+                  "confidence": "Analytical Estimate",
+                  "bytes": 8000000064,
+                  "rule": "phase2-resource-v1",
+                  "source": "https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/ggml/src/gguf.cpp",
+                  "assumptions": [
+                    "Synthetic container: the caller explicitly supplies all header and metadata bytes.",
+                    "The header and each tensor are padded separately. This is not a measurement of a checkpoint or resident memory."
+                  ]
+                },
+                "storageVerified": false
+              },
+              "assumptions": [
+                "Split weights and KV cache uniformly by layer. Round each GPU share down to whole bytes and place the remainder in RAM."
+              ],
+              "unknowns": [
+                "Activation memory",
+                "Runtime overhead",
+                "Storage not verified: modeled memory checks only",
+                "Tokens/s",
+                "TTFT",
+                "TPOT"
+              ]
+            }
+          },
+          {
+            "mode": "Simulation",
+            "id": 6,
+            "source": "simulation-engine",
+            "target": "virtual-deployment",
+            "type": "SIMULATED_SERVICE_READY",
+            "before": {
+              "status": "deploying",
+              "model": {
+                "id": "gqa",
+                "architecture": "gqa",
+                "parameters": 4000000000,
+                "layers": 32,
+                "hidden": 4096,
+                "heads": 32,
+                "kvHeads": 8,
+                "headDim": 128,
+                "maxContext": 32768
+              },
+              "weightBytes": 8000000000,
+              "kvBytes": 536870912,
+              "capacity": {
+                "gpu": {
+                  "requiredBytes": 8536870912,
+                  "availableBytes": 8589934592,
+                  "fits": true
+                },
+                "ram": {
+                  "requiredBytes": 0,
+                  "availableBytes": 17179869184,
+                  "fits": true
+                }
+              },
+              "allocatedBytes": {
+                "gpu": 0,
+                "ram": 0
+              }
+            },
+            "after": {
+              "status": "ready",
+              "model": {
+                "id": "gqa",
+                "architecture": "gqa",
+                "parameters": 4000000000,
+                "layers": 32,
+                "hidden": 4096,
+                "heads": 32,
+                "kvHeads": 8,
+                "headDim": 128,
+                "maxContext": 32768
+              },
+              "weightBytes": 8000000000,
+              "kvBytes": 536870912,
+              "capacity": {
+                "gpu": {
+                  "requiredBytes": 8536870912,
+                  "availableBytes": 8589934592,
+                  "fits": true
+                },
+                "ram": {
+                  "requiredBytes": 0,
+                  "availableBytes": 17179869184,
+                  "fits": true
+                }
+              },
+              "allocatedBytes": {
+                "gpu": 8536870912,
+                "ram": 0
+              }
+            },
+            "diagnostic": {
+              "category": "Analytical Estimate",
+              "rule": "Reserve resources after both pool checks pass.",
+              "inputs": {
+                "gpu": {
+                  "requiredBytes": 8536870912,
+                  "availableBytes": 8589934592,
+                  "fits": true
+                },
+                "ram": {
+                  "requiredBytes": 0,
+                  "availableBytes": 17179869184,
+                  "fits": true
+                }
+              }
+            }
+          }
+        ],
+        "allocations": [
+          {
+            "id": "sim-cache-0",
+            "deviceId": "gpu",
+            "ownerId": "engine",
+            "kind": "KV_CACHE",
+            "requestedBytes": 536870912,
+            "method": "analytical",
+            "allocatedBytes": 536870912,
+            "status": "ALLOCATED"
+          },
+          {
+            "id": "sim-weight-0",
+            "deviceId": "gpu",
+            "ownerId": "engine",
+            "kind": "MODEL_WEIGHTS",
+            "requestedBytes": 8000000000,
+            "method": "analytical",
+            "allocatedBytes": 8000000000,
+            "status": "ALLOCATED"
+          }
+        ]
+      }
+    },
+    "configOrigin": {
+      "rule": "offline-config/1",
+      "engineVersion": "v1.1.1",
+      "fields": [
+        {
+          "field": "engine",
+          "kind": "Project v1",
+          "location": "engine",
+          "input": "llama.cpp",
+          "normalized": "llama.cpp"
+        },
+        {
+          "field": "model",
+          "kind": "Project v1",
+          "location": "model",
+          "input": "gqa",
+          "normalized": "gqa"
+        },
+        {
+          "field": "context",
+          "kind": "Shell",
+          "location": "context",
+          "input": "4096",
+          "normalized": 4096
+        },
+        {
+          "field": "parallel",
+          "kind": "Project v1",
+          "location": "parallel",
+          "input": 1,
+          "normalized": 1
+        },
+        {
+          "field": "gpuLayers",
+          "kind": "Project v1",
+          "location": "gpuLayers",
+          "input": 32,
+          "normalized": 32
+        },
+        {
+          "field": "precision",
+          "kind": "Project v1",
+          "location": "precision",
+          "input": "fp16",
+          "normalized": "fp16"
+        }
+      ]
+    },
+    "faults": []
+  },
+  "b": {
+    "workspace": {
+      "schemaVersion": 1,
+      "projectId": "a6f00ac5-f4bf-4578-9ab8-dfee159ce1e0",
+      "name": "单机参考实验",
+      "createdAt": "2026-12-14T10:16:56.228Z",
+      "updatedAt": "2026-12-14T10:16:56.228Z",
+      "devices": [
+        {
+          "id": "host",
+          "kind": "host",
+          "name": "host",
+          "enabled": true
+        },
+        {
+          "id": "cpu",
+          "kind": "cpu",
+          "name": "cpu",
+          "enabled": true
+        },
+        {
+          "id": "gpu",
+          "kind": "gpu",
+          "capacityBytes": 8589934592,
+          "name": "gpu",
+          "enabled": true
+        },
+        {
+          "id": "ram",
+          "kind": "ram",
+          "capacityBytes": 17179869184,
+          "name": "ram",
+          "enabled": true
+        },
+        {
+          "id": "os",
+          "kind": "os",
+          "name": "os",
+          "enabled": true
+        },
+        {
+          "id": "engine",
+          "kind": "engine",
+          "name": "engine",
+          "enabled": true
+        },
+        {
+          "id": "model",
+          "kind": "model",
+          "name": "model",
+          "enabled": true
+        }
+      ],
+      "connections": [
+        {
+          "id": "has-cpu",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "cpu"
+        },
+        {
+          "id": "has-gpu",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "gpu"
+        },
+        {
+          "id": "has-ram",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "ram"
+        },
+        {
+          "id": "has-os",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "os"
+        },
+        {
+          "id": "runs-on",
+          "kind": "RUNS_ON",
+          "from": "engine",
+          "to": "os"
+        },
+        {
+          "id": "loads",
+          "kind": "LOADS",
+          "from": "engine",
+          "to": "model"
+        }
+      ],
+      "environments": [
+        {
+          "deviceId": "os",
+          "platform": "windows",
+          "version": "11",
+          "hostname": "lab",
+          "variables": [],
+          "software": [
+            {
+              "id": "llama.cpp",
+              "status": "INSTALLED",
+              "support": "configuration-only"
+            }
+          ]
+        }
+      ],
+      "files": [
+        {
+          "path": "/config/migration.txt",
+          "kind": "text",
+          "text": "candidate"
+        }
+      ],
+      "customModels": [],
+      "deployment": {
+        "engineDeviceId": "engine",
+        "modelDeviceId": "model",
+        "engine": "llama.cpp",
+        "model": "gqa",
+        "context": 4096,
+        "parallel": 1,
+        "gpuLayers": 32,
+        "precision": "fp16"
+      },
+      "positions": []
+    },
+    "trace": {
+      "versions": {
+        "schemaVersion": 1,
+        "simulator": "offline-trace/1",
+        "config": "offline-config/1",
+        "faults": "offline-faults/1",
+        "engines": {
+          "llama.cpp": "v1.1.1",
+          "ollama": "v0.40.22"
+        },
+        "random": null
+      },
+      "workspace": {
+        "schemaVersion": 1,
+        "projectId": "trace-input",
+        "name": "Trace input",
+        "createdAt": "2000-01-01T00:00:00.000Z",
+        "updatedAt": "2000-01-01T00:00:00.000Z",
+        "devices": [
+          {
+            "id": "host",
+            "kind": "host",
+            "name": "host",
+            "enabled": true
+          },
+          {
+            "id": "cpu",
+            "kind": "cpu",
+            "name": "cpu",
+            "enabled": true
+          },
+          {
+            "id": "gpu",
+            "kind": "gpu",
+            "capacityBytes": 8589934592,
+            "name": "gpu",
+            "enabled": true
+          },
+          {
+            "id": "ram",
+            "kind": "ram",
+            "capacityBytes": 17179869184,
+            "name": "ram",
+            "enabled": true
+          },
+          {
+            "id": "os",
+            "kind": "os",
+            "name": "os",
+            "enabled": true
+          },
+          {
+            "id": "engine",
+            "kind": "engine",
+            "name": "engine",
+            "enabled": true
+          },
+          {
+            "id": "model",
+            "kind": "model",
+            "name": "model",
+            "enabled": true
+          }
+        ],
+        "connections": [
+          {
+            "id": "has-cpu",
+            "kind": "CONTAINS",
+            "from": "host",
+            "to": "cpu"
+          },
+          {
+            "id": "has-gpu",
+            "kind": "CONTAINS",
+            "from": "host",
+            "to": "gpu"
+          },
+          {
+            "id": "has-ram",
+            "kind": "CONTAINS",
+            "from": "host",
+            "to": "ram"
+          },
+          {
+            "id": "has-os",
+            "kind": "CONTAINS",
+            "from": "host",
+            "to": "os"
+          },
+          {
+            "id": "runs-on",
+            "kind": "RUNS_ON",
+            "from": "engine",
+            "to": "os"
+          },
+          {
+            "id": "loads",
+            "kind": "LOADS",
+            "from": "engine",
+            "to": "model"
+          }
+        ],
+        "environments": [
+          {
+            "deviceId": "os",
+            "platform": "windows",
+            "version": "11",
+            "hostname": "lab",
+            "variables": [],
+            "software": [
+              {
+                "id": "llama.cpp",
+                "status": "INSTALLED",
+                "support": "configuration-only"
+              }
+            ]
+          }
+        ],
+        "files": [],
+        "customModels": [],
+        "deployment": {
+          "engineDeviceId": "engine",
+          "modelDeviceId": "model",
+          "engine": "llama.cpp",
+          "model": "gqa",
+          "context": 4096,
+          "parallel": 1,
+          "gpuLayers": 32,
+          "precision": "fp16"
+        },
+        "positions": []
+      },
+      "faults": [
+        {
+          "id": "migration-pressure",
+          "target": "gpu",
+          "duration": "run",
+          "enabled": true,
+          "kind": "vram-pressure",
+          "bytes": 67108864
+        }
+      ],
+      "reservations": [],
+      "actions": [
+        {
+          "command": {
+            "type": "RUN_SIMULATION"
+          },
+          "status": "failed",
+          "steps": 7
+        },
+        {
+          "command": {
+            "type": "STOP_SIMULATION"
+          },
+          "status": "idle",
+          "steps": 0
+        }
+      ],
+      "expected": {
+        "status": "failed",
+        "events": [
+          {
+            "mode": "Simulation",
+            "id": 1,
+            "source": "simulation-engine",
+            "target": "virtual-deployment",
+            "type": "CONFIG_VALIDATED",
+            "before": {
+              "status": "idle",
+              "model": null,
+              "weightBytes": null,
+              "kvBytes": null,
+              "capacity": null,
+              "allocatedBytes": {
+                "gpu": 0,
+                "ram": 0
+              }
+            },
+            "after": {
+              "status": "deploying",
+              "model": null,
+              "weightBytes": null,
+              "kvBytes": null,
+              "capacity": null,
+              "allocatedBytes": {
+                "gpu": 0,
+                "ram": 0
+              }
+            },
+            "diagnostic": {
+              "category": "Exact Metadata",
+              "rule": "Validate the configuration against the model limits.",
+              "inputs": {
+                "hardware": {
+                  "cpu": "cpu",
+                  "gpu": "gpu",
+                  "vram": 8589934592,
+                  "ram": 17179869184,
+                  "storage": null,
+                  "os": "windows"
+                },
+                "model": "gqa",
+                "context": 4096,
+                "parallel": 1,
+                "gpuLayers": 32,
+                "precision": "fp16"
+              }
+            }
+          },
+          {
+            "mode": "Simulation",
+            "id": 2,
+            "source": "simulation-engine",
+            "target": "virtual-deployment",
+            "type": "MODEL_METADATA_RESOLVED",
+            "before": {
+              "status": "deploying",
+              "model": null,
+              "weightBytes": null,
+              "kvBytes": null,
+              "capacity": null,
+              "allocatedBytes": {
+                "gpu": 0,
+                "ram": 0
+              }
+            },
+            "after": {
+              "status": "deploying",
+              "model": {
+                "id": "gqa",
+                "architecture": "gqa",
+                "parameters": 4000000000,
+                "layers": 32,
+                "hidden": 4096,
+                "heads": 32,
+                "kvHeads": 8,
+                "headDim": 128,
+                "maxContext": 32768
+              },
+              "weightBytes": null,
+              "kvBytes": null,
+              "capacity": null,
+              "allocatedBytes": {
+                "gpu": 0,
+                "ram": 0
+              }
+            },
+            "diagnostic": {
+              "category": "Exact Metadata",
+              "rule": "Look up the model in the synthetic catalog.",
+              "inputs": {
+                "id": "gqa",
+                "architecture": "gqa",
+                "parameters": 4000000000,
+                "layers": 32,
+                "hidden": 4096,
+                "heads": 32,
+                "kvHeads": 8,
+                "headDim": 128,
+                "maxContext": 32768
+              }
+            }
+          },
+          {
+            "mode": "Simulation",
+            "id": 3,
+            "source": "simulation-engine",
+            "target": "virtual-deployment",
+            "type": "WEIGHTS_MEMORY_ESTIMATED",
+            "before": {
+              "status": "deploying",
+              "model": {
+                "id": "gqa",
+                "architecture": "gqa",
+                "parameters": 4000000000,
+                "layers": 32,
+                "hidden": 4096,
+                "heads": 32,
+                "kvHeads": 8,
+                "headDim": 128,
+                "maxContext": 32768
+              },
+              "weightBytes": null,
+              "kvBytes": null,
+              "capacity": null,
+              "allocatedBytes": {
+                "gpu": 0,
+                "ram": 0
+              }
+            },
+            "after": {
+              "status": "deploying",
+              "model": {
+                "id": "gqa",
+                "architecture": "gqa",
+                "parameters": 4000000000,
+                "layers": 32,
+                "hidden": 4096,
+                "heads": 32,
+                "kvHeads": 8,
+                "headDim": 128,
+                "maxContext": 32768
+              },
+              "weightBytes": 8000000000,
+              "kvBytes": null,
+              "capacity": null,
+              "allocatedBytes": {
+                "gpu": 0,
+                "ram": 0
+              }
+            },
+            "diagnostic": {
+              "category": "Analytical Estimate",
+              "rule": "Weight bytes = parameters × bytes per parameter.",
+              "inputs": {
+                "parameters": 4000000000,
+                "precision": "fp16"
+              },
+              "assumptions": [
+                "Uniform weights use 2 bytes for FP16 or 1 byte for INT8, excluding padding and quantization metadata."
+              ]
+            }
+          },
+          {
+            "mode": "Simulation",
+            "id": 4,
+            "source": "simulation-engine",
+            "target": "virtual-deployment",
+            "type": "KV_CACHE_ESTIMATED",
+            "before": {
+              "status": "deploying",
+              "model": {
+                "id": "gqa",
+                "architecture": "gqa",
+                "parameters": 4000000000,
+                "layers": 32,
+                "hidden": 4096,
+                "heads": 32,
+                "kvHeads": 8,
+                "headDim": 128,
+                "maxContext": 32768
+              },
+              "weightBytes": 8000000000,
+              "kvBytes": null,
+              "capacity": null,
+              "allocatedBytes": {
+                "gpu": 0,
+                "ram": 0
+              }
+            },
+            "after": {
+              "status": "deploying",
+              "model": {
+                "id": "gqa",
+                "architecture": "gqa",
+                "parameters": 4000000000,
+                "layers": 32,
+                "hidden": 4096,
+                "heads": 32,
+                "kvHeads": 8,
+                "headDim": 128,
+                "maxContext": 32768
+              },
+              "weightBytes": 8000000000,
+              "kvBytes": 536870912,
+              "capacity": null,
+              "allocatedBytes": {
+                "gpu": 0,
+                "ram": 0
+              }
+            },
+            "diagnostic": {
+              "category": "Analytical Estimate",
+              "rule": "KV bytes = 2 × layers × KV heads × head dimension × bytes per element × context × parallel.",
+              "inputs": {
+                "layers": 32,
+                "kvHeads": 8,
+                "headDim": 128,
+                "context": 4096,
+                "parallel": 1,
+                "bytesPerElement": 2
+              },
+              "assumptions": [
+                "Each parallel request reserves its full context with FP16 keys and values."
+              ]
+            }
+          },
+          {
+            "mode": "Simulation",
+            "id": 5,
+            "source": "simulation-engine",
+            "target": "gpu",
+            "type": "FAULT_APPLIED",
+            "before": {
+              "status": "deploying",
+              "model": {
+                "id": "gqa",
+                "architecture": "gqa",
+                "parameters": 4000000000,
+                "layers": 32,
+                "hidden": 4096,
+                "heads": 32,
+                "kvHeads": 8,
+                "headDim": 128,
+                "maxContext": 32768
+              },
+              "weightBytes": 8000000000,
+              "kvBytes": 536870912,
+              "capacity": null,
+              "allocatedBytes": {
+                "gpu": 0,
+                "ram": 0
+              }
+            },
+            "after": {
+              "status": "deploying",
+              "model": {
+                "id": "gqa",
+                "architecture": "gqa",
+                "parameters": 4000000000,
+                "layers": 32,
+                "hidden": 4096,
+                "heads": 32,
+                "kvHeads": 8,
+                "headDim": 128,
+                "maxContext": 32768
+              },
+              "weightBytes": 8000000000,
+              "kvBytes": 536870912,
+              "capacity": null,
+              "allocatedBytes": {
+                "gpu": 0,
+                "ram": 0
+              }
+            },
+            "diagnostic": {
+              "category": "Exact Metadata",
+              "rule": "offline-faults/1",
+              "inputs": {
+                "source": "virtual fault plan",
+                "fault": {
+                  "id": "migration-pressure",
+                  "target": "gpu",
+                  "duration": "run",
+                  "enabled": true,
+                  "kind": "vram-pressure",
+                  "bytes": 67108864
+                },
+                "stage": "RESOURCE_CHECK_COMPLETED",
+                "clearCondition": "Disable or remove the fault, then rerun"
+              }
+            }
+          },
+          {
+            "mode": "Simulation",
+            "id": 6,
+            "source": "simulation-engine",
+            "target": "virtual-deployment",
+            "type": "RESOURCE_CHECK_COMPLETED",
+            "before": {
+              "status": "deploying",
+              "model": {
+                "id": "gqa",
+                "architecture": "gqa",
+                "parameters": 4000000000,
+                "layers": 32,
+                "hidden": 4096,
+                "heads": 32,
+                "kvHeads": 8,
+                "headDim": 128,
+                "maxContext": 32768
+              },
+              "weightBytes": 8000000000,
+              "kvBytes": 536870912,
+              "capacity": null,
+              "allocatedBytes": {
+                "gpu": 0,
+                "ram": 0
+              }
+            },
+            "after": {
+              "status": "deploying",
+              "model": {
+                "id": "gqa",
+                "architecture": "gqa",
+                "parameters": 4000000000,
+                "layers": 32,
+                "hidden": 4096,
+                "heads": 32,
+                "kvHeads": 8,
+                "headDim": 128,
+                "maxContext": 32768
+              },
+              "weightBytes": 8000000000,
+              "kvBytes": 536870912,
+              "capacity": {
+                "gpu": {
+                  "requiredBytes": 8536870912,
+                  "availableBytes": 8522825728,
+                  "fits": false
+                },
+                "ram": {
+                  "requiredBytes": 0,
+                  "availableBytes": 17179869184,
+                  "fits": true
+                }
+              },
+              "allocatedBytes": {
+                "gpu": 0,
+                "ram": 0
+              }
+            },
+            "diagnostic": {
+              "category": "Analytical Estimate",
+              "rule": "Compare each pool's required bytes with its available bytes.",
+              "inputs": {
+                "weightBytes": 8000000000,
+                "kvBytes": 536870912,
+                "gpuLayers": 32,
+                "layers": 32,
+                "gpu": {
+                  "requiredBytes": 8536870912,
+                  "availableBytes": 8522825728,
+                  "fits": false
+                },
+                "ram": {
+                  "requiredBytes": 0,
+                  "availableBytes": 17179869184,
+                  "fits": true
+                },
+                "activeFaults": [
+                  "migration-pressure"
+                ],
+                "gpuAvailableBeforeFaults": 8589934592,
+                "ramAvailableBeforeFaults": 17179869184,
+                "gpuUnavailable": false,
+                "fileEvidence": {
+                  "confidence": "Analytical Estimate",
+                  "bytes": 8000000064,
+                  "rule": "phase2-resource-v1",
+                  "source": "https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/ggml/src/gguf.cpp",
+                  "assumptions": [
+                    "Synthetic container: the caller explicitly supplies all header and metadata bytes.",
+                    "The header and each tensor are padded separately. This is not a measurement of a checkpoint or resident memory."
+                  ]
+                },
+                "storageVerified": false
+              },
+              "assumptions": [
+                "Split weights and KV cache uniformly by layer. Round each GPU share down to whole bytes and place the remainder in RAM."
+              ],
+              "unknowns": [
+                "Activation memory",
+                "Runtime overhead",
+                "Storage not verified: modeled memory checks only",
+                "Tokens/s",
+                "TTFT",
+                "TPOT"
+              ]
+            }
+          },
+          {
+            "mode": "Simulation",
+            "id": 7,
+            "source": "simulation-engine",
+            "target": "virtual-deployment",
+            "type": "GPU_MEMORY_EXCEEDED",
+            "before": {
+              "status": "deploying",
+              "model": {
+                "id": "gqa",
+                "architecture": "gqa",
+                "parameters": 4000000000,
+                "layers": 32,
+                "hidden": 4096,
+                "heads": 32,
+                "kvHeads": 8,
+                "headDim": 128,
+                "maxContext": 32768
+              },
+              "weightBytes": 8000000000,
+              "kvBytes": 536870912,
+              "capacity": {
+                "gpu": {
+                  "requiredBytes": 8536870912,
+                  "availableBytes": 8522825728,
+                  "fits": false
+                },
+                "ram": {
+                  "requiredBytes": 0,
+                  "availableBytes": 17179869184,
+                  "fits": true
+                }
+              },
+              "allocatedBytes": {
+                "gpu": 0,
+                "ram": 0
+              }
+            },
+            "after": {
+              "status": "failed",
+              "model": {
+                "id": "gqa",
+                "architecture": "gqa",
+                "parameters": 4000000000,
+                "layers": 32,
+                "hidden": 4096,
+                "heads": 32,
+                "kvHeads": 8,
+                "headDim": 128,
+                "maxContext": 32768
+              },
+              "weightBytes": 8000000000,
+              "kvBytes": 536870912,
+              "capacity": {
+                "gpu": {
+                  "requiredBytes": 8536870912,
+                  "availableBytes": 8522825728,
+                  "fits": false
+                },
+                "ram": {
+                  "requiredBytes": 0,
+                  "availableBytes": 17179869184,
+                  "fits": true
+                }
+              },
+              "allocatedBytes": {
+                "gpu": 0,
+                "ram": 0
+              }
+            },
+            "diagnostic": {
+              "category": "Analytical Estimate",
+              "rule": "Leave both pools unallocated when any pool exceeds capacity.",
+              "inputs": {
+                "gpu": {
+                  "requiredBytes": 8536870912,
+                  "availableBytes": 8522825728,
+                  "fits": false
+                },
+                "ram": {
+                  "requiredBytes": 0,
+                  "availableBytes": 17179869184,
+                  "fits": true
+                },
+                "stage": "RESOURCE_CHECK_COMPLETED",
+                "source": "virtual workspace pools; see preceding fault events",
+                "poolTarget": "gpu",
+                "shortages": {
+                  "gpu": 14045184,
+                  "ram": 0
+                },
+                "repair": "Review the preceding check; clear pressure or adjust the corresponding virtual pool before rerunning"
+              }
+            }
+          }
+        ],
+        "allocations": []
+      }
+    },
+    "configOrigin": {
+      "rule": "offline-config/1",
+      "engineVersion": "v1.1.1",
+      "fields": [
+        {
+          "field": "engine",
+          "kind": "Project v1",
+          "location": "engine",
+          "input": "llama.cpp",
+          "normalized": "llama.cpp"
+        },
+        {
+          "field": "model",
+          "kind": "Project v1",
+          "location": "model",
+          "input": "gqa",
+          "normalized": "gqa"
+        },
+        {
+          "field": "context",
+          "kind": "Shell",
+          "location": "context",
+          "input": "4096",
+          "normalized": 4096
+        },
+        {
+          "field": "parallel",
+          "kind": "Project v1",
+          "location": "parallel",
+          "input": 1,
+          "normalized": 1
+        },
+        {
+          "field": "gpuLayers",
+          "kind": "Project v1",
+          "location": "gpuLayers",
+          "input": 32,
+          "normalized": 32
+        },
+        {
+          "field": "precision",
+          "kind": "Project v1",
+          "location": "precision",
+          "input": "fp16",
+          "normalized": "fp16"
+        }
+      ]
+    },
+    "faults": [
+      {
+        "id": "migration-pressure",
+        "target": "gpu",
+        "duration": "run",
+        "enabled": true,
+        "kind": "vram-pressure",
+        "bytes": 67108864
+      }
+    ]
+  }
+}

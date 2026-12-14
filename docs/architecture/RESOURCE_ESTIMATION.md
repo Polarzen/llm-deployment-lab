@@ -14,3 +14,11 @@ The simulator uses integer bytes. GiB is 2³⁰ bytes, while decimal GB is 10⁹
 For the synthetic 32-layer, 32-query-head models (head width 128), identical 4-billion-parameter FP16 weights give 8,000,000,000 B. At context 4096 and parallel 1, KV uses 2 × 32 × KV heads × 128 × 2 × 4096 B. The expected values for 32, 8 and 1 KV heads are 2,147,483,648 / 536,870,912 / 67,108,864 B. Parallel 2 doubles each KV size without changing the weights. These checks use the same Workspace and Lab as the desktop.
 
 For the synthetic GQA case, a 16-of-32-layer split needs 4,268,435,456 B in each pool, compared against capacity minus independently configured reserves and unrelated allocations. The E07 fixture reserves 100 B in each pool and allocates another 23 GPU B and 37 RAM B to an unrelated virtual engine. Gross exact capacities are 4,268,435,579 B and 4,268,435,593 B respectively. Subtracting 1 B in both pools gives two failures without committing either new allocation. Stopping the run preserves the other owner's allocations.
+
+## Phase 3 分项与反查
+
+教材模型以每层每序列每 token 的 K 和 V 连续行分开计算。行宽 8×128=1024；FP16 为 2048 B/行，Q8_0 为 32×34=1088 B/行。K 或 V = 层数 × context × parallel × 各自行字节。双 Q8_0 的每 token 全层成本 69,632 B；总权重仍由已有 precision 计算。核对适用域及手算见 [研究登记](../research/RESOURCE_EVIDENCE.md)。
+
+GPU/RAM 含各自总量、保留量和其他所有者，压力只在共享 checkResources 中扣一次。分层按旧版整数分摊，余数留 RAM；两池检查全通过后才记账。虚拟存储单独检查；缺乏文件证据不是 0 B。失败展示需求，但当前服务分配仍是零。
+
+反查固定其他输入，用同一 allocate+checkResources 探测候选。两个内存需求随 context 非递减，故上界二分；复杂度 O(log 模型上限)，不运行每个 token 的时间线。N 与 N+1 分开验证；已知的非内存阻塞优先分型，存储 Unknown 则只报告内存。不包含真实权重驻留、引擎缓冲、拨页、网络、驱动或吞吐。
