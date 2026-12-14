@@ -108,6 +108,8 @@ export function simulateDeployment(
     throw new Error("Link the engine to the selected model device");
   }
   const storage = attached("storage");
+  if (storage.length > 1)
+    throw new Error("Only one enabled storage device is supported by this simulator");
   const config: Config = {
     hardware: {
       cpu: cpu.name,
