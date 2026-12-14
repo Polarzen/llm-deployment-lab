@@ -1,0 +1,287 @@
+import assert from "node:assert/strict";
+import {
+  allocate,
+  type Config,
+  defaultConfig,
+  kvBytes,
+  type ModelProfile,
+  models,
+  validate,
+  weightBytes,
+} from "./domain.ts";
+import { VirtualFileSystem } from "./vfs.ts";
+
+type ResourceBytes = { gpu: number; ram: number };
+type PoolCheck = { requiredBytes: number; availableBytes: number; fits: boolean };
+type CapacityCheck = { gpu: PoolCheck; ram: PoolCheck };
+
+export interface SimulationState {
+  status: "idle" | "deploying" | "ready" | "failed";
+  model: ModelProfile | null;
+  weightBytes: number | null;
+  kvBytes: number | null;
+  capacity: CapacityCheck | null;
+  allocatedBytes: ResourceBytes;
+}
+
+type Stage =
+  | "CONFIG_VALIDATED"
+  | "MODEL_METADATA_RESOLVED"
+  | "WEIGHTS_MEMORY_ESTIMATED"
+  | "KV_CACHE_ESTIMATED"
+  | "RESOURCE_CHECK_COMPLETED"
+  | "SIMULATED_SERVICE_READY"
+  | "GPU_MEMORY_EXCEEDED"
+  | "SYSTEM_MEMORY_EXCEEDED";
+
+type Diagnostic = {
+  category: "Exact Metadata" | "Analytical Estimate";
+  rule: string;
+  inputs: object;
+  assumptions?: string[];
+  unknowns?: string[];
+};
+
+export interface SimulationEvent {
+  mode: "Simulation";
+  id: number;
+  timestamp: number;
+  source: "simulation-engine";
+  target: "virtual-deployment";
+  type: Stage;
+  before: SimulationState;
+  after: SimulationState;
+  diagnostic: Diagnostic;
+}
+
+function initialState(): SimulationState {
+  return {
+    status: "idle",
+    model: null,
+    weightBytes: null,
+    kvBytes: null,
+    capacity: null,
+    allocatedBytes: { gpu: 0, ram: 0 },
+  };
+}
+
+function checkPool(requiredBytes: number, availableBytes: number): PoolCheck {
+  return { requiredBytes, availableBytes, fits: requiredBytes <= availableBytes };
+}
+
+export class Lab {
+  readonly files = new VirtualFileSystem();
+  readonly #initialConfig: Config;
+  #config: Config;
+  #state = initialState();
+  #queue: Stage[] = [];
+  #events: SimulationEvent[] = [];
+  #running = false;
+
+  constructor(config: Config = defaultConfig) {
+    validate(config);
+    this.#initialConfig = structuredClone(config);
+    this.#config = this.#initialConfig;
+    this.restart();
+  }
+
+  get config(): Config {
+    return structuredClone(this.#config);
+  }
+
+  get state(): SimulationState {
+    return structuredClone(this.#state);
+  }
+
+  get events(): SimulationEvent[] {
+    return structuredClone(this.#events);
+  }
+
+  update(patch: Partial<Config>): void {
+    this.reset({ ...this.#config, ...patch });
+  }
+
+  reset(snapshot: Config = this.#initialConfig): void {
+    validate(snapshot);
+    this.#config = structuredClone(snapshot);
+    this.restart();
+  }
+
+  restart(): void {
+    this.pause();
+    this.#state = initialState();
+    this.#events = [];
+    this.#queue = [
+      "CONFIG_VALIDATED",
+      "MODEL_METADATA_RESOLVED",
+      "WEIGHTS_MEMORY_ESTIMATED",
+      "KV_CACHE_ESTIMATED",
+      "RESOURCE_CHECK_COMPLETED",
+    ];
+  }
+
+  pause(): void {
+    this.#running = false;
+  }
+
+  run(afterStep?: (event: SimulationEvent) => void): SimulationEvent[] {
+    if (this.#running) return this.events;
+    this.#running = true;
+    try {
+      while (this.#running) {
+        const event = this.step();
+        if (!event) break;
+        afterStep?.(event);
+      }
+    } finally {
+      this.pause();
+    }
+    return this.events;
+  }
+
+  step(): SimulationEvent | undefined {
+    const stage = this.#queue.shift();
+    if (!stage) return undefined;
+
+    const before = this.#state;
+    const diagnostic = this.#transition(stage);
+
+    const sequence = this.#events.length + 1;
+    const event: SimulationEvent = {
+      mode: "Simulation",
+      id: sequence,
+      timestamp: sequence,
+      source: "simulation-engine",
+      target: "virtual-deployment",
+      type: stage,
+      before,
+      after: this.#state,
+      diagnostic,
+    };
+    this.#events.push(event);
+    return structuredClone(event);
+  }
+
+  #transition(stage: Stage): Diagnostic {
+    const config = this.#config;
+    const state = this.#state;
+    switch (stage) {
+      case "CONFIG_VALIDATED":
+        validate(config);
+        this.#state = { ...state, status: "deploying" };
+        return {
+          category: "Exact Metadata",
+          rule: "Validate the configuration against the model limits.",
+          inputs: config,
+        };
+
+      case "MODEL_METADATA_RESOLVED": {
+        const model = models.find((candidate) => candidate.id === config.model);
+        assert(model);
+        this.#state = { ...state, model };
+        return {
+          category: "Exact Metadata",
+          rule: "Look up the model in the synthetic catalog.",
+          inputs: model,
+        };
+      }
+
+      case "WEIGHTS_MEMORY_ESTIMATED": {
+        const { model } = state;
+        assert(model);
+        this.#state = { ...state, weightBytes: weightBytes(config, model) };
+        return {
+          category: "Analytical Estimate",
+          rule: "Weight bytes = parameters × bytes per parameter.",
+          inputs: { parameters: model.parameters, precision: config.precision },
+          assumptions: [
+            "Uniform weights use 2 bytes for FP16 or 1 byte for INT8, excluding padding and quantization metadata.",
+          ],
+        };
+      }
+
+      case "KV_CACHE_ESTIMATED": {
+        const { model } = state;
+        assert(model);
+        const { layers, kvHeads, headDim } = model;
+        this.#state = { ...state, kvBytes: kvBytes(config, model) };
+        return {
+          category: "Analytical Estimate",
+          rule: "KV bytes = 2 × layers × KV heads × head dimension × bytes per element × context × parallel.",
+          inputs: {
+            layers,
+            kvHeads,
+            headDim,
+            context: config.context,
+            parallel: config.parallel,
+            bytesPerElement: 2,
+          },
+          assumptions: [
+            "Each parallel request reserves its full context with FP16 keys and values.",
+          ],
+        };
+      }
+
+      case "RESOURCE_CHECK_COMPLETED": {
+        const { model, weightBytes, kvBytes } = state;
+        assert(model && weightBytes !== null && kvBytes !== null);
+        const demand = allocate(config, model, weightBytes, kvBytes);
+        const capacity = {
+          gpu: checkPool(demand.gpu, config.hardware.vram),
+          ram: checkPool(demand.ram, config.hardware.ram),
+        };
+        this.#state = { ...state, capacity };
+        if (!capacity.gpu.fits) this.#queue.push("GPU_MEMORY_EXCEEDED");
+        if (!capacity.ram.fits) this.#queue.push("SYSTEM_MEMORY_EXCEEDED");
+        if (capacity.gpu.fits && capacity.ram.fits) this.#queue.push("SIMULATED_SERVICE_READY");
+        return {
+          category: "Analytical Estimate",
+          rule: "Compare each pool's required bytes with its available bytes.",
+          inputs: {
+            weightBytes,
+            kvBytes,
+            gpuLayers: config.gpuLayers,
+            layers: model.layers,
+            ...capacity,
+          },
+          assumptions: [
+            "Split weights and KV cache uniformly by layer. Round each GPU share down to whole bytes and place the remainder in RAM.",
+          ],
+          unknowns: [
+            "Activation memory",
+            "Runtime overhead",
+            "Storage demand",
+            "Tokens/s",
+            "TTFT",
+            "TPOT",
+          ],
+        };
+      }
+
+      case "SIMULATED_SERVICE_READY": {
+        assert(state.capacity?.gpu.fits && state.capacity.ram.fits);
+        const { gpu, ram } = state.capacity;
+        this.#state = {
+          ...state,
+          status: "ready",
+          allocatedBytes: { gpu: gpu.requiredBytes, ram: ram.requiredBytes },
+        };
+        return {
+          category: "Analytical Estimate",
+          rule: "Reserve resources after both pool checks pass.",
+          inputs: { gpu, ram },
+        };
+      }
+
+      case "GPU_MEMORY_EXCEEDED":
+      case "SYSTEM_MEMORY_EXCEEDED":
+        assert(state.capacity);
+        this.#state = { ...state, status: "failed" };
+        return {
+          category: "Analytical Estimate",
+          rule: "Leave both pools unallocated when any pool exceeds capacity.",
+          inputs: state.capacity,
+        };
+    }
+  }
+}
