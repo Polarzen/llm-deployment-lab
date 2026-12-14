@@ -1,3 +1,10 @@
+import {
+  assertSettings,
+  type Deployment,
+  type DeploymentSettings,
+  simulateDeployment,
+} from "./deployment.ts";
+
 export type DeviceKind =
   | "host"
   | "cpu"
@@ -77,6 +84,7 @@ export interface WorkspaceSnapshot {
   connections: Connection[];
   allocations: Allocation[];
   environments: VirtualOS[];
+  deployment: Deployment | null;
 }
 
 type ActionBody =
@@ -94,6 +102,8 @@ type ActionBody =
       allocations: Array<Omit<Allocation, "allocatedBytes" | "status" | "source">>;
     }
   | { type: "RELEASE"; target: string }
+  | { type: "CONFIGURE_DEPLOYMENT"; settings: DeploymentSettings }
+  | { type: "RUN_SIMULATION" | "STOP_SIMULATION" }
   | {
       type: "CONFIGURE_VIRTUAL_OS";
       target: string;
@@ -288,6 +298,12 @@ function environmentInUse(state: WorkspaceSnapshot, id: string): boolean {
 }
 
 function apply(state: WorkspaceSnapshot, action: Action): boolean {
+  if (state.deployment?.status === "ready" && action.type !== "STOP_SIMULATION") {
+    throw new Rejected(
+      "IN_USE",
+      "Stop the current simulated deployment before changing its workspace",
+    );
+  }
   switch (action.type) {
     case "CREATE_DEVICE": {
       const { device } = action;
@@ -344,6 +360,11 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
       );
       state.devices = state.devices.filter((entry) => entry.id !== action.target);
       state.environments = state.environments.filter((entry) => entry.deviceId !== action.target);
+      if (
+        state.deployment?.engineDeviceId === action.target ||
+        state.deployment?.modelDeviceId === action.target
+      )
+        state.deployment = null;
       state.connections = state.connections.filter(
         (entry) => entry.from !== action.target && entry.to !== action.target,
       );
@@ -435,6 +456,63 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
         });
       }
       return action.allocations.length > 0;
+    }
+    case "CONFIGURE_DEPLOYMENT": {
+      requireValue(
+        findDevice(state, action.settings.engineDeviceId).kind === "engine" &&
+          findDevice(state, action.settings.modelDeviceId).kind === "model",
+        "INVALID",
+        "Select engine and model devices",
+      );
+      try {
+        assertSettings(action.settings);
+      } catch (error) {
+        throw new Rejected(
+          "INVALID",
+          error instanceof Error ? error.message : "Invalid deployment configuration",
+        );
+      }
+      state.deployment = { ...action.settings, status: "idle", events: [] };
+      return true;
+    }
+    case "RUN_SIMULATION": {
+      const plan = state.deployment;
+      requireValue(plan, "NOT_FOUND", "Configure a deployment first");
+      requireValue(
+        !state.allocations.some(({ ownerId }) => ownerId === plan.engineDeviceId),
+        "IN_USE",
+        "Release existing engine allocations before starting",
+      );
+      let run: ReturnType<typeof simulateDeployment>;
+      try {
+        run = simulateDeployment(state, plan);
+      } catch (error) {
+        throw new Rejected(
+          "INVALID",
+          error instanceof Error ? error.message : "Invalid deployment topology",
+        );
+      }
+      apply(state, {
+        type: "ALLOCATE",
+        id: action.id,
+        source: action.source,
+        allocations: [...run.allocations],
+      });
+      plan.status = run.status;
+      plan.events = run.events;
+      return true;
+    }
+    case "STOP_SIMULATION": {
+      const plan = state.deployment;
+      if (!plan || plan.status === "idle") return false;
+      if (plan.status === "ready") {
+        state.allocations = state.allocations.filter(
+          (entry) => entry.ownerId !== plan.engineDeviceId,
+        );
+      }
+      plan.status = "idle";
+      plan.events = [];
+      return true;
     }
     case "CONFIGURE_VIRTUAL_OS": {
       const device = findDevice(state, action.target);
@@ -562,6 +640,7 @@ export class Workspace {
     connections: [],
     allocations: [],
     environments: [],
+    deployment: null,
   };
   #listeners = new Set<() => void>();
 
@@ -592,6 +671,10 @@ export class Workspace {
       const draft = this.snapshot;
       changed = apply(draft, structuredClone(action));
       if (changed) {
+        if (draft.deployment?.status === "failed" && action.type !== "RUN_SIMULATION") {
+          draft.deployment.status = "idle";
+          draft.deployment.events = [];
+        }
         draft.revision += 1;
         this.#state = draft;
       }
