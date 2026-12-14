@@ -1,0 +1,443 @@
+export type DeviceKind =
+  | "host"
+  | "cpu"
+  | "gpu"
+  | "ram"
+  | "storage"
+  | "os"
+  | "backend"
+  | "engine"
+  | "model"
+  | "endpoint"
+  | "client"
+  | "request-generator";
+export type ConnectionKind =
+  | "CONTAINS"
+  | "ATTACHED_TO"
+  | "RUNS_ON"
+  | "USES"
+  | "LOADS"
+  | "EXPOSES"
+  | "CONNECTS_TO";
+export type ResourceKind =
+  | "MODEL_WEIGHTS"
+  | "KV_CACHE"
+  | "ACTIVATION_BUFFER"
+  | "RUNTIME_OVERHEAD"
+  | "SYSTEM_RESERVED"
+  | "VIRTUAL_STORAGE";
+export type Source = "GUI" | "SHELL" | "PROJECT_LOAD" | "INTERNAL";
+
+export interface Device {
+  id: string;
+  kind: DeviceKind;
+  name: string;
+  enabled: boolean;
+  capacityBytes?: number;
+  reservedBytes?: number;
+}
+
+export interface Connection {
+  id: string;
+  kind: ConnectionKind;
+  from: string;
+  to: string;
+}
+
+export interface Allocation {
+  id: string;
+  ownerId: string;
+  deviceId: string;
+  kind: ResourceKind;
+  requestedBytes: number;
+  allocatedBytes: number;
+  status: "ALLOCATED";
+  source: Source;
+  method: "analytical" | "configured";
+}
+
+export interface WorkspaceSnapshot {
+  schemaVersion: 1;
+  revision: number;
+  devices: Device[];
+  connections: Connection[];
+  allocations: Allocation[];
+}
+
+type ActionBody =
+  | { type: "CREATE_DEVICE"; device: Device }
+  | {
+      type: "UPDATE_DEVICE";
+      target: string;
+      patch: Partial<Pick<Device, "name" | "enabled" | "capacityBytes" | "reservedBytes">>;
+    }
+  | { type: "DELETE_DEVICE"; target: string }
+  | { type: "CONNECT_DEVICES"; connection: Connection }
+  | { type: "DISCONNECT_DEVICES"; target: string }
+  | {
+      type: "ALLOCATE";
+      allocations: Array<Omit<Allocation, "allocatedBytes" | "status" | "source">>;
+    }
+  | { type: "RELEASE"; target: string };
+
+export type Action = ActionBody & { id: string; source: Source; expectedRevision?: number };
+type Code = "INVALID" | "NOT_FOUND" | "CONFLICT" | "IN_USE" | "CAPACITY_EXCEEDED" | "CYCLE";
+export type Result =
+  | { ok: true; actionId: string; revision: number }
+  | { ok: false; actionId: string; revision: number; code: Code; message: string };
+
+class Rejected extends Error {
+  readonly code: Code;
+  constructor(code: Code, message: string) {
+    super(message);
+    this.code = code;
+  }
+}
+
+function requireValue(condition: unknown, code: Code, message: string): asserts condition {
+  if (!condition) throw new Rejected(code, message);
+}
+
+const kinds: readonly DeviceKind[] = [
+  "host",
+  "cpu",
+  "gpu",
+  "ram",
+  "storage",
+  "os",
+  "backend",
+  "engine",
+  "model",
+  "endpoint",
+  "client",
+  "request-generator",
+];
+const resourceKinds: readonly ResourceKind[] = [
+  "MODEL_WEIGHTS",
+  "KV_CACHE",
+  "ACTIVATION_BUFFER",
+  "RUNTIME_OVERHEAD",
+  "SYSTEM_RESERVED",
+  "VIRTUAL_STORAGE",
+];
+const sources: readonly Source[] = ["GUI", "SHELL", "PROJECT_LOAD", "INTERNAL"];
+const rules: Record<ConnectionKind, ReadonlyArray<readonly [DeviceKind, DeviceKind]>> = {
+  CONTAINS: [
+    ["host", "cpu"],
+    ["host", "gpu"],
+    ["host", "ram"],
+    ["host", "storage"],
+    ["host", "os"],
+  ],
+  ATTACHED_TO: [["backend", "gpu"]],
+  RUNS_ON: [
+    ["engine", "os"],
+    ["backend", "os"],
+  ],
+  USES: [["engine", "backend"]],
+  LOADS: [["engine", "model"]],
+  EXPOSES: [["engine", "endpoint"]],
+  CONNECTS_TO: [
+    ["client", "endpoint"],
+    ["request-generator", "endpoint"],
+  ],
+};
+
+function validId(id: string): boolean {
+  return typeof id === "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/.test(id);
+}
+
+function bytes(value: number): boolean {
+  return Number.isSafeInteger(value) && value >= 0;
+}
+
+function isPool(kind: DeviceKind): boolean {
+  return kind === "gpu" || kind === "ram" || kind === "storage";
+}
+
+function findDevice(state: WorkspaceSnapshot, id: string): Device {
+  const device = state.devices.find((entry) => entry.id === id);
+  requireValue(device, "NOT_FOUND", "Device does not exist");
+  return device;
+}
+
+function validateDevice(device: Device): void {
+  requireValue(
+    validId(device.id) && kinds.includes(device.kind),
+    "INVALID",
+    "Invalid device ID or kind",
+  );
+  requireValue(
+    typeof device.name === "string" &&
+      device.name.trim().length > 0 &&
+      device.name.length <= 120 &&
+      !/[\p{Cc}\p{Cf}]/u.test(device.name),
+    "INVALID",
+    "Invalid device name",
+  );
+  requireValue(typeof device.enabled === "boolean", "INVALID", "Invalid enabled setting");
+  if (isPool(device.kind)) {
+    requireValue(
+      device.capacityBytes !== undefined && bytes(device.capacityBytes),
+      "INVALID",
+      "Capacity must be an integer byte count",
+    );
+    const reserved = device.reservedBytes ?? 0;
+    requireValue(
+      bytes(reserved) && reserved <= device.capacityBytes,
+      "INVALID",
+      "Reserved bytes exceed capacity",
+    );
+  } else {
+    requireValue(
+      device.capacityBytes === undefined && device.reservedBytes === undefined,
+      "INVALID",
+      "Device is not a capacity pool",
+    );
+  }
+}
+
+function usesDevice(state: WorkspaceSnapshot, id: string): boolean {
+  return state.allocations.some((entry) => entry.ownerId === id || entry.deviceId === id);
+}
+
+function poolUsage(
+  state: WorkspaceSnapshot,
+  pool: Device,
+): { available: number; allocated: number } {
+  const allocated = state.allocations
+    .filter((entry) => entry.deviceId === pool.id)
+    .reduce((sum, entry) => sum + entry.allocatedBytes, 0);
+  return {
+    available: (pool.capacityBytes ?? 0) - (pool.reservedBytes ?? 0) - allocated,
+    allocated,
+  };
+}
+
+function reachable(state: WorkspaceSnapshot, start: string, finish: string): boolean {
+  const pending = [start];
+  const seen = new Set<string>();
+  while (pending.length > 0) {
+    const current = pending.pop();
+    if (current === undefined || seen.has(current)) continue;
+    if (current === finish) return true;
+    seen.add(current);
+    for (const connection of state.connections) {
+      if (connection.from === current) pending.push(connection.to);
+    }
+  }
+  return false;
+}
+
+function apply(state: WorkspaceSnapshot, action: Action): boolean {
+  switch (action.type) {
+    case "CREATE_DEVICE": {
+      const { device } = action;
+      validateDevice(device);
+      requireValue(
+        !state.devices.some((entry) => entry.id === device.id),
+        "CONFLICT",
+        "Device ID already exists",
+      );
+      requireValue(
+        device.kind !== "host" || !state.devices.some((entry) => entry.kind === "host"),
+        "CONFLICT",
+        "Only one host is supported",
+      );
+      requireValue(
+        device.kind !== "gpu" || !state.devices.some((entry) => entry.kind === "gpu"),
+        "CONFLICT",
+        "Only one GPU is supported",
+      );
+      state.devices.push(device);
+      return true;
+    }
+    case "UPDATE_DEVICE": {
+      const device = findDevice(state, action.target);
+      const { patch } = action;
+      requireValue(
+        Object.keys(patch).every((key) =>
+          ["name", "enabled", "capacityBytes", "reservedBytes"].includes(key),
+        ),
+        "INVALID",
+        "Unsupported device field",
+      );
+      const next = { ...device, ...patch };
+      validateDevice(next);
+      requireValue(
+        next.enabled || !usesDevice(state, device.id),
+        "IN_USE",
+        "Release allocations before disabling the device",
+      );
+      requireValue(
+        poolUsage(state, next).available >= 0,
+        "CAPACITY_EXCEEDED",
+        "Existing allocations do not fit the new capacity",
+      );
+      Object.assign(device, next);
+      return true;
+    }
+    case "DELETE_DEVICE": {
+      findDevice(state, action.target);
+      requireValue(
+        !usesDevice(state, action.target),
+        "IN_USE",
+        "Release allocations before deleting the device",
+      );
+      state.devices = state.devices.filter((entry) => entry.id !== action.target);
+      state.connections = state.connections.filter(
+        (entry) => entry.from !== action.target && entry.to !== action.target,
+      );
+      return true;
+    }
+    case "CONNECT_DEVICES": {
+      const edge = action.connection;
+      const from = findDevice(state, edge.from);
+      const to = findDevice(state, edge.to);
+      requireValue(
+        validId(edge.id) &&
+          Object.hasOwn(rules, edge.kind) &&
+          rules[edge.kind].some(([a, b]) => from.kind === a && to.kind === b),
+        "INVALID",
+        "Incompatible connection endpoints",
+      );
+      requireValue(
+        !state.connections.some(
+          (link) =>
+            link.id === edge.id ||
+            (link.kind === edge.kind && link.from === edge.from && link.to === edge.to),
+        ),
+        "CONFLICT",
+        "Connection already exists",
+      );
+      requireValue(
+        !reachable(state, edge.to, edge.from),
+        "CYCLE",
+        "Connection would create a cycle",
+      );
+      state.connections.push(edge);
+      return true;
+    }
+    case "DISCONNECT_DEVICES": {
+      const edge = state.connections.find((entry) => entry.id === action.target);
+      requireValue(edge, "NOT_FOUND", "Connection does not exist");
+      requireValue(
+        !usesDevice(state, edge.from) && !usesDevice(state, edge.to),
+        "IN_USE",
+        "Release allocations before disconnecting these devices",
+      );
+      state.connections = state.connections.filter((entry) => entry.id !== action.target);
+      return true;
+    }
+    case "ALLOCATE": {
+      for (const entry of action.allocations) {
+        const owner = findDevice(state, entry.ownerId);
+        const pool = findDevice(state, entry.deviceId);
+        requireValue(
+          owner.enabled &&
+            (owner.kind === "engine" || owner.kind === "endpoint") &&
+            pool.enabled &&
+            isPool(pool.kind),
+          "INVALID",
+          "Allocation requires an enabled owner and resource pool",
+        );
+        requireValue(
+          validId(entry.id) &&
+            bytes(entry.requestedBytes) &&
+            entry.requestedBytes > 0 &&
+            resourceKinds.includes(entry.kind) &&
+            (entry.method === "analytical" || entry.method === "configured") &&
+            entry.kind !== "SYSTEM_RESERVED" &&
+            (entry.kind === "VIRTUAL_STORAGE") === (pool.kind === "storage"),
+          "INVALID",
+          "Invalid allocation or pool; system reservations belong to the pool configuration",
+        );
+        requireValue(
+          !state.allocations.some(
+            (item) =>
+              item.id === entry.id ||
+              (item.ownerId === entry.ownerId &&
+                item.deviceId === entry.deviceId &&
+                item.kind === entry.kind),
+          ),
+          "CONFLICT",
+          "Allocation already exists",
+        );
+        requireValue(
+          poolUsage(state, pool).available >= entry.requestedBytes,
+          "CAPACITY_EXCEEDED",
+          "Allocation exceeds available bytes",
+        );
+        state.allocations.push({
+          ...entry,
+          allocatedBytes: entry.requestedBytes,
+          status: "ALLOCATED",
+          source: action.source,
+        });
+      }
+      return action.allocations.length > 0;
+    }
+    case "RELEASE": {
+      const current = state.allocations.length;
+      state.allocations = state.allocations.filter((entry) => entry.ownerId !== action.target);
+      return current !== state.allocations.length;
+    }
+  }
+}
+
+export class Workspace {
+  #state: WorkspaceSnapshot = {
+    schemaVersion: 1,
+    revision: 0,
+    devices: [],
+    connections: [],
+    allocations: [],
+  };
+  #listeners = new Set<() => void>();
+
+  get snapshot(): WorkspaceSnapshot {
+    return structuredClone(this.#state);
+  }
+
+  subscribe(listener: () => void): () => void {
+    this.#listeners.add(listener);
+    return () => {
+      this.#listeners.delete(listener);
+    };
+  }
+
+  dispatch(action: Action): Result {
+    let changed: boolean;
+    try {
+      requireValue(
+        validId(action.id) && sources.includes(action.source),
+        "INVALID",
+        "Invalid action ID or source",
+      );
+      requireValue(
+        action.expectedRevision === undefined || action.expectedRevision === this.#state.revision,
+        "CONFLICT",
+        "Workspace revision changed",
+      );
+      const draft = this.snapshot;
+      changed = apply(draft, structuredClone(action));
+      if (changed) {
+        draft.revision += 1;
+        this.#state = draft;
+      }
+    } catch (error) {
+      if (!(error instanceof Rejected)) throw error;
+      return {
+        ok: false,
+        actionId: action.id,
+        revision: this.#state.revision,
+        code: error.code,
+        message: error.message,
+      };
+    }
+    if (changed) {
+      for (const listener of Array.from(this.#listeners)) listener();
+    }
+    return { ok: true, actionId: action.id, revision: this.#state.revision };
+  }
+}
