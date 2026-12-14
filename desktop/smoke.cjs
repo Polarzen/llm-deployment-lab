@@ -4,7 +4,8 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { start } = require("./main.cjs");
 app.disableHardwareAcceleration();
-const timer = setTimeout(() => { console.error("Desktop smoke timed out"); app.exit(1); }, 60000);
+app.commandLine.appendSwitch("disable-backgrounding-occluded-windows");
+const timer = setTimeout(() => { console.error("Desktop smoke timed out"); app.exit(1); }, 90000);
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function run() {
   const target = path.resolve("dist/desktop-smoke");
@@ -24,6 +25,8 @@ async function run() {
   const click = (label) => js(`Array.from(document.querySelectorAll("button")).find(b=>b.textContent.trim()===${JSON.stringify(label)}).click()`);
   const status = (expected) => `document.querySelector('[data-testid="simulation-status"]')?.textContent === ${JSON.stringify(expected)}`;
   const capture = async (name) => {
+    await js("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
+    await pause(140);
     const image=await view.capturePage();
     if(image.isEmpty())throw new Error("Empty screenshot");
     await fs.writeFile(path.join(target,name),image.toPNG());
@@ -172,6 +175,8 @@ async function run() {
   await until("document.querySelector('[data-testid=vram-preview]')?.textContent.includes('failed → ready')");
   await js("document.querySelector('[data-testid=vram-preview]').scrollIntoView()");
   await capture("07-ab-repair.png");
+  const evidence=await Promise.all(["04-created-workspace.png","06-ab-comparison.png","07-ab-repair.png"].map(file=>fs.readFile(path.join(target,file))));
+  assert.equal(new Set(evidence.map(buffer=>require("node:crypto").createHash("sha256").update(buffer).digest("hex"))).size,3,"Visible evidence frames must be distinct");
   await click("确认调整 B");
   await until(status("idle"));
   await click("Run");

@@ -86,7 +86,7 @@ async function start({offline=false}={}) {
   window = new BrowserWindow({
     width: 1380, height: 900, minWidth: 960, minHeight: 680, title:"LLM Deployment Lab • Simulation",
     webPreferences:{ session:isolated, preload:path.join(__dirname,"preload.cjs"), sandbox:true,
-      contextIsolation:true, nodeIntegration:false, webSecurity:true, webviewTag:false },
+      contextIsolation:true, nodeIntegration:false, webSecurity:true, webviewTag:false, backgroundThrottling:!offline },
   });
   window.webContents.setWindowOpenHandler(() => ({action:"deny"}));
   window.webContents.on("will-navigate",(event)=>event.preventDefault());
