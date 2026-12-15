@@ -191,6 +191,10 @@ async function run() {
   const control = name => shell + " " + field(name);
   const pick = i => click(row(i) + " " + action("select"));
   const tally = () => js(els("[data-sequence-row]") + ".length");
+  const expectTally = async count => {
+    await until(els("[data-sequence-row]")+".length==="+count);
+    assert.equal(await tally(),count);
+  };
   const boundary = shell + " [data-transition-boundary]";
   const pathCard = order => shell + " " + attr("data-transition-path",order);
   const card = order => boundary + " " + attr("data-transition-order",order);
@@ -335,7 +339,7 @@ async function run() {
   await click("#open-adapter");
   assert.equal(await exists(pane),false);
   await click(action("create")+attr("data-side","right"));
-  assert.equal(await tally(),1);
+  await expectTally(1);
   await expectAttr(tx("toggle"),"aria-expanded","false");
   await click(tx("toggle"));
   await until("!"+el(boundary));
@@ -347,6 +351,8 @@ async function run() {
   assert.equal(await exists(control("scratchMiB")),false);
   await pick(6);
   await click(tx("toggle"));
+  await expectAttr(tx("toggle"),"aria-expanded","true");
+  await until(el(control("scratchUnknown"))+" && "+el(control("scratchMiB")));
   assert.equal(await js(el(control("scratchUnknown"))+".checked"),true);
   assert.equal(await js(el(control("scratchMiB"))+".value"),"");
   await expectAttr(boundary,"data-to-index",6);
@@ -427,7 +433,7 @@ async function run() {
   for(let i=0;i<4;i++){await pick(1);await click(action("delete"));}
   await pick(3);
   await click(action("delete"));
-  assert.equal(await tally(),2);
+  await expectTally(2);
   await pick(2);
   results.main=await capture();
   assert.deepEqual([results.main.boundary.source.peakBytes,results.main.boundary.target.peakBytes],[5396504576,7980195840]);
@@ -475,11 +481,13 @@ async function run() {
   assert.deepEqual(await capture(),results.reverse);
   await click(tx("toggle"));
   await until("!"+el(boundary));
-  assert.equal(await tally(),2);
+  await expectTally(2);
   await click(action("return"));
   await click(action("create")+attr("data-side","right"));
   await expectAttr(tx("toggle"),"aria-expanded","false");
   await click(tx("toggle"));
+  await expectAttr(tx("toggle"),"aria-expanded","true");
+  await until(el(control("scratchUnknown"))+" && "+el(control("scratchMiB")));
   assert.equal(await js(el(control("scratchUnknown"))+".checked"),true);
   assert.equal(await js(el(control("scratchMiB"))+".value"),"");
   await click(action("append"));
@@ -490,12 +498,12 @@ async function run() {
   await recordVisible("newPath");
   await pointer(action("restore"));
   await pointer(action("confirm"));
-  assert.equal(await tally(),1);
+  await expectTally(1);
   await expectRowFocus(1);
   await until("!"+el(boundary));
   await recordVisible("restoredSource");
   await replace();
-  assert.equal(await tally(),7);
+  await expectTally(7);
   await expectRowFocus(1);
   await expectAttr(first,"data-first-over",3);
   await click(tx("scratch-example"));
