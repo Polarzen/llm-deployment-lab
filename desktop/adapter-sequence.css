@@ -1,0 +1,18 @@
+.ad-sequence { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.ad-sequence .ad-actions { flex-wrap: wrap; align-items: center; }
+.ad-sequence .ad-seq-summary { border: 1px solid currentColor; border-radius: .35rem; padding: .25rem .7rem; }
+.ad-sequence .ad-seq-scroll { max-width: 100%; overflow: auto; }
+.ad-sequence .ad-seq-scroll table { min-width: max-content; width: 100%; border-collapse: collapse; }
+.ad-sequence .ad-seq-scroll td, .ad-sequence .ad-seq-scroll th { border-bottom: 1px solid #7778; padding: .4rem; text-align: start; vertical-align: top; }
+.ad-sequence .ad-seq-scroll tr[data-selected="true"] > th { border-inline-start: .25rem solid currentColor; }
+.ad-sequence .ad-seq-scroll input { width: 5.5ch; }
+.ad-sequence small { display: block; max-width: 25ch; }
+.ad-sequence .ad-seq-phases { min-width: 16rem; }
+.ad-sequence .ad-seq-track { margin: .3rem 0; height: .55rem; background: #667c8833; position: relative; }
+.ad-sequence .ad-seq-track i { height: 100%; display: block; background: #2f87bd; }
+.ad-sequence [data-sequence-phase="update"] .ad-seq-track i { background: #8970c7; }
+.ad-sequence .ad-seq-track .ad-seq-bound { background-image: repeating-linear-gradient(135deg, transparent 0 3px, #0008 3px 5px); }
+.ad-sequence .ad-seq-track b { position: absolute; top: -.12rem; height: .8rem; border-inline-start: 2px solid currentColor; }
+.ad-sequence .ad-seq-components { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap: .4rem; }
+.ad-sequence .ad-seq-components dd { margin: 0; }
+.ad-sequence :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

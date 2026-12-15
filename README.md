@@ -1,6 +1,19 @@
 # llm-deployment-lab
 A Packet Tracer-inspired local LLM deployment simulation platform with virtual hardware, interactive CLI, visual topology, resource estimation, and event-driven simulation, without downloading or running model weights.
 
+## Phase 9 · 训练配置序列 · Simulation
+
+在 Windows 桌面打开「微调资源 · Simulation」，从任一有效 LoRA / QLoRA 方案选择「从此方案创建序列」。第一行复用源方案的估算；布局、方法、rank 等条件和预算固定。节点可调整微批、序列长度、梯度累积及激活策略。追加、复制、编辑、移动和删除会按当前顺序重算，允许重复配置，最多 16 行。
+
+1. 选择「载入示例」。示例独立使用宽布局 QLoRA、8 GiB 容量、512 MiB 预留，不覆盖双方案。第 3 行首次越界 162,013,184 B；第 7 行才是最大峰值（8,349,294,592 B）。
+2. 比较第 2、3 行：有效批量都为 8，标称 Token 都为 32,768；微批从 2 到 4、累积从 4 到 2，保存激活增加 2,147,483,648 B。复制第 3 行并将副本设为分段重计算，可在同一批量与 Token 数下恢复；原示例第 4 行展示同样的替代设置，余量为 2,656,559,104 B。第 5 行只改累积，峰值不变。
+3. 重载示例，把第 2 行的激活策略设成未知。第 3 行仍确定超预算，但首次位置未定；未知的峰值不是零。恢复第 2 行，再将第 3 行移到最前，结论变为「起始即超预算」。
+4. 返回双方案会丢弃临时序列，左右输入、项目及 A/B 资源账本保留。也可以随时返回并从另一侧重新建立序列。
+
+并排的前反向与更新条从同一零点比较；不相加，也不连接成连续曲线。节点是彼此独立的稳定更新窗口，不计点间切换或暂存开销，不预测真实训练结果或 OOM。详见[估算与判定规则](docs/architecture/ADAPTER_MEMORY.md#phase-9-有序配置与首次越界)。
+
+离线复算：`npm run example:phase9`（默认、早期未知、下界越界、主导换位）。核心与示例：`npm run check`，以及 `example`、`example:phase3`、`example:phase4`、`example:phase5`、`example:phase7`、`example:phase8`、`example:phase9`。Windows 用 `npm.cmd run desktop:build`、`npm.cmd run desktop:smoke:sequence` 与 `npm.cmd run desktop:smoke:sequence-restart`；也应保留既有桌面、复核、采样与双方案 smoke 及重启验证。提交前运行 `git diff --check`。
+
 ## Phase 8 · 微调资源 · Simulation
 
 默认用一张 **8 GiB 虚拟 GPU**（预留 512 MiB）对比 LoRA 与 QLoRA。两侧在同一合成 GQA 布局上训练相同的 6,815,744 个适配器参数；左侧超预算 4,465,369,088 B，右侧剩余 3,596,083,200 B。右侧使用合成 4-bit 冻结权重编码，差异主要来自冻结权重；量化元数据和临时反量化缓冲均单独可查。
