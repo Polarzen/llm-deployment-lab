@@ -23,6 +23,6 @@
 |P6-17|保存 JSON / Markdown 与隐私标记|桌面双格式深相等；固定字段投影测试不外泄|
 |P6-18|保存取消、大小写输入别名、过期、写入异常|classroom-smoke 的挂起对话框和写入异常，旧目标及输入不改，无临时残留|
 |P6-19|打开含历史轨迹的 A/B，前后各保存|classroom-smoke 字节相等；老窗口冒烟与各期核心回归|
-|P6-20|实际 Electron 窄窗、键盘、重新选择、新进程|narrow/restart 截图；差异表可滚到底且无额外横向溢出；重启 JSON 原字节一致|
+|P6-20|实际 Electron 窄窗、键盘、重新选择、新进程|narrow/restart 截图；差异表可滚到底且无额外横向溢出；四套重启 JSON 分别与原字节一致|
 
 截图前缀 p6-：teacher、awaiting、mismatch、one-byte、sparse、model-bound、partial、evidence、narrow、pinned、restart。证据包同时包含 p5 及更早的 Windows 冒烟截图、JSON/Markdown 和重启副本。

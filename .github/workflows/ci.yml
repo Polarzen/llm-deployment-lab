@@ -61,5 +61,7 @@ jobs:
             dist/desktop-smoke/phase6-evidence.json
             dist/desktop-smoke/phase6-evidence.md
             dist/desktop-smoke/phase6-restart.json
+            dist/desktop-smoke/phase6-evidence-*.json
+            dist/desktop-smoke/phase6-restart-*.json
             docs/PHASE_6_EXPERIMENTS.md
           if-no-files-found: error

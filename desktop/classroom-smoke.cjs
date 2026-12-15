@@ -163,6 +163,13 @@ async function run(){
     await save("classroom-save-evidence",json);
     assert.deepEqual(await fs.readFile(json),await fs.readFile(path.join(dir,"phase6-evidence.json")));
     await snap("restart","classroom-ready");
+    for(let i=1;i<4;i++){
+      await student(i);await answer(i);await click("classroom-preview-json");
+      await contains("classroom-evidence-preview","llmlab-classroom-evidence");
+      const fresh=path.join(dir,"phase6-restart-"+i+".json");
+      await save("classroom-save-evidence",fresh);
+      assert.deepEqual(await fs.readFile(fresh),await fs.readFile(path.join(dir,"phase6-evidence-"+i+".json")));
+    }
   }else{
     for(let i=0;i<pairs.length;i++)await teacher(i);
     const files=await student(0,true);
@@ -244,10 +251,27 @@ async function run(){
       if(i===2){await contains("classroom-absolute","6,898,167,808 B");await contains("classroom-absolute","10,281,701,376 B");}
       if(i===3)await contains("classroom-absolute","未运行");
       await snap(["","sparse","model-bound","partial"][i],"classroom-ready");
+      await click("classroom-preview-json");
+      await contains("classroom-evidence-preview","llmlab-classroom-evidence");
+      const output=path.join(dir,"phase6-evidence-"+i+".json");
+      await save("classroom-save-evidence",output);
+      const evidence=JSON.parse(await fs.readFile(output,"utf8"));
+      assert.equal(evidence.outcome,"correct");
+      assert.equal(evidence.lesson,pairs[i][3]);
+      assert.deepEqual(evidence.answer,[
+        null,{side:"left",value:8473},{side:"left",value:32768,margin:6898167808},
+        {side:"left",commonExecuted:2,canProve:false},
+      ][i]);
     }
     win.setContentSize(1040,760);
     view.setZoomFactor(1.25);
     assert.equal(await js("document.documentElement.scrollWidth<=document.documentElement.clientWidth+1"),true);
+    const reachable=["classroom-clear","classroom-locate","classroom-check","review-row-8473","review-scroll"];
+    for(const id of reachable)assert.equal(await js(query(id)+".tabIndex>=0"),true,id);
+    await js(query("classroom-open")+".focus()");
+    view.sendInputEvent({type:"keyDown",keyCode:"Tab"});
+    view.sendInputEvent({type:"keyUp",keyCode:"Tab"});
+    await until("document.activeElement==="+query("classroom-clear"));
     await js(query("review-scroll")+".focus()");
     view.sendInputEvent({type:"keyDown",keyCode:"Right"});
     view.sendInputEvent({type:"keyUp",keyCode:"Right"});
