@@ -150,7 +150,8 @@ export function assessLesson(
       c.conditions.changed.length ||
       c.conditions.uniqueAttributionNotGuaranteed ||
       !left.baseline.model ||
-      !right.baseline.model
+      !right.baseline.model ||
+      left.baseline.model.id !== right.baseline.model.id
     )
       return bad("固定条件无法确认一致。");
     if (

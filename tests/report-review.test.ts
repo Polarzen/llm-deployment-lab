@@ -484,3 +484,13 @@ test("P6-02: GPU deficit does not support an invented device-unavailable conclus
     (e: unknown) => e instanceof ReportReviewError && e.field.endsWith(".conclusion"),
   );
 });
+test("claimed synthetic source with an unrecognized identity stays unverified", () => {
+  const claim = JSON.parse(b);
+  claim.baseline.model.id = "unverified-synthetic";
+  const r = readReviewReport(JSON.stringify(claim));
+  assert.equal(compareReports(r, readReviewReport(b)).conditions.modelIdentityUnverified, true);
+  assert.equal(
+    compareReports(r, readReviewReport(b)).conditions.uniqueAttributionNotGuaranteed,
+    true,
+  );
+});
