@@ -10,7 +10,7 @@
 |核心|`npm.cmd run check`|153 项通过，0 失败、0 跳过；TypeScript 与 Biome 均成功。|
 |离线样例|`npm.cmd run example` 与 example:phase3/4/5/7/8/9/10|8 个入口执行成功；Phase 10 包含正向、反向、未知、下界超限和七节点路径五组。|
 |Windows 全量回归|`desktop:build`；desktop:smoke、restart、review、review-restart、sampling、sampling-restart、adapter、adapter-restart、sequence、sequence-restart、transition、transition-restart|12 条窗口入口包括跨进程验证；原有断言未删除，Phase 9 扩展实际相邻差验证。|
-|真实手动入口|`npm.cmd run desktop`，Windows 生产窗口|单独检查切换区与返回，生产入口不注入测试快照。|
+|真实手动入口|`npm.cmd run desktop`，Windows 生产窗口|PASS：通过生产窗口的可访问控件打开 5→6、选择 320 MiB 样例、检查峰值步骤并返回工作区，实际显示 7,957,127,168 / 8,091,344,896 B，缺口 38,281,216 B；未注入测试快照。|
 |远端矩阵|GitHub Actions Simulation，Windows 和 Ubuntu|最终草稿 PR 记录确切 head、结论和证据包。Ubuntu 仅运行核心／离线示例，不宣称 Linux 桌面验收。|
 
 ## 可复核证据
@@ -22,4 +22,4 @@
 
 ## 诊断
 
-Windows PowerShell 把 npm 的 Biome 建议 stderr 误当成终止错误；改为保留 stderr 日志并使用 npm 原始退出码，未改脚本，也未忽略非零退出。生产 UI Automation 初次查找简写按钮名失败，按真实可访问名称继续验证。其余范围和独立预期逐项见[实验手册](PHASE_10_EXPERIMENTS.md)。
+Windows PowerShell 把 npm 的 Biome 建议 stderr 误当成终止错误；改为保留 stderr 日志并使用 npm 原始退出码，未改脚本，也未忽略非零退出。生产窗口初次查找简写按钮名失败，改用实际可访问名称及 TogglePattern 后通过。窄窗截图会把仍聚焦的复选框滚出视口；键盘用 Tab / Shift+Tab 重新聚焦后再继续，保留可见焦点断言。其余范围和独立预期逐项见[实验手册](PHASE_10_EXPERIMENTS.md)。
