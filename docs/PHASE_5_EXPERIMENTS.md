@@ -3,12 +3,12 @@
 
 Windows：运行 npm.cmd run desktop:build，再运行 npm.cmd run desktop。点击「报告复核 · Simulation」。不用先打开项目。每侧用对话框显式选一份 examples/report-review 下的完整 JSON。左侧选 pressure-left.json，右侧选 pressure-right.json，点击 8472 行展开精确字节。右减左：显存需求不变，预算和余量各少 1 B。交换后差量反号，两次交换还原。预览 JSON 或 Markdown 后另存；不要选任一输入作为目标。
 
-三个练习：
-1. 压力样本：8471 是首次数值变化，8472 才是首个通过/失败翻转。查看 8472 后在第一题填 -1。左侧边界 8472，右侧 8471。
-2. sparse-left.json 对 phase4-b-context.json。共同点 8192 和 8472 没有差异。两侧采样最大都是 8472，左侧缺少 8473 的相邻失败证据。在第二题填「左侧」。
-3. model-limit.json 对 phase4-b-context.json。左侧上下文 32768 是模型约束，余 6,898,167,808 B；右侧是较低的内存边界。第三题填「左侧」。两份报告共同取值只有 8192。
+可复核的三组数据
+1. 压力样本：8471 是首次数值变化，8472 才是首个通过/失败翻转。8472 行显存余量右减左为 −1 B。左侧边界 8472，右侧 8471。
+2. sparse-left.json 对 phase4-b-context.json。共同点 8192 和 8472 没有差异。两侧采样最大都是 8472，左侧缺少 8473 的相邻失败证据。选择 8473，右侧显存余量为 −57,344 B，左侧未采样。
+3. model-limit.json 对 phase4-b-context.json。左侧上下文 32768 是模型约束，余 6,898,167,808 B；右侧是较低的内存边界。两份报告共同取值只有 8192。
 
-离线命令 npm run example:phase5 读取完整合成样本，经同一核心生成 Markdown，不启动桌面或模拟队列。参考样本由基线 4997224 的 Phase 4 原始导出器生成并冻结；两份最初 A/B 的完整字节由 SHA-256 回归保护。额外样本的构建脚本是 examples/generate-phase5-fixtures.ts，供开发复现，不是产品导入或教学运行路径。
+离线命令 npm run example:phase5 读取完整合成样本，经同一核心生成 Markdown，不启动桌面或模拟队列。参考样本由基线 4997224 的 Phase 4 原始导出器生成并冻结；两份最初 A/B 的完整字节由 SHA-256 回归保护。额外样本的构建脚本是 examples/generate-phase5-fixtures.ts，供开发复现，不参与产品导入或复核。
 
 |实验|输入与可核对结果|
 |---|---|
@@ -35,7 +35,7 @@ Windows：运行 npm.cmd run desktop:build，再运行 npm.cmd run desktop。点
 
 - P5-01/P5-02：tests/report-review.test.ts 的冻结样本和自比断言；Windows 从双侧空白开始打开、互换，截图 p5-8472.png。
 - P5-03/P5-04：同值重排、改变源值、无交集与异轴的正式批次样本，断言原索引与比较身份独立。
-- P5-05/P5-06/P5-07：三组固定样本、精确整数断言和 Electron 的实际问答，截图 p5-8472 / p5-sparse / p5-model-limit。
+- P5-05/P5-06/P5-07：三组固定样本、精确整数断言和 Electron 的单侧数值核对，截图 p5-8472 / p5-sparse / p5-model-limit。
 - P5-08：两次不同的受控取消。样本 partial 与 before-extra-source；Windows 查看不完整批次截图 p5-partial。
 - P5-09/P5-10：真实模拟批次生成 CPU-only、未知文件、已知存储缺口、保留 17 B、占用 23 B、压力 7 B 对照与三类故障；预算差精确为 −47 B，需求不变，不外推真机。
 - P5-11：报告内部设备、拓扑、故障重排，双故障和自定义别名；几何相等不授予模型身份，汇总保持可比而不猜原名。

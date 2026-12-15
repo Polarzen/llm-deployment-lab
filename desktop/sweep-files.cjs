@@ -36,7 +36,7 @@ async function regular(filename,absent=false) {
   return stat;
 }
 const sameStat=(a,b)=>a&&b&&a.dev===b.dev&&a.ino===b.ino&&a.size===b.size&&a.mtimeMs===b.mtimeMs&&a.ctimeMs===b.ctimeMs;
-async function readFileBytes(filename,max,noun="Plan",sizeLabel="16 KiB"){
+async function readFile(filename,max,noun="Plan",sizeLabel="16 KiB"){
   await checkedParent(filename);
   const stat=await regular(filename);
   if(stat.size>max) throw new Error(noun+" exceeds "+sizeLabel+".");
@@ -55,13 +55,9 @@ async function readFileBytes(filename,max,noun="Plan",sizeLabel="16 KiB"){
     if(read>max) throw new Error(noun+" exceeds "+sizeLabel+".");
     if(read!==openStat.size || !sameStat(openStat,await handle.stat()) ||
       !sameStat(openStat,await regular(filename))) throw new Error(noun+" changed while opening.");
-    return buffer.subarray(0,read);
+    try{return new TextDecoder("utf-8",{fatal:true}).decode(buffer.subarray(0,read));}
+    catch{throw new Error(noun+" is not valid UTF-8.");}
   } finally {await handle.close();}
-}
-async function readFile(filename,max,noun="Plan",sizeLabel="16 KiB"){
-  const bytes=await readFileBytes(filename,max,noun,sizeLabel);
-  try{return new TextDecoder("utf-8",{fatal:true}).decode(bytes);}
-  catch{throw new Error(noun+" is not valid UTF-8.");}
 }
 async function writeFile(filename,content,guard=()=>{}){
   const folder=await checkedParent(filename);
@@ -132,4 +128,4 @@ function attachSweepHandlers({window,ipcMain,dialog,checkSender,duringDialog,val
     return duringDialog(()=>save(format==="json"?".json":".md",limitText(output,reportLimit)));
   });
 }
-module.exports={attachSweepHandlers,fixedFile,readFile,readFileBytes,writeFile,samePath,filters,limitText};
+module.exports={attachSweepHandlers,fixedFile,readFile,writeFile,samePath,filters,limitText};
