@@ -12,3 +12,7 @@
 ## Phase 3 / Phase 4
 
 Phase 3 资源规则和验证以 [交付报告](../PHASE_3_FINAL_REPORT.md) 为准。Phase 4 仅有 [待审 GOAL](PHASE_4_GOAL.md)，必须在 Phase 3 合并审查及所有者授权之后才启动。
+
+## Phase 4 delivery and Phase 5 candidate
+
+Phase 3 was accepted and merged through PR #4. Phase 4 implements the offline single-axis workflow, report export and real desktop verification described in [Phase 4 delivery](../PHASE_4_FINAL_REPORT.md). The Phase 4 pull request is kept for owner review and is not automatically merged. [Phase 5](PHASE_5_GOAL.md) is a candidate, not an active implementation.

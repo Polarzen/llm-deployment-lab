@@ -23,6 +23,7 @@ export type Experiment = {
   name: string;
   createdAt: string;
   active: ScenarioId;
+  sourceSchema?: 1 | 2 | 3;
   a: Scenario;
   b?: Scenario;
 };
@@ -136,6 +137,7 @@ export function decodeExperiment(text: string): Experiment {
       createdAt: old.createdAt,
       active: "A",
       a: old,
+      sourceSchema: 1,
     };
   }
   const version = (parsed as Dict).schemaVersion;
@@ -156,6 +158,7 @@ export function decodeExperiment(text: string): Experiment {
     name: a.name,
     createdAt: a.createdAt,
     active: root.active,
+    sourceSchema: version,
     a,
     b,
   };
@@ -182,6 +185,17 @@ export function encodeExperiment(project: Experiment, includeTrace?: boolean): s
   );
   if (new TextEncoder().encode(text).length > projectLimit)
     throw new Error("Experiment exceeds 1 MiB");
+  if (a.trace || b?.trace) {
+    try {
+      // Validate the exact bytes and outer schema that the Open path will see.
+      decodeExperiment(text);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "Unsupported trace";
+      throw new Error(
+        `Cannot save project with trace: ${reason}. Save without trace explicitly if needed.`,
+      );
+    }
+  }
   return text;
 }
 export function activeScene(project: Experiment): Scenario {

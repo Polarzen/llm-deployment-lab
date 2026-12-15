@@ -1,0 +1,27 @@
+{
+  "note": "Excerpt from a synthetic Simulation report; not loadable as a project or plan.",
+  "mode": "Simulation",
+  "rule": "phase3-resource-v1",
+  "scene": "B",
+  "axis": "context",
+  "points": [
+    {
+      "value": 8192,
+      "conclusion": "memory-only-pass",
+      "requiredBytes": 8570425344,
+      "differenceBytes": 19509248
+    },
+    {
+      "value": 8472,
+      "conclusion": "memory-only-pass",
+      "requiredBytes": 8589922304,
+      "differenceBytes": 12288
+    },
+    {
+      "value": 8473,
+      "conclusion": "resource-shortfall",
+      "requiredBytes": 8589991936,
+      "differenceBytes": -57344
+    }
+  ]
+}

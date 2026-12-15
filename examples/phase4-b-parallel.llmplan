@@ -1,0 +1,17 @@
+{
+  "kind": "llmlab-sweep",
+  "version": 1,
+  "projectSchema": 3,
+  "scene": "B",
+  "resourceRule": "phase3-resource-v1",
+  "kvLayout": "q8_0-q8_0",
+  "axis": "parallel",
+  "values": [
+    4,
+    1,
+    2
+  ],
+  "budget": {
+    "maxPoints": 3
+  }
+}

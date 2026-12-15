@@ -912,6 +912,24 @@ export class Workspace {
     this.#state.configOrigin = checkConfigOrigin(input, plan);
   }
 
+  /** Clone validated simulated state, including other owners' reservations.
+   * The clone has no listeners, frozen inputs, run history or modeled activity.
+   */
+  forkIdle(): Workspace {
+    const plan = this.#state.deployment;
+    if (
+      !plan ||
+      plan.status !== "idle" ||
+      this.#state.allocations.some(({ ownerId }) => ownerId === plan.engineDeviceId)
+    )
+      throw new Error(
+        "Configure an idle deployment and release its allocations before running a batch",
+      );
+    const isolated = new Workspace();
+    isolated.#state = this.snapshot;
+    return isolated;
+  }
+
   get snapshot(): WorkspaceSnapshot {
     return structuredClone(this.#state);
   }

@@ -5,4 +5,15 @@ contextBridge.exposeInMainWorld("projectFiles", Object.freeze({
     if (typeof content !== "string" || content.length > 1024 * 1024) throw new TypeError("Invalid project content");
     return ipcRenderer.invoke("project:save", content);
   },
+}));const bounded = (value,limit) => {
+  if(typeof value!=="string" || value.length>limit)throw new TypeError("Invalid sweep content");
+  return value;
+};
+contextBridge.exposeInMainWorld("sweepFiles",Object.freeze({
+  open:()=>ipcRenderer.invoke("sweep:open-plan"),
+  save:(text)=>ipcRenderer.invoke("sweep:save-plan",bounded(text,16384)),
+  report:(format,text)=>{
+    if(format!=="md"&&format!=="json")throw new TypeError("Invalid report format");
+    return ipcRenderer.invoke("sweep:export-report",format,bounded(text,1048576));
+  },
 }));

@@ -11,6 +11,7 @@
     "start": "node src/cli.ts",
     "example": "node examples/scenarios.ts",
     "example:phase3": "node examples/phase3.ts",
+    "example:phase4": "node examples/phase4.ts",
     "test": "node --test \"tests/*.test.ts\"",
     "typecheck": "tsc -p tsconfig.json",
     "format": "biome format --write .",
@@ -18,7 +19,8 @@
     "check": "npm run typecheck && npm run lint && npm test",
     "desktop:build": "node desktop/build.mjs",
     "desktop": "electron desktop/launch.cjs",
-    "desktop:smoke": "electron desktop/smoke.cjs"
+    "desktop:smoke": "electron desktop/smoke.cjs",
+    "desktop:smoke:restart": "electron desktop/sweep-restart-smoke.cjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.3.11",
