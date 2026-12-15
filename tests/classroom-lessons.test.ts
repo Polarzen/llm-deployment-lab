@@ -5,7 +5,7 @@ import { assessLesson, poolEvidence } from "../src/classroom-lessons.ts";
 import { readReviewReport } from "../src/report-review.ts";
 
 const read = (n: string) =>
-  readReviewReport(readFileSync("examples/report-review/" + n + ".json", "utf8"));
+  readReviewReport(readFileSync(`examples/report-review/${n}.json`, "utf8"));
 test("P6-08—11: pure applicability follows verified coverage and contains single-side bytes", () => {
   const high = read("pressure-left"),
     low = read("pressure-right"),

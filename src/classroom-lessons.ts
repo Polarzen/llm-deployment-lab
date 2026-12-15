@@ -42,7 +42,8 @@ export function poolEvidence(report: ReadableReport, value: number, pool: Pool) 
   const { budgetBytes, requiredBytes, differenceBytes } = p.resources[pool];
   let reason: keyof typeof reasonLabels | null = null;
   if (poolFields.some((key) => p.resources[pool][key] === null)) {
-    if (pool === "storage") {
+    if (p.status === "rejected") reason = "not-applicable";
+    else if (pool === "storage") {
       const hosts = report.baseline.devices.filter((d) => d.kind === "host" && d.enabled);
       const devices = report.baseline.devices.filter((d) => d.kind === "storage" && d.enabled);
       const attached =
@@ -63,7 +64,6 @@ export function poolEvidence(report: ReadableReport, value: number, pool: Pool) 
                 ? "file-size-unknown"
                 : "unknown";
     } else if (p.scope === "not-checked") reason = "not-checked";
-    else if (p.status === "rejected") reason = "not-applicable";
     else reason = "unknown";
   }
   return {

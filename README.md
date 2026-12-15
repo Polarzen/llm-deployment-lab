@@ -78,3 +78,7 @@ Windows PowerShell 如遇脚本执行策略限制，用 npm.cmd 替代 npm。[�
 ## Phase 5：离线报告复核
 
 在 Windows 桌面点击「报告复核 · Simulation」，选择两份完整 v1 JSON。练习用 examples/report-review/pressure-left.json 与 pressure-right.json。选 8472 查看正好通过与少 1 B 的差异，交换左右，预览并另存 JSON 或 Markdown。原报告和工作区只读。另见 [实验与验证](docs/PHASE_5_EXPERIMENTS.md)及[比较格式](docs/architecture/REPORT_COMPARISON.md)。
+
+## Phase 6 · 离线课堂实验
+
+通过 Windows「报告复核 · Simulation」制作课堂清单或打开学生练习。四套练习只需要三份明确选择的静态 JSON，无需源项目、网络、模型权重或真实推理。另存证据单供教师复核，指纹不证明来源或身份。见 [课堂操作手册](docs/PHASE_6_CLASSROOM_GUIDE.md)、[强制验收](docs/PHASE_6_EXPERIMENTS.md) 和 [清单契约](docs/architecture/CLASSROOM_MANIFEST.md)。CLI 示例：npm run example:phase6。

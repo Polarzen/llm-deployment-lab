@@ -35,3 +35,7 @@ main.sweep-mode {grid-template-rows:auto auto minmax(0,1fr)} .sweep-layout {over
 .review-page pre { max-height:360px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
 .review-page details p { margin:5px 0; }
 .app-review-hidden { display:none !important; }
+.classroom-panel { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.classroom-panel pre { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; }
+.classroom-panel input { width: 8rem; }
+.classroom-hash { overflow-wrap: anywhere; }

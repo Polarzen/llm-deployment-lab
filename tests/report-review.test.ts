@@ -424,7 +424,7 @@ test("P6-01: six pinned catalog exports retain their explicit geometry and termi
       assert.deepEqual(reviewed, stock);
     } catch (error) {
       if (!(error instanceof ReportReviewError)) throw error;
-      failures.push(id + ":" + error.field);
+      failures.push(`${id}:${error.field}`);
     }
   }
   assert.deepEqual(failures, []);
@@ -437,7 +437,7 @@ async function pinnedReport(id: string) {
   applyLayout(ws, previewLayout(ws, "f16-f16", "GUI"), "GUI");
   const shell = new WorkspaceShell(ws);
   shell.execute("config set gpuLayers 28");
-  shell.execute("model select " + id);
+  shell.execute(`model select ${id}`);
   assert.equal(ws.snapshot.deployment?.gpuLayers, 28);
   const plan = {
     ...JSON.parse(readFileSync("examples/phase4-b-context.llmplan", "utf8")),
@@ -468,7 +468,7 @@ test("P6-02: a changed pinned identity or geometry is independently rejected", a
     assert.throws(
       () => readReviewReport(JSON.stringify(v)),
       (e: unknown) =>
-        e instanceof ReportReviewError && e.kind === kind && e.field === "baseline.model." + field,
+        e instanceof ReportReviewError && e.kind === kind && e.field === `baseline.model.${field}`,
     );
   }
 });

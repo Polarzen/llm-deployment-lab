@@ -20,3 +20,7 @@ Phase 3 was accepted and merged through PR #4. Phase 4 implements the offline si
 ## Phase 5 离线报告复核
 
 从 Phase 4 合并基线 4997224 开发。Phase 5 报告验证、对照、教学及摘要另走独立 PR，等待审查；Phase 6 仅提供候选 GOAL。
+
+## Phase 6：可携带离线课堂练习
+
+Phase 6 的实现与检验见 [教师与学生手册](../PHASE_6_CLASSROOM_GUIDE.md)、[验收矩阵](../PHASE_6_EXPERIMENTS.md) 和 [交付报告](../PHASE_6_FINAL_REPORT.md)。该阶段以独立 PR 交付，由所有者审查。Phase 7 仅候选，不据路线图启动开发。

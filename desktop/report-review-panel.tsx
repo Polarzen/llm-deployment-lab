@@ -1,3 +1,4 @@
+import { ClassroomPanel } from "./classroom-panel.tsx";
 import { useMemo, useRef, useState } from "react";
 import { compareReports, reviewSummaryText, type ReportComparison } from "../src/report-comparison.ts";
 import { assessLesson, poolEvidence, reasonLabels } from "../src/classroom-lessons.ts";
@@ -57,6 +58,8 @@ function Lesson({comparison,row,reports}: {comparison:ReportComparison;row:Repor
 
 export function ReportReviewPanel({onClose}: {onClose:()=>void}){
   const [reports,setReports]=useState<{left?:ReadableReport;right?:ReadableReport}>({});
+  const [mode,setMode]=useState<"review"|"teacher"|"student">("review");
+  const [reportRevision,setReportRevision]=useState(0);
   const [message,setMessage]=useState("");
   const [pending,setPending]=useState(false);
   const [selected,setSelected]=useState<number>();
@@ -65,7 +68,7 @@ export function ReportReviewPanel({onClose}: {onClose:()=>void}){
   const [preview,setPreview]=useState<"md"|"json">();
   const [generation,setGeneration]=useState(0);
   const serial=useRef(0), busy=useRef(false);
-  const refresh=()=>{setSelected(undefined);setPreview(undefined);setGeneration(n=>n+1);};
+  const refresh=()=>{setSelected(undefined);setPreview(undefined);setGeneration(n=>n+1);setReportRevision(n=>n+1);};
   const start=()=>{if(busy.current)return null;busy.current=true;setPending(true);return ++serial.current;};
   const finish=()=>{busy.current=false;setPending(false);};
   async function open(side:Side){
@@ -95,10 +98,23 @@ export function ReportReviewPanel({onClose}: {onClose:()=>void}){
     }}catch{setMessage("无法交换报告。");}finally{finish();}
   }
   async function close(){
-    const request=start();
-    if(request===null)return;
+    const request=++serial.current;
     try{await window.reviewFiles.clear("all");if(request===serial.current)onClose();}
-    catch{setMessage("无法清除报告会话。");}finally{finish();}
+    catch{setMessage("无法清除报告会话。");}
+  }
+  async function changeMode(next:typeof mode,reuse=false){
+    if(next===mode)return;
+    try{
+      if(next==="student"&&!reuse){
+        ++serial.current;
+        await window.reviewFiles.clear("all");
+        setReports({});refresh();
+      }else await window.classroomFiles.clear();
+      setMode(next);setSelected(undefined);
+    }catch{setMessage("无法切换课堂状态。");}
+  }
+  function locate(value:number){
+    setFilter("全部取值");setSelected(value);
   }
   async function save(format:"md"|"json"){
     const request=start();
@@ -117,7 +133,13 @@ export function ReportReviewPanel({onClose}: {onClose:()=>void}){
   const active=comparison?.rows.find(row=>row.value===selected);
   const show=(v:number|null|undefined)=>v==null?"Unknown":unit==="B"?v.toLocaleString("en-US")+" B":(v/1048576).toFixed(4)+" MiB";
   return <main className="review-page" data-testid="report-review">
-    <header className="review-toolbar"><h1>报告复核 · Simulation</h1><button onClick={close} disabled={pending}>返回工作区</button></header>
+    <header className="review-toolbar"><h1>报告复核 · Simulation</h1><button onClick={close}>返回工作区</button></header>
+    <nav className="review-toolbar" aria-label="复核模式">
+      <button data-testid="mode-review" aria-pressed={mode==="review"} onClick={()=>changeMode("review")}>普通复核</button>
+      <button data-testid="mode-teacher" aria-pressed={mode==="teacher"} onClick={()=>changeMode("teacher")}>制作课堂练习</button>
+      <button data-testid="mode-student" aria-pressed={mode==="student"} onClick={()=>changeMode("student")}>打开课堂练习</button>
+      {mode!=="student"&&reports.left&&reports.right&&<button data-testid="mode-student-reuse" onClick={()=>void changeMode("student",true)}>使用已打开的两份报告进入课堂</button>}
+    </nav>
     <p>只读检查报告的声明和模拟字节。无法证明文件来源、真实硬件性能或后端兼容性。</p>
     <section className="review-sides">{(["left","right"] as const).map(side=>{
       const r=reports[side];
@@ -137,6 +159,7 @@ export function ReportReviewPanel({onClose}: {onClose:()=>void}){
       </article>;
     })}</section>
     <p role="status" data-testid="review-message">{message}</p>
+    {mode!=="review"&&<ClassroomPanel key={mode+reportRevision} reports={reports} mode={mode} selection={selected} locate={locate} swap={()=>void swap()}/>}
     {comparison&&<section className="panel review-comparison">
       <div className="review-toolbar"><button onClick={swap} disabled={pending}>交换左右</button>
         <button disabled={pending} onClick={()=>{refresh();setMessage("已重新比较。");}}>重新比较</button>
@@ -190,7 +213,7 @@ export function ReportReviewPanel({onClose}: {onClose:()=>void}){
           {p.fields.map(f=><p key={f.field}>{f.field}：{show(f.left)} / {show(f.right)}；右减左 {show(f.difference)}</p>)}
         </details>)}
       </section>}
-      {reports.left&&reports.right&&<Lesson key={generation} comparison={comparison} row={active} reports={{left:reports.left,right:reports.right}}/>}
+      {mode==="review"&&reports.left&&reports.right&&<Lesson key={generation} comparison={comparison} row={active} reports={{left:reports.left,right:reports.right}}/>}
       <div className="review-toolbar"><button onClick={()=>setPreview("md")}>预览 Markdown 摘要</button><button onClick={()=>setPreview("json")}>预览 JSON 摘要</button></div>
       {preview&&<section data-testid="review-preview"><pre>{reviewSummaryText(comparison,preview)}</pre>
         <button disabled={pending} onClick={()=>save(preview)}>另存 {preview}</button></section>}

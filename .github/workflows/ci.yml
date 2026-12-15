@@ -25,6 +25,7 @@ jobs:
       - run: npm run example:phase3
       - run: npm run example:phase4
       - run: npm run example:phase5
+      - run: npm run example:phase6
 
       - name: Install checksum-verified desktop runtime
         if: runner.os == 'Windows'
@@ -44,10 +45,21 @@ jobs:
       - name: Verify report review again in a fresh process
         if: runner.os == 'Windows'
         run: npm run desktop:smoke:review-restart
+      - name: Verify the classroom on Windows
+        if: runner.os == 'Windows'
+        run: npm run desktop:smoke:classroom
+      - name: Reproduce the classroom in a fresh process
+        if: runner.os == 'Windows'
+        run: npm run desktop:smoke:classroom-restart
       - name: Preserve Windows GUI evidence
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: windows-desktop-evidence
-          path: dist/desktop-smoke/*.png
+          path: |
+            dist/desktop-smoke/*.png
+            dist/desktop-smoke/phase6-evidence.json
+            dist/desktop-smoke/phase6-evidence.md
+            dist/desktop-smoke/phase6-restart.json
+            docs/PHASE_6_EXPERIMENTS.md
           if-no-files-found: error
