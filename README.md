@@ -82,3 +82,9 @@ Windows PowerShell 如遇脚本执行策略限制，用 npm.cmd 替代 npm。[�
 ## Phase 6 · 离线课堂实验
 
 通过 Windows「报告复核 · Simulation」制作课堂清单或打开学生练习。四套练习只需要三份明确选择的静态 JSON，无需源项目、网络、模型权重或真实推理。另存证据单供教师复核，指纹不证明来源或身份。见 [课堂操作手册](docs/PHASE_6_CLASSROOM_GUIDE.md)、[强制验收](docs/PHASE_6_EXPERIMENTS.md) 和 [清单契约](docs/architecture/CLASSROOM_MANIFEST.md)。CLI 示例：npm run example:phase6。
+
+## Phase 7 · 推理参数与 Token 采样可视化
+
+Windows 先运行 npm.cmd run desktop:build，再运行 npm.cmd run desktop。打开「采样实验室 · Simulation」，保持默认 Seed 1000，点「同步采样」。同一个 u≈0.6236204：左温度 1.00 选「雨」，右温度 0.50 选「云」。两侧最高分仍是「云」，但累计区间不同。点击「为什么」查精确数值。npm run example:phase7 可离线复算，不启动桌面。不需要项目文件、外部数据或真实模型。
+
+[操作与验收](docs/PHASE_7_EXPERIMENTS.md) · [采样规则](docs/architecture/TOKEN_SAMPLING.md) · [最终报告](docs/PHASE_7_FINAL_REPORT.md)

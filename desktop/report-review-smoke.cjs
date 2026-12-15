@@ -95,6 +95,7 @@ async function run(){
   if(restart){
     assert.deepEqual(canonical,JSON.parse(await fs.readFile(path.join(dir,"phase5-comparison.json"),"utf8")));
   }else{
+    await js("void document.querySelector('[data-testid=review-preview]').scrollIntoView({block:'start'})");
     await snap("preview");
     const md=path.join(dir,"phase5-comparison.md");
     saves.push(md);
@@ -112,6 +113,7 @@ async function run(){
     await click("open-right");
     await until("document.querySelector('[data-testid=review-message]').textContent.includes('UTF-8')");
     assert(await js("!!document.querySelector('[data-testid=review-row-8472]')"));
+    await js("void document.querySelector('[data-testid=review-message]').scrollIntoView({block:'center'})");
     await snap("invalid-replacement");
     const sandbox=await fs.mkdtemp(path.join(dir,"review-files-"));
     const sameLeft=path.join(sandbox,"left","same.json"),sameRight=path.join(sandbox,"right","same.json");

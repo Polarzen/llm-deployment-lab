@@ -24,3 +24,7 @@ Phase 3 was accepted and merged through PR #4. Phase 4 implements the offline si
 ## Phase 6：可携带离线课堂练习
 
 Phase 6 的实现与检验见 [教师与学生手册](../PHASE_6_CLASSROOM_GUIDE.md)、[验收矩阵](../PHASE_6_EXPERIMENTS.md) 和 [交付报告](../PHASE_6_FINAL_REPORT.md)。该阶段以独立 PR 交付，由所有者审查。Phase 7 仅候选，不据路线图启动开发。
+
+## Phase 7：独立采样实验室
+
+Phase 6 已由 PR #7 合入 main。所有者选择 [推理参数调优与 Token 采样可视化](PHASE_7_GOAL.zh-CN.md) 作为 Phase 7。原 [教师独立复算候选](PHASE_7_GOAL.md) 保留为历史提案，不进入排期。Phase 8 仅有 [LoRA / QLoRA 资源仿真候选](PHASE_8_GOAL.md)，未开始实施。

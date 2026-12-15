@@ -6,6 +6,7 @@ import "@xyflow/react/dist/style.css";
 import "@xterm/xterm/css/xterm.css";
 import "./style.css";
 import { SweepPanel } from "./sweep-panel.tsx";
+import { SamplingPanel } from "./sampling-panel.tsx";
 import { ReportReviewPanel } from "./report-review-panel.tsx";
 import { ResourcePanel } from "./resource-panel.tsx";
 import { Phase3ResourcePanel } from "./phase3-resource-panel.tsx";
@@ -151,6 +152,10 @@ function App(){
   const [configSession,setConfigSession]=useState(0);
   const [sweepOpen,setSweepOpen]=useState(false);
   const [reviewOpen,setReviewOpen]=useState(false);
+  const [samplingOpen,setSamplingOpen]=useState(false);
+  const samplingEntry=useRef<HTMLButtonElement>(null);
+  const restoreSamplingFocus=useRef(false);
+  useEffect(()=>{if(!samplingOpen&&restoreSamplingFocus.current){restoreSamplingFocus.current=false;samplingEntry.current?.focus();}},[samplingOpen]);
   const scene=activeScene(project);
   const {workspace,positions}=scene;
   const liveWorkspace=useRef(workspace);
@@ -180,6 +185,7 @@ function App(){
     return ()=>clearTimeout(timer);
   },[workspace,deployment?.status,revision]);
   function replace(next:typeof project){
+    setSamplingOpen(false);
     liveWorkspace.current=activeScene(next).workspace;
     setProject(next);setSelected("");setMessage("");setConfigSession(n=>n+1);
   }
@@ -240,13 +246,16 @@ function App(){
   }
   const nodes=snapshot.devices.map((d,i)=>({id:d.id,data:{label:`${d.name}${d.enabled?"":"（禁用）"}`},type:"default",position:positions.get(d.id)??{x:(i%3)*176,y:Math.floor(i/3)*100},selected:d.id===selected}));
   const labels=snapshot.connections.map(e=>({id:e.id,source:e.from,target:e.to,label:e.kind}));
-  return <>{reviewOpen&&<ReportReviewPanel onClose={()=>setReviewOpen(false)}/>}<main className={reviewOpen?"app-review-hidden":sweepOpen?"sweep-mode":undefined} inert={reviewOpen}>
+  const samplingBlocked=sweepOpen||reviewOpen||deployment?.status==="running"||deployment?.status==="paused";
+  return <>{samplingOpen&&<SamplingPanel onClose={()=>{restoreSamplingFocus.current=true;setSamplingOpen(false);}}/>}{reviewOpen&&<ReportReviewPanel onClose={()=>setReviewOpen(false)}/>}<main className={reviewOpen||samplingOpen?"app-review-hidden":sweepOpen?"sweep-mode":undefined} inert={reviewOpen||samplingOpen}>
     <header className="top"><div><h1>LLM Deployment Lab</h1><small>本地部署仿真 · 不启动推理引擎</small></div><span className="pill">Simulation</span><span className="grow"/><button onClick={()=>{if(window.confirm("新建实验并替换当前工作区？")){setIncludeTrace(false);replace(initial(false));}}}>新建</button><button onClick={()=>{if(window.confirm("加载参考实验并替换当前工作区？")){setIncludeTrace(false);replace(initial(true));}}}>参考实验</button><button onClick={open}>打开</button><label><input type="checkbox" aria-label="保存时附带轨迹" checked={includeTrace} onChange={e=>setIncludeTrace(e.target.checked)}/>保存时附带轨迹</label><button onClick={save}>保存 / 另存为</button></header>
     <section className="toolbar"><input value={project.name} maxLength={120} aria-label="项目名称" onChange={e=>setProject({...project,name:e.target.value})}/>
       <button onClick={()=>dispatch({type:"START_SIMULATION"})}>Run</button><button onClick={()=>dispatch({type:"STEP_SIMULATION"})}>Step</button><button onClick={()=>dispatch({type:"PAUSE_SIMULATION"})}>Pause</button><button onClick={()=>dispatch({type:"RESUME_SIMULATION"})}>Resume</button><button onClick={()=>dispatch({type:"STOP_SIMULATION"})}>Stop</button><button onClick={()=>dispatch({type:"RESET_SIMULATION"})}>Reset</button>
       <button aria-pressed={project.active==="A"} onClick={()=>changeScene("A")}>场景 A</button><button aria-pressed={project.active==="B"} disabled={!project.b} onClick={()=>changeScene("B")}>场景 B</button>
       <button onClick={copyA}>{project.b?"恢复 B":"冻结 A 并复制 B"}</button><span data-testid="scenario-active">{project.active}{workspace.inputsFrozen?" · 冻结":""}</span>
       <button data-testid="toggle-review" disabled={sweepOpen||deployment?.status==="deploying"||deployment?.status==="paused"} onClick={()=>setReviewOpen(true)}>{'\u62a5\u544a\u590d\u6838 \u00b7 Simulation'}</button>
+      <button ref={samplingEntry} data-testid="toggle-sampling" disabled={samplingBlocked} onClick={()=>setSamplingOpen(true)}>采样实验室 · Simulation</button>
+      {samplingBlocked&&<small>请先结束正在运行或暂停的部署，或返回当前工作区。</small>}
       <button data-testid="toggle-sweep" aria-expanded={sweepOpen} onClick={()=>setSweepOpen(v=>!v)}>{sweepOpen?"返回工作区":"批量实验 · Simulation"}</button>
       <span data-testid="simulation-status" className={deployment?.status==="failed"?"warn":"pill"}>{deployment?.status??"unconfigured"}</span><small className="message" role="status">{message}</small>
     </section>
