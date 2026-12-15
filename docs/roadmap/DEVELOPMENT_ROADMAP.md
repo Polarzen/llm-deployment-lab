@@ -10,7 +10,11 @@
 |5 报告复核|按共同取值对齐、差异分析、脱敏摘要|[操作与验收](../PHASE_5_EXPERIMENTS.md)|
 |6 报告校验增强|保留固定模型几何校验、诊断一致性、单侧证据和输入写保护|[报告复核契约](../architecture/REPORT_COMPARISON.md)|
 |7 采样实验室|合成 Token 分布、采样对照与轨迹复现|[操作与验收](../PHASE_7_EXPERIMENTS.md) · [交付报告](../PHASE_7_FINAL_REPORT.md)|
+|8 微调资源|LoRA / QLoRA 双方案、分项字节、阶段峰值与相邻微批边界|[详细 GOAL](PHASE_8_GOAL.zh-CN.md) · [架构与假设](../architecture/ADAPTER_MEMORY.md) · 独立 PR 待审查，未合并|
+|9 训练配置的资源变化|候选，未启动|[候选 GOAL](PHASE_9_GOAL.md)，经所有者确认后才排期|
 
-## 下一阶段
+## 状态与基线
 
-[Phase 8 候选](PHASE_8_GOAL.md)聚焦 LoRA 与 QLoRA 微调资源仿真。各阶段保持离线，不加载模型权重，不执行真实训练、推理或宿主命令。
+Phase 7 已经通过 PR #8 合入（`a5be4d3`）。`cff6f7b` 是独立的课堂模块移除前置提交，不计作 Phase 8 新功能。Phase 8 的[原独立提案](PHASE_8_GOAL.md)保留供参考，实施以详细 GOAL 为准。Phase 9 及更远事项尚未排期。
+
+各阶段保持离线，不加载模型权重，不执行真实训练、推理或宿主命令。无教师/学生角色、课堂管理、习题、评分或提交入口。

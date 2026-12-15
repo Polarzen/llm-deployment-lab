@@ -26,6 +26,7 @@ jobs:
       - run: npm run example:phase4
       - run: npm run example:phase5
       - run: npm run example:phase7
+      - run: npm run example:phase8
 
       - name: Install checksum-verified desktop runtime
         if: runner.os == 'Windows'
@@ -51,6 +52,12 @@ jobs:
       - name: Verify sampling in an independent Electron process
         if: runner.os == 'Windows'
         run: npm run desktop:smoke:sampling-restart
+      - name: Verify Windows adapter memory comparison
+        if: runner.os == 'Windows'
+        run: npm run desktop:smoke:adapter
+      - name: Verify adapter memory in an independent Electron process
+        if: runner.os == 'Windows'
+        run: npm run desktop:smoke:adapter-restart
       - name: Preserve Windows GUI evidence
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -61,4 +68,7 @@ jobs:
             dist/desktop-smoke/phase7-results.json
             dist/desktop-smoke/phase7-restart.json
             docs/PHASE_7_EXPERIMENTS.md
+            dist/desktop-smoke/phase8-results.json
+            dist/desktop-smoke/phase8-restart.json
+            docs/PHASE_8_EXPERIMENTS.md
           if-no-files-found: error

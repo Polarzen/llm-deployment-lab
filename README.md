@@ -1,6 +1,17 @@
 # llm-deployment-lab
 A Packet Tracer-inspired local LLM deployment simulation platform with virtual hardware, interactive CLI, visual topology, resource estimation, and event-driven simulation, without downloading or running model weights.
 
+## Phase 8 · 微调资源 · Simulation
+
+默认用一张 **8 GiB 虚拟 GPU**（预留 512 MiB）对比 LoRA 与 QLoRA。两侧在同一合成 GQA 布局上训练相同的 6,815,744 个适配器参数；左侧超预算 4,465,369,088 B，右侧剩余 3,596,083,200 B。右侧使用合成 4-bit 冻结权重编码，差异主要来自冻结权重；量化元数据和临时反量化缓冲均单独可查。
+
+1. 按下方命令启动桌面，直开「微调资源 · Simulation」，不必打开项目或模型。查看 V 投影：输入 4096，输出仅 1024，rank 16 时每层 81,920 个参数。
+2. 右侧设序列长度 4096、微批量 4，逐层保存超出 162,013,184 B。改成每四层分段重计算，转为剩余 2,656,559,104 B。
+3. 查看右侧「微批量边界」：逐层保存最大为 3（4 失败），分段重计算最大为 11（12 失败）。查找只改变候选微批量，不修改当前输入。
+4. 在高级设置将右侧前反向额外工作区设为未知，结论变为「证据不足」。可恢复默认后返回，原工作区保持不变。
+
+用 `npm run example:phase8` 离线复算；Windows 窗口验证使用 `npm run desktop:smoke:adapter` 和 `npm run desktop:smoke:adapter-restart`。这是合成资源估计，不读取模型、训练数据或真实 GPU，不保证真实训练可行。详见[公式与适用范围](docs/architecture/ADAPTER_MEMORY.md)。
+
 ## Windows 桌面 · Simulation
 
 这是离线模拟器：不会下载模型权重、启动推理引擎或执行宿主命令。默认示例可在普通电脑上运行，不要求实体 GPU。首次开发安装需获取锁定的 npm 依赖与 Electron；若依赖和运行时已就绪，可跳过安装。
