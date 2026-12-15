@@ -24,15 +24,3 @@ contextBridge.exposeInMainWorld("reviewFiles",Object.freeze({
   swap:()=>ipcRenderer.invoke("review:swap"),
   save:(format)=>ipcRenderer.invoke("review:save",format)
 }));
-contextBridge.exposeInMainWorld("classroomFiles",Object.freeze({
-  status:()=>ipcRenderer.invoke("classroom:status"),
-  open:()=>ipcRenderer.invoke("classroom:open"),
-  clear:()=>ipcRenderer.invoke("classroom:clear"),
-  invalidate:()=>ipcRenderer.invoke("classroom:invalidate"),
-  prepare:(request)=>ipcRenderer.invoke("classroom:prepare",request),
-  saveManifest:(request)=>ipcRenderer.invoke("classroom:save-manifest",request),
-  reference:()=>ipcRenderer.invoke("classroom:reference"),
-  check:(request)=>ipcRenderer.invoke("classroom:check",request),
-  previewEvidence:(format)=>ipcRenderer.invoke("classroom:preview-evidence",format),
-  saveEvidence:(format)=>ipcRenderer.invoke("classroom:save-evidence",format),
-}));

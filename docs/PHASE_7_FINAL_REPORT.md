@@ -14,7 +14,7 @@ Windows 运行 npm.cmd run desktop:build 再 npm.cmd run desktop，进入「采�
 4. 按 ID 对照、共享种子、差值和首变化、只冻结当前分布的有放回重复抽样。
 5. desktop/sampling-panel.tsx：独立工作视图、参数、概率、区间与 u、时间线、频数、详情、复现设置。没有新增文件导入、IPC、网络、宿主进程或模型能力。
 6. examples/phase7.ts 与 tests/sampling.test.ts：A–F、独立整数与数值参考。
-7. desktop/sampling-smoke.cjs、Windows / Ubuntu CI、旧项目和课堂写保护回归。见 [P7-01 至 P7-20](PHASE_7_EXPERIMENTS.md) 与 [分层测试记录](PHASE_7_TEST_REPORT.md)。
+7. desktop/sampling-smoke.cjs、Windows / Ubuntu CI、旧项目及输入报告写保护回归。见 [P7-01 至 P7-20](PHASE_7_EXPERIMENTS.md) 与 [分层测试记录](PHASE_7_TEST_REPORT.md)。
 
 ## 限制与停止
 

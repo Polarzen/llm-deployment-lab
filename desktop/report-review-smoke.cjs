@@ -28,13 +28,9 @@ async function run(){
     if(id.startsWith("open-"))await until("!document.querySelector("+selector+").disabled");
   }
   const button=(name)=>js("Array.from(document.querySelectorAll('button')).find(b=>!b.disabled&&b.textContent.trim()==="+JSON.stringify(name)+").click()");
-  async function lesson(name,answer){
-    await js("document.querySelector('[data-testid=review-lessons]').open=true");
-    await button(name);
-    await js("(()=>{const x=document.querySelector('[aria-label="+JSON.stringify("练习答案")+"]');x.focus();x.select();})()");
-    await view.insertText(answer);
-    await button("检查答案");
-    await until("document.querySelector('[data-testid=review-feedback]').textContent.startsWith('正确')");
+  async function gpuEvidence(side,expected){
+    const selector=JSON.stringify("[data-testid=review-absolute-"+side+"] > p:first-of-type");
+    await until("document.querySelector("+selector+")?.textContent.includes("+JSON.stringify(expected)+")");
   }
   const shots=new Set();
   const snap=async(name)=>{
@@ -81,7 +77,6 @@ async function run(){
   await until("document.querySelector('[data-testid=review-alignment]')?.textContent.includes('3')");
   await js("(()=>{const row=document.querySelector('[data-testid=review-row-8472]');row.focus();row.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));})()");
   await until("document.querySelector('[data-testid=review-detail]')?.textContent.includes('-1 B')");
-  if(!restart)await lesson("一字节差异","-1");
   await snap(restart?"restart":"8472");
   const json=path.join(dir,restart?"phase5-restart.json":"phase5-comparison.json");
   saves.push(json);
@@ -140,6 +135,9 @@ async function run(){
     saves.push(sameLeft.toUpperCase());
     await button("预览 JSON 摘要");await button("另存 json");
     await until("document.querySelector('[data-testid=review-message]').textContent.includes('Cannot save')");
+    saves.push(sameRight);
+    const sweepInput=JSON.stringify(before[0].toString("utf8"));
+    await assert.rejects(js("window.sweepFiles.report('json',"+sweepInput+")"),/previous file was not replaced/);
     assert.deepEqual(await fs.readFile(sameLeft),before[0]);
     assert.deepEqual(await fs.readFile(sameRight),before[1]);
     const invalidTarget=path.join(sandbox,"directory.json");
@@ -170,21 +168,33 @@ async function run(){
     queue.push(pick("partial"));
     await click("open-right");
     await until("document.querySelector('[data-testid=review-right]').textContent.includes('cancelled')");
+    await click("review-row-8473");
+    await gpuEvidence("left","余量 -69,632 B");
+    await gpuEvidence("right","余量 Unknown · 未运行");
     await snap("partial");
     queue.push(pick("sparse-left"),pick("phase4-b-context"));
     await click("open-left");
     await until("document.querySelector('[data-testid=review-left]').textContent.includes('原报告未证明')");
     await click("open-right");
     await until("document.querySelector('[data-testid=review-right]').textContent.includes('8472')");
-    await lesson("稀疏样本","左侧");
+    await click("review-row-8473");
+    await gpuEvidence("left","余量 Unknown · 未采样");
+    await gpuEvidence("right","预算 8,589,934,592 B · 需求 8,589,991,936 B · 余量 -57,344 B");
+    await until("document.querySelector('[data-testid=review-detail]')?.textContent.includes('跨侧差值不可计算')");
     await snap("sparse");
     queue.push(pick("model-limit"));
     await click("open-left");
     await until("document.querySelector('[data-testid=review-left]').textContent.includes('报告上限：32768')");
-    await lesson("两类边界","左侧");
+    await click("review-row-32768");
+    await gpuEvidence("left","需求 10,281,701,376 B · 余量 6,898,167,808 B");
+    await gpuEvidence("right","余量 Unknown · 未采样");
     await snap("model-limit");
     win.setSize(1040,760);view.setZoomFactor(1.25);
     await until("document.querySelector('[data-testid=review-scroll]').scrollWidth>document.querySelector('[data-testid=review-scroll]').clientWidth");
+    await js("(()=>{const p=document.querySelector('[data-testid=review-scroll]');p.scrollLeft=0;p.focus();})()");
+    view.sendInputEvent({type:"keyDown",keyCode:"Right"});
+    view.sendInputEvent({type:"keyUp",keyCode:"Right"});
+    await until("document.querySelector('[data-testid=review-scroll]').scrollLeft>0");
     const far=await js("(()=>{const p=document.querySelector('[data-testid=review-scroll]');p.scrollLeft=p.scrollWidth;return {end:p.scrollLeft,expected:p.scrollWidth-p.clientWidth,overflow:document.scrollingElement.scrollWidth-document.scrollingElement.clientWidth};})()");
     assert(far.end>0&&Math.abs(far.end-far.expected)<3&&far.overflow<3,JSON.stringify(far));
     await js("document.querySelector('[data-testid=review-scroll]').scrollIntoView({block:'center'})");

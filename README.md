@@ -1,7 +1,7 @@
 # llm-deployment-lab
 A Packet Tracer-inspired local LLM deployment simulation platform with virtual hardware, interactive CLI, visual topology, resource estimation, and event-driven simulation, without downloading or running model weights.
 
-## Windows 桌面 · Phase 2 Simulation
+## Windows 桌面 · Simulation
 
 这是离线模拟器：不会下载模型权重、启动推理引擎或执行宿主命令。默认示例可在普通电脑上运行，不要求实体 GPU。首次开发安装需获取锁定的 npm 依赖与 Electron；若依赖和运行时已就绪，可跳过安装。
 
@@ -69,19 +69,17 @@ Windows PowerShell 如遇脚本执行策略限制，用 npm.cmd 替代 npm。[�
 
 ## Phase 3：离线资源规则
 
-打开 examples/phase3-resource-reference.llmlab 查看同一合成模型的缓存差异。新增块格式教学、K/V 分项、按整数反查上下文、规则版本以及可迁移的场景文件。运行 npm run example:phase3 可在不启动 GUI 的情况下复算。详见 [离线实验](docs/PHASE_3_EXPERIMENTS.md)、[测试报告](docs/PHASE_3_TEST_REPORT.md) 和 [交付报告](docs/PHASE_3_FINAL_REPORT.md)。
+打开 examples/phase3-resource-reference.llmlab 查看同一合成模型的缓存差异。支持块格式分析、K/V 分项、按整数反查上下文、规则版本以及可迁移的场景文件。运行 npm run example:phase3 可在不启动 GUI 的情况下复算。详见 [离线实验](docs/PHASE_3_EXPERIMENTS.md)、[测试报告](docs/PHASE_3_TEST_REPORT.md) 和 [交付报告](docs/PHASE_3_FINAL_REPORT.md)。
 
 ## Phase 4: 离线批量实验 · Simulation
 
 在 Windows 应用中打开 examples/phase3-resource-reference.llmlab，选择「批量实验 · Simulation」，导入 examples/phase4-*.llmplan 之一，先校验、预览，再显式运行。支持上下文、并发与 GPU 卸载层数；可取消、检查每个点、确认应用到同一可编辑场景并手动 Run。JSON 与 Markdown 是脱敏的只读报告。运行 npm run example:phase4 查看同核心的四组离线示例；详见 [实验手册](docs/PHASE_4_EXPERIMENTS.md)。
 
-## Phase 5：离线报告复核
+## 离线报告复核
 
-在 Windows 桌面点击「报告复核 · Simulation」，选择两份完整 v1 JSON。练习用 examples/report-review/pressure-left.json 与 pressure-right.json。选 8472 查看正好通过与少 1 B 的差异，交换左右，预览并另存 JSON 或 Markdown。原报告和工作区只读。另见 [实验与验证](docs/PHASE_5_EXPERIMENTS.md)及[比较格式](docs/architecture/REPORT_COMPARISON.md)。
+在 Windows 桌面打开「报告复核 · Simulation」，选择两份完整的 v1 JSON 报告。例如，左侧选择 [pressure-left.json](examples/report-review/pressure-left.json)，右侧选择 [pressure-right.json](examples/report-review/pressure-right.json)。选中 8472 行，查看相同显存需求下左侧刚好满足预算、右侧缺少 1 B 的原因。
 
-## Phase 6 · 离线课堂实验
-
-通过 Windows「报告复核 · Simulation」制作课堂清单或打开学生练习。四套练习只需要三份明确选择的静态 JSON，无需源项目、网络、模型权重或真实推理。另存证据单供教师复核，指纹不证明来源或身份。见 [课堂操作手册](docs/PHASE_6_CLASSROOM_GUIDE.md)、[强制验收](docs/PHASE_6_EXPERIMENTS.md) 和 [清单契约](docs/architecture/CLASSROOM_MANIFEST.md)。CLI 示例：npm run example:phase6。
+可以交换左右、查看单侧采样值，或将对照摘要另存为 JSON 或 Markdown。复核不修改原报告或工作区。运行 `npm run example:phase5` 可在终端复算同一组数据。详见[操作与验证](docs/PHASE_5_EXPERIMENTS.md)和[比较格式](docs/architecture/REPORT_COMPARISON.md)。
 
 ## Phase 7 · 推理参数与 Token 采样可视化
 

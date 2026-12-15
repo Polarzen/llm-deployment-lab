@@ -30,7 +30,7 @@ Windows 运行 npm.cmd run desktop:build，接着 npm.cmd run desktop，点击�
 |P7-15|拷贝、交换、按 ID 对齐，分布与选择变化分离|核心及窗口差异摘要|
 |P7-16|播放中改参立即清空，退出旧回调无效|真实 Electron 操作|
 |P7-17|A/B 和历史项目进入前后保存不变|真实 Electron 字节对照|
-|P7-18|Shell/Modelfile、项目/轨迹、批量报告和四套课堂保持原契约|现有完整核心和所有桌面冒烟；离线窗口|
+|P7-18|Shell/Modelfile、项目/轨迹、批量报告和对照摘要保持原契约|现有完整核心和所有桌面冒烟；离线窗口|
 |P7-19|真实键盘、区间标记、图表、窄窗和 125% 应用缩放|temperature、narrow；可读图形|
 |P7-20|独立 Electron 重设 A/D/E，输出字节一致；Node 同一纯算法|restart；phase7-results.json 与 phase7-restart.json|
 

@@ -4,7 +4,7 @@
 
 ## 1. 阶段决定与默认对照
 
-项目为 [Polarzen/llm-deployment-lab](https://github.com/Polarzen/llm-deployment-lab)，主要平台为 Windows 11 x64，保留 Ubuntu 核心 CI。项目所有者已选定 Phase 7 为**推理参数调优与 Token 采样可视化**。LoRA / QLoRA 训练资源仿真留给 Phase 8。[原教师独立复算候选](PHASE_7_GOAL.md) 仅作为历史提案保留，不进入开发排期。本文是独立开发任务书，待所有者明确启动后实施。
+项目为 [Polarzen/llm-deployment-lab](https://github.com/Polarzen/llm-deployment-lab)，主要平台为 Windows 11 x64，保留 Ubuntu 核心 CI。项目所有者已选定 Phase 7 为**推理参数调优与 Token 采样可视化**。LoRA / QLoRA 训练资源仿真留给 Phase 8。本文是独立开发任务书，待所有者明确启动后实施。
 
 **核心体验**　打开后可直接调参、同步采样和定位差异。首屏用同一个随机数展示温度如何改变命中区间。
 
@@ -15,22 +15,19 @@
 
 **界面取舍**　首屏只保留采样操作和直接结果。公式、过滤细节和抽样统计按需展开。解释跟随当前选中的 Token 和实际计算值，不打断操作。无需选身份、领任务或完成步骤才能使用任何采样功能。
 
-**范围约束**　不新增教师评价、作业、习题、答题、评分、学习进度或提交入口。采样实验室不依赖课堂模块，也不在界面中引导用户进入课堂。Phase 5–6 已有课堂功能仅做兼容回归，不扩展、不在本次开发中删除。第 9 节算例仅供开发验证和技术文档使用。
+第 9 节算例仅供开发验证和技术文档使用。
 
 ## 2. 基线、启动检查和完成定义
 
 ### 2.1 已核实基线
 
 - [Phase 6 PR #7](https://github.com/Polarzen/llm-deployment-lab/pull/7) 已合并。分支头 `a0be4b1820ec9ad873269815610b912b8af3bc1b` 与 main 合并提交 [0084937](https://github.com/Polarzen/llm-deployment-lab/commit/0084937249ed2cdcc3d2d10fa61dd96a19a7c68f) 的树均为 `690252aa7df8cd2cc6eddc7754fbf7dec644d317`。[合并后 Windows 和 Ubuntu CI](https://github.com/Polarzen/llm-deployment-lab/actions/runs/49442435478) 已通过。
-- [Phase 6 验证记录](../PHASE_6_TEST_REPORT.md) 中有 114 项核心测试、五套示例、Windows 真实窗口和独立进程验证。前次进度核对也在本地通过了 114 项测试及课堂示例。该数量只描述基线。交付时报告实际测试结果。
-- [课堂清单可能被普通摘要覆盖的审查意见](https://github.com/Polarzen/llm-deployment-lab/pull/7#discussion_r4923060946) 已有后续修复与回归。编写时讨论标为过期，仍未手动关闭。保留现有课堂输入写保护。
-- [批量计划](../../src/sweep-plan.ts) 只扫描 context、parallel 和 gpuLayers。[旧配置测试](../../tests/config-draft.test.ts) 明确要求拒绝 Modelfile 中的 temperature。现有部署结果没有提供真实的下一词 logits。因此采样实验使用独立内置数据与会话，不把采样控制塞进现有部署字段。
 
 ### 2.2 启动顺序
 
 1. 核对远端、实际 main、当前工作树、分支、未提交变更、最新 CI 与审查。多个旧工作树可能同时存在，不以当前打开的 Phase 1 目录为开发基线。保留所有者的草稿和独立任务书。
 2. 获得实施授权后，从包含 Phase 6 成果的最新 main 建立独立工作树，建议分支 `codex/phase-7-sampling-lab`。工作树目录和关联方式遵循启动时的所有者指令与工作区约定。若 main 有新内容，核对兼容性后保留。
-3. 阅读 [Phase 6 交付](../PHASE_6_FINAL_REPORT.md)、[模拟引擎](../architecture/SIMULATION_ENGINE.md)、[配置和故障](../architecture/CONFIG_AND_FAULTS.md)、[项目与重放](../architecture/PROJECT_MIGRATION_AND_REPLAY.md)、[课堂契约](../architecture/CLASSROOM_MANIFEST.md)、[安全边界](../security/SAFETY_BOUNDARIES.md)、[威胁模型](../security/THREAT_MODEL.md) 和 [CI 工作流](../../.github/workflows/ci.yml)。识别实际测试与构建入口。
+3. 阅读 [模拟引擎](../architecture/SIMULATION_ENGINE.md)、[配置和故障](../architecture/CONFIG_AND_FAULTS.md)、[项目与重放](../architecture/PROJECT_MIGRATION_AND_REPLAY.md)、[安全边界](../security/SAFETY_BOUNDARIES.md)、[威胁模型](../security/THREAT_MODEL.md) 和 [CI 工作流](../../.github/workflows/ci.yml)。识别实际测试与构建入口。
 4. 先运行基线，记录旧失败。沿用 Node 24、TypeScript、React、Electron、esbuild、Biome 和 node:test，优先使用现有依赖与纯函数。在开发环境按实际锁文件和 CI 准备依赖，运行期始终离线。
 
 ### 2.3 完成定义
@@ -49,9 +46,9 @@
 
 - 本阶段的“调优”是手动控制参数、做受控对照和解释取舍。不得推荐“通用最优温度”、根据单次输出给模型打分，或将熵等同于智能、准确率、创造力。
 - 不下载、打开或解析真实权重、模型分片、词表、tokenizer、真实推理日志或外部 logits。不连接模型服务，不启动推理、训练、显卡探测、性能基准、后台进程或监听端口。不提供自由文本提示词生成。
-- 不修改部署配置、资源规则、KV 容量、分配账本、项目 schema、历史轨迹、批量报告、对照摘要、课堂清单及证据单的既有含义。保持旧 Shell、JSON、Modelfile 的接受和拒绝边界。禁止以任一输入自动应用到旧场景。
+- 不修改部署配置、资源规则、KV 容量、分配账本、项目 schema、历史轨迹、批量报告及对照摘要的既有含义。保持旧 Shell、JSON、Modelfile 的接受和拒绝边界。禁止以任一输入自动应用到旧场景。
 - 保留 Electron 沙箱、上下文隔离、渲染器禁用 Node、外部导航和网络限制。P0 不需要文件导入导出、剪贴板权限、外部数据、动态脚本、通用 IPC 或新第三方图表库。图形优先用 React、CSS 或原生 SVG 实现。
-- 不实施教师批改、自动评分平台、LoRA、QLoRA、梯度、训练损失、微调数据集、Beam Search、推测解码、真实推理速度、多机多卡或真实后端兼容层。
+- 不实施 LoRA、QLoRA、梯度、训练损失、微调数据集、Beam Search、推测解码、真实推理速度、多机多卡或真实后端兼容层。
 
 ## 4. Task 01 — 冻结采样规则与三套独立输入
 
@@ -224,7 +221,7 @@ TypeScript 可用 `(Math.imul(1664525, state) + 1013904223) >>> 0`。必须先�
 
 ### 8.3 生命周期与隔离
 
-- 不并开课堂、报告复核、批量执行和采样视图。部署正在推进或暂停时明确禁用进入或提示先完成原操作，不悄悄停止、恢复或丢弃部署。按实际运行状态检查，不机械复制旧按钮的状态字符串。就绪但静止的工作区应可只读切入，返回后保持原状态。
+- 不并开报告复核、批量执行和采样视图。部署正在推进或暂停时明确禁用进入或提示先完成原操作，不悄悄停止、恢复或丢弃部署。按实际运行状态检查，不机械复制旧按钮的状态字符串。就绪但静止的工作区应可只读切入，返回后保持原状态。
 - 采样参数绝不通过 `Workspace.dispatch`、配置应用、Lab 运行、部署事件或 Shell 执行。保留场景、revision、拓扑、文件、故障、资源账本、有效配置、预览草稿、运行轨迹和最后一次批次。进出实验室不生成历史项目变更。
 - 不为统计引入常驻服务。若使用异步调度，切场景、重置、离开、重建组件和关闭时取消任务，并检查旧结果不能回写。UI 刷新不能多抽一次。首次挂载、开发模式重复挂载和窗口缩放后，同一操作只能提交一次。
 
@@ -295,15 +292,15 @@ story-v1，seed=1500、K=0、P=1、r=1、上限 12，左 T=1、右 T=0.5。第�
 |P7-14 暂停和回看|单步对比播放，快速点击、暂停、回看后继续|序列一致，不多抽、跳步、重复生成或改变历史|
 |P7-15 对照解释|复制、交换、排序变化、首步同选不同分布、多项同时变化|按 ID 对齐，方向正确，区别首次分布与选取变化，解释有依据|
 |P7-16 修改与退出|播放时调参、清空、换场景、离开后等待旧回调|正确停止和重置，旧任务不更新新会话或隐藏界面|
-|P7-17 工作区隔离|准备 A/B、故障、预览、账本、课堂和旧实验后进出|工作区数据与原流程保持，动作和历史不新增采样记录|
-|P7-18 兼容与离线|旧配置非法 temperature、旧项目与轨迹、批量与课堂、网络限制|旧契约和写保护不退化，采样无外部文件或执行通道|
+|P7-17 工作区隔离|准备 A/B、故障、预览、账本和旧实验后进出|工作区数据与原流程保持，动作和历史不新增采样记录|
+|P7-18 兼容与离线|旧配置非法 temperature、旧项目与轨迹、批量与报告复核、网络限制|旧契约和写保护不退化，采样无外部文件或执行通道|
 |P7-19 真实窗口|键盘、双方案、图表联动、精度、窄窗和 125% 缩放|图表与数值表一致，关键证据可读可达，页面不溢出|
 |P7-20 独立进程|重启后按相同输入复做 A、D、E，并与 Node 示例核对|离散结果、频数、停止原因完全相同，连续数值在声明容差内|
 
 ## 11. 测试、界面证据与 CI
 
 1. **独立预期**　用天气分布的整数权重、惩罚例、整数随机递推和区间计数独立核对。概率与熵对未截断参考的绝对误差 ≤ 1e−12，手册显示的有限小数按显示位数核对。ID、掩码、排序、随机状态、整数次数及停止原因要求完全相同。遍历现有三个场景及代表性边界，避免只测默认值。
-2. **旧功能**　保留已验证的项目与轨迹、合成和固定目录模型、配置、资源规则、单变量计划、Phase 5 对照和 Phase 6 四套练习。以实际行为为验收依据，不准跳过旧断言、更新冻结报告或放宽历史校验来迁就新功能。
+2. **旧功能**　保留已验证的项目与轨迹、合成和固定目录模型、配置、资源规则、单变量计划及报告对照。以实际行为为验收依据，不准跳过旧断言、更新冻结报告或放宽历史校验来迁就新功能。
 3. **Windows Electron**　真实启动应用，驱动滑块和键盘输入、点击、播放暂停、回看、失效、切换、重启和返回工作区。比较 DOM、图形表达的数值、手动输入的参数及实际 Token 轨迹。检查页面隐藏期间无后台推进。真实 UI 结果不得只来自替换的采样器或静态截图。
 4. **截图**　至少保留默认温度对照、K/P 截断、负分惩罚、频率表、前缀分叉、EOS、窄屏、独立进程复现。使用稳定等待和内容断言，避免任意固定延时反复重试。检查标记线确实对齐区间，截图中无私人路径、凭据或身份。
 5. **CI**　Windows 与 Ubuntu 按锁文件运行核心检查、所有旧示例与新增示例。Windows 额外运行桌面构建、所有旧冒烟、新采样窗口与独立进程验证，沿用截图制品机制。检查 [TypeScript 配置](../../tsconfig.json) 的实际覆盖，不能把核心 tsc 通过表述成对所有桌面 TSX 的类型检查。Ubuntu 核心通过不代表 Linux GUI 通过。
@@ -324,7 +321,6 @@ npm.cmd run example
 npm.cmd run example:phase3
 npm.cmd run example:phase4
 npm.cmd run example:phase5
-npm.cmd run example:phase6
 
 # 已有 Windows 桌面
 npm.cmd run desktop:build
@@ -332,8 +328,6 @@ npm.cmd run desktop:smoke
 npm.cmd run desktop:smoke:restart
 npm.cmd run desktop:smoke:review
 npm.cmd run desktop:smoke:review-restart
-npm.cmd run desktop:smoke:classroom
-npm.cmd run desktop:smoke:classroom-restart
 
 # Phase 7 新增
 npm.cmd run example:phase7
@@ -381,7 +375,7 @@ docs/roadmap/PHASE_8_GOAL.md
 
 - README 用最短步骤演示「同一个随机数，为什么从雨变成云」。手册写清点击路径、控制条件、预期、偏离结果时先查哪一步。六组算例与验收索引放在测试文档中。
 - 算法文档解释输入来源、数学顺序、与参考实现的语义差异、近似与未知、随机流、精度和历史作用域。所有信息指向真实实现，标出 P0 与未实施内容。
-- 更新路线图时说明 Phase 7 经所有者选择转向采样实验，原教师复算提案作为历史记录保留，不进入排期。避免旧路线图把已合并阶段继续写为未启动。将本完整任务书纳入正式开发分支时保留原候选文件。
+- 更新路线图时说明 Phase 7 经所有者选择转向采样实验。避免旧路线图把已合并阶段继续写为未启动。
 - Phase 8 仅提供 **LoRA / QLoRA 微调资源仿真候选 GOAL**。区分可由矩阵维度精确计算的适配器参数量、需要假设的显存分项、无法由当前证据确定的训练效果。不得把本阶段的采样温度或生成序列当成训练结果。禁止提前实施 Phase 8。
 
 ## 14. Git、授权与变更约束
@@ -403,7 +397,7 @@ docs/roadmap/PHASE_8_GOAL.md
 |Experiments|算例 A–F 和 P7-01 至 P7-20 的预期、实际、判定和证据|
 |Reproducibility|种子向量、频数、熵、首次分叉、EOS、重启和跨入口核对结果|
 |Tests and GUI|实际测试总数、通过、失败、跳过、构建、真实窗口、缩放、截图和替身范围|
-|Compatibility|旧项目与各类报告、Shell、Modelfile、课堂练习、受控写入和工作区隔离回归|
+|Compatibility|旧项目与各类报告、Shell、Modelfile、受控写入和工作区隔离回归|
 |Known Limitations|未验证环境、浮点精度、合成数据和真实模型之间的边界，Phase 8 候选链接|
 
 P0 全部有证据、独立 PR 已提交、最新提交双平台 CI 成功且无未处理的阻断性问题，才能报告 PASS。有功能、验证或交付缺口则报告 PARTIAL。无法继续的具体外部限制报告 BLOCKED，并说明剩余工作。本文所有算例是验收预期，不能代替真实运行与交付记录。
