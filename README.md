@@ -79,9 +79,13 @@ Windows PowerShell 如遇脚本执行策略限制，用 npm.cmd 替代 npm。[�
 
 在 Windows 桌面点击「报告复核 · Simulation」，选择两份完整 v1 JSON。练习用 examples/report-review/pressure-left.json 与 pressure-right.json。选 8472 查看正好通过与少 1 B 的差异，交换左右，预览并另存 JSON 或 Markdown。原报告和工作区只读。另见 [实验与验证](docs/PHASE_5_EXPERIMENTS.md)及[比较格式](docs/architecture/REPORT_COMPARISON.md)。
 
-## Phase 6 · 离线课堂实验
+## Phase 6 · 离线课堂：备课、作答与证据复核
 
-通过 Windows「报告复核 · Simulation」制作课堂清单或打开学生练习。四套练习只需要三份明确选择的静态 JSON，无需源项目、网络、模型权重或真实推理。另存证据单供教师复核，指纹不证明来源或身份。见 [课堂操作手册](docs/PHASE_6_CLASSROOM_GUIDE.md)、[强制验收](docs/PHASE_6_EXPERIMENTS.md) 和 [清单契约](docs/architecture/CLASSROOM_MANIFEST.md)。CLI 示例：npm run example:phase6。
+在 Windows 桌面打开「报告复核 · Simulation」，无需打开部署项目。教师可选取两份适合公开的实验报告，选择题型和证据焦点，预览并另存课堂清单。学生显式打开清单和左右报告，待应用确认输入与规则一致后，定位证据、提交答案并核对结果。作答证据可另存为 JSON 或 Markdown，供教师用原始文件复核。
+
+仓库附四套练习：显存余量、稀疏采样证据、模型上限和部分执行覆盖。每套只需一份清单和两份静态 JSON 报告；`npm run example:phase6` 可在不启动桌面的情况下检查这些示例。全程离线，不下载模型权重、不运行真实推理。指纹只能核对内容是否一致，不能证明来源或学生身份。
+
+[课堂操作手册](docs/PHASE_6_CLASSROOM_GUIDE.md) · [20 项验收实验](docs/PHASE_6_EXPERIMENTS.md) · [清单格式](docs/architecture/CLASSROOM_MANIFEST.md)
 
 ## Phase 7 · 推理参数与 Token 采样可视化
 
