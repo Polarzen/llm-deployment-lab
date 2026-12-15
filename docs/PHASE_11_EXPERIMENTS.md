@@ -4,7 +4,7 @@
 
 - 核心：[adapter-scratch-sensitivity.test.ts](../tests/adapter-scratch-sensitivity.test.ts)，离线示例：[phase11.ts](../examples/phase11.ts)。
 - 桌面：[adapter-sensitivity-smoke.cjs](../desktop/adapter-sensitivity-smoke.cjs)，前置回归：[adapter-transition-smoke.cjs](../desktop/adapter-transition-smoke.cjs)。
-- Windows 实际输出：dist/desktop-smoke 下的 phase11-results.json、phase11-restart.json、phase10-visible-results.json、phase10-visible-restart.json 与 p11-*.png，均由相关脚本生成。远端最终提交和 CI 归档见草稿 PR；环境及故障记录见[测试报告](PHASE_11_TEST_REPORT.md)。
+- Windows 实际输出：dist/desktop-smoke 下的 phase11-results.json、phase11-restart.json、phase10-visible-results.json、phase10-visible-restart.json 与 p11-*.png，均由相关脚本生成。远端最终提交和 CI 归档见[草稿 PR #14](https://github.com/Polarzen/llm-deployment-lab/pull/14)；环境及故障记录见[测试报告](PHASE_11_TEST_REPORT.md)。
 
 |验收|输入与独立预期|核对方式、实际结论|
 |---|---|---|

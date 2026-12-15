@@ -1,6 +1,6 @@
 # Phase 11 交付报告
 
-交付方向：在现有切换显存内做单变量、整数 MiB 的临界值与敏感性分析，不改变 Phase 8、9、10 稳态、序列及原切换功能。基线为已合并 Phase 10 PR #13 的 main `78536b9ff6160d727ce4c6503b790c5314039f8f`，树 `a4d7c563be1cf438bdec029f7b035f5554fcf24d`；开发分支 `codex/phase-11-scratch-sensitivity`。最终 head、终态和 Windows 归档以独立草稿 PR 为准。
+交付方向：在现有切换显存内做单变量、整数 MiB 的临界值与敏感性分析，不改变 Phase 8、9、10 稳态、序列及原切换功能。基线为已合并 Phase 10 PR #13 的 main `78536b9ff6160d727ce4c6503b790c5314039f8f`，树 `a4d7c563be1cf438bdec029f7b035f5554fcf24d`；开发分支 `codex/phase-11-scratch-sensitivity`。最终 head、验收终态和 Windows 归档见[独立草稿 PR #14](https://github.com/Polarzen/llm-deployment-lab/pull/14)。
 
 - 前置回归：Phase 10 窗口从可见内容核对缺项原因、首位、并列、下界来源；真实移动和策略选择保留焦点，恢复/重载后重新计算。应用 320 MiB 示例明确替换输入，可恢复最后有效自定义值；历史交付能定位 PR #13。
 - 完整七节点在 S=0 已超，两个顺序最早都在稳定节点 3；任何更大的非负 S 都不能消除这一超限。分析区可切换到「仅分析相邻两行」，不改原编号或数据；仍包含两个端点的稳态峰值。

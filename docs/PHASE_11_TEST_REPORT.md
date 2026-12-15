@@ -24,4 +24,4 @@
 - 两个加强的 Phase 10 可见证据 JSON 字节一致，SHA-256 `d82a34bbbd639f49df7ad36601d1119f3ec5f5753fc5402bcaf4619fc2adf8c3`。
 - p11-full-path.png、p11-adjacent-intervals.png、p11-threshold.png、p11-unknown.png、p11-narrow-keyboard.png、p11-returned.png 分别记录整条路径、局部区间、首超账单、未知、窄窗键盘和返回。生产窗口、全部旧版入口及最终 CI 与归档状态使用草稿 PR 的验收记录。
 
-详见[20 项验收索引](PHASE_11_EXPERIMENTS.md)。远端以草稿 PR 所记确切最终提交和 CI 双平台实际终态为准。
+详见[20 项验收索引](PHASE_11_EXPERIMENTS.md)。远端以[草稿 PR #14](https://github.com/Polarzen/llm-deployment-lab/pull/14) 所记确切最终提交和双平台 CI 实际终态为准。
