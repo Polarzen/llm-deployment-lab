@@ -169,7 +169,7 @@ export function AdapterSequencePanel({initial, origin, example, unit, setUnit, o
             <td data-output="peakBytes" data-value={e.peakBytes??"unknown"}>{bytes(e.peakBytes,unit)}{e.peakBytes===null&&<small data-output="lowerBoundBytes" data-value={e.lowerBoundBytes}>下界 {bytes(e.lowerBoundBytes,unit)}</small>}{e.peakBytes!==null&&<span hidden data-output="lowerBoundBytes" data-value={e.lowerBoundBytes}/>}</td>
             <td data-output="marginBytes" data-value={e.marginBytes??"unknown"}>{bytes(e.marginBytes,unit,true)}</td>
             <td data-output="dominantStage" data-value={e.dominantStage??"unknown"}>{e.dominantStage===null?"未知":states[e.dominantStage]}</td>
-            <td data-output="status" data-value={e.status}>{states[e.status]}{e.minimumExcessBytes!==null&&e.status==="at-least-over-budget"&&<small data-output="minimumExcessBytes" data-value={e.minimumExcessBytes}>至少超出 {bytes(e.minimumExcessBytes,unit)}</small>}{transition&&<small data-transition={transition.kind}>{transition.kind==="recovered"?"恢复到预算内":"由预算内进入超预算"}</small>}</td>
+            <td data-output="status" data-value={e.status}>{states[e.status]}{e.minimumExcessBytes!==null&&e.status==="at-least-over-budget"&&<small data-output="minimumExcessBytes" data-value={e.minimumExcessBytes}>至少超出 {bytes(e.minimumExcessBytes,unit)}</small>}{transition&&<small data-transition={transition.kind} data-transition-from={transition.fromIndex} data-transition-to={transition.toIndex}>{transition.kind==="recovered"?"恢复到预算内":"由预算内进入超预算"}</small>}</td>
           </>}
         </tr>;
       })}</tbody></table>
@@ -189,7 +189,7 @@ function SequenceDetails({row,previous,unit}:{row:Row;previous:Row|undefined;uni
     const associated=field==="updateWorkspace"?e.update:e.forwardBackward;
     return `${component.missing}；分项无独立下界；${field==="updateWorkspace"?"更新":"前反向"}阶段下界 ${bytes(associated.lowerBoundBytes,unit)}`;
   };
-  return <section aria-label={"节点 "+row.index+" 明细"} data-sequence-details={row.index}>
+  return <section aria-label={"节点 "+row.index+" 明细"} data-sequence-details={row.index} data-previous-index={row.previous?.index}>
     <h4>节点 {row.index} · 当前分项</h4>
     <dl className="ad-seq-components">{Object.entries(now.components).map(([field,value])=>
       <div key={field}><dt>{componentLabels[field]??field}</dt><dd data-output={field} data-value={value??"unknown"}>{bytes(value,unit)}{value===null&&<small>{explain(now,field)}</small>}</dd></div>
@@ -197,7 +197,7 @@ function SequenceDetails({row,previous,unit}:{row:Row;previous:Row|undefined;uni
     <h4>相邻变化 · 当前减前一</h4>
     {!before||!row.previous?<p>无前一节点。</p>:<>
       <p>第 {row.index-1} → {row.index} 个节点。预算状态：{states[before.status]} → {states[now.status]}；主导阶段：{before.dominantStage===null?"未知":states[before.dominantStage]} → {now.dominantStage===null?"未知":states[now.dominantStage]}。</p>
-      <p>有效批量 {before.effectiveBatch.toLocaleString("en-US")} → {now.effectiveBatch.toLocaleString("en-US")}（Δ <span data-difference="effectiveBatch" data-value={row.previous.effectiveBatch.delta}>{row.previous.effectiveBatch.delta}</span>）；标称 Token {before.nominalTokens.toLocaleString("en-US")} → {now.nominalTokens.toLocaleString("en-US")}（Δ <span data-difference="nominalTokens" data-value={row.previous.nominalTokens.delta}>{row.previous.nominalTokens.delta}</span>）。</p>
+      <p>有效批量 {before.effectiveBatch.toLocaleString("en-US")} → {now.effectiveBatch.toLocaleString("en-US")}（Δ <span data-difference="effectiveBatch" data-before={before.effectiveBatch} data-after={now.effectiveBatch} data-value={row.previous.effectiveBatch.delta}>{row.previous.effectiveBatch.delta}</span>）；标称 Token {before.nominalTokens.toLocaleString("en-US")} → {now.nominalTokens.toLocaleString("en-US")}（Δ <span data-difference="nominalTokens" data-before={before.nominalTokens} data-after={now.nominalTokens} data-value={row.previous.nominalTokens.delta}>{row.previous.nominalTokens.delta}</span>）。</p>
       <p>{row.previous.inputChanges.length===0?"无输入变化。":"发生变化："+row.previous.inputChanges.map(part=>part.field==="activation"?"激活策略":names[keys.indexOf(part.field)]).join("、")+"。"}</p>
       <ul className="ad-seq-input-changes">{keys.map((key,i)=><li key={key}>{names[i]}：{previous.node[key]} → {row.node[key]}</li>)}<li>激活策略：{activationText(previous.node.activation)} → {activationText(row.node.activation)}</li></ul>
       <p>有效批量 = b × g；标称 Token = 有效批量 × s；保存激活 = 槽位 × b × s × 隐藏宽 × 2 B。累积不乘入激活或驻留。先分别取各节点两阶段最大值，再比较峰值。峰值差为正表示显存需求增加；预算差变化为正表示空间增加。</p>
@@ -205,7 +205,7 @@ function SequenceDetails({row,previous,unit}:{row:Row;previous:Row|undefined;uni
       <div className="ad-seq-scroll" role="region" aria-label="当前减前一分项表" tabIndex={0}>
         <table><thead><tr><th scope="col">分项</th><th scope="col">前一</th><th scope="col">当前</th><th scope="col">差值</th></tr></thead>
           <tbody>{row.previous.comparison.filter(part=>!["trainableParameters","totalParameters","matrixCount"].includes(part.field)).map(part=>
-            <tr key={part.field} data-difference={part.field} data-value={part.delta??"unknown"}>
+            <tr key={part.field} data-difference={part.field} data-before={part.left??"unknown"} data-after={part.right??"unknown"} data-value={part.delta??"unknown"}>
               <th scope="row">{componentLabels[part.field]??part.field}</th>
               <td>{bytes(part.left,unit)}{part.left===null&&<small>节点 {row.index-1}：{explain(before,part.field)}</small>}</td>
               <td>{bytes(part.right,unit)}{part.right===null&&<small>节点 {row.index}：{explain(now,part.field)}</small>}</td>

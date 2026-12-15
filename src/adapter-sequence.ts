@@ -27,8 +27,40 @@ export function createAdapterSequenceSource(
   plan: AdapterPlan,
   budget: AdapterBudget,
 ): AdapterSequenceSource {
-  estimateAdapterMemory(layoutId, plan, budget);
-  return { layoutId, plan: { ...plan, targets: [...plan.targets] }, budget: { ...budget } };
+  if (plan === null || typeof plan !== "object" || Array.isArray(plan))
+    throw new AdapterInputError("plan", "must be an object");
+  if (budget === null || typeof budget !== "object" || Array.isArray(budget))
+    throw new AdapterInputError("budget", "must be an object");
+  const targets = plan.targets;
+  if (!Array.isArray(targets))
+    throw new AdapterInputError("targets", "select at least one projection");
+  const snapshot: AdapterSequenceSource = {
+    layoutId,
+    plan: {
+      method: plan.method,
+      targets: [...targets],
+      firstLayer: plan.firstLayer,
+      lastLayer: plan.lastLayer,
+      rank: plan.rank,
+      microBatch: plan.microBatch,
+      sequenceLength: plan.sequenceLength,
+      gradientAccumulation: plan.gradientAccumulation,
+      adapterBytes: plan.adapterBytes,
+      gradientBytes: plan.gradientBytes,
+      fp32Master: plan.fp32Master,
+      activation: plan.activation,
+      dequantization: plan.dequantization,
+      forwardWorkspaceMiB: plan.forwardWorkspaceMiB,
+      updateWorkspaceMiB: plan.updateWorkspaceMiB,
+    },
+    budget: {
+      capacityBytes: budget.capacityBytes,
+      reservedBytes: budget.reservedBytes,
+      otherBytes: budget.otherBytes,
+    },
+  };
+  estimateAdapterMemory(snapshot.layoutId, snapshot.plan, snapshot.budget);
+  return snapshot;
 }
 
 export function adapterSequenceNodeFromPlan(plan: AdapterPlan): AdapterSequenceNode {

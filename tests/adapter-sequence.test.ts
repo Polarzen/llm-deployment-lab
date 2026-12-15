@@ -392,3 +392,38 @@ test("P9-13: retain all maxima and only claim a lower bound when any peak is unk
   assert.equal(difference(mixed, 3, "peakBytes").delta, null);
   assert.deepEqual(difference(mixed, 2, "peakBytes").unknowns, ["activations"]);
 });
+
+test("P10-01: creation validates the detached named snapshot and copies targets", () => {
+  const inheritedPlan = Object.create(source.plan) as typeof source.plan;
+  const inheritedBudget = Object.create(source.budget) as typeof source.budget;
+  const created = createAdapterSequenceSource(source.layoutId, inheritedPlan, inheritedBudget);
+  assert.deepEqual(created, source);
+  assert.notEqual(created.plan.targets, source.plan.targets);
+  inheritedBudget.capacityBytes = 1;
+  inheritedPlan.targets = [];
+  assert.deepEqual(measure(nodes, created), measure());
+  const targets = [...source.plan.targets];
+  const ordinary = createAdapterSequenceSource(
+    source.layoutId,
+    { ...source.plan, targets },
+    source.budget,
+  );
+  targets.length = 0;
+  assert.deepEqual(ordinary, source);
+  const budget = { ...source.budget };
+  let reads = 0;
+  Object.defineProperty(budget, "capacityBytes", {
+    get: () => (++reads === 1 ? source.budget.capacityBytes : undefined),
+  });
+  const once = createAdapterSequenceSource(source.layoutId, source.plan, budget);
+  assert.equal(reads, 1);
+  assert.deepEqual(once, source);
+  assert.throws(
+    () =>
+      createAdapterSequenceSource(source.layoutId, source.plan, {
+        ...source.budget,
+        capacityBytes: NaN,
+      }),
+    { name: "AdapterInputError", field: "capacityBytes" },
+  );
+});
