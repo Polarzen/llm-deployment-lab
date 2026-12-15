@@ -92,7 +92,7 @@ async function start({offline=false}={}) {
   isolated.webRequest.onBeforeRequest((details, callback) => callback({ cancel: !details.url.startsWith(outputRootUrl) }));
   isolated.on("will-download", (event) => event.preventDefault());
   window = new BrowserWindow({
-    width: 1380, height: 900, minWidth: 960, minHeight: 680, title:"LLM Deployment Lab • Simulation",
+    width: 1380, height: 900, minWidth: 960, minHeight: 680, title:"LLM Deployment Lab 鈥?Simulation",
     webPreferences:{ session:isolated, preload:path.join(__dirname,"preload.cjs"), sandbox:true,
       contextIsolation:true, nodeIntegration:false, webSecurity:true, webviewTag:false, backgroundThrottling:!offline },
   });
@@ -103,6 +103,7 @@ async function start({offline=false}={}) {
   const { attachSweepHandlers } = require("./sweep-files.cjs");
   const validation = require("../dist/desktop-main/validation.cjs");
   attachSweepHandlers({ window, ipcMain, dialog, checkSender, duringDialog, validation });
+  require("./report-review-files.cjs").attachReviewHandlers({ window, ipcMain, dialog, checkSender, duringDialog, validation });
   await window.loadFile(renderer);
   return window;
 }

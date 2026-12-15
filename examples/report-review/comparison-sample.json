@@ -1,0 +1,1068 @@
+{
+  "kind": "llmlab-report-comparison",
+  "version": 1,
+  "mode": "Simulation",
+  "direction": "right-minus-left",
+  "left": {
+    "version": 1,
+    "axis": "context",
+    "rule": "phase3-resource-v1",
+    "layout": "q8_0-q8_0",
+    "projectSchema": 3,
+    "scene": "B",
+    "status": "complete",
+    "completed": 3,
+    "count": 3,
+    "values": [
+      8471,
+      8472,
+      8473
+    ],
+    "budget": 3,
+    "source": 8192,
+    "extraBaseline": true,
+    "bound": {
+      "sampled": 8472,
+      "claimed": 8472,
+      "modelMaximum": 32768,
+      "evidence": "adjacent-resource-shortfall"
+    }
+  },
+  "right": {
+    "version": 1,
+    "axis": "context",
+    "rule": "phase3-resource-v1",
+    "layout": "q8_0-q8_0",
+    "projectSchema": 3,
+    "scene": "B",
+    "status": "complete",
+    "completed": 3,
+    "count": 3,
+    "values": [
+      8471,
+      8472,
+      8473
+    ],
+    "budget": 3,
+    "source": 8192,
+    "extraBaseline": true,
+    "bound": {
+      "sampled": 8471,
+      "claimed": 8471,
+      "modelMaximum": 32768,
+      "evidence": "adjacent-resource-shortfall"
+    }
+  },
+  "alignment": "same-axis",
+  "conditions": {
+    "left": {
+      "rule": {
+        "resourceRule": "phase3-resource-v1",
+        "layout": "q8_0-q8_0",
+        "engine": "llama.cpp",
+        "version": "v1.1.1",
+        "precision": "fp16"
+      },
+      "model": {
+        "architecture": "gqa",
+        "parameters": 4000000000,
+        "layers": 32,
+        "hidden": 4096,
+        "heads": 32,
+        "kvHeads": 8,
+        "headDim": 128,
+        "maxContext": 32768,
+        "source": "synthetic-catalog",
+        "revision": null,
+        "identityComplete": true
+      },
+      "fixed": {
+        "context": null,
+        "parallel": 1,
+        "gpuLayers": 32
+      },
+      "devices": [
+        {
+          "role": "active-host",
+          "kind": "host",
+          "enabled": true,
+          "capacity": null,
+          "reserved": 0
+        },
+        {
+          "role": "attached-cpu",
+          "kind": "cpu",
+          "enabled": true,
+          "capacity": null,
+          "reserved": 0
+        },
+        {
+          "role": "attached-gpu",
+          "kind": "gpu",
+          "enabled": true,
+          "capacity": 8589934592,
+          "reserved": 0
+        },
+        {
+          "role": "attached-os",
+          "kind": "os",
+          "enabled": true,
+          "capacity": null,
+          "reserved": 0
+        },
+        {
+          "role": "attached-ram",
+          "kind": "ram",
+          "enabled": true,
+          "capacity": 17179869184,
+          "reserved": 0
+        },
+        {
+          "role": "selected-engine",
+          "kind": "engine",
+          "enabled": true,
+          "capacity": null,
+          "reserved": 0
+        },
+        {
+          "role": "selected-model",
+          "kind": "model",
+          "enabled": true,
+          "capacity": null,
+          "reserved": 0
+        }
+      ],
+      "topology": [
+        {
+          "from": "active-host",
+          "to": "attached-cpu",
+          "kind": "CONTAINS"
+        },
+        {
+          "from": "active-host",
+          "to": "attached-gpu",
+          "kind": "CONTAINS"
+        },
+        {
+          "from": "active-host",
+          "to": "attached-os",
+          "kind": "CONTAINS"
+        },
+        {
+          "from": "active-host",
+          "to": "attached-ram",
+          "kind": "CONTAINS"
+        },
+        {
+          "from": "selected-engine",
+          "to": "attached-os",
+          "kind": "RUNS_ON"
+        },
+        {
+          "from": "selected-engine",
+          "to": "selected-model",
+          "kind": "LOADS"
+        }
+      ],
+      "environments": [
+        {
+          "role": "attached-os",
+          "platform": "windows",
+          "installed": true
+        }
+      ],
+      "reservations": [],
+      "faults": [
+        {
+          "target": "attached-gpu",
+          "enabled": true,
+          "kind": "vram-pressure",
+          "bytes": 12288,
+          "field": null,
+          "version": null
+        }
+      ],
+      "ambiguousRoles": []
+    },
+    "right": {
+      "rule": {
+        "resourceRule": "phase3-resource-v1",
+        "layout": "q8_0-q8_0",
+        "engine": "llama.cpp",
+        "version": "v1.1.1",
+        "precision": "fp16"
+      },
+      "model": {
+        "architecture": "gqa",
+        "parameters": 4000000000,
+        "layers": 32,
+        "hidden": 4096,
+        "heads": 32,
+        "kvHeads": 8,
+        "headDim": 128,
+        "maxContext": 32768,
+        "source": "synthetic-catalog",
+        "revision": null,
+        "identityComplete": true
+      },
+      "fixed": {
+        "context": null,
+        "parallel": 1,
+        "gpuLayers": 32
+      },
+      "devices": [
+        {
+          "role": "active-host",
+          "kind": "host",
+          "enabled": true,
+          "capacity": null,
+          "reserved": 0
+        },
+        {
+          "role": "attached-cpu",
+          "kind": "cpu",
+          "enabled": true,
+          "capacity": null,
+          "reserved": 0
+        },
+        {
+          "role": "attached-gpu",
+          "kind": "gpu",
+          "enabled": true,
+          "capacity": 8589934592,
+          "reserved": 0
+        },
+        {
+          "role": "attached-os",
+          "kind": "os",
+          "enabled": true,
+          "capacity": null,
+          "reserved": 0
+        },
+        {
+          "role": "attached-ram",
+          "kind": "ram",
+          "enabled": true,
+          "capacity": 17179869184,
+          "reserved": 0
+        },
+        {
+          "role": "selected-engine",
+          "kind": "engine",
+          "enabled": true,
+          "capacity": null,
+          "reserved": 0
+        },
+        {
+          "role": "selected-model",
+          "kind": "model",
+          "enabled": true,
+          "capacity": null,
+          "reserved": 0
+        }
+      ],
+      "topology": [
+        {
+          "from": "active-host",
+          "to": "attached-cpu",
+          "kind": "CONTAINS"
+        },
+        {
+          "from": "active-host",
+          "to": "attached-gpu",
+          "kind": "CONTAINS"
+        },
+        {
+          "from": "active-host",
+          "to": "attached-os",
+          "kind": "CONTAINS"
+        },
+        {
+          "from": "active-host",
+          "to": "attached-ram",
+          "kind": "CONTAINS"
+        },
+        {
+          "from": "selected-engine",
+          "to": "attached-os",
+          "kind": "RUNS_ON"
+        },
+        {
+          "from": "selected-engine",
+          "to": "selected-model",
+          "kind": "LOADS"
+        }
+      ],
+      "environments": [
+        {
+          "role": "attached-os",
+          "platform": "windows",
+          "installed": true
+        }
+      ],
+      "reservations": [],
+      "faults": [
+        {
+          "target": "attached-gpu",
+          "enabled": true,
+          "kind": "vram-pressure",
+          "bytes": 12289,
+          "field": null,
+          "version": null
+        }
+      ],
+      "ambiguousRoles": []
+    },
+    "changed": [
+      "faults"
+    ],
+    "modelIdentityUnverified": false,
+    "uniqueAttributionNotGuaranteed": false
+  },
+  "commonValues": 3,
+  "comparedValues": 3,
+  "rows": [
+    {
+      "value": 8471,
+      "state": "both-executed",
+      "left": {
+        "index": 0,
+        "status": "ready",
+        "conclusion": "memory-only-pass"
+      },
+      "right": {
+        "index": 0,
+        "status": "ready",
+        "conclusion": "memory-only-pass"
+      },
+      "measured": [
+        {
+          "name": "weightsBytes",
+          "left": 8000000000,
+          "right": 8000000000,
+          "difference": 0,
+          "reason": null
+        },
+        {
+          "name": "kBytes",
+          "left": 294926336,
+          "right": 294926336,
+          "difference": 0,
+          "reason": null
+        },
+        {
+          "name": "vBytes",
+          "left": 294926336,
+          "right": 294926336,
+          "difference": 0,
+          "reason": null
+        },
+        {
+          "name": "kvBytes",
+          "left": 589852672,
+          "right": 589852672,
+          "difference": 0,
+          "reason": null
+        },
+        {
+          "name": "fileBytes",
+          "left": 8000000064,
+          "right": 8000000064,
+          "difference": 0,
+          "reason": null
+        }
+      ],
+      "resources": [
+        {
+          "name": "gpu",
+          "cause": "budget-only",
+          "fields": [
+            {
+              "field": "capacityBytes",
+              "left": 8589934592,
+              "right": 8589934592,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "reservedBytes",
+              "left": 0,
+              "right": 0,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "otherBytes",
+              "left": 0,
+              "right": 0,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "effectivePressureBytes",
+              "left": 12288,
+              "right": 12289,
+              "difference": 1,
+              "reason": null
+            },
+            {
+              "field": "budgetBytes",
+              "left": 8589922304,
+              "right": 8589922303,
+              "difference": -1,
+              "reason": null
+            },
+            {
+              "field": "requiredBytes",
+              "left": 8589852672,
+              "right": 8589852672,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "committedBytes",
+              "left": 8589852672,
+              "right": 8589852672,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "differenceBytes",
+              "left": 69632,
+              "right": 69631,
+              "difference": -1,
+              "reason": null
+            }
+          ],
+          "deltaConserved": true
+        },
+        {
+          "name": "ram",
+          "cause": "unchanged",
+          "fields": [
+            {
+              "field": "capacityBytes",
+              "left": 17179869184,
+              "right": 17179869184,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "reservedBytes",
+              "left": 0,
+              "right": 0,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "otherBytes",
+              "left": 0,
+              "right": 0,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "effectivePressureBytes",
+              "left": 0,
+              "right": 0,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "budgetBytes",
+              "left": 17179869184,
+              "right": 17179869184,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "requiredBytes",
+              "left": 0,
+              "right": 0,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "committedBytes",
+              "left": 0,
+              "right": 0,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "differenceBytes",
+              "left": 17179869184,
+              "right": 17179869184,
+              "difference": 0,
+              "reason": null
+            }
+          ],
+          "deltaConserved": true
+        },
+        {
+          "name": "storage",
+          "cause": "insufficient-evidence",
+          "fields": [
+            {
+              "field": "capacityBytes",
+              "left": null,
+              "right": null,
+              "difference": null,
+              "reason": "unknown"
+            },
+            {
+              "field": "reservedBytes",
+              "left": null,
+              "right": null,
+              "difference": null,
+              "reason": "unknown"
+            },
+            {
+              "field": "otherBytes",
+              "left": null,
+              "right": null,
+              "difference": null,
+              "reason": "unknown"
+            },
+            {
+              "field": "effectivePressureBytes",
+              "left": null,
+              "right": null,
+              "difference": null,
+              "reason": "unknown"
+            },
+            {
+              "field": "budgetBytes",
+              "left": null,
+              "right": null,
+              "difference": null,
+              "reason": "unknown"
+            },
+            {
+              "field": "requiredBytes",
+              "left": null,
+              "right": null,
+              "difference": null,
+              "reason": "unknown"
+            },
+            {
+              "field": "committedBytes",
+              "left": 0,
+              "right": 0,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "differenceBytes",
+              "left": null,
+              "right": null,
+              "difference": null,
+              "reason": "unknown"
+            }
+          ],
+          "deltaConserved": null
+        }
+      ],
+      "numericChange": true,
+      "firstEventDifference": null,
+      "conclusionChange": false
+    },
+    {
+      "value": 8472,
+      "state": "both-executed",
+      "left": {
+        "index": 1,
+        "status": "ready",
+        "conclusion": "memory-only-pass"
+      },
+      "right": {
+        "index": 1,
+        "status": "failed",
+        "conclusion": "resource-shortfall"
+      },
+      "measured": [
+        {
+          "name": "weightsBytes",
+          "left": 8000000000,
+          "right": 8000000000,
+          "difference": 0,
+          "reason": null
+        },
+        {
+          "name": "kBytes",
+          "left": 294961152,
+          "right": 294961152,
+          "difference": 0,
+          "reason": null
+        },
+        {
+          "name": "vBytes",
+          "left": 294961152,
+          "right": 294961152,
+          "difference": 0,
+          "reason": null
+        },
+        {
+          "name": "kvBytes",
+          "left": 589922304,
+          "right": 589922304,
+          "difference": 0,
+          "reason": null
+        },
+        {
+          "name": "fileBytes",
+          "left": 8000000064,
+          "right": 8000000064,
+          "difference": 0,
+          "reason": null
+        }
+      ],
+      "resources": [
+        {
+          "name": "gpu",
+          "cause": "budget-only",
+          "fields": [
+            {
+              "field": "capacityBytes",
+              "left": 8589934592,
+              "right": 8589934592,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "reservedBytes",
+              "left": 0,
+              "right": 0,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "otherBytes",
+              "left": 0,
+              "right": 0,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "effectivePressureBytes",
+              "left": 12288,
+              "right": 12289,
+              "difference": 1,
+              "reason": null
+            },
+            {
+              "field": "budgetBytes",
+              "left": 8589922304,
+              "right": 8589922303,
+              "difference": -1,
+              "reason": null
+            },
+            {
+              "field": "requiredBytes",
+              "left": 8589922304,
+              "right": 8589922304,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "committedBytes",
+              "left": 8589922304,
+              "right": 0,
+              "difference": -8589922304,
+              "reason": null
+            },
+            {
+              "field": "differenceBytes",
+              "left": 0,
+              "right": -1,
+              "difference": -1,
+              "reason": null
+            }
+          ],
+          "deltaConserved": true
+        },
+        {
+          "name": "ram",
+          "cause": "unchanged",
+          "fields": [
+            {
+              "field": "capacityBytes",
+              "left": 17179869184,
+              "right": 17179869184,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "reservedBytes",
+              "left": 0,
+              "right": 0,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "otherBytes",
+              "left": 0,
+              "right": 0,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "effectivePressureBytes",
+              "left": 0,
+              "right": 0,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "budgetBytes",
+              "left": 17179869184,
+              "right": 17179869184,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "requiredBytes",
+              "left": 0,
+              "right": 0,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "committedBytes",
+              "left": 0,
+              "right": 0,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "differenceBytes",
+              "left": 17179869184,
+              "right": 17179869184,
+              "difference": 0,
+              "reason": null
+            }
+          ],
+          "deltaConserved": true
+        },
+        {
+          "name": "storage",
+          "cause": "insufficient-evidence",
+          "fields": [
+            {
+              "field": "capacityBytes",
+              "left": null,
+              "right": null,
+              "difference": null,
+              "reason": "unknown"
+            },
+            {
+              "field": "reservedBytes",
+              "left": null,
+              "right": null,
+              "difference": null,
+              "reason": "unknown"
+            },
+            {
+              "field": "otherBytes",
+              "left": null,
+              "right": null,
+              "difference": null,
+              "reason": "unknown"
+            },
+            {
+              "field": "effectivePressureBytes",
+              "left": null,
+              "right": null,
+              "difference": null,
+              "reason": "unknown"
+            },
+            {
+              "field": "budgetBytes",
+              "left": null,
+              "right": null,
+              "difference": null,
+              "reason": "unknown"
+            },
+            {
+              "field": "requiredBytes",
+              "left": null,
+              "right": null,
+              "difference": null,
+              "reason": "unknown"
+            },
+            {
+              "field": "committedBytes",
+              "left": 0,
+              "right": 0,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "differenceBytes",
+              "left": null,
+              "right": null,
+              "difference": null,
+              "reason": "unknown"
+            }
+          ],
+          "deltaConserved": null
+        }
+      ],
+      "numericChange": true,
+      "firstEventDifference": 6,
+      "conclusionChange": true
+    },
+    {
+      "value": 8473,
+      "state": "both-executed",
+      "left": {
+        "index": 2,
+        "status": "failed",
+        "conclusion": "resource-shortfall"
+      },
+      "right": {
+        "index": 2,
+        "status": "failed",
+        "conclusion": "resource-shortfall"
+      },
+      "measured": [
+        {
+          "name": "weightsBytes",
+          "left": 8000000000,
+          "right": 8000000000,
+          "difference": 0,
+          "reason": null
+        },
+        {
+          "name": "kBytes",
+          "left": 294995968,
+          "right": 294995968,
+          "difference": 0,
+          "reason": null
+        },
+        {
+          "name": "vBytes",
+          "left": 294995968,
+          "right": 294995968,
+          "difference": 0,
+          "reason": null
+        },
+        {
+          "name": "kvBytes",
+          "left": 589991936,
+          "right": 589991936,
+          "difference": 0,
+          "reason": null
+        },
+        {
+          "name": "fileBytes",
+          "left": 8000000064,
+          "right": 8000000064,
+          "difference": 0,
+          "reason": null
+        }
+      ],
+      "resources": [
+        {
+          "name": "gpu",
+          "cause": "budget-only",
+          "fields": [
+            {
+              "field": "capacityBytes",
+              "left": 8589934592,
+              "right": 8589934592,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "reservedBytes",
+              "left": 0,
+              "right": 0,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "otherBytes",
+              "left": 0,
+              "right": 0,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "effectivePressureBytes",
+              "left": 12288,
+              "right": 12289,
+              "difference": 1,
+              "reason": null
+            },
+            {
+              "field": "budgetBytes",
+              "left": 8589922304,
+              "right": 8589922303,
+              "difference": -1,
+              "reason": null
+            },
+            {
+              "field": "requiredBytes",
+              "left": 8589991936,
+              "right": 8589991936,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "committedBytes",
+              "left": 0,
+              "right": 0,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "differenceBytes",
+              "left": -69632,
+              "right": -69633,
+              "difference": -1,
+              "reason": null
+            }
+          ],
+          "deltaConserved": true
+        },
+        {
+          "name": "ram",
+          "cause": "unchanged",
+          "fields": [
+            {
+              "field": "capacityBytes",
+              "left": 17179869184,
+              "right": 17179869184,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "reservedBytes",
+              "left": 0,
+              "right": 0,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "otherBytes",
+              "left": 0,
+              "right": 0,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "effectivePressureBytes",
+              "left": 0,
+              "right": 0,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "budgetBytes",
+              "left": 17179869184,
+              "right": 17179869184,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "requiredBytes",
+              "left": 0,
+              "right": 0,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "committedBytes",
+              "left": 0,
+              "right": 0,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "differenceBytes",
+              "left": 17179869184,
+              "right": 17179869184,
+              "difference": 0,
+              "reason": null
+            }
+          ],
+          "deltaConserved": true
+        },
+        {
+          "name": "storage",
+          "cause": "insufficient-evidence",
+          "fields": [
+            {
+              "field": "capacityBytes",
+              "left": null,
+              "right": null,
+              "difference": null,
+              "reason": "unknown"
+            },
+            {
+              "field": "reservedBytes",
+              "left": null,
+              "right": null,
+              "difference": null,
+              "reason": "unknown"
+            },
+            {
+              "field": "otherBytes",
+              "left": null,
+              "right": null,
+              "difference": null,
+              "reason": "unknown"
+            },
+            {
+              "field": "effectivePressureBytes",
+              "left": null,
+              "right": null,
+              "difference": null,
+              "reason": "unknown"
+            },
+            {
+              "field": "budgetBytes",
+              "left": null,
+              "right": null,
+              "difference": null,
+              "reason": "unknown"
+            },
+            {
+              "field": "requiredBytes",
+              "left": null,
+              "right": null,
+              "difference": null,
+              "reason": "unknown"
+            },
+            {
+              "field": "committedBytes",
+              "left": 0,
+              "right": 0,
+              "difference": 0,
+              "reason": null
+            },
+            {
+              "field": "differenceBytes",
+              "left": null,
+              "right": null,
+              "difference": null,
+              "reason": "unknown"
+            }
+          ],
+          "deltaConserved": null
+        }
+      ],
+      "numericChange": true,
+      "firstEventDifference": null,
+      "conclusionChange": false
+    }
+  ],
+  "firstNumericDifference": 8471,
+  "firstConclusionChange": 8472,
+  "firstEventDifference": 8472,
+  "limits": [
+    "Arithmetic comparison of claimed Simulation evidence only.",
+    "Does not prove origin, hardware performance, or actual engine compatibility."
+  ]
+}
