@@ -5,9 +5,11 @@ import { test } from "node:test";
 import { decodeExperiment } from "../src/experiment.ts";
 import { compareReports, reviewSummaryText } from "../src/report-comparison.ts";
 import { ReportReviewError, readReviewReport } from "../src/report-review.ts";
+import { applyLayout, previewLayout } from "../src/resource-actions.ts";
 import { readSweepReport, sweepReportJson } from "../src/sweep-report.ts";
 import { bindSweep } from "../src/sweep-run.ts";
 import type { Workspace } from "../src/workspace.ts";
+import { WorkspaceShell } from "../src/workspace-shell.ts";
 
 const a = readFileSync("examples/report-review/phase4-a-context.json", "utf8");
 const b = readFileSync("examples/report-review/phase4-b-context.json", "utf8");
@@ -400,4 +402,85 @@ test("combined fault and occupied pool do not claim a definitive resource cause"
   assert.equal(at.resources[0].cause, "insufficient-evidence");
   assert.equal(at.resources[0].fields.find((f) => f.field === "differenceBytes")?.difference, null);
   assert.deepEqual(result.conditions.changed, ["devices", "faults"]);
+});
+
+test("P6-01: six pinned catalog exports retain their explicit geometry and terminal results", async () => {
+  const exports = [
+    ["qwen3-0.6b", "ready"],
+    ["qwen3-4b", "ready"],
+    ["qwen3-8b", "failed"],
+    ["qwen3-14b", "failed"],
+    ["qwen3-32b", "failed"],
+    ["qwen2.5-72b", "failed"],
+  ] as const;
+  const failures: string[] = [];
+  for (const [id, terminal] of exports) {
+    const json = await pinnedReport(id);
+    const stock = readSweepReport(json);
+    assert.equal(stock.status, "complete");
+    assert.equal(stock.points[0].status, terminal);
+    try {
+      const reviewed = readReviewReport(json);
+      assert.deepEqual(reviewed, stock);
+    } catch (error) {
+      if (!(error instanceof ReportReviewError)) throw error;
+      failures.push(id + ":" + error.field);
+    }
+  }
+  assert.deepEqual(failures, []);
+});
+
+async function pinnedReport(id: string) {
+  const project = decodeExperiment(fixtureSource);
+  const ws = project.b?.workspace;
+  assert.ok(ws);
+  applyLayout(ws, previewLayout(ws, "f16-f16", "GUI"), "GUI");
+  const shell = new WorkspaceShell(ws);
+  shell.execute("config set gpuLayers 28");
+  shell.execute("model select " + id);
+  assert.equal(ws.snapshot.deployment?.gpuLayers, 28);
+  const plan = {
+    ...JSON.parse(readFileSync("examples/phase4-b-context.llmplan", "utf8")),
+    kvLayout: "f16-f16",
+    values: [4096],
+    budget: { maxPoints: 1 },
+  };
+  const result = await bindSweep(project, JSON.stringify(plan), 0).run({
+    yieldPoint: async () => {},
+  });
+  assert.equal(result.baseline.model?.id, id);
+  return sweepReportJson(result);
+}
+
+test("P6-02: a changed pinned identity or geometry is independently rejected", async () => {
+  const original = await pinnedReport("qwen3-8b");
+  for (const [field, value, kind] of [
+    ["id", "qwen3-unknown", "unsupported"],
+    ["referenceRevision", "0".repeat(40), "unsupported"],
+    ["source", "synthetic-catalog", "contradiction"],
+    ["geometry.layers", 37, "contradiction"],
+    ["geometry.headDim", 64, "contradiction"],
+    ["geometry.maxContext", 40961, "contradiction"],
+  ] as const) {
+    const v = JSON.parse(original);
+    if (field.startsWith("geometry.")) v.baseline.model.geometry[field.slice(9)] = value;
+    else v.baseline.model[field] = value;
+    assert.throws(
+      () => readReviewReport(JSON.stringify(v)),
+      (e: unknown) =>
+        e instanceof ReportReviewError && e.kind === kind && e.field === "baseline.model." + field,
+    );
+  }
+});
+
+test("P6-02: GPU deficit does not support an invented device-unavailable conclusion", () => {
+  const v = readFixture("pressure-right");
+  const point = v.points.find((p) => p.value === 8473);
+  assert.ok(point && point.status === "failed");
+  assert.ok(point.diagnosis.includes("GPU_MEMORY_EXCEEDED"));
+  point.conclusion = "device-unavailable";
+  assert.throws(
+    () => readReviewReport(JSON.stringify(v)),
+    (e: unknown) => e instanceof ReportReviewError && e.field.endsWith(".conclusion"),
+  );
 });

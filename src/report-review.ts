@@ -2,6 +2,7 @@ import { parseModel } from "./domain.ts";
 import { engineVersions } from "./engine-versions.ts";
 import { faultKinds } from "./faults.ts";
 import { estimateKv } from "./kv-layout.ts";
+import { referenceModels } from "./model-registry.ts";
 import { readSweepReport, reportLimit } from "./sweep-report.ts";
 import type { SweepPoint } from "./sweep-run.ts";
 
@@ -261,10 +262,42 @@ function checkBaseline(report: ReadableReport) {
       (m.source === "pinned-catalog") !== (m.referenceRevision !== null)
     )
       fail("baseline.model.source", "Model identity evidence disagrees with its source");
-    try {
-      parseModel({ id: m.id, ...m.geometry });
-    } catch {
-      fail("baseline.model.geometry", "Invalid model geometry");
+    if (m.source === "pinned-catalog") {
+      if (!referenceModels.some((entry) => entry.id === m.id))
+        fail("baseline.model.id", "Catalog model ID is unsupported", "unsupported");
+      const pinned = referenceModels.find(
+        (entry) => entry.id === m.id && entry.revision === m.referenceRevision,
+      );
+      if (!pinned)
+        return fail(
+          "baseline.model.referenceRevision",
+          "Catalog revision is unsupported",
+          "unsupported",
+        );
+      for (const key of [
+        "architecture",
+        "parameters",
+        "layers",
+        "hidden",
+        "heads",
+        "kvHeads",
+        "headDim",
+        "maxContext",
+      ] as const) {
+        if (m.geometry[key] !== pinned[key])
+          fail(
+            `baseline.model.geometry.${key}`,
+            "Field disagrees with the pinned catalog revision",
+          );
+      }
+    } else {
+      if (m.source === "synthetic-catalog" && referenceModels.some((entry) => entry.id === m.id))
+        fail("baseline.model.source", "Pinned identity cannot use a synthetic source");
+      try {
+        parseModel({ id: m.id, ...m.geometry });
+      } catch {
+        fail("baseline.model.geometry", "Invalid model geometry");
+      }
     }
     if (
       Math.max(s.context, ...(plan.axis === "context" ? plan.values : [])) >
@@ -348,6 +381,28 @@ function verifyProjectedEvidence(
     hasStage("SIMULATED_SERVICE_READY") !== (p.status === "ready")
   )
     fail(`${label}.events`, "Terminal and resource events disagree with evidence scope");
+  const recognized = [
+    ["GPU_DEVICE_UNAVAILABLE", "device-unavailable"],
+    ["ENGINE_PROFILE_CONFLICT", "engine-conflict"],
+    ["MODEL_METADATA_MISSING", "missing-evidence"],
+    ["GPU_MEMORY_EXCEEDED", "resource-shortfall"],
+    ["SYSTEM_MEMORY_EXCEEDED", "resource-shortfall"],
+    ["STORAGE_CAPACITY_EXCEEDED", "resource-shortfall"],
+  ] as const;
+  // Compare the known codes, not arbitrary diagnosis text. Multiple modeled failures may coexist.
+  const eventOutcome = recognized.find(([code]) => hasStage(code))?.[1];
+  const diagnosticOutcome = recognized.find(([code]) => p.diagnosis.includes(code))?.[1];
+  if (
+    p.status !== "rejected" &&
+    ((eventOutcome !== undefined && p.conclusion !== eventOutcome) ||
+      (diagnosticOutcome !== undefined && p.conclusion !== diagnosticOutcome) ||
+      (p.scope !== "not-checked" &&
+        !eventOutcome &&
+        !diagnosticOutcome &&
+        p.status === "failed" &&
+        p.conclusion !== "resource-shortfall"))
+  )
+    fail(`${label}.conclusion`, "Conclusion disagrees with the projected failure evidence");
   const rsrc = p.resources;
   if (
     (rsrc.storage.requiredBytes !== null) !== (p.scope === "modeled-pools") ||

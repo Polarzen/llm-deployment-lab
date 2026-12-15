@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { compareReports, reviewSummaryText, type ReportComparison } from "../src/report-comparison.ts";
+import { assessLesson, poolEvidence, reasonLabels } from "../src/classroom-lessons.ts";
 import type { ReadableReport } from "../src/report-review.ts";
 
 type Side = "left" | "right";
@@ -25,17 +26,16 @@ const headings=["共同完成点","全部取值","仅一侧","无法比较","结
 const boundLabels: Record<string,string> = {
   "not-proven":"原报告未证明","model-bound":"模型允许上限","adjacent-resource-shortfall":"相邻点资源不足",
 };
-function Lesson({comparison,row}: {comparison:ReportComparison;row:ReportComparison["rows"][number]|undefined}){
+function Lesson({comparison,row,reports}: {comparison:ReportComparison;row:ReportComparison["rows"][number]|undefined;reports:{left:ReadableReport;right:ReadableReport}}){
   const [lesson,setLesson]=useState(0),[answer,setAnswer]=useState(""),[feedback,setFeedback]=useState("");
   const gpu=row?.resources.find(r=>r.name==="gpu");
   const budget=gpu?.fields.find(f=>f.field==="budgetBytes");
   const need=gpu?.fields.find(f=>f.field==="requiredBytes");
   const margin=gpu?.fields.find(f=>f.field==="differenceBytes");
   const {left,right}=comparison;
-  const key=lesson===0 ? margin?.difference==null?null:String(margin.difference)
-    : lesson===1 ? left.bound.claimed===null&&right.bound.claimed!==null?"左侧":
-      left.bound.claimed!==null&&right.bound.claimed===null?"右侧":null
-    : left.bound.evidence==="model-bound"?"左侧":right.bound.evidence==="model-bound"?"右侧":null;
+  const types = ["gpu-margin","sparse-proof","bound-kind"] as const;
+  const assessment = assessLesson(types[lesson], lesson===2 ? null : lesson===1 ? left.bound.sampled : row?.value??null, reports.left, reports.right);
+  const key = assessment.ok ? "delta" in assessment.expected ? String(assessment.expected.delta) : sideName[assessment.expected.side] : null;
   const evidence=lesson===0
     ? "右减左：预算 " + (budget?.difference??"Unknown") + " B，需求 " + (need?.difference??"Unknown") +
       " B，余量变化 " + (margin?.difference??"Unknown") + " B。首次数值差异 " +
@@ -48,9 +48,9 @@ function Lesson({comparison,row}: {comparison:ReportComparison;row:ReportCompari
   return <details data-testid="review-lessons"><summary>教学练习</summary><div className="review-toolbar">
     {["一字节差异","稀疏样本","两类边界"].map((label,i)=><button type="button" key={label} aria-pressed={lesson===i}
       onClick={()=>{setLesson(i);setAnswer("");setFeedback("");}}>{label}</button>)}</div>
-    <p>{prompt}</p><label>答案 <input aria-label="练习答案" value={answer} maxLength={40} onChange={e=>{setAnswer(e.target.value);setFeedback("");}}/></label>{" "}
-    <button onClick={()=>setFeedback(key===null?"当前报告或所选行没有此题所需证据。":answer.trim()===key?"正确。 "+evidence:"再看左右原值和证据类型。 "+evidence)}>检查答案</button>{" "}
-    <button onClick={()=>setFeedback(key===null?"当前报告或所选行没有此题所需证据。":"答案："+key+"。 "+evidence)}>查看答案</button>
+    <p>{prompt}</p>{!assessment.ok&&<p role="status">{assessment.reason}</p>}<label>答案 <input aria-label="练习答案" value={answer} maxLength={40} onChange={e=>{setAnswer(e.target.value);setFeedback("");}}/></label>{" "}
+    <button disabled={!assessment.ok} onClick={()=>setFeedback(key===null?"当前报告或所选行没有此题所需证据。":answer.trim()===key?"正确。 "+evidence:"再看左右原值和证据类型。 "+evidence)}>检查答案</button>{" "}
+    <button disabled={!assessment.ok} onClick={()=>setFeedback(key===null?"当前报告或所选行没有此题所需证据。":"答案："+key+"。 "+evidence)}>查看答案</button>
     <p role="status" data-testid="review-feedback">{feedback}</p>
   </details>;
 }
@@ -162,7 +162,7 @@ export function ReportReviewPanel({onClose}: {onClose:()=>void}){
             onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setSelected(row.value);setGeneration(n=>n+1);}}}
             onClick={()=>{setSelected(row.value);setGeneration(n=>n+1);}}>{row.value}</button></td><td>{rowLabels[row.state]}</td>
             <td>{row.left?.conclusion??row.left?.status??"未采样"}</td><td>{row.right?.conclusion??row.right?.status??"未采样"}</td>
-            <td>{show(budget?.left)}</td><td>{show(budget?.right)}</td>
+            <td>{reports.left?show(poolEvidence(reports.left,row.value,"gpu").budgetBytes):show(budget?.left)}</td><td>{reports.right?show(poolEvidence(reports.right,row.value,"gpu").budgetBytes):show(budget?.right)}</td>
             <td>{show(gpu?.fields.find(f=>f.field==="requiredBytes")?.difference)}</td>
             <td>{show(gpu?.fields.find(f=>f.field==="differenceBytes")?.difference)}</td>
             <td>{row.firstEventDifference===null?"无可见事件差异":"事件序列第 "+(row.firstEventDifference+1)+" 项"}</td></tr>;
@@ -170,20 +170,27 @@ export function ReportReviewPanel({onClose}: {onClose:()=>void}){
       </tbody></table></div>
       {active&&<section data-testid="review-detail"><h3>取值 {active.value} · {rowLabels[active.state]}</h3>
         {(["left","right"] as const).map(side=>{
-          const row=reports[side]?.points.find(p=>p.value===active.value);
-          if(!row||row.status==="not-run")return null;
-          return <details key={side}><summary>{sideName[side]}逻辑事件与源内对照</summary>
+          const report=reports[side];
+          if(!report)return null;
+          const row=report.points.find(p=>p.value===active.value);
+          const facts=(["gpu","ram","storage"] as const).map(pool=>poolEvidence(report,active.value,pool));
+          return <section key={side} data-testid={"review-absolute-"+side}>
+            <h4>{sideName[side]}绝对值</h4>
+            {facts.map(f=><p key={f.pool}>{f.pool}：预算 {show(f.budgetBytes)} · 需求 {show(f.requiredBytes)} · 余量 {show(f.differenceBytes)} · {f.reason?reasonLabels[f.reason]:f.scope}</p>)}
+            {row&&row.status!=="not-run"&&<details><summary>{sideName[side]}逻辑事件与源内对照</summary>
             <p>范围：{row.scope} · 结论：{row.conclusion}。</p>
             <p>源内显存需求变化：{show(row.comparedWithSource.gpuBytes)}；此数值仅相对同份报告的源点。</p>
             <ol>{row.events.map((event,i)=><li key={i}>{event.stage} · {event.category} · {event.target}</li>)}</ol>
-          </details>;
+          </details>}
+          </section>;
         })}
+        {active.state!=="both-executed"&&<p>另一侧未采样或未运行，跨侧差值不可计算。</p>}
         {active.measured.map(x=><p key={x.name}>{x.name}：{show(x.left)} / {show(x.right)}；右减左 {show(x.difference)}</p>)}
         {active.resources.map(p=><details key={p.name} open={p.name==="gpu"}><summary>{p.name} · {p.cause}</summary>
           {p.fields.map(f=><p key={f.field}>{f.field}：{show(f.left)} / {show(f.right)}；右减左 {show(f.difference)}</p>)}
         </details>)}
       </section>}
-      <Lesson key={generation} comparison={comparison} row={active}/>
+      {reports.left&&reports.right&&<Lesson key={generation} comparison={comparison} row={active} reports={{left:reports.left,right:reports.right}}/>}
       <div className="review-toolbar"><button onClick={()=>setPreview("md")}>预览 Markdown 摘要</button><button onClick={()=>setPreview("json")}>预览 JSON 摘要</button></div>
       {preview&&<section data-testid="review-preview"><pre>{reviewSummaryText(comparison,preview)}</pre>
         <button disabled={pending} onClick={()=>save(preview)}>另存 {preview}</button></section>}
