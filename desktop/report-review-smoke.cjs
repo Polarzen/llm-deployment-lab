@@ -46,8 +46,9 @@ async function run(){
     await fs.writeFile(path.join(dir,"p5-"+name+".png"),bytes);
   };
   await until("!!document.querySelector('[data-testid=toggle-review]')");
-  const stateFile=path.join(dir,"p5-before.llmlab");
-  const stateAfter=path.join(dir,"p5-after.llmlab");
+  const checkpoints=await fs.mkdtemp(path.join(dir,"review-state-"));
+  const stateFile=path.join(checkpoints,"before.llmlab");
+  const stateAfter=path.join(checkpoints,"after.llmlab");
   const waitFile=async(p)=>{
     for(let i=0;i<80;i++){try{return JSON.parse(await fs.readFile(p,"utf8"));}catch{await pause(40);}}
     throw Error("Workspace checkpoint was not saved");
@@ -74,7 +75,7 @@ async function run(){
   assert.equal(await js("!!document.querySelector('[data-testid=review-alignment]')"),false);
   await click("open-right");
   await until("document.querySelector('[data-testid=review-alignment]')?.textContent.includes('3')");
-  await click("review-row-8472");
+  await js("(()=>{const row=document.querySelector('[data-testid=review-row-8472]');row.focus();row.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));})()");
   await until("document.querySelector('[data-testid=review-detail]')?.textContent.includes('-1 B')");
   if(!restart)await lesson("一字节差异","-1");
   await snap(restart?"restart":"8472");
@@ -172,6 +173,7 @@ async function run(){
     await until("document.querySelector('[data-testid=review-scroll]').scrollWidth>document.querySelector('[data-testid=review-scroll]').clientWidth");
     const far=await js("(()=>{const p=document.querySelector('[data-testid=review-scroll]');p.scrollLeft=p.scrollWidth;return {end:p.scrollLeft,expected:p.scrollWidth-p.clientWidth,overflow:document.scrollingElement.scrollWidth-document.scrollingElement.clientWidth};})()");
     assert(far.end>0&&Math.abs(far.end-far.expected)<3&&far.overflow<3,JSON.stringify(far));
+    await js("document.querySelector('[data-testid=review-scroll]').scrollIntoView({block:'center'})");
     await snap("narrow");
     await button("返回工作区");
     await until("!document.querySelector('[data-testid=report-review]')");

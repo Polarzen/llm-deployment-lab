@@ -159,6 +159,7 @@ export function ReportReviewPanel({onClose}: {onClose:()=>void}){
         {rows.map(row=>{
           const gpu=row.resources.find(p=>p.name==="gpu"),budget=gpu?.fields.find(f=>f.field==="budgetBytes");
           return <tr key={row.value}><td><button aria-pressed={selected===row.value} data-testid={"review-row-"+row.value}
+            onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setSelected(row.value);setGeneration(n=>n+1);}}}
             onClick={()=>{setSelected(row.value);setGeneration(n=>n+1);}}>{row.value}</button></td><td>{rowLabels[row.state]}</td>
             <td>{row.left?.conclusion??row.left?.status??"未采样"}</td><td>{row.right?.conclusion??row.right?.status??"未采样"}</td>
             <td>{show(budget?.left)}</td><td>{show(budget?.right)}</td>
