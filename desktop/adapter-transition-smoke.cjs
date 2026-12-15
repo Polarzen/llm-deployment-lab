@@ -36,6 +36,80 @@ const side = name => attr("data-adapter-side", name);
 const first = "[data-sequence-first]";
 const max = "[data-sequence-maximum]";
 
+// Independent expectations from Node core results. Do not import the
+// renderer's labels or read evidence values from its data attributes.
+function expectedVisible(result, selected) {
+  const firstLabels = {
+    "starts-over": "起始即超预算",
+    "first-over": "首次超预算",
+    "first-uncertain": "首次越界位置未定",
+    "insufficient-evidence": "有未定位置，未发现已确认的超限",
+    "all-within": "全程未超预算",
+  };
+  const statusLabels = {
+    "within-budget": "预算内",
+    "exact-budget": "恰满",
+    "over-budget": "超预算",
+    "at-least-over-budget": "至少超预算",
+    "insufficient-evidence": "证据不足",
+  };
+  const objectLabels = {
+    resident: "R 共享驻留",
+    "old-workspace": "W 旧更新工作区",
+    "new-activation": "A 新保存激活",
+    scratch: "S 额外暂存",
+  };
+  const reasonLabels = {
+    "Extra update workspace was not specified": "旧更新工作区大小未设定",
+    "Saved activation strategy was not specified": "新节点的保存激活策略未设定",
+    "Transition scratch size was not specified": "交接暂存大小未设定",
+  };
+  const bytes = (n, signed = false) => n === null ? "未知" :
+    (n < 0 ? "−" : n > 0 && signed ? "+" : "") + Math.abs(n).toLocaleString("en-US") + " B";
+  const pos = p => p.kind === "node" ? "节点 " + p.index : "切换 " + p.fromIndex + " → " + p.toIndex;
+  const boundary = result.boundaries[selected - 2];
+  return {
+    heading: boundary ? "当前切换 " + boundary.fromIndex + " → " + boundary.toIndex : "当前切换",
+    noBoundary: boundary ? null :
+      result.boundaries.length === 0 ? "只有一个节点；没有相邻切换。" : "首行没有前驱；请选择后续节点。",
+    orders: ["release-first", "allocate-first"].map(order => {
+      const { first, maximum, positions } = result.paths[order];
+      const lines = [firstLabels[first.kind]];
+      if (first.firstOver) {
+        const p = pos(first.firstOver);
+        const label = first.kind === "first-uncertain" ? "最早确定超限：" : "已定位：";
+        lines.push(label + p + "；" + (first.excessIsLowerBound ? "至少超出 " : "超出 ") + bytes(first.excessBytes) + " 定位" + p);
+      }
+      if (first.firstUnknown) {
+        const p = pos(first.firstUnknown);
+        lines.push("最早未定：" + p + " 定位" + p);
+      }
+      const exact = maximum.peakBytes !== null;
+      const labels = (exact ? maximum.peakPositions : maximum.lowerBoundPositions).map(pos);
+      return {
+        first: lines,
+        maximum: [
+          exact ? "全路径最大值与最小预算差" : "全路径最大值未知，保留最大下界",
+          (exact ? "峰值位置：" : "下界来源：") + labels.join("、"),
+        ],
+        maximumStatus: statusLabels[maximum.status],
+        maximumBytes: [bytes(maximum.peakBytes), bytes(maximum.lowerBoundBytes), bytes(maximum.marginBytes,true),
+          maximum.minimumExcessBytes === null ? null : bytes(maximum.minimumExcessBytes)],
+        maximumLinks: labels.map(p => "定位" + p),
+        positions: "查看 " + positions.length + " 个路径位置",
+        objects: boundary ? boundary.orders[order].steps.map(step => step.objects.map(object => {
+          const source = object.sourceIndex === null ? "" : "（节点 " + object.sourceIndex + "）";
+          if (object.bytes === null && !Object.hasOwn(reasonLabels, object.missing)) {
+            throw Error("Unmapped Node missing reason: " + object.missing);
+          }
+          const reason = object.bytes === null ? "；缺项：" + reasonLabels[object.missing] : "";
+          return objectLabels[object.kind] + "：" + bytes(object.bytes) + source + reason;
+        })) : [],
+      };
+    }),
+  };
+}
+
 async function run() {
   await fs.mkdir(dir, { recursive: true });
   console.log("P10_WINDOW_START");
@@ -85,6 +159,17 @@ async function run() {
     await until(el(s));
     await js("(()=>{const e=" + el(s) + ";e.value=" + JSON.stringify(value) + ";e.dispatchEvent(new Event('change',{bubbles:true}));})()");
     await until(el(s) + "?.value===" + JSON.stringify(value));
+  }
+  // The strategy regression must exercise the native select, not dispatch a synthetic change.
+  async function selectStrategy(s, value) {
+    await until(el(s) + "&&!" + el(s) + ".disabled");
+    await js("void " + el(s) + ".focus()");
+    await until("document.activeElement===" + el(s));
+    key("Space");
+    key(value === "unknown" ? "End" : "Home");
+    key("Enter");
+    await until(el(s) + "?.value===" + JSON.stringify(value));
+    await until("document.activeElement===" + el(s));
   }
   async function get(s, name) {
     await until(el(s));
@@ -190,6 +275,53 @@ async function run() {
     }
     return out;
   }
+  // Use data attributes only to find the widgets. All the evidence read here
+  // comes from text actually painted by the renderer, not encoded values.
+  const readVisible = (root, orderNames) => {
+    const find = (base, selector) => base.querySelector(selector);
+    const all = (base, selector) => [...base.querySelectorAll(selector)];
+    const visible = element => {
+      if (!element?.checkVisibility({ opacityProperty: true, visibilityProperty: true })) {
+        throw Error("Transition evidence is not rendered: " + element?.outerHTML);
+      }
+      return element.innerText.replace(/\s+/g, " ").trim();
+    };
+    const shell = find(document, root);
+    const heading = visible(find(shell, "h4[tabindex='-1']"));
+    const noBoundary = find(shell, "[data-transition-no-boundary]");
+    return {
+      heading,
+      noBoundary: noBoundary ? visible(noBoundary) : null,
+      orders: orderNames.map(order => {
+        const path = find(shell, '[data-transition-path="' + order + '"]');
+        const card = find(shell, '[data-transition-order="' + order + '"]');
+        const first = find(path, "[data-transition-first]");
+        const maximum = find(path, "[data-transition-maximum]");
+        return {
+          first: all(first, ":scope > p").map(visible),
+          maximum: all(maximum, ":scope > p").map(visible),
+          maximumStatus: visible(find(maximum, '[data-peak-scope="path"] > strong')),
+          maximumBytes: ["peakBytes","lowerBoundBytes","marginBytes","minimumExcessBytes"].map(field => {
+            const element = find(maximum,'[data-transition-output="' + field + '"]');
+            return element ? visible(element) : null;
+          }),
+          maximumLinks: all(maximum, "button").map(visible),
+          positions: visible(find(path, "details > summary")),
+          objects: card ? all(card, "[data-transition-step]").map(step =>
+            all(step, "[data-transition-object]").map(visible)) : [],
+        };
+      }),
+    };
+  };
+  const visibleResults = {};
+  const recordVisible = async name => {
+    visibleResults[name] = await js("(" + readVisible + ")(" + JSON.stringify(shell) + "," + JSON.stringify(orders) + ")");
+  };
+  const expectRowFocus = async index => {
+    await expectAttr(row(index), "data-selected", true);
+    await expectAttr(row(index) + " " + action("select"), "aria-pressed", true);
+    await until("document.activeElement===" + el(row(index) + " " + action("select")));
+  };
   const verifyExact = async(amounts,status) => {
     await expectAttr(boundary+" [data-transition-range]","data-status",status);
     for (let i=0;i<orders.length;i++)
@@ -221,6 +353,7 @@ async function run() {
   await pointer(tx("scratch-example"));
   await until(el(control("scratchMiB"))+".value==='320'");
   const results={whole:await capture()};
+  await recordVisible("whole");
   await verifyExact([7957127168,8091344896],"order-dependent");
   for (const order of orders)
     assert.equal(results.whole.paths[order].first.firstOver,"transition:2:3");
@@ -259,12 +392,38 @@ async function run() {
   await click(control("scratchUnknown"));
   await click(control("scratchUnknown"));
   assert.equal(await js(el(control("scratchMiB"))+".value"),"271");
-  await click(tx("scratch-example"));
-  await select(row(2)+" "+field("activation"),"unknown");
+  // Applying the example while unknown must explicitly replace the current
+  // number, and must not discard the last valid custom draft.
+  await pointer(control("scratchUnknown"));
+  await expectAttr(output(shell,"scratchMiB"),"data-value","unknown");
+  assert.equal(await js(el(control("scratchMiB"))+".value"),"271");
+  const exampleLabel = await js(el(tx("scratch-example"))+".innerText");
+  assert.match(exampleLabel,/320 MiB/);
+  assert.match(exampleLabel,/替换|覆盖/);
+  await pointer(tx("scratch-example"));
+  await expectAttr(output(shell,"scratchMiB"),"data-value",320);
+  assert.equal(await js(el(control("scratchMiB"))+".value"),"320");
+  assert.equal(await js(el(control("scratchUnknown"))+".checked"),false);
+  const restoreCustom = tx("restore-custom");
+  const restoreLabel = await js("("+el(restoreCustom)+"?.getAttribute('aria-label')||"+el(restoreCustom)+"?.innerText)?.trim()");
+  assert.equal(restoreLabel,"恢复上次自定义值");
+  await pointer(restoreCustom);
+  await expectAttr(output(shell,"scratchMiB"),"data-value",271);
+  assert.equal(await js(el(control("scratchMiB"))+".value"),"271");
+  assert.equal(await js(el(control("scratchUnknown"))+".checked"),false);
+  await recordVisible("restoredCustom");
+  await pointer(tx("scratch-example"));
+  await expectAttr(output(shell,"scratchMiB"),"data-value",320);
+  await pick(2);
+  await selectStrategy(row(2)+" "+field("activation"),"unknown");
+  await expectAttr(row(2),"data-selected","true");
   await expectAttr(pathCard("allocate-first")+" [data-transition-first]","data-kind","first-uncertain");
   await pick(2);
+  await recordVisible("nodeUnknown");
   await shot("node-unknown",boundary);
-  await select(row(2)+" "+field("activation"),"layerwise");
+  await selectStrategy(row(2)+" "+field("activation"),"layerwise");
+  await expectAttr(row(2),"data-selected","true");
+  await recordVisible("strategyRestored");
   for(let i=0;i<4;i++){await pick(1);await click(action("delete"));}
   await pick(3);
   await click(action("delete"));
@@ -284,17 +443,35 @@ async function run() {
   assert.equal(await js(el(card("allocate-first")+" [data-transition-step='2'] .ad-transition-track")+
     ".dataset.incomplete"),"true");
   assert.equal(await js(els(card("allocate-first")+" [data-transition-step='2'] .ad-transition-track i[data-component=scratch]")+".length"),0);
+  await recordVisible("scratchUnknown");
   await shot("scratch-unknown",boundary);
   await click(control("scratchUnknown"));
   assert.equal(await js(el(control("scratchMiB"))+".value"),"320");
-  await click(action("up"));
-  await pick(2);
+  // These are real ties at distinct S values, with both locations rendered in
+  // chronological order. Node supplies the full list in the projection below.
+  await edit(control("scratchMiB"),214);
+  await recordVisible("allocateTie");
+  await shot("allocate-tie",pathCard("allocate-first"));
+  await edit(control("scratchMiB"),342);
+  await recordVisible("releaseTie");
+  await edit(control("scratchMiB"),320);
+  const movedId = await get(row(2),"data-sequence-id");
+  await pointer(action("up"));
+  await expectAttr(row(1),"data-sequence-id",movedId);
+  await expectRowFocus(1);
+  await until("!"+el(boundary));
+  await recordVisible("movedToFirst");
+  await pointer(row(2)+" "+action("select"));
+  await expectRowFocus(2);
   results.reverse=await capture();
   await verifyExact([5373435904,5507653632],"both-within");
+  await recordVisible("reverse");
   await click(action("copy"));
   await expectAttr(boundary,"data-to-index",3);
+  await expectRowFocus(3);
   await click(action("delete"));
   await expectAttr(boundary,"data-to-index",2);
+  await expectRowFocus(2);
   assert.deepEqual(await capture(),results.reverse);
   await click(tx("toggle"));
   await until("!"+el(boundary));
@@ -305,13 +482,31 @@ async function run() {
   await click(tx("toggle"));
   assert.equal(await js(el(control("scratchUnknown"))+".checked"),true);
   assert.equal(await js(el(control("scratchMiB"))+".value"),"");
-  await click(action("restore"));
-  await click(action("confirm"));
+  await click(action("append"));
+  await expectRowFocus(2);
+  await edit(row(2)+" "+field("microBatch"),11);
+  await click(tx("scratch-example"));
+  await expectAttr(boundary,"data-to-index",2);
+  await recordVisible("newPath");
+  await pointer(action("restore"));
+  await pointer(action("confirm"));
   assert.equal(await tally(),1);
+  await expectRowFocus(1);
+  await until("!"+el(boundary));
+  await recordVisible("restoredSource");
   await replace();
   assert.equal(await tally(),7);
+  await expectRowFocus(1);
   await expectAttr(first,"data-first-over",3);
   await click(tx("scratch-example"));
+  await until("!"+el(boundary));
+  await recordVisible("reloadedAtFirst");
+  await pick(6);
+  await expectAttr(boundary,"data-to-index",6);
+  await recordVisible("reloadedPath");
+  assert.deepEqual(visibleResults.reloadedPath,visibleResults.whole);
+  // Preserve the starting row used by the existing narrow-window regression.
+  await pick(1);
   checkpoint("EDITED_AND_RESET");
   if(!restart){
     win.setContentSize(1040,760);
@@ -329,6 +524,10 @@ async function run() {
       throw Error("Not keyboard reachable: "+q);
     };
     await js("void "+el(action("append"))+".focus()");
+    key("Tab");
+    await sleep(35);
+    key("Tab",["shift"]);
+    await sleep(35);
     for(let i=8;i<=16;i++){
       await keyboard(action("append"));
       key("Space");
@@ -396,6 +595,24 @@ async function run() {
   await click(action("return"));
   await edit(field("capacityBytes"),8589934592);
   await edit(field("reservedBytes"),536870912);
+  const advanced = side("right")+" details[data-advanced]";
+  if (!await js(el(advanced)+".open")) await click(advanced+">summary");
+  const workspaceUnknown = side("right")+" "+field("updateWorkspaceMiBUnknown");
+  await click(workspaceUnknown);
+  await until(el(workspaceUnknown)+".checked");
+  await click(action("create")+attr("data-side","right"));
+  await click(action("append"));
+  await expectRowFocus(2);
+  await click(tx("toggle"));
+  await click(tx("scratch-example"));
+  await expectAttr(boundary,"data-to-index",2);
+  await recordVisible("workspaceUnknownTie");
+  await shot("lower-bound-tie",pathCard("allocate-first")+" [data-transition-maximum]");
+  await edit(row(2)+" "+field("microBatch"),64);
+  await recordVisible("workspaceUnknownOver");
+  await click(action("return"));
+  await click(workspaceUnknown);
+  await until("!"+el(workspaceUnknown)+".checked");
   await click("#close-adapter");
 
   if (!restart) {
@@ -442,15 +659,36 @@ async function run() {
 
   checkpoint("COMPARE_NODE");
   const core = [
-    "import {defaultAdapterSequence} from './src/adapter-sequence.ts';",
+    "import {adapterSequenceNodeFromPlan,defaultAdapterSequence} from './src/adapter-sequence.ts';",
     "import {estimateAdapterTransition} from './src/adapter-transition.ts';",
     "const id=p=>p?.kind==='node'?'node:'+p.index:p?.kind==='transition'?'transition:'+p.fromIndex+':'+p.toIndex:null;",
     "const {source,nodes}=defaultAdapterSequence(); const ns=nodes.slice(4,6);",
     "const capture=(rows,s,i)=>{const result=estimateAdapterTransition(source,rows,s); const paths=Object.fromEntries(Object.entries(result.paths).map(([k,{first:f,maximum:m}])=>[k,{first:{...f,firstOver:id(f.firstOver),firstUnknown:id(f.firstUnknown)},maximum:{...m,peakPositions:m.peakPositions.map(id),lowerBoundPositions:m.lowerBoundPositions.map(id)}}])); return {boundary:result.boundaries[i],paths};};",
-    "console.log(JSON.stringify({whole:capture(nodes,320,4),main:capture(ns,320,0),unknown:capture(ns,null,0),reverse:capture([...ns].reverse(),320,0)}));",
+    "const numeric={whole:capture(nodes,320,4),main:capture(ns,320,0),unknown:capture(ns,null,0),reverse:capture([...ns].reverse(),320,0)};",
+    expectedVisible.toString(),
+    "const origin=adapterSequenceNodeFromPlan(source.plan);",
+    "const wSource={...source,plan:{...source.plan,updateWorkspaceMiB:null}};",
+    "const scenarios={whole:[nodes,320,6],restoredCustom:[nodes,271,6],",
+    "nodeUnknown:[nodes.map((n,i)=>i===1?{...n,activation:null}:n),320,2],strategyRestored:[nodes,320,2],",
+    "scratchUnknown:[ns,null,2],allocateTie:[ns,214,2],releaseTie:[ns,342,2],",
+    "movedToFirst:[[...ns].reverse(),320,1],reverse:[[...ns].reverse(),320,2],",
+    "newPath:[[origin,{...origin,microBatch:11}],320,2],restoredSource:[[origin],320,1],",
+    "reloadedAtFirst:[nodes,320,1],reloadedPath:[nodes,320,6],",
+    "workspaceUnknownTie:[[origin,origin],320,2,wSource],",
+    "workspaceUnknownOver:[[origin,{...origin,microBatch:64}],320,2,wSource]};",
+    "const visible=Object.fromEntries(Object.entries(scenarios).map(([name,[rows,s,selected,premise=source]])=>",
+    "[name,expectedVisible(estimateAdapterTransition(premise,rows,s),selected)]));",
+    "console.log(JSON.stringify({numeric,visible}));",
   ].join("\n");
   const node=JSON.parse(execFileSync("node",["--input-type=module","-e",core],{encoding:"utf8",windowsHide:true}));
-  assert.deepEqual(results,node);
+  assert.deepEqual(results,node.numeric);
+  for (const [name,expected] of Object.entries(node.visible)) {
+    assert.deepEqual(visibleResults[name],expected,"Visible renderer evidence: "+name);
+  }
+  assert.deepEqual(Object.keys(visibleResults).sort(),Object.keys(node.visible).sort());
+  const visibleFile=path.join(dir,restart?"phase10-visible-restart.json":"phase10-visible-results.json");
+  await fs.writeFile(visibleFile,JSON.stringify(visibleResults,null,2)+"\n");
+  if(restart) assert.deepEqual(await fs.readFile(visibleFile),await fs.readFile(path.join(dir,"phase10-visible-results.json")));
   const outfile=path.join(dir,restart?"phase10-restart.json":"phase10-results.json");
   await fs.writeFile(outfile,JSON.stringify(results,null,2)+"\n");
   if(restart) assert.deepEqual(await fs.readFile(outfile),await fs.readFile(path.join(dir,"phase10-results.json")));

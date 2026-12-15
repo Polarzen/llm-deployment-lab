@@ -1,6 +1,6 @@
 # Phase 10 交付报告
 
-实现范围：在原微调资源的配置序列中，按可选的 分配操作顺序假设建模两条显存分配生命周期。起点 f3c2dc668da7516126718451905ef471bab24084，包含 Phase 9 PR #12；树 4c6171b51b640c5c1f44e9b5f2098c5ae0970345。交付目标分支 codex/phase-10-adapter-transition，不直接写 main、合并或启用下一阶段。最终 head、CI 实际终态、审查和 Windows 证据归档见草稿 PR 的交付记录。
+实现范围：在原微调资源的配置序列中，按可选的 分配操作顺序假设建模两条显存分配生命周期。起点 f3c2dc668da7516126718451905ef471bab24084，包含 Phase 9 PR #12；树 4c6171b51b640c5c1f44e9b5f2098c5ae0970345。交付目标分支 codex/phase-10-adapter-transition，不直接写 main、合并或启用下一阶段。最终 head、CI 实际终态、审查和 Windows 证据归档见 [PR #13 的交付记录](https://github.com/Polarzen/llm-deployment-lab/pull/13)。该 PR 随后由所有者明确授权合入，另见[主线 CI 与 Windows 归档](https://github.com/Polarzen/llm-deployment-lab/actions/runs/49568912388)。
 
 - 前置修复：按字段创建验证的预算和方案快照并复制 targets；Node 和两个 Windows 进程比对三种配置的实际相邻差与稳态越界/恢复记录。
 - 新增：每个边界四对象、五步、两种分配顺序，缺项独立传播，预算边界以精确 B 判定。区分稳定、切换、全路径峰值与首次位置，保留两条路径的峰值并列和已知下界来源。
