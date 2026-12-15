@@ -383,3 +383,21 @@ test("mounted storage without file evidence is Unknown; budget explanation isola
   );
   assert.equal(row.resources[0].deltaConserved, true);
 });
+
+test("combined fault and occupied pool do not claim a definitive resource cause", async () => {
+  const active = await generate("context", [8192], (ws) => {
+    for (const fault of [
+      { id: "pressure", kind: "vram-pressure", target: "gpu", bytes: 12289 },
+      { id: "mask", kind: "metadata-missing", target: "model", field: "layers" },
+    ] as const)
+      mutate(ws, { type: "PUT_FAULT", fault: { ...fault, enabled: true, duration: "run" } });
+    mutate(ws, { type: "UPDATE_DEVICE", target: "gpu", patch: { reservedBytes: 19 } });
+  });
+  const result = compareReports(readReviewReport(b), active);
+  const at = result.rows.find((x) => x.value === 8192);
+  assert.ok(at);
+  assert.equal(at.right?.conclusion, "missing-evidence");
+  assert.equal(at.resources[0].cause, "insufficient-evidence");
+  assert.equal(at.resources[0].fields.find((f) => f.field === "differenceBytes")?.difference, null);
+  assert.deepEqual(result.conditions.changed, ["devices", "faults"]);
+});

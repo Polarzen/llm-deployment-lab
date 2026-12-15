@@ -58,13 +58,17 @@ async function run(){
     const fixture=path.resolve("examples/phase2-migration");
     const candidates=(await fs.readdir(fixture)).filter(p=>p.endsWith(".llmlab"));
     if(candidates.length){
-      queue.unshift(path.join(fixture,candidates.find(f=>f.includes("v2"))??candidates[0]));
+      queue.unshift(path.join(fixture,candidates.find(f=>f==="traced-ab-v2.llmlab")??candidates[0]));
       await button("打开");
       await pause(350);
     }
+    const includeTrace=JSON.stringify("main > header input[type=checkbox]");
+    await until("!!document.querySelector("+includeTrace+")");
+    await js("(()=>{const input=document.querySelector("+includeTrace+");if(!input.checked)input.click();})()");
     saves.push(stateFile);
     await button("保存 / 另存为");
     projectBefore=await waitFile(stateFile);
+    assert(projectBefore.a && projectBefore.b && (projectBefore.a.trace || projectBefore.b.trace), "A/B fixture must include a historical trace");
   }
   const controlBefore=await js("document.querySelector('[data-testid=simulation-status]').textContent");
   await click("toggle-review");
@@ -136,6 +140,14 @@ async function run(){
     await until("document.querySelector('[data-testid=review-message]').textContent.includes('Cannot save')");
     assert.deepEqual(await fs.readFile(sameLeft),before[0]);
     assert.deepEqual(await fs.readFile(sameRight),before[1]);
+    const invalidTarget=path.join(sandbox,"directory.json");
+    await fs.mkdir(invalidTarget);
+    await fs.writeFile(path.join(invalidTarget,"keep.txt"),"keep");
+    saves.push(invalidTarget);
+    await button("另存 json");
+    await until("document.querySelector('[data-testid=review-message]').textContent.includes('Cannot save')");
+    assert.equal(await fs.readFile(path.join(invalidTarget,"keep.txt"),"utf8"),"keep");
+    assert.equal((await fs.readdir(sandbox)).some(name=>name.endsWith(".tmp")),false);
     const held=dialog.showOpenDialog;
     let finishDialog;
     dialog.showOpenDialog=()=>new Promise(resolve=>{finishDialog=resolve;});
