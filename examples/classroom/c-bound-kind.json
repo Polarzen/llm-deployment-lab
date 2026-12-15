@@ -1,0 +1,27 @@
+{
+  "kind": "llmlab-classroom-manifest",
+  "version": 1,
+  "mode": "Simulation",
+  "lesson": "bound-kind",
+  "lessonVersion": 1,
+  "axis": "context",
+  "focus": null,
+  "direction": "right-minus-left",
+  "left": {
+    "bytes": 12130,
+    "sha256": "2da3b00f8748f0dfd948181c834428fa6dc83f275739e10bb1fb25128d4f332b",
+    "reportVersion": 1,
+    "resourceRule": "phase3-resource-v1",
+    "kvLayout": "q8_0-q8_0",
+    "status": "complete"
+  },
+  "right": {
+    "bytes": 15026,
+    "sha256": "cb4c58a7f99528d4b606ecb4ca7241fe0ee681e81a7436a235540dc6873ef346",
+    "reportVersion": 1,
+    "resourceRule": "phase3-resource-v1",
+    "kvLayout": "q8_0-q8_0",
+    "status": "complete"
+  },
+  "requires": ["model-bound", "adjacent-resource-shortfall", "single-side-margin"]
+}

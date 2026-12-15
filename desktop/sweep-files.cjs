@@ -35,15 +35,16 @@ async function regular(filename,absent=false) {
     !samePath(await fs.realpath(filename),filename))) throw new Error("Choose an unlinked regular file.");
   return stat;
 }
-async function readFile(filename,max,noun="Plan",sizeLabel="16 KiB"){
+const sameStat=(a,b)=>a&&b&&a.dev===b.dev&&a.ino===b.ino&&a.size===b.size&&a.mtimeMs===b.mtimeMs&&a.ctimeMs===b.ctimeMs;
+async function readFileBytes(filename,max,noun="Plan",sizeLabel="16 KiB"){
   await checkedParent(filename);
   const stat=await regular(filename);
   if(stat.size>max) throw new Error(noun+" exceeds "+sizeLabel+".");
   const handle=await fs.open(filename,"r");
   try {
     const openStat=await handle.stat();
-    if(!openStat.isFile() || stat.ino!==openStat.ino || stat.dev!==openStat.dev ||
-      !(await regular(filename))) throw new Error(noun+" changed while opening.");
+    if(!openStat.isFile() || !sameStat(stat,openStat) ||
+      !sameStat(openStat,await regular(filename))) throw new Error(noun+" changed while opening.");
     const buffer=Buffer.alloc(max+1);
     let read=0;
     while(read<buffer.length){
@@ -52,9 +53,15 @@ async function readFile(filename,max,noun="Plan",sizeLabel="16 KiB"){
       read+=bytesRead;
     }
     if(read>max) throw new Error(noun+" exceeds "+sizeLabel+".");
-    try{return new TextDecoder("utf-8",{fatal:true}).decode(buffer.subarray(0,read));}
-    catch{throw new Error(noun+" is not valid UTF-8.");}
+    if(read!==openStat.size || !sameStat(openStat,await handle.stat()) ||
+      !sameStat(openStat,await regular(filename))) throw new Error(noun+" changed while opening.");
+    return buffer.subarray(0,read);
   } finally {await handle.close();}
+}
+async function readFile(filename,max,noun="Plan",sizeLabel="16 KiB"){
+  const bytes=await readFileBytes(filename,max,noun,sizeLabel);
+  try{return new TextDecoder("utf-8",{fatal:true}).decode(bytes);}
+  catch{throw new Error(noun+" is not valid UTF-8.");}
 }
 async function writeFile(filename,content,guard=()=>{}){
   const folder=await checkedParent(filename);
@@ -83,7 +90,7 @@ function limitText(value,limit){
   if(typeof value!=="string"||Buffer.byteLength(value,"utf8")>limit) throw new Error("Invalid content or size limit exceeded.");
   return value;
 }
-function attachSweepHandlers({window,ipcMain,dialog,checkSender,duringDialog,validation}) {
+function attachSweepHandlers({window,ipcMain,dialog,checkSender,duringDialog,validation,reviewGuards}) {
   const {planLimit,readSweepPlan,sweepPlanText,reportLimit,readSweepReport,sweepReportMarkdown}=validation;
   ipcMain.handle("sweep:open-plan",(event)=>{
     checkSender(event);
@@ -101,9 +108,15 @@ function attachSweepHandlers({window,ipcMain,dialog,checkSender,duringDialog,val
     });
   });
   const save=async(ext,content)=>{
+    const active=reviewGuards.activeFiles();
     const chosen=await dialog.showSaveDialog(window,{filters:filters(ext),defaultPath:"experiment"+ext});
     if(chosen.canceled)return null;
-    try {return await writeFile(fixedFile(chosen.filePath,ext),content);}
+    try {
+      const file=fixedFile(chosen.filePath,ext);
+      const protect=()=>{reviewGuards.protectInputs(file,active);reviewGuards.protectInputs(file);};
+      protect();
+      return await writeFile(file,content,protect);
+    }
     catch {throw new Error("Cannot save the selected local file. The previous file was not replaced.");}
   };
   ipcMain.handle("sweep:save-plan",(event,content)=>{
@@ -119,4 +132,4 @@ function attachSweepHandlers({window,ipcMain,dialog,checkSender,duringDialog,val
     return duringDialog(()=>save(format==="json"?".json":".md",limitText(output,reportLimit)));
   });
 }
-module.exports={attachSweepHandlers,fixedFile,readFile,writeFile,samePath,filters,limitText};
+module.exports={attachSweepHandlers,fixedFile,readFile,readFileBytes,writeFile,samePath,filters,limitText};

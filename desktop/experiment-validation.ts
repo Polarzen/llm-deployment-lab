@@ -3,3 +3,4 @@ export {reportLimit,readSweepReport,sweepReportMarkdown} from "../src/sweep-repo
 
 export { readReviewReport, ReportReviewError } from "../src/report-review.ts";
 export { compareReports, reviewSummaryText } from "../src/report-comparison.ts";
+export { bindClassroom, classroomEvidence, classroomEvidenceText, classroomEvidenceLimit, classroomManifestLimit, lessonRequest, manifestFingerprint, prepareClassroom, readClassroomManifest, reportSnapshot } from "../src/classroom.ts";

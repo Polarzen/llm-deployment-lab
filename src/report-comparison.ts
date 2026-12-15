@@ -1,4 +1,4 @@
-import { referenceModels } from "./model-registry.ts";
+import { referenceModels, workspaceModels } from "./model-registry.ts";
 import type { ReadableReport } from "./report-review.ts";
 
 type ReportRow = ReadableReport["points"][number];
@@ -179,6 +179,25 @@ function conditions(report: ReadableReport) {
       return l < r ? -1 : l > r ? 1 : 0;
     });
   const geometry = b.model?.geometry;
+  const synthetic =
+    b.model?.source === "synthetic-catalog" &&
+    workspaceModels.some(
+      (entry) =>
+        entry.id === b.model?.id &&
+        geometry &&
+        (
+          [
+            "architecture",
+            "parameters",
+            "layers",
+            "hidden",
+            "heads",
+            "kvHeads",
+            "headDim",
+            "maxContext",
+          ] as const
+        ).every((key) => entry[key] === geometry[key]),
+    );
   // Aliases are not cross-report identity. Do not preserve foreign text (names, basis, IDs).
   return {
     rule: {
@@ -200,7 +219,7 @@ function conditions(report: ReadableReport) {
           maxContext: geometry.maxContext,
           source: b.model?.source ?? null,
           revision: catalog?.revision ?? null,
-          identityComplete: b.model?.source === "synthetic-catalog" || !!catalog,
+          identityComplete: synthetic || !!catalog,
         }
       : null,
     fixed: {

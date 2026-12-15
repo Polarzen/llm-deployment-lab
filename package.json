@@ -23,7 +23,10 @@
     "desktop:smoke": "electron desktop/smoke.cjs",
     "desktop:smoke:restart": "electron desktop/sweep-restart-smoke.cjs",
     "desktop:smoke:review": "electron desktop/report-review-smoke.cjs",
-    "desktop:smoke:review-restart": "electron desktop/report-review-smoke.cjs --review-restart"
+    "desktop:smoke:review-restart": "electron desktop/report-review-smoke.cjs --review-restart",
+    "example:phase6": "node examples/phase6.ts",
+    "desktop:smoke:classroom": "node examples/generate-phase6-validation-reports.ts && electron desktop/classroom-smoke.cjs",
+    "desktop:smoke:classroom-restart": "electron desktop/classroom-smoke.cjs --classroom-restart"
   },
   "devDependencies": {
     "@biomejs/biome": "2.3.11",

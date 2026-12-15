@@ -1,0 +1,27 @@
+{
+  "kind": "llmlab-classroom-manifest",
+  "version": 1,
+  "mode": "Simulation",
+  "lesson": "gpu-margin",
+  "lessonVersion": 1,
+  "axis": "context",
+  "focus": 8472,
+  "direction": "right-minus-left",
+  "left": {
+    "bytes": 16050,
+    "sha256": "7f5e7a97f5fa87cd17d3c60d281712a28e558992ba96afd3deb78f72a3581826",
+    "reportVersion": 1,
+    "resourceRule": "phase3-resource-v1",
+    "kvLayout": "q8_0-q8_0",
+    "status": "complete"
+  },
+  "right": {
+    "bytes": 16041,
+    "sha256": "67f23ab45f859b4118b81868784e680bb8c40ce0305db43681739b220c74878c",
+    "reportVersion": 1,
+    "resourceRule": "phase3-resource-v1",
+    "kvLayout": "q8_0-q8_0",
+    "status": "complete"
+  },
+  "requires": ["common-executed", "gpu-budget", "gpu-demand", "gpu-margin"]
+}
