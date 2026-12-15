@@ -385,6 +385,7 @@ async function run() {
 
   const scratch = control("scratchMiB");
   const unknown = control("scratchUnknown");
+  const expectScratch = (amount, isUnknown) => until(el(scratch)+"?.value==="+JSON.stringify(amount)+" && "+el(unknown)+"?.checked==="+String(isUnknown),"actual scratch draft and unknown state");
   const current = panel + " [data-sensitivity-current]";
   const chart = panel + " [data-sensitivity-axis]";
   const chartMarker = kind => chart + " " + attr("data-marker", kind);
@@ -485,15 +486,19 @@ async function run() {
   await edit(scratch,271);
   assert.match(await text(current),/271\s*MiB/);
   await press(unknown);
+  await expectScratch("271",true);
   assert.equal(await value(scratch),"271");
   assert.match(await text(current),/当前输入.*未知/);
   await press(tx("scratch-example"));
+  await expectScratch("320",false);
   assert.equal(await value(scratch),"320");
   assert.equal(await checked(unknown),false);
   await press(tx("restore-custom"));
+  await expectScratch("271",false);
   assert.equal(await value(scratch),"271");
   assert.equal(await checked(unknown),false);
   await press(tx("scratch-example"));
+  await expectScratch("320",false);
   assert.equal(await value(scratch),"320");
   await previewControl(sx("current"),320);
   out.local320 = await readPreview("local",320);
@@ -703,6 +708,7 @@ async function run() {
     await pick(6);
     await press(scope("adjacent"));
     await press(tx("scratch-example"));
+    await expectScratch("320",false);
     await previewControl(firstFeasible,283);
     await returnSequence();
     assert.deepEqual(await liveDrafts(),beforeDrafts,"live adapter drafts must remain unchanged");
@@ -720,6 +726,7 @@ async function run() {
   await pick(6);
   await press(scope("adjacent"));
   await press(unknown);
+  await expectScratch("",false);
   await edit(scratch,271);
   await previewControl(firstFeasible,283);
   await expectAttr(preview,"data-mib",283);
