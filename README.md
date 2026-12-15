@@ -10,7 +10,7 @@ A Packet Tracer-inspired local LLM deployment simulation platform with virtual h
 3. 重载示例，把第 2 行的激活策略设成未知。第 3 行仍确定超预算，但首次位置未定；未知的峰值不是零。恢复第 2 行，再将第 3 行移到最前，结论变为「起始即超预算」。
 4. 返回双方案会丢弃临时序列，左右输入、项目及 A/B 资源账本保留。也可以随时返回并从另一侧重新建立序列。
 
-并排的前反向与更新条从同一零点比较；不相加，也不连接成连续曲线。节点是彼此独立的稳定更新窗口，不计点间切换或暂存开销，不预测真实训练结果或 OOM。详见[估算与判定规则](docs/architecture/ADAPTER_MEMORY.md#phase-9-有序配置与首次越界)。
+并排的前反向与更新条从同一零点比较；不相加，也不连接成连续曲线。节点是彼此独立的稳定更新窗口；关闭下述对照时，不计算点间暂存开销，不预测真实训练结果或 OOM。详见[估算与判定规则](docs/architecture/ADAPTER_MEMORY.md#phase-9-有序配置与首次越界)。
 
 离线复算：`npm run example:phase9`（默认、早期未知、下界越界、主导换位）。核心与示例：`npm run check`，以及 `example`、`example:phase3`、`example:phase4`、`example:phase5`、`example:phase7`、`example:phase8`、`example:phase9`。Windows 用 `npm.cmd run desktop:build`、`npm.cmd run desktop:smoke:sequence` 与 `npm.cmd run desktop:smoke:sequence-restart`；也应保留既有桌面、复核、采样与双方案 smoke 及重启验证。提交前运行 `git diff --check`。
 
@@ -110,3 +110,13 @@ Windows PowerShell 如遇脚本执行策略限制，用 npm.cmd 替代 npm。[�
 Windows 先运行 npm.cmd run desktop:build，再运行 npm.cmd run desktop。打开「采样实验室 · Simulation」，保持默认 Seed 1000，点「同步采样」。同一个 u≈0.6236204：左温度 1.00 选「雨」，右温度 0.50 选「云」。两侧最高分仍是「云」，但累计区间不同。点击「为什么」查精确数值。npm run example:phase7 可离线复算，不启动桌面。不需要项目文件、外部数据或真实模型。
 
 [操作与验收](docs/PHASE_7_EXPERIMENTS.md) · [采样规则](docs/architecture/TOKEN_SAMPLING.md) · [最终报告](docs/PHASE_7_FINAL_REPORT.md)
+
+
+## Phase 10 · 配置切换显存 · Simulation
+
+在「微调资源 → 载入示例 → 配置序列」选择第 6 行，展开「切换显存」，再点「使用 320 MiB 示例」。前一行与当前行组成有向切换 5 → 6。有效预算是 8,053,063,680 B。旧、新稳定峰值都在预算内；先释放旧工作区的切换峰值是 7,957,127,168 B（余 95,936,512 B），先申请新激活缓冲则是 8,091,344,896 B（超 38,281,216 B）。
+点击任一步可以核对申请、释放及存活分项。暂存 256 MiB 时两种顺序均未超，448 MiB 时均超；选择「大小未知」后只能显示确有证据的下界，取消未知会重新校验原草稿。缩放与单位不会抹去原始字节。
+
+「原始稳定节点结论」与「包含切换的路径」分别定位。完整七行例子的稳定首次超限为节点 3，两种顺序的路径首次超限为切换 2 → 3，不能把示范的 5 → 6 当作全程首次。先释放路径最高是节点 7；先申请路径最高是切换 6 → 7。返回双方案会丢弃临时状态。相同配置也按重新准备缓冲的假设建模，不涉及真实训练、分配器或硬件安全保证。
+
+[npm run example:phase10 的算例与复现实验](docs/PHASE_10_EXPERIMENTS.md) · [显存生命周期与证据规则](docs/architecture/ADAPTER_MEMORY.md#phase-10-切换显存) · [验收与交付](docs/PHASE_10_FINAL_REPORT.md)

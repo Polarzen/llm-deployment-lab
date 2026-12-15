@@ -161,6 +161,14 @@ async function run() {
   await shot("first-over", first);
   const map = ["effectiveBatch", "tokensPerUpdate", "activationBytes", "forwardBackwardPeakBytes",
     "updatePeakBytes", "peakBytes", "lowerBoundBytes", "marginBytes", "dominantStage", "status"];
+  const integer = raw => {
+    assert.match(raw, /^-?\d+$/);
+    const n = Number(raw);
+    assert(Number.isSafeInteger(n));
+    return n;
+  };
+  const nullableInteger = raw => raw === "unknown" ? null : integer(raw);
+  const details = i => pane + " " + attr("data-sequence-details", i);
   async function capture() {
     const rows = [];
     for (let i = 1; i <= await tally(); i++) {
@@ -169,7 +177,30 @@ async function run() {
       const unknowns = await js(els(reasons) + ".flatMap(e=>e.dataset.unknownReason.split(',')).sort()");
       rows.push({ fields, unknowns });
     }
-    return { rows, first: await Promise.all(["data-kind", "data-first-over", "data-first-unknown"].map(name => get(first, name))) };
+    const selected = integer(await get(pane + ' [data-sequence-row][data-selected="true"]', "data-sequence-row"));
+    const adjacent = [];
+    for (let i = 1; i <= rows.length; i++) {
+      await pick(i);
+      const detail = details(i);
+      const from = await get(detail, "data-previous-index");
+      const entries = await js(els(detail + " [data-difference]") +
+        ".map(e=>[e.dataset.difference,e.dataset.before,e.dataset.after,e.dataset.value])");
+      const comparison = entries.map(([field,left,right,delta]) => ({
+        field, left: nullableInteger(left), right: nullableInteger(right), delta: nullableInteger(delta),
+      }));
+      if (from === null) assert.deepEqual(comparison, []);
+      adjacent.push(from === null ? null : {fromIndex: integer(from), toIndex: i, comparison});
+    }
+    await pick(selected);
+    await until(el(details(selected)));
+    const badges = await js(els(pane + " [data-transition]") +
+      '.map(e=>[e.dataset.transitionFrom,e.dataset.transitionTo,e.dataset.transition,e.closest("[data-sequence-row]").dataset.sequenceRow])');
+    const transitions = badges.map(([from,to,kind,displayedAt]) => {
+      assert.equal(to, displayedAt);
+      assert.match(kind, /^(?:over|recovered)$/);
+      return {fromIndex:integer(from), toIndex:integer(to), kind};
+    });
+    return { rows, first: await Promise.all(["data-kind","data-first-over","data-first-unknown"].map(name => get(first,name))), adjacent, transitions };
   }
   const delta = async key => {
     const raw = await get(attr("data-difference", key), "data-value");
@@ -196,7 +227,9 @@ async function run() {
   assert.equal(await delta("peakBytes"), 0);
   assert.equal(await delta("effectiveBatch"), 24);
   assert.equal(await delta("nominalTokens"), 98304);
+  const crossing = (fromIndex,toIndex,kind) => ({fromIndex,toIndex,kind});
   result.defaults = await capture();
+  assert.deepEqual(result.defaults.transitions, [crossing(2,3,"over"),crossing(3,4,"recovered"),crossing(6,7,"over")]);
   assert.deepEqual(result.defaults.rows.map(x => x.fields[0]), batches);
   assert.deepEqual(result.defaults.rows.map(x => x.fields[1]), tokens);
   assert.deepEqual(result.defaults.rows.map(x => x.fields[5]), peaks);
@@ -214,6 +247,8 @@ async function run() {
   await expectAttr(first, "data-kind", "first-uncertain");
   await expectAttr(first, "data-first-unknown", 2);
   result.unknown = await capture();
+  assert.deepEqual(result.unknown.transitions, [crossing(3,4,"recovered"),crossing(6,7,"over")]);
+  for (const i of [1,2]) assert.equal(result.unknown.adjacent[i].comparison.find(x=>x.field==="activations").delta,null);
   assert.deepEqual(result.unknown.rows[1].fields.slice(2, 8), [null, null, 3695714304, null, 3920109568, null]);
   await shot("early-unknown", row(2));
   await select(row(2) + " " + field("activation"), "layerwise");
@@ -315,6 +350,7 @@ async function run() {
   assert.equal(await delta("forwardBackward"), -2818572288);
   assert.equal(await delta("peakBytes"), -2506096640);
   result.shift = await capture();
+  assert.deepEqual(result.shift.transitions, [crossing(1,2,"over"),crossing(2,3,"recovered")]);
   assert.deepEqual(result.shift.rows.slice(1).map(x => x.fields.slice(4, 9)),
     [[5708980224, 8215076864, 8215076864, -162013184, "forward-backward"],
       [5708980224, 5708980224, 5708980224, 2344083456, "update"]]);
@@ -371,7 +407,8 @@ async function run() {
     "import {defaultAdapterSequence, createAdapterSequenceSource, adapterSequenceNodeFromPlan, estimateAdapterSequence} from './src/adapter-sequence.ts';",
     "const {source,nodes}=defaultAdapterSequence();",
     "const n=x=>x==null?'':String(x);",
-    "const snap=(s,ns)=>{const x=estimateAdapterSequence(s,ns);return {rows:x.rows.map(({estimate:e})=>({fields:[e.effectiveBatch,e.nominalTokens,e.components.activations,e.forwardBackward.bytes,e.update.bytes,e.peakBytes,e.lowerBoundBytes,e.marginBytes,e.dominantStage,e.status],unknowns:[...e.unknowns].sort()})),first:[x.first.kind,n(x.first.firstOverIndex),n(x.first.firstUnknownIndex)]}};",
+    "const adj=({index,previous:p})=>p===null?null:{fromIndex:p.index,toIndex:index,comparison:[...['effectiveBatch','nominalTokens'].map(field=>({field,left:p[field].before,right:p[field].after,delta:p[field].delta})),...p.comparison.filter(({field})=>!['trainableParameters','totalParameters','matrixCount'].includes(field)).map(({field,left,right,delta})=>({field,left,right,delta}))]};",
+    "const snap=(s,ns)=>{const x=estimateAdapterSequence(s,ns);return {rows:x.rows.map(({estimate:e})=>({fields:[e.effectiveBatch,e.nominalTokens,e.components.activations,e.forwardBackward.bytes,e.update.bytes,e.peakBytes,e.lowerBoundBytes,e.marginBytes,e.dominantStage,e.status],unknowns:[...e.unknowns].sort()})),first:[x.first.kind,n(x.first.firstOverIndex),n(x.first.firstUnknownIndex)],adjacent:x.rows.map(adj),transitions:x.transitions}};",
     "const s=w=>createAdapterSequenceSource(source.layoutId,{...source.plan,updateWorkspaceMiB:w},source.budget);",
     "console.log(JSON.stringify({defaults:snap(source,nodes),unknown:snap(source,nodes.map((x,i)=>i===1?{...x,activation:null}:x)),shift:snap(s(2048),nodes.filter((_,i)=>[0,2,3].includes(i))),workspaceUnknown:snap(s(null),[adapterSequenceNodeFromPlan(source.plan)])}));",
   ].join("\n");
