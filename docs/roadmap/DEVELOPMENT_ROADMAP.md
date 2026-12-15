@@ -13,9 +13,10 @@
 |8 微调资源|LoRA / QLoRA 双方案、分项字节、阶段峰值与相邻微批边界|[详细 GOAL](PHASE_8_GOAL.zh-CN.md) · [架构与假设](../architecture/ADAPTER_MEMORY.md) · [交付报告](../PHASE_8_FINAL_REPORT.md) · PR #10 已合入|
 |9 训练配置序列|单卡固定方案下的有序节点、首次越界、未知证据与相邻字节差异|[详细 GOAL](PHASE_9_GOAL.zh-CN.md) · [原始候选](PHASE_9_GOAL.md) · [操作](../../README.md#phase-9--训练配置序列--simulation) · [架构](../architecture/ADAPTER_MEMORY.md)|
 |10 配置切换显存|两种有限的内存分配顺序、切换与完整路径的峰值、条件上下界和分项证据|[详细 GOAL](PHASE_10_GOAL.zh-CN.md) · [验收](../PHASE_10_EXPERIMENTS.md) · [架构](../architecture/ADAPTER_MEMORY.md#phase-10-切换显存)|
+|11 暂存敏感性|完整和相邻路径的整数临界值、峰值换位、未知区间和只读预览|[详细 GOAL](PHASE_11_GOAL.zh-CN.md) · [验收](../PHASE_11_EXPERIMENTS.md) · [架构](../architecture/ADAPTER_MEMORY.md#phase-11-暂存敏感性)|
 
 ## 状态与基线
 
-Phase 7 已经通过 PR #8 合入（`a5be4d3`）。`cff6f7b` 是独立的课堂模块移除前置提交，不计作 Phase 8 新功能。Phase 8 的[原独立提案](PHASE_8_GOAL.md)保留供参考，实施以详细 GOAL 为准。Phase 9 在独立分支实施，保留原始候选供参考；验收及合入状态以交付报告和 PR 为准。Phase 9 已由 PR #12 合入，main f3c2dc6。Phase 10 单独交付，具体状态查看其草稿 PR 与验收报告。未自动启动 Phase 11。
+Phase 7 已经通过 PR #8 合入（`a5be4d3`）。`cff6f7b` 是独立的课堂模块移除前置提交，不计作 Phase 8 新功能。Phase 8 的[原独立提案](PHASE_8_GOAL.md)保留供参考，实施以详细 GOAL 为准。Phase 9 在独立分支实施，保留原始候选供参考；验收及合入状态以交付报告和 PR 为准。Phase 9 已由 PR #12 合入，main f3c2dc6。Phase 10 已由 PR #13 合入，main 78536b9。Phase 11 依明确授权独立实施；交付状态见其 PR。Phase 12 仅保留候选。
 
 各阶段保持离线，不加载模型权重，不执行真实训练、推理或宿主命令。无教师/学生角色、课堂管理、习题、评分或提交入口。

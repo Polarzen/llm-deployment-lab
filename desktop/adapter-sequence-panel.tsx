@@ -178,7 +178,7 @@ export function AdapterSequencePanel({initial, origin, example, unit, setUnit, o
       })}</tbody></table>
     </div>
     {active&&<SequenceDetails row={active} previous={result?.rows[index-1]} unit={unit}/>}
-    <AdapterTransitionPanel controller={transition} selectedIndex={index+1}
+    <AdapterTransitionPanel controller={transition} source={source} nodes={nodes} sequenceKey={rows.map(row=>row.id).join(',')} selectedIndex={index+1}
       onSelect={p=>choose(p.kind==="node"?p.index-1:p.toIndex-1,p.kind==="node")} format={(value,signed)=>bytes(value,unit,signed)}/>
   </section>;
 }

@@ -35,7 +35,10 @@
     "desktop:smoke:sequence-restart": "electron desktop/adapter-sequence-smoke.cjs --sequence-restart",
     "example:phase10": "node examples/phase10.ts",
     "desktop:smoke:transition": "electron desktop/adapter-transition-smoke.cjs",
-    "desktop:smoke:transition-restart": "electron desktop/adapter-transition-smoke.cjs --transition-restart"
+    "desktop:smoke:transition-restart": "electron desktop/adapter-transition-smoke.cjs --transition-restart",
+    "example:phase11": "node examples/phase11.ts",
+    "desktop:smoke:sensitivity": "electron desktop/adapter-sensitivity-smoke.cjs",
+    "desktop:smoke:sensitivity-restart": "electron desktop/adapter-sensitivity-smoke.cjs --sensitivity-restart"
   },
   "devDependencies": {
     "@biomejs/biome": "2.3.11",

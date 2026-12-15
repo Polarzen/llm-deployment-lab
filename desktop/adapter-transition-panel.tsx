@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from "react";
+import { AdapterSensitivityPanel } from "./adapter-sensitivity-panel.tsx";
 import {
   TRANSITION_ORDERS, estimateAdapterTransition, parseTransitionScratch,
   type AdapterTransitionEstimate, type TransitionObject, type TransitionObjectKind,
@@ -36,6 +37,7 @@ export function useAdapterTransition(source:Source,nodes:Nodes|null) {
   const [enabled,setEnabled]=useState(false);
   const [scratchUnknown,setScratchUnknown]=useState(true);
   const [scratchDraft,setScratchDraft]=useState("");
+  const [lastCustom,setLastCustom]=useState<string|null>(null);
   let scratchMiB:number|null=null, scratchError:string|null=null, calculationError:string|null=null;
   let result:AdapterTransitionEstimate|null=null;
   if(enabled&&!scratchUnknown) {
@@ -46,7 +48,13 @@ export function useAdapterTransition(source:Source,nodes:Nodes|null) {
     try { result=estimateAdapterTransition(source,nodes,scratchMiB); }
     catch(e){ calculationError=e instanceof Error?e.message:String(e); }
   }
-  return {enabled,setEnabled,scratchUnknown,setScratchUnknown,scratchDraft,setScratchDraft,result,scratchError,calculationError,
+  const editScratchDraft=(text:string)=>{
+    setScratchDraft(text);
+    try { parseTransitionScratch(text); setLastCustom(text); } catch { /* Keep the last valid custom value. */ }
+  };
+  return {enabled,setEnabled,scratchUnknown,setScratchUnknown,scratchDraft,setScratchDraft:editScratchDraft,result,scratchError,calculationError,
+    canRestoreCustom:lastCustom!==null&&(scratchDraft!==lastCustom||scratchUnknown),
+    restoreCustom:()=>{if(lastCustom!==null){setScratchDraft(lastCustom);setScratchUnknown(false);}},
     applyExample:()=>{setScratchDraft("320");setScratchUnknown(false);}};
 }
 function Amount({field,value,format,signed=false}:{field:string;value:number|null;format:Format;signed?:boolean}) {
@@ -155,8 +163,8 @@ function BoundaryView({boundary,budget,format}:{boundary:Boundary;budget:number;
     <div className="ad-transition-grid">{TRANSITION_ORDERS.map(order=><OrderView key={order} order={order} boundary={boundary} scale={scale} budget={budget} format={format}/>)}</div>
   </div>;
 }
-export function AdapterTransitionPanel({controller,selectedIndex,onSelect,format}:{controller:ReturnType<typeof useAdapterTransition>;selectedIndex:number;onSelect:(p:TransitionPosition)=>void;format:Format}){
-  const {enabled,setEnabled,scratchDraft,setScratchDraft,scratchUnknown,setScratchUnknown,applyExample,result,scratchError,calculationError}=controller;
+export function AdapterTransitionPanel({controller,source,nodes,sequenceKey,selectedIndex,onSelect,format}:{controller:ReturnType<typeof useAdapterTransition>;source:Source;nodes:Nodes|null;sequenceKey:string;selectedIndex:number;onSelect:(p:TransitionPosition)=>void;format:Format}){
+  const {enabled,setEnabled,scratchDraft,setScratchDraft,scratchUnknown,setScratchUnknown,applyExample,canRestoreCustom,restoreCustom,result,scratchError,calculationError}=controller;
   const content=useId(), label=useId(), scratchErrorId=useId();
   const boundaryHeading=useRef<HTMLHeadingElement>(null);
   const requestedFocus=useRef(false);
@@ -180,11 +188,13 @@ export function AdapterTransitionPanel({controller,selectedIndex,onSelect,format
         <label className="ad-field">切换暂存（MiB）<input value={scratchDraft} data-field="scratchMiB" inputMode="numeric" disabled={scratchUnknown}
           aria-invalid={Boolean(scratchError)} aria-describedby={scratchError?scratchErrorId:undefined} onChange={e=>setScratchDraft(e.currentTarget.value)}/></label>
         <label><input type="checkbox" data-field="scratchUnknown" checked={scratchUnknown} onChange={e=>setScratchUnknown(e.currentTarget.checked)}/> 大小未知</label>
-        <button type="button" data-action="transition-scratch-example" onClick={applyExample}>使用 320 MiB 示例</button>
+        <button type="button" data-action="transition-scratch-example" onClick={applyExample}>使用 320 MiB 示例（替换当前值）</button>
+        <button type="button" data-action="transition-restore-custom" disabled={!canRestoreCustom} onClick={restoreCustom}>恢复上次自定义值</button>
       </div>
       {scratchError&&<p id={scratchErrorId} role="alert" className="ad-error" data-transition-invalid="scratch">{scratchError}</p>}
       {calculationError&&<p role="alert" className="ad-error" data-transition-invalid="estimate">当前切换对照无法计算：{calculationError}</p>}
       {!result&&!scratchError&&!calculationError&&<p data-transition-invalid="sequence">修正配置序列草稿后查看切换与路径。</p>}
+      <AdapterSensitivityPanel source={source} nodes={nodes} sequenceKey={sequenceKey} selectedIndex={selectedIndex} currentScratch={result?.scratchMiB??null} scratchInvalid={Boolean(scratchError)} format={format} onSelect={navigate}/>
       {result&&<>
         <h4 ref={boundaryHeading} tabIndex={-1}>当前切换{boundary?" "+boundary.fromIndex+" → "+boundary.toIndex:""}</h4>
         <p>有效预算 <Amount field="budgetBytes" value={result.budgetBytes} format={format}/>；

@@ -13,6 +13,7 @@ import {
 } from "./adapter-sequence.ts";
 
 export const ADAPTER_TRANSITION_RULE = "adapter-transition-v1";
+export const ADAPTER_TRANSITION_MAX_SCRATCH_MIB = 16_384;
 export const TRANSITION_ORDERS = ["release-first", "allocate-first"] as const;
 export type TransitionOrder = (typeof TRANSITION_ORDERS)[number];
 export type TransitionPosition =
@@ -64,7 +65,11 @@ export function parseTransitionScratch(text: string): number {
 }
 
 function validateScratch(scratchMiB: number): number {
-  if (!Number.isSafeInteger(scratchMiB) || scratchMiB < 0 || scratchMiB > 16_384)
+  if (
+    !Number.isSafeInteger(scratchMiB) ||
+    scratchMiB < 0 ||
+    scratchMiB > ADAPTER_TRANSITION_MAX_SCRATCH_MIB
+  )
     throw new AdapterInputError(
       "scratchMiB",
       "must be an integer from 0 through 16384 MiB or null",
@@ -266,8 +271,9 @@ function evaluatePath(
   budget: number,
 ) {
   const positions: PositionPeak[] = [];
+  const arrivals = new Map(boundaries.map((boundary) => [boundary.toIndex, boundary]));
   for (const row of rows) {
-    const boundary = boundaries[row.index - 2];
+    const boundary = arrivals.get(row.index);
     if (boundary) {
       const { peakBytes, lowerBoundBytes, marginBytes, minimumExcessBytes, status } =
         boundary.orders[order];
@@ -325,18 +331,33 @@ function evaluatePath(
   };
 }
 
+export type AdapterTransitionScope = { kind: "full" } | { kind: "adjacent"; toIndex: number };
+
+function rowsForScope(rows: AdapterSequenceRow[], scope: AdapterTransitionScope) {
+  if (typeof scope !== "object" || scope === null)
+    throw new AdapterInputError("scope", "must be full or adjacent");
+  if (scope.kind === "full") return rows;
+  if (scope.kind !== "adjacent")
+    throw new AdapterInputError("scope.kind", "must be full or adjacent");
+  if (!Number.isSafeInteger(scope.toIndex) || scope.toIndex < 2 || scope.toIndex > rows.length)
+    throw new AdapterInputError("scope.toIndex", "must identify a row with a direct predecessor");
+  return rows.slice(scope.toIndex - 2, scope.toIndex);
+}
+
 /** Evaluate only the two declared whole-object lifetimes; this is not an allocator simulation. */
 export function estimateAdapterTransition(
   source: AdapterSequenceSource,
   nodes: readonly AdapterSequenceNode[],
   scratchMiB: number | null,
+  scope: AdapterTransitionScope = { kind: "full" },
 ) {
   const scratchBytes = scratchMiB === null ? null : validateScratch(scratchMiB) * MIB;
   const sequence = estimateAdapterSequence(source, nodes);
   const budgetBytes = sequence.rows[0]?.estimate.budgetBytes ?? 0;
   const boundaries: ReturnType<typeof evaluateBoundary>[] = [];
+  const rows = rowsForScope(sequence.rows, scope);
   let previous: AdapterSequenceRow | undefined;
-  for (const row of sequence.rows) {
+  for (const row of rows) {
     if (previous) boundaries.push(evaluateBoundary(previous, row, scratchBytes, budgetBytes));
     previous = row;
   }
@@ -347,8 +368,8 @@ export function estimateAdapterTransition(
     scratchMiB,
     boundaries,
     paths: {
-      "release-first": evaluatePath(sequence.rows, boundaries, "release-first", budgetBytes),
-      "allocate-first": evaluatePath(sequence.rows, boundaries, "allocate-first", budgetBytes),
+      "release-first": evaluatePath(rows, boundaries, "release-first", budgetBytes),
+      "allocate-first": evaluatePath(rows, boundaries, "allocate-first", budgetBytes),
     },
   };
 }
