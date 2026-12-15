@@ -74,3 +74,7 @@ Windows PowerShell 如遇脚本执行策略限制，用 npm.cmd 替代 npm。[�
 ## Phase 4: 离线批量实验 · Simulation
 
 在 Windows 应用中打开 examples/phase3-resource-reference.llmlab，选择「批量实验 · Simulation」，导入 examples/phase4-*.llmplan 之一，先校验、预览，再显式运行。支持上下文、并发与 GPU 卸载层数；可取消、检查每个点、确认应用到同一可编辑场景并手动 Run。JSON 与 Markdown 是脱敏的只读报告。运行 npm run example:phase4 查看同核心的四组离线示例；详见 [实验手册](docs/PHASE_4_EXPERIMENTS.md)。
+
+## Phase 5：离线报告复核
+
+在 Windows 桌面点击「报告复核 · Simulation」，选择两份完整 v1 JSON。练习用 examples/report-review/pressure-left.json 与 pressure-right.json。选 8472 查看正好通过与少 1 B 的差异，交换左右，预览并另存 JSON 或 Markdown。原报告和工作区只读。另见 [实验与验证](docs/PHASE_5_EXPERIMENTS.md)及[比较格式](docs/architecture/REPORT_COMPARISON.md)。

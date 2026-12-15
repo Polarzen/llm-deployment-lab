@@ -17,3 +17,10 @@ contextBridge.exposeInMainWorld("sweepFiles",Object.freeze({
     return ipcRenderer.invoke("sweep:export-report",format,bounded(text,1048576));
   },
 }));
+
+contextBridge.exposeInMainWorld("reviewFiles",Object.freeze({
+  open:(side)=>ipcRenderer.invoke("review:open",side),
+  clear:(side)=>ipcRenderer.invoke("review:clear",side),
+  swap:()=>ipcRenderer.invoke("review:swap"),
+  save:(format)=>ipcRenderer.invoke("review:save",format)
+}));

@@ -16,3 +16,7 @@
 ## Phase 4 additions
 
 Threats: duplicate JSON keys, invalid UTF-8, over-budget input, malicious textual markers, stale confirmation, leaked external allocations, report/plan format confusion, and failed atomic replacement. Controls: strict parser, preflight, isolated Workspace and bounded yield, identity/revision check, typed whitelisted projection, sender-checked fixed IPC and local-file checks. Native dialogs choose endpoints; the renderer cannot pass paths. Windows Electron evidence covers denied invalid files, canceled dialog, atomic failure, explicit apply, and restart. This does not claim full OS monitoring, a third-party audit or real-inference security.
+
+## Phase 5：不可信报告与摘要
+
+外来结构、重复键、异常数字、不可解设备引用和矛盾证据均在受限入口校验。主进程保留受控输入身份和每侧版本；路径不进渲染器。系统对话框、来源检查、文件上限、链接和同目录临时替换分别保护入口和出口。报告文字无链接、HTML、网络或命令能力。未解决报告签名、真实测量及模型身份等边界。

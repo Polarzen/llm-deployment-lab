@@ -23,3 +23,15 @@ main{height:100vh;display:grid;grid-template-rows:auto auto minmax(290px,1fr) 25
 .sweep-scroll td:first-child,.sweep-scroll td:last-child {text-align:left}
 
 main.sweep-mode {grid-template-rows:auto auto minmax(0,1fr)} .sweep-layout {overflow:auto} .sweep-mode .layout,.sweep-mode .foot {display:none}
+
+.review-page { display:block; height:100vh; overflow:auto; padding:16px; box-sizing:border-box; }
+.review-toolbar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-block:8px; }
+.review-sides { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.review-page .panel { padding:12px; min-width:0; overflow-wrap:anywhere; }
+.review-page [role=status] { min-height:1.25em; }
+.review-scroll { width:100%; overflow-x:auto; }
+.review-scroll table { min-width:1140px; width:100%; border-collapse:collapse; }
+.review-scroll td,.review-scroll th { padding:8px; text-align:left; }
+.review-page pre { max-height:360px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
+.review-page details p { margin:5px 0; }
+.app-review-hidden { display:none !important; }

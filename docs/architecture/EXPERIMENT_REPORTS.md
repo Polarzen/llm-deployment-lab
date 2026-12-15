@@ -9,3 +9,5 @@
 - 复现：打开原 .llmlab，再按报告摘要匹配型号组成、设备拓扑、规则与有效配置；若预留/临时故障不在源项目，先按字节和设备别名显式重建。报告不能恢复私有项目或活动分配。没有原项目时不能保证仅凭计划复现。
 
 见 examples/phase4-redacted-summary.json（合成示例的少量字段）。报告没有 TTFT、TPOT、tokens/s 数字，也不把逻辑耗时解释为性能。Exact Metadata 与 Analytical Estimate 只在证据覆盖范围内成立。
+
+Phase 5 保持本合同 v1 不变，新增独立的外部只读复核及摘要入口，见 [REPORT_COMPARISON.md](REPORT_COMPARISON.md)。摘要不能作为原报告导入。

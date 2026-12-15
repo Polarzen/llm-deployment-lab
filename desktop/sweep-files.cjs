@@ -35,15 +35,15 @@ async function regular(filename,absent=false) {
     !samePath(await fs.realpath(filename),filename))) throw new Error("Choose an unlinked regular file.");
   return stat;
 }
-async function readFile(filename,max){
+async function readFile(filename,max,noun="Plan",sizeLabel="16 KiB"){
   await checkedParent(filename);
   const stat=await regular(filename);
-  if(stat.size>max) throw new Error("Plan exceeds 16 KiB.");
+  if(stat.size>max) throw new Error(noun+" exceeds "+sizeLabel+".");
   const handle=await fs.open(filename,"r");
   try {
     const openStat=await handle.stat();
     if(!openStat.isFile() || stat.ino!==openStat.ino || stat.dev!==openStat.dev ||
-      !(await regular(filename))) throw new Error("Plan changed while opening.");
+      !(await regular(filename))) throw new Error(noun+" changed while opening.");
     const buffer=Buffer.alloc(max+1);
     let read=0;
     while(read<buffer.length){
@@ -51,12 +51,12 @@ async function readFile(filename,max){
       if(bytesRead===0)break;
       read+=bytesRead;
     }
-    if(read>max) throw new Error("Plan exceeds 16 KiB.");
+    if(read>max) throw new Error(noun+" exceeds "+sizeLabel+".");
     try{return new TextDecoder("utf-8",{fatal:true}).decode(buffer.subarray(0,read));}
-    catch{throw new Error("Plan is not valid UTF-8.");}
+    catch{throw new Error(noun+" is not valid UTF-8.");}
   } finally {await handle.close();}
 }
-async function writeFile(filename,content){
+async function writeFile(filename,content,guard=()=>{}){
   const folder=await checkedParent(filename);
   const before=await regular(filename,true);
   const temp=path.join(folder,".llmlab-"+randomUUID()+".tmp");
@@ -70,6 +70,7 @@ async function writeFile(filename,content){
     const current=await regular(filename,true);
     if(Boolean(before)!==Boolean(current) || (current && (current.dev!==before.dev || current.ino!==before.ino ||
       current.mtimeMs!==before.mtimeMs || current.size!==before.size))) throw new Error("Target changed.");
+    guard();
     await fs.rename(temp,filename);
   } catch (error) {
     if(created) await fs.unlink(temp).catch(()=>{});
@@ -118,4 +119,4 @@ function attachSweepHandlers({window,ipcMain,dialog,checkSender,duringDialog,val
     return duringDialog(()=>save(format==="json"?".json":".md",limitText(output,reportLimit)));
   });
 }
-module.exports={attachSweepHandlers};
+module.exports={attachSweepHandlers,fixedFile,readFile,writeFile,samePath,filters,limitText};
