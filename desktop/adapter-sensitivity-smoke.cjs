@@ -392,6 +392,12 @@ async function run() {
   const scopeNote = scope("adjacent");
   const scenario = (name, from, to, count = 7) => readReport(oracle[name],from,to,count);
   const checkpoint = name => console.log("P11_" + name);
+  const chooseScope = async kind => {
+    const target=scope(kind);
+    if(await attrValue(target,"aria-pressed")!=="true") await click(target);
+    await expectAttr(target,"aria-pressed",true);
+    await expectAttr(panel+" [data-sensitivity-scope]","data-sensitivity-scope",kind);
+  };
   const startSequence = async () => {
     await click(action("example"));
     await until(el(row(7)));
@@ -407,6 +413,8 @@ async function run() {
     assert(!await shown(chart));
     await expectNoPreview();
     await click(sx("toggle"));
+    await expectAttr(sx("toggle"),"aria-expanded",true);
+    await expectAttr(scope("full"),"aria-pressed",true);
   };
   const returnSequence = async () => {
     await press(action("return"));
@@ -441,7 +449,7 @@ async function run() {
   await shot("full-path",report("release-first"));
   await pick(6);
   await expectNoPreview();
-  await press(scope("adjacent"));
+  await chooseScope("adjacent");
   out.local = await scenario("local",5,6);
   assert.deepEqual(out.local.intervals,[
     { fromMiB:0,toMiB:283,"release-first":"within","allocate-first":"within" },
@@ -489,15 +497,15 @@ async function run() {
   await expectScratch("271",true);
   assert.equal(await value(scratch),"271");
   assert.match(await text(current),/当前输入.*未知/);
-  await press(tx("scratch-example"));
+  await click(tx("scratch-example"));
   await expectScratch("320",false);
   assert.equal(await value(scratch),"320");
   assert.equal(await checked(unknown),false);
-  await press(tx("restore-custom"));
+  await click(tx("restore-custom"));
   await expectScratch("271",false);
   assert.equal(await value(scratch),"271");
   assert.equal(await checked(unknown),false);
-  await press(tx("scratch-example"));
+  await click(tx("scratch-example"));
   await expectScratch("320",false);
   assert.equal(await value(scratch),"320");
   await previewControl(sx("current"),320);
@@ -602,7 +610,7 @@ async function run() {
   assert.match(await text(attr("id",note)),/已返回完整路径.*没有可用的直接前驱/);
   out.afterDeleteFull = await scenario("afterDeleteFull",undefined,undefined,6);
   await pick(5);
-  await press(scope("adjacent"));
+  await chooseScope("adjacent");
   await press(action("restore"));
   await press(action("confirm"));
   await checkFocus(pressedRow(1));
@@ -634,7 +642,7 @@ async function run() {
   checkpoint("INVALIDATE_MOVE_RESTORE_RELOAD");
 
   await pick(6);
-  await press(scope("adjacent"));
+  await chooseScope("adjacent");
   const [width,height] = win.getContentSize();
   win.setContentSize(1040,760);
   view.setZoomFactor(1.25);
@@ -706,8 +714,8 @@ async function run() {
     const beforeDrafts=await liveDrafts();
     await startSequence();
     await pick(6);
-    await press(scope("adjacent"));
-    await press(tx("scratch-example"));
+    await chooseScope("adjacent");
+    await click(tx("scratch-example"));
     await expectScratch("320",false);
     await previewControl(firstFeasible,283);
     await returnSequence();
@@ -724,7 +732,7 @@ async function run() {
   await click("#open-adapter");
   await startSequence();
   await pick(6);
-  await press(scope("adjacent"));
+  await chooseScope("adjacent");
   await press(unknown);
   await expectScratch("",false);
   await edit(scratch,271);
