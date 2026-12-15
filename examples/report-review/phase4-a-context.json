@@ -1,0 +1,540 @@
+{
+  "kind": "llmlab-sweep-report",
+  "version": 1,
+  "mode": "Simulation",
+  "status": "complete",
+  "incomplete": false,
+  "reason": null,
+  "plan": {
+    "kind": "llmlab-sweep",
+    "version": 1,
+    "projectSchema": 3,
+    "scene": "A",
+    "resourceRule": "phase2-resource-v1",
+    "kvLayout": "f16-f16",
+    "axis": "context",
+    "values": [
+      4500,
+      4501,
+      8192
+    ],
+    "budget": {
+      "maxPoints": 3
+    }
+  },
+  "baseline": {
+    "settings": {
+      "engine": "llama.cpp",
+      "engineVersion": "v1.1.1",
+      "engineDevice": "engine-1",
+      "modelDevice": "model-1",
+      "context": 8192,
+      "parallel": 1,
+      "gpuLayers": 32,
+      "precision": "fp16"
+    },
+    "resourceRule": "phase2-resource-v1",
+    "kvLayout": "f16-f16",
+    "model": {
+      "id": "gqa",
+      "category": "Exact Metadata",
+      "source": "synthetic-catalog",
+      "referenceRevision": null,
+      "geometry": {
+        "architecture": "gqa",
+        "parameters": 4000000000,
+        "layers": 32,
+        "hidden": 4096,
+        "heads": 32,
+        "kvHeads": 8,
+        "headDim": 128,
+        "maxContext": 32768
+      }
+    },
+    "devices": [
+      {
+        "alias": "host-1",
+        "kind": "host",
+        "enabled": true,
+        "capacityBytes": null,
+        "reservedBytes": 0
+      },
+      {
+        "alias": "cpu-1",
+        "kind": "cpu",
+        "enabled": true,
+        "capacityBytes": null,
+        "reservedBytes": 0
+      },
+      {
+        "alias": "gpu-1",
+        "kind": "gpu",
+        "enabled": true,
+        "capacityBytes": 8589934592,
+        "reservedBytes": 0
+      },
+      {
+        "alias": "ram-1",
+        "kind": "ram",
+        "enabled": true,
+        "capacityBytes": 17179869184,
+        "reservedBytes": 0
+      },
+      {
+        "alias": "os-1",
+        "kind": "os",
+        "enabled": true,
+        "capacityBytes": null,
+        "reservedBytes": 0
+      },
+      {
+        "alias": "engine-1",
+        "kind": "engine",
+        "enabled": true,
+        "capacityBytes": null,
+        "reservedBytes": 0
+      },
+      {
+        "alias": "model-1",
+        "kind": "model",
+        "enabled": true,
+        "capacityBytes": null,
+        "reservedBytes": 0
+      }
+    ],
+    "topology": [
+      {
+        "from": "host-1",
+        "to": "cpu-1",
+        "kind": "CONTAINS"
+      },
+      {
+        "from": "host-1",
+        "to": "gpu-1",
+        "kind": "CONTAINS"
+      },
+      {
+        "from": "host-1",
+        "to": "ram-1",
+        "kind": "CONTAINS"
+      },
+      {
+        "from": "host-1",
+        "to": "os-1",
+        "kind": "CONTAINS"
+      },
+      {
+        "from": "engine-1",
+        "to": "os-1",
+        "kind": "RUNS_ON"
+      },
+      {
+        "from": "engine-1",
+        "to": "model-1",
+        "kind": "LOADS"
+      }
+    ],
+    "environments": [
+      {
+        "device": "os-1",
+        "platform": "windows",
+        "engineInstalled": true
+      }
+    ],
+    "externalReservations": [],
+    "faults": [],
+    "modelSourceKind": "Reference"
+  },
+  "baselinePoint": {
+    "value": 8192,
+    "inputIndex": 2,
+    "status": "failed",
+    "scope": "memory-only",
+    "conclusion": "resource-shortfall",
+    "diagnosis": [
+      "GPU_MEMORY_EXCEEDED"
+    ],
+    "weightsBytes": 8000000000,
+    "kBytes": 536870912,
+    "vBytes": 536870912,
+    "kvBytes": 1073741824,
+    "fileBytes": 8000000064,
+    "resources": {
+      "gpu": {
+        "capacityBytes": 8589934592,
+        "reservedBytes": 0,
+        "otherBytes": 0,
+        "effectivePressureBytes": 0,
+        "budgetBytes": 8589934592,
+        "requiredBytes": 9073741824,
+        "committedBytes": 0,
+        "differenceBytes": -483807232,
+        "unknown": null
+      },
+      "ram": {
+        "capacityBytes": 17179869184,
+        "reservedBytes": 0,
+        "otherBytes": 0,
+        "effectivePressureBytes": 0,
+        "budgetBytes": 17179869184,
+        "requiredBytes": 0,
+        "committedBytes": 0,
+        "differenceBytes": 17179869184,
+        "unknown": null
+      },
+      "storage": {
+        "capacityBytes": null,
+        "reservedBytes": null,
+        "otherBytes": null,
+        "effectivePressureBytes": null,
+        "budgetBytes": null,
+        "requiredBytes": null,
+        "committedBytes": 0,
+        "differenceBytes": null,
+        "unknown": "No enabled attached storage"
+      }
+    },
+    "events": [
+      {
+        "stage": "CONFIG_VALIDATED",
+        "target": "virtual-deployment",
+        "category": "Exact Metadata",
+        "basis": "Validated against model and engine constraints"
+      },
+      {
+        "stage": "MODEL_METADATA_RESOLVED",
+        "target": "virtual-deployment",
+        "category": "Exact Metadata",
+        "basis": "Bound geometry and catalog evidence"
+      },
+      {
+        "stage": "WEIGHTS_MEMORY_ESTIMATED",
+        "target": "virtual-deployment",
+        "category": "Analytical Estimate",
+        "basis": "Uniform selected weight precision"
+      },
+      {
+        "stage": "KV_CACHE_ESTIMATED",
+        "target": "virtual-deployment",
+        "category": "Analytical Estimate",
+        "basis": "Versioned full-window KV rule"
+      },
+      {
+        "stage": "RESOURCE_CHECK_COMPLETED",
+        "target": "virtual-deployment",
+        "category": "Analytical Estimate",
+        "basis": "Exact integer pool budget versus analytical demand"
+      },
+      {
+        "stage": "GPU_MEMORY_EXCEEDED",
+        "target": "virtual-deployment",
+        "category": "Analytical Estimate",
+        "basis": "GPU demand exceeded its budget"
+      }
+    ]
+  },
+  "extraBaseline": false,
+  "pointCount": 3,
+  "completedPoints": 3,
+  "ruleSources": [
+    "docs/research/RESOURCE_EVIDENCE.md",
+    "docs/architecture/OFFLINE_EXPERIMENT_PLANS.md"
+  ],
+  "points": [
+    {
+      "value": 4500,
+      "inputIndex": 0,
+      "status": "ready",
+      "scope": "memory-only",
+      "conclusion": "memory-only-pass",
+      "diagnosis": [],
+      "weightsBytes": 8000000000,
+      "kBytes": 294912000,
+      "vBytes": 294912000,
+      "kvBytes": 589824000,
+      "fileBytes": 8000000064,
+      "resources": {
+        "gpu": {
+          "capacityBytes": 8589934592,
+          "reservedBytes": 0,
+          "otherBytes": 0,
+          "effectivePressureBytes": 0,
+          "budgetBytes": 8589934592,
+          "requiredBytes": 8589824000,
+          "committedBytes": 8589824000,
+          "differenceBytes": 110592,
+          "unknown": null
+        },
+        "ram": {
+          "capacityBytes": 17179869184,
+          "reservedBytes": 0,
+          "otherBytes": 0,
+          "effectivePressureBytes": 0,
+          "budgetBytes": 17179869184,
+          "requiredBytes": 0,
+          "committedBytes": 0,
+          "differenceBytes": 17179869184,
+          "unknown": null
+        },
+        "storage": {
+          "capacityBytes": null,
+          "reservedBytes": null,
+          "otherBytes": null,
+          "effectivePressureBytes": null,
+          "budgetBytes": null,
+          "requiredBytes": null,
+          "committedBytes": 0,
+          "differenceBytes": null,
+          "unknown": "No enabled attached storage"
+        }
+      },
+      "events": [
+        {
+          "stage": "CONFIG_VALIDATED",
+          "target": "virtual-deployment",
+          "category": "Exact Metadata",
+          "basis": "Validated against model and engine constraints"
+        },
+        {
+          "stage": "MODEL_METADATA_RESOLVED",
+          "target": "virtual-deployment",
+          "category": "Exact Metadata",
+          "basis": "Bound geometry and catalog evidence"
+        },
+        {
+          "stage": "WEIGHTS_MEMORY_ESTIMATED",
+          "target": "virtual-deployment",
+          "category": "Analytical Estimate",
+          "basis": "Uniform selected weight precision"
+        },
+        {
+          "stage": "KV_CACHE_ESTIMATED",
+          "target": "virtual-deployment",
+          "category": "Analytical Estimate",
+          "basis": "Versioned full-window KV rule"
+        },
+        {
+          "stage": "RESOURCE_CHECK_COMPLETED",
+          "target": "virtual-deployment",
+          "category": "Analytical Estimate",
+          "basis": "Exact integer pool budget versus analytical demand"
+        },
+        {
+          "stage": "SIMULATED_SERVICE_READY",
+          "target": "virtual-deployment",
+          "category": "Analytical Estimate",
+          "basis": "Passed the modeled checks; ledger committed by Workspace"
+        }
+      ],
+      "comparedWithSource": {
+        "firstDifference": "SIMULATED_SERVICE_READY",
+        "weightsBytes": 0,
+        "kvBytes": -483917824,
+        "gpuBytes": -483917824,
+        "ramBytes": 0,
+        "storageBytes": null
+      }
+    },
+    {
+      "value": 4501,
+      "inputIndex": 1,
+      "status": "failed",
+      "scope": "memory-only",
+      "conclusion": "resource-shortfall",
+      "diagnosis": [
+        "GPU_MEMORY_EXCEEDED"
+      ],
+      "weightsBytes": 8000000000,
+      "kBytes": 294977536,
+      "vBytes": 294977536,
+      "kvBytes": 589955072,
+      "fileBytes": 8000000064,
+      "resources": {
+        "gpu": {
+          "capacityBytes": 8589934592,
+          "reservedBytes": 0,
+          "otherBytes": 0,
+          "effectivePressureBytes": 0,
+          "budgetBytes": 8589934592,
+          "requiredBytes": 8589955072,
+          "committedBytes": 0,
+          "differenceBytes": -20480,
+          "unknown": null
+        },
+        "ram": {
+          "capacityBytes": 17179869184,
+          "reservedBytes": 0,
+          "otherBytes": 0,
+          "effectivePressureBytes": 0,
+          "budgetBytes": 17179869184,
+          "requiredBytes": 0,
+          "committedBytes": 0,
+          "differenceBytes": 17179869184,
+          "unknown": null
+        },
+        "storage": {
+          "capacityBytes": null,
+          "reservedBytes": null,
+          "otherBytes": null,
+          "effectivePressureBytes": null,
+          "budgetBytes": null,
+          "requiredBytes": null,
+          "committedBytes": 0,
+          "differenceBytes": null,
+          "unknown": "No enabled attached storage"
+        }
+      },
+      "events": [
+        {
+          "stage": "CONFIG_VALIDATED",
+          "target": "virtual-deployment",
+          "category": "Exact Metadata",
+          "basis": "Validated against model and engine constraints"
+        },
+        {
+          "stage": "MODEL_METADATA_RESOLVED",
+          "target": "virtual-deployment",
+          "category": "Exact Metadata",
+          "basis": "Bound geometry and catalog evidence"
+        },
+        {
+          "stage": "WEIGHTS_MEMORY_ESTIMATED",
+          "target": "virtual-deployment",
+          "category": "Analytical Estimate",
+          "basis": "Uniform selected weight precision"
+        },
+        {
+          "stage": "KV_CACHE_ESTIMATED",
+          "target": "virtual-deployment",
+          "category": "Analytical Estimate",
+          "basis": "Versioned full-window KV rule"
+        },
+        {
+          "stage": "RESOURCE_CHECK_COMPLETED",
+          "target": "virtual-deployment",
+          "category": "Analytical Estimate",
+          "basis": "Exact integer pool budget versus analytical demand"
+        },
+        {
+          "stage": "GPU_MEMORY_EXCEEDED",
+          "target": "virtual-deployment",
+          "category": "Analytical Estimate",
+          "basis": "GPU demand exceeded its budget"
+        }
+      ],
+      "comparedWithSource": {
+        "firstDifference": "weights or KV evidence differs",
+        "weightsBytes": 0,
+        "kvBytes": -483786752,
+        "gpuBytes": -483786752,
+        "ramBytes": 0,
+        "storageBytes": null
+      }
+    },
+    {
+      "value": 8192,
+      "inputIndex": 2,
+      "status": "failed",
+      "scope": "memory-only",
+      "conclusion": "resource-shortfall",
+      "diagnosis": [
+        "GPU_MEMORY_EXCEEDED"
+      ],
+      "weightsBytes": 8000000000,
+      "kBytes": 536870912,
+      "vBytes": 536870912,
+      "kvBytes": 1073741824,
+      "fileBytes": 8000000064,
+      "resources": {
+        "gpu": {
+          "capacityBytes": 8589934592,
+          "reservedBytes": 0,
+          "otherBytes": 0,
+          "effectivePressureBytes": 0,
+          "budgetBytes": 8589934592,
+          "requiredBytes": 9073741824,
+          "committedBytes": 0,
+          "differenceBytes": -483807232,
+          "unknown": null
+        },
+        "ram": {
+          "capacityBytes": 17179869184,
+          "reservedBytes": 0,
+          "otherBytes": 0,
+          "effectivePressureBytes": 0,
+          "budgetBytes": 17179869184,
+          "requiredBytes": 0,
+          "committedBytes": 0,
+          "differenceBytes": 17179869184,
+          "unknown": null
+        },
+        "storage": {
+          "capacityBytes": null,
+          "reservedBytes": null,
+          "otherBytes": null,
+          "effectivePressureBytes": null,
+          "budgetBytes": null,
+          "requiredBytes": null,
+          "committedBytes": 0,
+          "differenceBytes": null,
+          "unknown": "No enabled attached storage"
+        }
+      },
+      "events": [
+        {
+          "stage": "CONFIG_VALIDATED",
+          "target": "virtual-deployment",
+          "category": "Exact Metadata",
+          "basis": "Validated against model and engine constraints"
+        },
+        {
+          "stage": "MODEL_METADATA_RESOLVED",
+          "target": "virtual-deployment",
+          "category": "Exact Metadata",
+          "basis": "Bound geometry and catalog evidence"
+        },
+        {
+          "stage": "WEIGHTS_MEMORY_ESTIMATED",
+          "target": "virtual-deployment",
+          "category": "Analytical Estimate",
+          "basis": "Uniform selected weight precision"
+        },
+        {
+          "stage": "KV_CACHE_ESTIMATED",
+          "target": "virtual-deployment",
+          "category": "Analytical Estimate",
+          "basis": "Versioned full-window KV rule"
+        },
+        {
+          "stage": "RESOURCE_CHECK_COMPLETED",
+          "target": "virtual-deployment",
+          "category": "Analytical Estimate",
+          "basis": "Exact integer pool budget versus analytical demand"
+        },
+        {
+          "stage": "GPU_MEMORY_EXCEEDED",
+          "target": "virtual-deployment",
+          "category": "Analytical Estimate",
+          "basis": "GPU demand exceeded its budget"
+        }
+      ],
+      "comparedWithSource": {
+        "firstDifference": null,
+        "weightsBytes": 0,
+        "kvBytes": 0,
+        "gpuBytes": 0,
+        "ramBytes": 0,
+        "storageBytes": null
+      }
+    }
+  ],
+  "sampledMaximum": 4500,
+  "provenContextMaximum": 4500,
+  "limits": [
+    "Analytical Estimate only; not real hardware measurements.",
+    "Unmodeled: activations, runtime buffers, backend support and performance.",
+    "Unknown is null with an explanation; zero means a known zero.",
+    "Use the original stopped project and plan. Recreate external reservations and enabled faults from the aliased inputs if not saved in the original project.",
+    "Never open this report as a project or execute it as a plan."
+  ]
+}

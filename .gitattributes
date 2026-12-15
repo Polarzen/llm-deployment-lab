@@ -1,3 +1,1 @@
-*.ts text eol=lf
-*.json text eol=lf
-examples/phase2-migration/*.llmlab -text
+examples/report-review/*.json text eol=lf
