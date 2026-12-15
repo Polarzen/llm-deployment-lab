@@ -10,6 +10,10 @@ function attachReviewHandlers({window, ipcMain, dialog, checkSender, duringDialo
   const changed=()=>{generation++;checked=null;preparedInput=null;referenceViewed=false;};
   const stale=()=>({status:"stale"});
   const noOutput=()=>({status:"error",message:"保存未完成；原输入和原有目标未改变。"});
+  const activeFiles=()=>[input.left?.path,input.right?.path,manifestInput?.file].filter(Boolean);
+  const protectInputs=(filename,files=activeFiles())=>{
+    if(files.some(p=>samePath(p,filename)))throw new Error("Active inputs are read-only.");
+  };
   const verifiedInputs=()=>({left:input.left??undefined,right:input.right??undefined});
   const safeStatus=()=>{
     if(!manifestInput)return {state:"no-manifest"};
@@ -66,7 +70,8 @@ function attachReviewHandlers({window, ipcMain, dialog, checkSender, duringDialo
     if(format!=="md"&&format!=="json")throw new Error("Unsupported summary format.");
     return duringDialog(async()=>{
       const {left,right}=input;
-      const stamp=[epochs.left,epochs.right];
+      const stamp=[epochs.left,epochs.right,generation];
+      const protectedFiles=activeFiles();
       if(!left||!right)throw new Error("Choose both reports first.");
       const ext=format==="json"?".json":".md";
       const summary=compareReports(left.report,right.report);
@@ -76,13 +81,14 @@ function attachReviewHandlers({window, ipcMain, dialog, checkSender, duringDialo
       try{
         const filename=fixedFile(chosen.filePath,ext);
         const guard=()=>{
-          if(stamp[0]!==epochs.left||stamp[1]!==epochs.right)throw new Error("Report selection changed.");
-          if([left,right].some(item=>samePath(filename,item.path)))throw new Error("Input reports are read-only.");
+          if(stamp[0]!==epochs.left||stamp[1]!==epochs.right||stamp[2]!==generation)
+            throw new Error("Report selection changed.");
+          protectInputs(filename,protectedFiles);
         };
         guard();
         await writeFile(filename,text,guard);
         return {status:"saved"};
-      }catch{return {status:"error",message:"Cannot save here. Neither an input report nor the existing target was replaced."};}
+      }catch{return {status:"error",message:"Cannot save here. Neither an active input nor the existing target was replaced."};}
     });
   });
   ipcMain.handle("classroom:status",(event)=>{checkSender(event);return safeStatus();});
@@ -133,7 +139,7 @@ function attachReviewHandlers({window, ipcMain, dialog, checkSender, duringDialo
   }
   async function guardedSave(text,ext,defaultPath,limit){
     const stamp=generation;
-    const protectedFiles=[input.left?.path,input.right?.path,manifestInput?.file].filter(Boolean);
+    const protectedFiles=activeFiles();
     return duringDialog(async()=>{
       const chosen=await dialog.showSaveDialog(window,{filters:filters(ext),defaultPath,properties:["dontAddToRecent"]});
       if(stamp!==generation)return stale();
@@ -141,8 +147,8 @@ function attachReviewHandlers({window, ipcMain, dialog, checkSender, duringDialo
       try{
         const file=fixedFile(chosen.filePath,ext);
         const guard=()=>{
-          if(stamp!==generation||protectedFiles.some(p=>samePath(p,file)))
-            throw new Error("Stale operation or protected input.");
+          if(stamp!==generation)throw new Error("Stale operation.");
+          protectInputs(file,protectedFiles);
         };
         guard();await writeFile(file,limitText(text,limit),guard);
         return {status:"saved"};
@@ -198,5 +204,6 @@ function attachReviewHandlers({window, ipcMain, dialog, checkSender, duringDialo
     }catch{return noOutput();}
   });
 
+  return {protectInputs,activeFiles};
 }
 module.exports={attachReviewHandlers};

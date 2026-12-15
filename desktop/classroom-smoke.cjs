@@ -227,6 +227,13 @@ async function run(){
     saves.push(files.m.toUpperCase());await click("classroom-save-evidence");
     await contains("classroom-info","未改变");
     assert.deepEqual(await fs.readFile(files.m),original);
+    saves.push(files.m.toUpperCase());
+    const blockedSummary=await js("window.reviewFiles.save('json')");
+    assert.equal(blockedSummary.status,"error","Ordinary comparison must not overwrite the active classroom manifest.");
+    saves.push(files.m);
+    const validReport=JSON.stringify(await fs.readFile(files.l,"utf8"));
+    await assert.rejects(js("window.sweepFiles.report('json',"+validReport+")"),/previous file was not replaced/);
+    assert.deepEqual(await fs.readFile(files.m),original);
     const target=path.join(place,"failed-save.json");
     const keep=Buffer.from("previous target");
     await fs.writeFile(target,keep);

@@ -102,8 +102,8 @@ async function start({offline=false}={}) {
   attachProjectHandlers();
   const { attachSweepHandlers } = require("./sweep-files.cjs");
   const validation = require("../dist/desktop-main/validation.cjs");
-  attachSweepHandlers({ window, ipcMain, dialog, checkSender, duringDialog, validation });
-  require("./report-review-files.cjs").attachReviewHandlers({ window, ipcMain, dialog, checkSender, duringDialog, validation });
+  const reviewGuards = require("./report-review-files.cjs").attachReviewHandlers({ window, ipcMain, dialog, checkSender, duringDialog, validation });
+  attachSweepHandlers({ window, ipcMain, dialog, checkSender, duringDialog, validation, reviewGuards });
   await window.loadFile(renderer);
   return window;
 }

@@ -90,7 +90,7 @@ function limitText(value,limit){
   if(typeof value!=="string"||Buffer.byteLength(value,"utf8")>limit) throw new Error("Invalid content or size limit exceeded.");
   return value;
 }
-function attachSweepHandlers({window,ipcMain,dialog,checkSender,duringDialog,validation}) {
+function attachSweepHandlers({window,ipcMain,dialog,checkSender,duringDialog,validation,reviewGuards}) {
   const {planLimit,readSweepPlan,sweepPlanText,reportLimit,readSweepReport,sweepReportMarkdown}=validation;
   ipcMain.handle("sweep:open-plan",(event)=>{
     checkSender(event);
@@ -108,9 +108,15 @@ function attachSweepHandlers({window,ipcMain,dialog,checkSender,duringDialog,val
     });
   });
   const save=async(ext,content)=>{
+    const active=reviewGuards.activeFiles();
     const chosen=await dialog.showSaveDialog(window,{filters:filters(ext),defaultPath:"experiment"+ext});
     if(chosen.canceled)return null;
-    try {return await writeFile(fixedFile(chosen.filePath,ext),content);}
+    try {
+      const file=fixedFile(chosen.filePath,ext);
+      const protect=()=>{reviewGuards.protectInputs(file,active);reviewGuards.protectInputs(file);};
+      protect();
+      return await writeFile(file,content,protect);
+    }
     catch {throw new Error("Cannot save the selected local file. The previous file was not replaced.");}
   };
   ipcMain.handle("sweep:save-plan",(event,content)=>{

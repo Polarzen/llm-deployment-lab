@@ -10,6 +10,8 @@
 
 正式导出：qwen3-0.6b 与 qwen3-4b 保留 ready；qwen3-8b、qwen3-14b、qwen3-32b、qwen2.5-72b 保留 failed。旧版误拒 qwen3-0.6b、qwen3-4b、qwen3-32b；修复后六份全部可复核。错误 ID、revision、来源、层数、头维与 maxContext 按字段拒绝。8473 的 GPU_MEMORY_EXCEEDED 不能支持伪造的 device-unavailable；保留合法的组合故障。不再以两侧模型上限默认判左，也不把取消说成缺少稀疏邻点。单侧显存数值和缺项原因按本侧证据展示，不补零。
 
+Phase 6 PR 审查另发现普通摘要可覆盖已绑定清单。本地先复现，再让摘要和批次导出共用活动输入写保护；Windows 回归确认两条路径均拒绝写入，清单原字节不变。
+
 ## 合同、操作和回归
 
 - [课堂文件 v1 合同及独立向量](architecture/CLASSROOM_MANIFEST.md)
