@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ADAPTER_LAYOUTS, AdapterInputError, DEFAULT_ADAPTER_BUDGET, TARGET_IDS, compareAdapterMemory, defaultAdapterPlan, estimateAdapterMemory, findMaxMicroBatch, parseAdapterInteger } from "../src/adapter-memory.ts";
+import { adapterSequenceNodeFromPlan, createAdapterSequenceSource, defaultAdapterSequence } from "../src/adapter-sequence.ts";
+import { AdapterSequencePanel, type SequenceInput } from "./adapter-sequence-panel.tsx";
 import "./adapter-panel.css";
 
 type Layout = Parameters<typeof defaultAdapterPlan>[0];
@@ -158,6 +160,11 @@ export function AdapterPanel({onClose}:{onClose:()=>void}){
   const [budgetDraft,setBudgetDraft]=useState(makeBudget);
   const [unit,setUnit]=useState<Unit>("B");
   const [epoch,setEpoch]=useState(0);
+  const [sequence,setSequence]=useState<SequenceInput|null>(null);
+  const [sequenceOrigin,setSequenceOrigin]=useState<SequenceInput|null>(null);
+  const [sequenceUnit,setSequenceUnit]=useState<Unit>("B");
+  const sequenceTrigger=useRef<HTMLButtonElement|null>(null);
+  useEffect(()=>{if(!sequence)sequenceTrigger.current?.focus();},[sequence]);
   const budget=tryInput(()=>{
     const values=Object.fromEntries(budgetKeys.map(key=>[key,parseAdapterInteger(budgetDraft[key],key)])) as typeof DEFAULT_ADAPTER_BUDGET;
     // Reuse core validation on a known valid plan, independently of edits on either side.
@@ -173,9 +180,24 @@ export function AdapterPanel({onClose}:{onClose:()=>void}){
   const rows=budget.value&&left.value&&right.value?compareAdapterMemory(left.value,right.value):null;
   const change=(side:"left"|"right",plan:Draft)=>setPlans(previous=>({...previous,[side]:plan}));
   const reset=()=>{setLayout(initialLayout);setPlans({left:draft(initialLayout,"lora"),right:draft(initialLayout,"qlora")});setBudgetDraft(makeBudget());setUnit("B");setEpoch(e=>e+1);};
+  const example={...defaultAdapterSequence(),label:"固定七节点示例 · 独立默认预算"};
+  const startSequence=(side:"left"|"right",trigger:HTMLButtonElement)=>{
+    if(!budget.value||!(side==="left"?left.value:right.value))return;
+    const plan=parse(plans[side]);
+    const initial={source:createAdapterSequenceSource(layout,plan,budget.value),nodes:[adapterSequenceNodeFromPlan(plan)],label:side==="left"?"左侧方案快照":"右侧方案快照"};
+    sequenceTrigger.current=trigger;setSequenceUnit(unit);setSequenceOrigin(initial);setSequence(initial);
+  };
   return <section id="adapter-panel" aria-labelledby="adapter-title">
     <div className="ad-head"><h2 id="adapter-title">微调资源 · Simulation</h2><button id="close-adapter" type="button" ref={close} onClick={onClose}>返回工作区</button></div>
     <p>Synthetic · adapter-memory-v1 · 单虚拟 GPU。条件估算，不读取模型，不执行训练，不测量实际峰值。</p>
+    {sequence&&<AdapterSequencePanel initial={sequence} origin={sequenceOrigin} example={example} unit={sequenceUnit} setUnit={setSequenceUnit} onReturn={()=>{setSequence(null);setSequenceOrigin(null);}}/>}
+    <div hidden={!!sequence}>
+    <nav className="ad-actions" aria-label="双方案与配置序列">
+      <span>双方案</span>
+      <button type="button" data-action="sequence-create" data-side="right" disabled={!budget.value||!right.value} onClick={e=>startSequence("right",e.currentTarget)}>从右侧方案创建序列</button>
+      <button type="button" data-action="sequence-create" data-side="left" disabled={!budget.value||!left.value} onClick={e=>startSequence("left",e.currentTarget)}>从左侧方案创建序列</button>
+      <button type="button" data-action="sequence-example" onClick={e=>{sequenceTrigger.current=e.currentTarget;setSequenceUnit(unit);setSequenceOrigin({...example,label:"示例源配置 · 独立默认预算",nodes:[adapterSequenceNodeFromPlan(example.source.plan)]});setSequence(example);}}>载入示例</button>
+    </nav>
     <section className="ad-shared" aria-label="共享布局和虚拟 GPU">
       <div className="ad-fields">
         <label className="ad-field">共享合成布局<select data-field="layoutId" value={layout} onChange={e=>setLayout(e.currentTarget.value as Layout)}>{Object.keys(ADAPTER_LAYOUTS).map(id=><option key={id} value={id}>{id}</option>)}</select></label>
@@ -199,5 +221,6 @@ export function AdapterPanel({onClose}:{onClose:()=>void}){
         })}</tbody></table></div></>:<p>请先修正共享预算或方案错误。另一侧仍可独立编辑。</p>}
     </section>
     <details><summary>建模假设与排除项</summary><p>逐层槽位 L；分段重计算 ceil(L/4)+min(4,L)−1，可能增加计算工作。按全部层覆盖；仅估算保存的隐藏状态，不含未指定的框架和分配器开销，也不预测损失、吞吐或收敛。</p><p>驻留 R = 冻结权重 + W + G + M + O。前反向 = R+A+D+额外工作区；更新 = R+更新工作区。更新时释放 A、D 和前反向工作区。条件峰值取最大阶段，预算为容量−预留−其他。</p></details>
+    </div>
   </section>;
 }
