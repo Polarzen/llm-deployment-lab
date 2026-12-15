@@ -25,8 +25,11 @@
     "desktop:smoke:review": "electron desktop/report-review-smoke.cjs",
     "desktop:smoke:review-restart": "electron desktop/report-review-smoke.cjs --review-restart",
     "example:phase7": "node examples/phase7.ts",
+    "example:phase8": "node examples/phase8.ts",
     "desktop:smoke:sampling": "electron desktop/sampling-smoke.cjs",
-    "desktop:smoke:sampling-restart": "electron desktop/sampling-smoke.cjs --sampling-restart"
+    "desktop:smoke:sampling-restart": "electron desktop/sampling-smoke.cjs --sampling-restart",
+    "desktop:smoke:adapter": "electron desktop/adapter-smoke.cjs",
+    "desktop:smoke:adapter-restart": "electron desktop/adapter-smoke.cjs --adapter-restart"
   },
   "devDependencies": {
     "@biomejs/biome": "2.3.11",
