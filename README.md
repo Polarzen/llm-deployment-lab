@@ -79,13 +79,13 @@ Windows PowerShell 如遇脚本执行策略限制，用 npm.cmd 替代 npm。[�
 
 在 Windows 桌面点击「报告复核 · Simulation」，选择两份完整 v1 JSON。练习用 examples/report-review/pressure-left.json 与 pressure-right.json。选 8472 查看正好通过与少 1 B 的差异，交换左右，预览并另存 JSON 或 Markdown。原报告和工作区只读。另见 [实验与验证](docs/PHASE_5_EXPERIMENTS.md)及[比较格式](docs/architecture/REPORT_COMPARISON.md)。
 
-## Phase 6 · 离线课堂：备课、作答与证据复核
+## Phase 6 · 离线报告与证据校验（已交付）
 
-在 Windows 桌面打开「报告复核 · Simulation」，无需打开部署项目。教师可选取两份适合公开的实验报告，选择题型和证据焦点，预览并另存课堂清单。学生显式打开清单和左右报告，待应用确认输入与规则一致后，定位证据、提交答案并核对结果。作答证据可另存为 JSON 或 Markdown，供教师用原始文件复核。
+Phase 6 在「报告复核 · Simulation」中加入静态清单校验、双报告证据对照，以及 JSON 和 Markdown 证据单导出。仓库保留显存余量、稀疏采样、模型上限和部分执行覆盖四套离线样例，可用 `npm run example:phase6` 检查，无需启动桌面或真实模型。指纹用于核对内容一致性，不认证来源。
 
-仓库附四套练习：显存余量、稀疏采样证据、模型上限和部分执行覆盖。每套只需一份清单和两份静态 JSON 报告；`npm run example:phase6` 可在不启动桌面的情况下检查这些示例。全程离线，不下载模型权重、不运行真实推理。指纹只能核对内容是否一致，不能证明来源或学生身份。
+自 Phase 7 起，已有课堂功能仅保留兼容性与回归测试，不再扩展；Phase 7 的开发重点是推理参数与 Token 采样可视化。
 
-[课堂操作手册](docs/PHASE_6_CLASSROOM_GUIDE.md) · [20 项验收实验](docs/PHASE_6_EXPERIMENTS.md) · [清单格式](docs/architecture/CLASSROOM_MANIFEST.md)
+[Phase 6 交付报告](docs/PHASE_6_FINAL_REPORT.md) · [20 项验收实验](docs/PHASE_6_EXPERIMENTS.md) · [清单格式](docs/architecture/CLASSROOM_MANIFEST.md) · [Phase 7 范围约束](docs/roadmap/PHASE_7_GOAL.zh-CN.md#1-阶段决定与默认对照)
 
 ## Phase 7 · 推理参数与 Token 采样可视化
 
