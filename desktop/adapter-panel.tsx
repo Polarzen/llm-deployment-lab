@@ -12,11 +12,13 @@ const gib = 2 ** 30;
 const initialLayout = "wide-gqa-v1";
 const numericPlan = ["firstLayer", "lastLayer", "rank", "microBatch", "sequenceLength", "gradientAccumulation", "forwardWorkspaceMiB", "updateWorkspaceMiB"] as const;
 type NumericPlan = typeof numericPlan[number];
-type Draft = Omit<Plan, NumericPlan> & Record<NumericPlan, string | null>;
+type Draft = Omit<Plan, NumericPlan> & Record<NumericPlan, string | null> & {
+  workspaceDraft?: Partial<Record<"forwardWorkspaceMiB" | "updateWorkspaceMiB", string>>;
+};
 const budgetKeys = ["capacityBytes", "reservedBytes", "otherBytes"] as const;
 type BudgetKey = typeof budgetKeys[number];
 const labels: Record<string,string> = {
-  capacityBytes:"容量 (B)",reservedBytes:"系统预留 (B)",otherBytes:"其他占用 (B)",budgetBytes:"有效预算",
+  capacityBytes:"容量 (B)",reservedBytes:"系统预留 (B)",otherBytes:"预算内其他占用 (B)",budgetBytes:"有效预算",
   method:"方法",targets:"目标矩阵",firstLayer:"起始层",lastLayer:"终止层",rank:"秩 Rank",microBatch:"微批量",sequenceLength:"序列长度",gradientAccumulation:"梯度累积",
   adapterBytes:"适配器权重 (B/元素)",gradientBytes:"梯度 (B/元素)",fp32Master:"独立 FP32 主副本",activation:"保存激活",dequantization:"反量化缓冲",blocks:"四位块数",paddingSlots:"尾块补齐槽位",payloadBytes:"四位编码",metadataBytes:"量化元数据",
   forwardWorkspaceMiB:"前反向额外工作区 (MiB)",updateWorkspaceMiB:"更新额外工作区 (MiB)",
@@ -45,7 +47,7 @@ function draft(layout:Layout,method:Plan["method"]):Draft {
   const plan=defaultAdapterPlan(layout,method);
   return {...plan,...Object.fromEntries(numericPlan.map(key=>[key,plan[key]===null?null:String(plan[key])]))} as Draft;
 }
-function parse(plan:Draft):Plan {
+function parse({workspaceDraft: _workspaceDraft, ...plan}:Draft):Plan {
   return {...plan,...Object.fromEntries(numericPlan.map(key=>[key,plan[key]===null?null:parseAdapterInteger(plan[key],key)]))} as Plan;
 }
 function tryInput<T>(read:()=>T):{value:T;error:null}|{value:null;error:{field:string;message:string}} {
@@ -55,8 +57,8 @@ function tryInput<T>(read:()=>T):{value:T;error:null}|{value:null;error:{field:s
 function NumberField({field,value,onChange,invalid=false,errorId="adapter-errors"}:{field:string;value:string;onChange:(s:string)=>void;invalid?:boolean;errorId?:string}){
   return <label className="ad-field">{label(field)}<input inputMode="numeric" data-field={field} aria-invalid={invalid} aria-describedby={invalid?errorId:undefined} value={value} onChange={e=>onChange(e.currentTarget.value)}/></label>;
 }
-function Metric({field,value,display}:{field:string;value:number|string|null;display?:string}){
-  return <div><dt>{label(field)}</dt><dd data-output={field} data-value={value??"unknown"}>{display??(typeof value==="number"?count(value):value===null?"Unknown":label(value))}</dd></div>;
+function Metric({field,value,display,description}:{field:string;value:number|string|null;display?:string;description?:string}){
+  return <div><dt>{description??label(field)}</dt><dd data-output={field} data-value={value??"unknown"}>{display??(typeof value==="number"?count(value):value===null?"Unknown":label(value))}</dd></div>;
 }
 function errorMessage(error:{field:string;message:string}) {
   return <p className="ad-error" role="alert" data-error-field={error.field}>{error.field?label(error.field)+": ":""}{error.message}</p>;
@@ -117,7 +119,12 @@ function PlanView({side,plan,layout,change,result,scale,unit,lookup}:{side:"left
         {(["adapterBytes","gradientBytes"] as const).map(key=><label className="ad-field" key={key}>{label(key)}<select data-field={key} value={plan[key]} onChange={e=>put(key,e.currentTarget.value==="2"?2:4)}><option value={2}>2 B</option><option value={4}>4 B</option></select></label>)}
         <label><input type="checkbox" data-field="fp32Master" checked={plan.adapterBytes===2&&plan.fp32Master} disabled={plan.adapterBytes===4} onChange={e=>put("fp32Master",e.currentTarget.checked)}/>独立 FP32 主副本 {plan.adapterBytes===4?"（4 B 权重已是主副本）":""}</label>
         <label className="ad-field">反量化缓冲<select data-field="dequantization" value={plan.method==="lora"?"none":plan.dequantization??"unknown"} disabled={plan.method==="lora"} onChange={e=>put("dequantization",e.currentTarget.value==="unknown"?null:"single-matrix")}><option value="none" hidden>LoRA：已知 0 B</option><option value="single-matrix">最大单矩阵复用 · 2 B/元素</option><option value="unknown">未知</option></select></label>
-        {(["forwardWorkspaceMiB","updateWorkspaceMiB"] as const).map(key=><div key={key}>{plan[key]!==null&&numberField(key)}<label><input type="checkbox" data-field={key+"Unknown"} checked={plan[key]===null} onChange={e=>put(key,e.currentTarget.checked?null:String(defaultAdapterPlan(layout,plan.method)[key]))}/>{label(key)}未知</label></div>)}
+        {(["forwardWorkspaceMiB","updateWorkspaceMiB"] as const).map(key=><div key={key}>{plan[key]!==null&&numberField(key)}<label><input type="checkbox" data-field={key+"Unknown"} checked={plan[key]===null} onChange={e=>{
+          if(e.currentTarget.checked){
+            const value=plan[key];
+            if(value!==null) change({...plan,[key]:null,workspaceDraft:{...plan.workspaceDraft,[key]:value}});
+          } else put(key,plan.workspaceDraft?.[key]??String(defaultAdapterPlan(layout,plan.method)[key]));
+        }}/>{label(key)}未知</label></div>)}
       </div><p>AdamW 型假设：训练参数各保留两份 FP32 状态。冻结参数没有梯度或优化器状态。</p>
     </details>
     {estimate&&<>
@@ -129,7 +136,7 @@ function PlanView({side,plan,layout,change,result,scale,unit,lookup}:{side:"left
       <details data-base=""><summary>冻结权重：布局、逐行分块与元数据</summary>
         <p>全部层七类线性矩阵 {count(estimate.base.linearElements)} 元素；其余 {count(estimate.base.otherElements)} 元素（共享词嵌入与输出头仅一次，另含归一化向量）。合计 {count(estimate.base.baseParameters)} 参数。</p>
         {plan.method==="qlora"?<><p>synthetic-int4-row64-v1：逐行 ceil(i/64)，每块 32 B payload + 4 B 元数据；payload 已含尾块，不重复相加。其余按 2 B/元素。非 NF4；不含双重量化、分页、容器开销。</p>
-        <dl className="ad-metrics"><Metric field="blocks" value={estimate.base.blocks}/><Metric field="paddingSlots" value={estimate.base.paddingSlots}/><Metric field="payloadBytes" value={estimate.base.payloadBytes} display={format(estimate.base.payloadBytes,unit)}/><Metric field="metadataBytes" value={estimate.base.metadataBytes} display={format(estimate.base.metadataBytes,unit)}/><Metric field="otherBytes" value={estimate.base.otherBytes} display={format(estimate.base.otherBytes,unit)}/></dl></>:<p>所有基础元素按 2 B/元素存储。冻结权重不随目标范围变化。</p>}
+        <dl className="ad-metrics"><Metric field="blocks" value={estimate.base.blocks}/><Metric field="paddingSlots" value={estimate.base.paddingSlots}/><Metric field="payloadBytes" value={estimate.base.payloadBytes} display={format(estimate.base.payloadBytes,unit)}/><Metric field="metadataBytes" value={estimate.base.metadataBytes} display={format(estimate.base.metadataBytes,unit)}/><Metric field="otherBytes" description="未量化的嵌入与归一化" value={estimate.base.otherBytes} display={format(estimate.base.otherBytes,unit)}/></dl></>:<p>所有基础元素按 2 B/元素存储。冻结权重不随目标范围变化。</p>}
       </details>
       <h4>阶段峰值图</h4><Charts estimate={estimate} scale={scale} unit={unit}/>
     </>}
