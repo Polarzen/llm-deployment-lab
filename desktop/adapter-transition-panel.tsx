@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from "react";
+import { AdapterSensitivityPanel } from "./adapter-sensitivity-panel.tsx";
 import {
   TRANSITION_ORDERS, estimateAdapterTransition, parseTransitionScratch,
   type AdapterTransitionEstimate, type TransitionObject, type TransitionObjectKind,
@@ -162,7 +163,7 @@ function BoundaryView({boundary,budget,format}:{boundary:Boundary;budget:number;
     <div className="ad-transition-grid">{TRANSITION_ORDERS.map(order=><OrderView key={order} order={order} boundary={boundary} scale={scale} budget={budget} format={format}/>)}</div>
   </div>;
 }
-export function AdapterTransitionPanel({controller,selectedIndex,onSelect,format}:{controller:ReturnType<typeof useAdapterTransition>;selectedIndex:number;onSelect:(p:TransitionPosition)=>void;format:Format}){
+export function AdapterTransitionPanel({controller,source,nodes,sequenceKey,selectedIndex,onSelect,format}:{controller:ReturnType<typeof useAdapterTransition>;source:Source;nodes:Nodes|null;sequenceKey:string;selectedIndex:number;onSelect:(p:TransitionPosition)=>void;format:Format}){
   const {enabled,setEnabled,scratchDraft,setScratchDraft,scratchUnknown,setScratchUnknown,applyExample,canRestoreCustom,restoreCustom,result,scratchError,calculationError}=controller;
   const content=useId(), label=useId(), scratchErrorId=useId();
   const boundaryHeading=useRef<HTMLHeadingElement>(null);
@@ -193,6 +194,7 @@ export function AdapterTransitionPanel({controller,selectedIndex,onSelect,format
       {scratchError&&<p id={scratchErrorId} role="alert" className="ad-error" data-transition-invalid="scratch">{scratchError}</p>}
       {calculationError&&<p role="alert" className="ad-error" data-transition-invalid="estimate">当前切换对照无法计算：{calculationError}</p>}
       {!result&&!scratchError&&!calculationError&&<p data-transition-invalid="sequence">修正配置序列草稿后查看切换与路径。</p>}
+      <AdapterSensitivityPanel source={source} nodes={nodes} sequenceKey={sequenceKey} selectedIndex={selectedIndex} currentScratch={result?.scratchMiB??null} scratchInvalid={Boolean(scratchError)} format={format} onSelect={navigate}/>
       {result&&<>
         <h4 ref={boundaryHeading} tabIndex={-1}>当前切换{boundary?" "+boundary.fromIndex+" → "+boundary.toIndex:""}</h4>
         <p>有效预算 <Amount field="budgetBytes" value={result.budgetBytes} format={format}/>；
