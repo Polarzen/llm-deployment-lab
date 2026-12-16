@@ -656,7 +656,13 @@ module.exports = async function identityWindow({
   assert.notEqual(labels[0], labels[1]);
   for (const [i, id] of random.entries()) {
     assert(labels[i].includes(id.slice(-6)));
-    assert.equal(await text(node(id) + " [data-role]"), labels[i]);
+    const caption = node(id) + " [data-role]";
+    // React Flow may mount a node before its caption is paintable.
+    await until(
+      el(caption) + "?.innerText===" + JSON.stringify(labels[i]),
+      "visible canvas caption for " + id,
+    );
+    assert.equal(await text(caption), labels[i]);
   }
   await choose(model, second);
   await choose("[name=linkId]", "loads");
