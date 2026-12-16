@@ -45,3 +45,7 @@ The nested stopped workspace is still a bounded v1 input and rejects new fields.
 ## Phase 4: independent files and trace write protection
 
 Project v1 and experiment v2/v3 are unchanged. The opened outer schema is remembered outside persisted project data for plan binding. Plan v1 and report v1 are separate formats. A new or re-saved project displays the version used for subsequent plan binding. Exports containing traces are read by the same project decoder before saving. An unsupported trace produces an explicit error and leaves existing files untouched; saving without the trace remains an explicit choice. IDs originating from non-colliding historical allocations remain stable.
+
+## Phase 13 · 部署诊断
+
+该阶段不新增文件字段。会话摘要保存在 Workspace 私有字段，snapshot、lastRun 与输入序列化契约不变。保存后仍可查看现场摘要，重新打开只恢复项目输入和可选轨迹。复制 B、实验候选、轨迹验证各自持有独立工作区。A/B 切换保留原场景实例，冻结规则继续由 dispatch 强制执行。
