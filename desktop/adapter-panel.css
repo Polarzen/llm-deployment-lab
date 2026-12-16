@@ -36,3 +36,10 @@
 
 #adapter-panel .ad-head{background:var(--page);padding:.55rem 0;border-bottom:1px solid var(--border)}
 #adapter-panel{scroll-padding-top:4rem}
+
+/* Phase 15: bounded layout diagnostics in the existing shared panel. */
+#adapter-panel .ad-preflight { min-width: 0; padding: .45rem .65rem; margin: .35rem 0; border: 1px solid #49627b; border-radius: .45rem; }
+#adapter-panel .ad-preflight p { margin: .2rem 0; overflow-wrap: anywhere; }
+#adapter-panel .ad-preflight summary { cursor: pointer; }
+#adapter-panel .ad-preflight li, #adapter-panel .ad-current-issues li { margin-block: .25rem; overflow-wrap: anywhere; }
+#adapter-panel .ad-current-issues button, #adapter-panel .ad-preflight button { margin-inline: .2rem; }

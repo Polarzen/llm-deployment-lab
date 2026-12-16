@@ -36,6 +36,35 @@ export function deviceLabels(devices: readonly Pick<Device, "id" | "name">[]) {
   return result;
 }
 
+// Include the rendered status suffix before checking normalized option captions.
+export function deviceOptionLabels(devices: readonly Pick<Device, "id" | "name" | "enabled">[]) {
+  const captions = new Map(
+    devices.map((d) => [d.id, shorten(d.name, 10) + (d.enabled ? "" : "（禁用）")]),
+  );
+  const ids = [...captions.keys()];
+  const similar = groups(ids, (id) => captions.get(id) ?? id);
+  const suffix = groups(ids, (id) => id.slice(-6));
+  const distinguish = (id: string) => {
+    const peers = suffix(id);
+    if (peers.length === 1) return id.slice(-6);
+    let n = 1;
+    while (
+      n < id.length &&
+      peers.some((peer) => peer !== id && peer.slice(0, n) === id.slice(0, n))
+    )
+      n++;
+    return id.slice(0, n) + "·" + id.slice(-6);
+  };
+  return new Map(
+    [...captions].map(([id, name]) => [
+      id,
+      similar(id).length > 1 || fold(name).startsWith("[") || !name
+        ? "[" + distinguish(id) + "] " + name
+        : name,
+    ]),
+  );
+}
+
 export function parameterScale(parameters: number) {
   const billions = parameters / 1e9;
   const rounded = Number(billions.toPrecision(3));

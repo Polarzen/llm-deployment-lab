@@ -153,6 +153,8 @@ function App(){
   const targetOrigin=useRef<HTMLElement|null>(null);
   const eventOrigin=useRef<HTMLElement|null>(null);
   const viewport=useRef<ReturnType<ReactFlowInstance["getViewport"]>>();
+  const canvasOrigin=useRef<{node:HTMLElement;id:string;view?:ReturnType<ReactFlowInstance["getViewport"]>}>();
+  const seenTerminal=useRef(new WeakMap<Workspace,number>());
   const [highlight,setHighlight]=useState<Link & {software?:string}>();
   const [request,setRequest]=useState<{event?:number;device?:string;epoch:number}>();
   const [endpoints,setEndpoints]=useState({from:"",to:""});
@@ -191,7 +193,17 @@ function App(){
       setHighlight(undefined);setRepairing(false);
       if(viewport.current)flow.current?.setViewport(viewport.current);
       viewport.current=undefined;
-    }else setRequest(undefined);
+      if(node===canvasOrigin.current?.node)canvasOrigin.current=undefined;
+    }else {
+      setRequest(undefined);
+      const origin=canvasOrigin.current;
+      if(origin?.node.isConnected){
+        setSelected(origin.id);setHighlight({ids:[origin.id],edges:[]});
+        targetOrigin.current=origin.node;viewport.current=origin.view;
+        requestAnimationFrame(()=>{if(canvasOrigin.current===origin)focusControl("#related")});
+        return;
+      }
+    }
     if(node?.isConnected&&node.getClientRects().length&&!node.matches(":disabled")&&!node.closest("[inert]")){
       node.focus({preventScroll:true});node.scrollIntoView({block:"center"});
       if(document.activeElement===node)return;
@@ -199,12 +211,13 @@ function App(){
     setMessage("来源已隐藏或不可用，已返回当前工作区");
     focusControl(document.querySelector("#outcome")?"#outcome":".toolbar button");
   }
-  function inspect(query:{event?:number;device?:string}){
-    eventOrigin.current=document.activeElement as HTMLElement;
+  function inspect(query:{event?:number;device?:string},origin:HTMLElement){
+    eventOrigin.current=origin;
     setRequest({...query,epoch});
   }
-  function locate(link:Link & {software?:string}){
-    targetOrigin.current=document.activeElement as HTMLElement;
+  function locate(link:Link & {software?:string},origin:HTMLElement){
+    if(!origin.closest("[data-testid=timeline]"))canvasOrigin.current=undefined;
+    targetOrigin.current=origin;
     viewport.current=flow.current?.getViewport();
     setRepairing(false);setHighlight(link);setSelected(link.ids[0]);
     const area=document.querySelector(".canvas");
@@ -220,13 +233,23 @@ function App(){
     focusControl(highlight.software&&document.querySelector(control)?control:"#located");
   },[highlight]);
   React.useLayoutEffect(()=>{
+    if(targetOrigin.current||eventOrigin.current){
+      setMessage("原定位已失效，已返回当前工作区");
+      const focused=document.activeElement;
+      if(focused===document.body||!focused?.isConnected||focused.closest("[hidden],[inert]")){
+        focusControl('.toolbar button[aria-pressed="true"]');
+      }
+    }
     setHighlight(undefined);setRequest(undefined);setRepairing(false);
     targetOrigin.current=eventOrigin.current=null;
-    viewport.current=undefined;
+    viewport.current=undefined;canvasOrigin.current=undefined;
   },[workspace,epoch,configSession]);
   const serial=history.at(-1)?.serial;
   React.useLayoutEffect(()=>{
-    if(serial)document.querySelector("#outcome")?.scrollIntoView({block:"start"});
+    const former=seenTerminal.current.get(workspace);
+    if(serial===undefined){if(former===undefined)seenTerminal.current.set(workspace,0);return;}
+    if(former!==undefined&&serial>former)document.querySelector("#outcome")?.scrollIntoView({block:"start"});
+    seenTerminal.current.set(workspace,serial);
   },[workspace,serial]);
   useEffect(()=>{const frame=requestAnimationFrame(()=>flow.current?.fitView({padding:.15,maxZoom:1}));return ()=>cancelAnimationFrame(frame)},[workspace,snapshot.devices.length]);
   const engineDevices=snapshot.devices.filter(d=>d.kind==="engine");
@@ -350,12 +373,14 @@ function App(){
       </aside>
       <div className="canvas" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const kind=e.dataTransfer.getData("application/x-llmlab-device");const area=e.currentTarget.getBoundingClientRect();if(Object.hasOwn(names,kind))add(kind as DeviceKind,{x:e.clientX-area.left,y:e.clientY-area.top});}}>
         <ReactFlow onInit={instance=>{flow.current=instance}} key={configSession} nodes={nodes} edges={labels} minZoom={0.25} maxZoom={2} fitView nodesDraggable={!editBlocked}
-          onNodeClick={(e,n)=>{targetOrigin.current=(e.target as HTMLElement).closest(".react-flow__node");viewport.current=undefined;setSelected(n.id);setRepairing(false);setHighlight({ids:[n.id],edges:[]});}} onNodesChange={changes=>{for(const change of changes){if(change.type==="position"&&change.position){move(change.id,change.position);}}}}
+          onNodeClick={(e,n)=>{const node=(e.target as HTMLElement).closest<HTMLElement>(".react-flow__node");
+          targetOrigin.current=node;viewport.current=flow.current?.getViewport();
+          canvasOrigin.current=node?{node,id:n.id,view:viewport.current}:undefined;setSelected(n.id);setRepairing(false);setHighlight({ids:[n.id],edges:[]});}} onNodesChange={changes=>{for(const change of changes){if(change.type==="position"&&change.position){move(change.id,change.position);}}}}
           onConnect={e=>{if(e.source&&e.target)dispatch({type:"CONNECT_DEVICES",connection:{id:crypto.randomUUID(),from:e.source,to:e.target,kind:edgeType}});}}
           onEdgesDelete={list=>{for(const edge of list)dispatch({type:"DISCONNECT_DEVICES",target:edge.id});}} nodesConnectable={!editBlocked} deleteKeyCode={null}><Background/><Controls/></ReactFlow>
       </div>
       <aside className="panel" id="inspector">
-        <DiagnosisPanel key={configSession} snapshot={snapshot} history={history} locate={locate} inspect={event=>inspect({event})} connect={m=>{
+        <DiagnosisPanel key={configSession} snapshot={snapshot} history={history} locate={locate} inspect={(event,origin)=>{canvasOrigin.current=undefined;inspect({event},origin)}} connect={m=>{
           const from=document.querySelector<HTMLSelectElement>("[name=sourceNode]")!,to=document.querySelector<HTMLSelectElement>("[name=targetNode]")!;
           if((from.selectedIndex>0||to.selectedIndex>0||edgeType!=="CONTAINS")&&!window.confirm("用启动检查的端点替换当前连线选择？"))return;
           targetOrigin.current=document.activeElement as HTMLElement;viewport.current=undefined;setHighlight(undefined);setRepairing(true);
@@ -367,7 +392,7 @@ function App(){
           {highlight&&<><div>已定位 · {highlight.edges.map(e=>e.kind+" "+caption(tags,e.from)+" → "+caption(tags,e.to)).join(" / ")}</div><button id="back-origin" onClick={()=>back(targetOrigin)}>返回来源</button></>}
           <Identity key={current.id} title={label(current)}>{full(current)}</Identity>
           <button id="edit-target" onClick={()=>focusControl(current.capacityBytes!==undefined?"[name=size]":"[name=label]")}>查看设备配置</button>
-          <button id="related" onClick={()=>inspect({device:current.id})}>关联事件 · {label(current)}</button>
+          <button id="related" onClick={e=>{if(canvasOrigin.current?.id!==current.id)canvasOrigin.current=undefined;inspect({device:current.id},e.currentTarget)}}>关联事件 · {label(current)}</button>
           {current.capacityBytes!==undefined&&<CurrentLedger snapshot={snapshot} device={current}/>}
         </section>}
         {current&&<form className="fields" key={configSession+":"+current.id+":"+current.capacityBytes+":"+current.name} onChange={e=>{const f=new FormData(e.currentTarget);drafts.current.set(current.id,{label:String(f.get("label")),size:f.has("size")?String(f.get("size")):undefined})}} onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget); const size=data.get("size");if(dispatch({type:"UPDATE_DEVICE",target:current.id,patch:{name:String(data.get("label")), ...(size!==null?{capacityBytes:Math.round(Number(size)*GiB)}:{})}}))drafts.current.delete(current.id);}}>

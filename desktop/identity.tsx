@@ -1,5 +1,5 @@
 import React, { useId, useLayoutEffect, useRef, useState } from "react";
-import { deviceLabels, modelOptions } from "../src/workspace-identity.ts";
+import { deviceLabels, deviceOptionLabels, modelOptions } from "../src/workspace-identity.ts";
 import type { Device, WorkspaceSnapshot } from "../src/workspace.ts";
 
 type Edge = WorkspaceSnapshot["connections"][number];
@@ -90,6 +90,7 @@ export function Target({
   }, [candidates]);
   const id = (selected ?? draft) || first.current;
   const labels = deviceLabels(snapshot.devices);
+  const optionLabels = deviceOptionLabels(snapshot.devices);
   const device = candidates.find((d) => d.id === id) || (!id ? candidates[0] : undefined);
   return (
     <div className="target">
@@ -108,8 +109,7 @@ export function Target({
           {!device && <option value="">请选择{id ? "（原设备已移除）" : ""}</option>}
           {candidates.map((d) => (
             <option key={d.id} value={d.id}>
-              {caption(labels, d.id)}
-              {d.enabled ? "" : "（禁用）"}
+              {caption(optionLabels, d.id)}
             </option>
           ))}
         </select>

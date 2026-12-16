@@ -9,7 +9,12 @@ import { compareDiagnosis, poolStatus } from "../src/deployment-diagnosis.ts";
 import { workspaceModels } from "../src/model-registry.ts";
 import { createReferenceWorkspace } from "../src/reference-workspace.ts";
 import type { Action } from "../src/workspace.ts";
-import { deviceLabels, modelOptions, parameterScale } from "../src/workspace-identity.ts";
+import {
+  deviceLabels,
+  deviceOptionLabels,
+  modelOptions,
+  parameterScale,
+} from "../src/workspace-identity.ts";
 import { WorkspaceShell } from "../src/workspace-shell.ts";
 
 type Input<T = Action> = T extends Action ? Omit<T, "id" | "source"> : never;
@@ -167,4 +172,21 @@ test("P14-21..22 model identity and parameter basis", () => {
       assert.equal(parameterScale(r.base.baseParameters), scale);
     }
   }
+});
+
+test("final option captions distinguish literal status and genuine disabled status", () => {
+  const devices = [
+    { id: "cpu-alpha-123456", name: "CPU", enabled: false },
+    { id: "cpu-beta-123456", name: "CPU（禁用）", enabled: true },
+    { id: "cpu-charlie", name: "[cpu]", enabled: true },
+  ];
+  const labels = deviceOptionLabels(devices);
+  assert.notEqual(labels.get(devices[0].id), labels.get(devices[1].id));
+  assert.match(labels.get(devices[0].id) ?? "", /^\[.*\] CPU（禁用）$/u);
+  assert.deepEqual(deviceOptionLabels([...devices].reverse()), labels);
+  assert(
+    deviceOptionLabels(devices.map((d) => ({ ...d, enabled: true })))
+      .get(devices[0].id)
+      ?.includes("CPU"),
+  );
 });

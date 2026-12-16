@@ -47,7 +47,8 @@
     "desktop:smoke:diagnosis": "electron desktop/diagnosis-smoke.cjs",
     "desktop:smoke:diagnosis-restart": "electron desktop/diagnosis-smoke.cjs --diagnosis-restart",
     "desktop:smoke:capacity": "electron desktop/adapter-capacity-smoke.cjs",
-    "desktop:smoke:capacity-restart": "electron desktop/adapter-capacity-smoke.cjs --capacity-restart"
+    "desktop:smoke:capacity-restart": "electron desktop/adapter-capacity-smoke.cjs --capacity-restart",
+    "example:phase15": "node examples/phase15.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.3.11",
