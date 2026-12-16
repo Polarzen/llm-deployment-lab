@@ -37,4 +37,6 @@
 
 ## 远端复核
 
+[ad24ac1 的复测](https://github.com/Polarzen/llm-deployment-lab/actions/runs/49724714544) 中 Ubuntu 成功，Windows 在点击「清除筛选」前失败一次，故后续重启和上传未执行。诊断日志显示旧的 requestAnimationFrame 在筛选变化后把焦点移到事件标题。改为随选择提交同步聚焦，并断言隐藏提示、反查后的实际焦点及清除筛选后的六条事件。修复后的双平台终态及证据包以 PR 最新提交为准。
+
 [功能提交 71f3faa 的 CI](https://github.com/Polarzen/llm-deployment-lab/actions/runs/49723984952) 在 Windows 和 Ubuntu 均成功，[首轮窗口证据](https://github.com/Polarzen/llm-deployment-lab/actions/runs/49723984952/artifacts/16965098933)。该轮 187 项测试。增加三项核心测试及验收文档后，最终 SHA、最新运行、证据包和审查状态以 [PR #16](https://github.com/Polarzen/llm-deployment-lab/pull/16) 对应 head 为准，避免因报告自引用不断生成新提交。Ubuntu 仅验证核心和示例，未测试 Linux 图形窗口、macOS、真实模型、硬件、性能或外部服务。

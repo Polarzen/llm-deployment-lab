@@ -286,7 +286,7 @@ async function run() {
   await shot("failure", "#outcome");
   await choose('[aria-label="严重性"]', "错误");
   await press("#inspect-event");
-  await until(el("#hidden-event"));
+  await visibleFocus("#hidden-event");
   await press("#hidden-event");
   await waitAttr("[data-current-event]", "data-current-event", 5);
   await named("跟随最新事件");
@@ -315,6 +315,7 @@ async function run() {
   const ledger = await locate();
   await shot("ledger", "[data-ledger]");
   await press("#related");
+  await visibleFocus("[data-current-event]");
   await until(el('[aria-label="设备"]') + ".value===" + JSON.stringify(ids.gpu));
   assert.deepEqual(await js(all(".events button") + ".map(b=>b.innerText)"), [
     "5. RESOURCE_CHECK_COMPLETED",
@@ -323,6 +324,7 @@ async function run() {
   await choose('[aria-label="严重性"]', "警告");
   await until("!" + el("[data-current-event]") + "&&!" + el(".events li"));
   await named("清除筛选");
+  await until(el('[aria-label="设备"]')+'.value==="" && '+all(".events button")+".length===6","restored all events");
   await js("void " + el(".react-flow__node:has([data-role=model])") + ".click()");
   await waitAttr("#located", "data-selected", ids.model);
   assert.equal(await val("[name=label]"), "draft-model");

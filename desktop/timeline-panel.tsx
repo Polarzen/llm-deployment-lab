@@ -1,7 +1,7 @@
 import {resolveDeployment} from "../src/deployment-binding.ts";
 import {eventLink} from "../src/deployment-diagnosis.ts";
 import {focusControl,type Link} from "./diagnosis-panel.tsx";
-import React, { useEffect,useState } from "react";
+import React, { useEffect,useLayoutEffect,useState } from "react";
 import type { Scenario } from "../src/experiment.ts";
 import type { SimulationEvent } from "../src/lab.ts";
 import { makeTrace, replayTrace, type TraceResult } from "../src/run-trace.ts";
@@ -29,13 +29,19 @@ export function TimelinePanel({scene,snapshot,request,locate,back}:{scene:Scenar
   const link=(e:SimulationEvent)=>binding.ok?eventLink(e,binding):{ids:[],edges:[],reason:"缺少本次绑定"};
   const empty={phase:"",device:"",severity:"",type:""};
   useEffect(()=>{if(!events.length)select(0)},[events.length]);
-  useEffect(()=>{
-    if(!request)return;
-    if(request.device){setFilters(f=>({...f,device:request.device!}));select(0)}
-    if(request.event)select(request.event);
-    const frame=requestAnimationFrame(()=>focusControl(document.querySelector("[data-current-event],#hidden-event")?"[data-current-event],#hidden-event":"[data-testid=timeline] h2"));
-    return ()=>cancelAnimationFrame(frame);
+  // Focus the committed selection before the next user input. A later animation
+  // frame could otherwise steal focus from a subsequent filter or scene.
+  const [applied,setApplied]=useState<typeof request>();
+  useLayoutEffect(()=>{
+    setApplied(request);
+    if(request?.device){setFilters(f=>({...f,device:request.device!}));select(0)}
+    if(request?.event)select(request.event);
   },[request]);
+  useLayoutEffect(()=>{
+    if(!applied||applied!==request)return;
+    const target="[data-current-event],#hidden-event";
+    focusControl(document.querySelector(target)?target:"[data-testid=timeline] h2");
+  },[applied,request]);
   const shown=events.filter(e=>(!filters.phase||filters.phase===phase(e.type))&&
     (!filters.device||link(e).ids.includes(filters.device))&&
     (!filters.severity||filters.severity===severity(e))&&(!filters.type||filters.type===e.type));
