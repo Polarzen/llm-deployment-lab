@@ -264,7 +264,16 @@ export function AdapterPanel({onClose}:{onClose:()=>void}){
     const initial={source:createAdapterSequenceSource(layout,plan,budget.value),nodes:[adapterSequenceNodeFromPlan(plan)],label:side==="left"?"左侧方案快照":"右侧方案快照"};
     sequenceTrigger.current=trigger;setSequenceUnit(unit);setSequenceOrigin(initial);setSequence(initial);
   };
-  return <section id="adapter-panel" aria-labelledby="adapter-title">
+  return <section id="adapter-panel" aria-labelledby="adapter-title" onFocus={event=>{
+    // Native Tab can select a descendant of this nested scrollport without exposing it.
+    const target=event.target, panel=event.currentTarget;
+    requestAnimationFrame(()=>{
+      if(document.activeElement!==target||!target.matches(":focus-visible"))return;
+      const focus=target.getBoundingClientRect(), viewport=panel.getBoundingClientRect();
+      const top=Math.max(0,viewport.top), bottom=Math.min(innerHeight,viewport.bottom);
+      if(focus.bottom<=top||focus.top>=bottom)target.scrollIntoView({block:"nearest",inline:"nearest"});
+    });
+  }}>
     <div className="ad-head"><h2 id="adapter-title">微调资源 · Simulation</h2><button id="close-adapter" type="button" ref={close} onClick={onClose}>返回工作区</button></div>
     <p>Synthetic · adapter-memory-v1 · 单虚拟 GPU。条件估算，不读取模型，不执行训练，不测量实际峰值。</p>
     {sequence&&<AdapterSequencePanel initial={sequence} origin={sequenceOrigin} example={example} unit={sequenceUnit} setUnit={setSequenceUnit} onReturn={()=>{setSequence(null);setSequenceOrigin(null);}}/>}
