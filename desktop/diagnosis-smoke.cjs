@@ -1,0 +1,481 @@
+const assert = require("node:assert/strict");
+const { createHash } = require("node:crypto");
+const { mkdtempSync, readFileSync, realpathSync, statSync } = require("node:fs");
+const fs = require("node:fs/promises");
+const { tmpdir } = require("node:os");
+const path = require("node:path");
+const { app, dialog } = require("electron");
+const { start } = require("./main.cjs");
+
+const restart = process.argv.includes("--diagnosis-restart");
+const folder = path.resolve("dist/desktop-smoke");
+const file = path.join(folder, restart ? "phase13-restart.json" : "phase13-results.json");
+const checkout = createHash("sha256")
+  .update(realpathSync(process.cwd()))
+  .digest("hex")
+  .slice(0, 24);
+const pointer = path.join(tmpdir(), "llmlab-p13-" + checkout + ".json");
+const prefix = "llmlab-p13-profile-";
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+function newProfile() {
+  assert(!app.commandLine.hasSwitch("user-data-dir"));
+  if (!restart) return mkdtempSync(path.join(tmpdir(), prefix));
+  const saved = JSON.parse(readFileSync(pointer, "utf8"));
+  assert(Number.isSafeInteger(saved.pid) && saved.pid > 0 && saved.pid !== process.pid);
+  assert.equal(path.resolve(path.dirname(saved.profile)), path.resolve(tmpdir()));
+  assert(path.basename(saved.profile).startsWith(prefix) && statSync(saved.profile).isDirectory());
+  assert.deepEqual(
+    JSON.parse(readFileSync(path.join(saved.profile, "phase13-marker.json"), "utf8")),
+    { checkout, pid: saved.pid },
+  );
+  return saved.profile;
+}
+async function run() {
+  const profile = newProfile();
+  app.setPath("userData", profile);
+  app.commandLine.appendSwitch("disable-backgrounding-occluded-windows");
+  app.commandLine.appendSwitch("disable-renderer-backgrounding");
+  if (!app.commandLine.hasSwitch("disable-features"))
+    app.commandLine.appendSwitch("disable-features", "CalculateNativeWinOcclusion");
+  app.disableHardwareAcceleration();
+  if (!restart) await fs.rm(pointer, { force: true });
+  await fs.mkdir(folder, { recursive: true });
+  await fs.rm(file, { force: true });
+  const win = await start({ offline: true });
+  const content = win.webContents;
+  const js = (code) => content.executeJavaScript(code);
+  const el = (s) => "document.querySelector(" + JSON.stringify(s) + ")";
+  const all = (s) => "Array.from(document.querySelectorAll(" + JSON.stringify(s) + "))";
+  const get = (s, key) => js(el(s) + "?.getAttribute(" + JSON.stringify(key) + ")??null");
+  const val = (s) => js(el(s) + "?.value");
+  async function until(expression, label = expression) {
+    for (let i = 0; i < 180; i++) {
+      if (await js("Boolean(" + expression + ")")) return;
+      await sleep(30);
+    }
+    console.log(
+      await js(
+        "JSON.stringify([document.activeElement.outerHTML.slice(0,120),...['.canvas','.react-flow__viewport','.react-flow__node.located.selected'].map(s=>document.querySelector(s)?.getBoundingClientRect())])",
+      ),
+    );
+    await shot("debug", ".canvas");
+    throw Error("Window state not reached: " + label);
+  }
+  const waitAttr = (s, k, v) =>
+    until(
+      el(s) + "?.getAttribute(" + JSON.stringify(k) + ")===" + JSON.stringify(String(v)),
+      s + " " + k + "=" + v,
+    );
+  const focusIs = (s) => until("document.activeElement===" + el(s), "focus " + s);
+  const text = async (s) => {
+    await until(el(s) + "?.getClientRects().length", s);
+    return js(el(s) + ".innerText");
+  };
+  function key(keyCode, modifiers = []) {
+    for (const type of ["keyDown", "keyUp"]) content.sendInputEvent({ type, keyCode, modifiers });
+  }
+  async function ready(s) {
+    await until(el(s) + "?.getClientRects().length && !" + el(s) + ".disabled", s);
+    win.focus();
+    content.focus();
+  }
+  async function focus(s) {
+    await ready(s);
+    await js("void " + el(s) + ".focus()");
+    await focusIs(s);
+  }
+  async function press(s) {
+    await focus(s);
+    key("Space");
+  }
+  async function named(label) {
+    const target =
+      "(" +
+      all("button") +
+      ".find(b=>b.getClientRects().length&&!b.disabled&&b.innerText.trim()===" +
+      JSON.stringify(label) +
+      "))";
+    await until(target, "visible named button " + label);
+    win.focus();
+    content.focus();
+    await js("void " + target + ".focus()");
+    await until("document.activeElement===" + target, "focused named button " + label);
+    key("Space");
+  }
+  async function edit(s, v) {
+    await focus(s);
+    // Select the real input text before sending native editing events. The hosted
+    // Windows runner did not reliably route Ctrl+A immediately after focus.
+    await js("void " + el(s) + ".select()");
+    if (v === "") key("Backspace");
+    else await content.insertText(String(v));
+    await until(el(s) + "?.value===" + JSON.stringify(String(v)), s + " draft");
+  }
+  async function choose(s, target) {
+    await focus(s);
+    const delta = await js(
+      "(()=>{const e=" +
+        el(s) +
+        ";return Array.from(e.options).findIndex(o=>o.value===" +
+        JSON.stringify(target) +
+        ")-e.selectedIndex})()",
+    );
+    for (let i = 0; i < Math.abs(delta); i++) key(delta < 0 ? "Up" : "Down");
+    await until(el(s) + "?.value===" + JSON.stringify(target));
+  }
+  async function visibleFocus(s) {
+    await focusIs(s);
+    const condition =
+      "document.activeElement===" +
+      el(s) +
+      " && (()=>{const e=document.activeElement,r=e.getBoundingClientRect();return e.matches(':focus-visible')&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth})()";
+    await until(condition, "visible keyboard focus: " + s);
+    return js(condition);
+  }
+  async function tabTo(s) {
+    for (let i = 0; i < 250; i++) {
+      if (await js("document.activeElement===" + el(s))) {
+        assert(await visibleFocus(s), s);
+        return;
+      }
+      await js("window.lastTabTarget=document.activeElement;void 0");
+      key("Tab");
+      await until("document.activeElement!==window.lastTabTarget", "keyboard tab movement");
+    }
+    throw Error("Keyboard tab order missed " + s);
+  }
+  async function shot(name, s) {
+    await until(el(s) + "?.getClientRects().length", name);
+    await js("void " + el(s) + ".scrollIntoView({block:'center',inline:'nearest'})");
+    await js("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))");
+    const image = await content.capturePage();
+    assert(!image.isEmpty());
+    await fs.writeFile(
+      path.join(folder, "p13-" + (restart ? "restart-" : "") + name + ".png"),
+      image.toPNG(),
+    );
+  }
+  const revision = () => get(".diagnosis", "data-revision");
+  const state = (s) =>
+    until(el("[data-testid=simulation-status]") + ".textContent===" + JSON.stringify(s), s);
+  const change = async (name) => {
+    const prev = await revision();
+    await named(name);
+    await until(el(".diagnosis") + ".dataset.revision!==" + JSON.stringify(prev), name + " commit");
+  };
+  const typeNumber = edit;
+  const save = async (name) => {
+    const filePath = path.join(profile, name + ".llmlab");
+    dialog.showSaveDialog = async () => ({ canceled: false, filePath });
+    await named("保存 / 另存为");
+    await until(el(".message") + ".textContent.includes(" + JSON.stringify(name + ".llmlab") + ")");
+    return fs.readFile(filePath, "utf8");
+  };
+  await until(
+    el(".diagnosis") + "?.dataset.count==='0' && " + all(".react-flow__node") + ".length===7",
+    "empty session",
+  );
+  await js("void (window.confirm=()=>true)");
+  if (restart) await shot("fresh", ".diagnosis");
+  await named("新建");
+  await until(all(".react-flow__node") + ".length===0");
+  const roles = ["host", "cpu", "gpu", "ram", "os", "engine", "model"],
+    ids = {};
+  for (const [i, label] of [
+    "虚拟主机",
+    "CPU",
+    "GPU",
+    "RAM",
+    "操作系统",
+    "引擎",
+    "模型",
+  ].entries()) {
+    await change(label);
+    const node = ".react-flow__node:has([data-role=" + roles[i] + "])";
+    await until(el(node));
+    ids[roles[i]] = await get(node, "data-id");
+    assert.equal(await get("#located", "data-selected"), ids[roles[i]]);
+    if (i === 4) {
+      await change("windows");
+      await change("登记 llama.cpp");
+    }
+  }
+  assert.equal(new Set(Object.values(ids)).size, 7);
+  const links = [
+    ...["cpu", "gpu", "ram", "os"].map((role) => ["CONTAINS", "host", role]),
+    ["RUNS_ON", "engine", "os"],
+    ["LOADS", "engine", "model"],
+  ];
+  for (const [kind, from, to] of links.slice(0, 5)) {
+    await choose("[name=edgeType]", kind);
+    await choose("[name=sourceNode]", ids[from]);
+    await choose("[name=targetNode]", ids[to]);
+    await change("连接设备");
+  }
+  for (const [name, value] of Object.entries({
+    engineDeviceId: ids.engine,
+    modelDeviceId: ids.model,
+    model: "gqa",
+    engine: "llama.cpp",
+    precision: "fp16",
+    parallel: "1",
+    gpuLayers: "32",
+  }))
+    assert.equal(await val("[name=" + name + "]"), value);
+  await typeNumber("[name=context]", 8192);
+  await change("应用部署");
+  await shot("built", "[name=context]");
+  const rev = await revision();
+  await named("Run");
+  await until(el(".message") + ".textContent.includes('INVALID')");
+  const rejected = await text("#preflight");
+  assert(
+    rejected.includes(ids.engine) && rejected.includes(ids.model) && rejected.includes("LOADS"),
+  );
+  assert.equal(await revision(), rev);
+  assert.equal(await get(".diagnosis", "data-count"), "0");
+  assert.equal(await js(all(".events li") + ".length"), 0);
+  await shot("loads", "#preflight");
+  await press("#repair-link");
+  await until(el("[name=edgeType]") + ".value==='LOADS'");
+  assert.equal(await val("[name=sourceNode]"), ids.engine);
+  assert.equal(await val("[name=targetNode]"), ids.model);
+  await change("连接设备");
+  await until(all(".react-flow__edge") + ".length===6");
+  const edges = await js(
+    all(".react-flow__edge") +
+      ".map(e=>[e.dataset.edgeId,e.dataset.relation,e.dataset.from,e.dataset.to])",
+  );
+  for (const [kind, from, to] of links)
+    assert(
+      edges.some(([id, k, f, t]) => id && k === kind && f === ids[from] && t === ids[to]),
+      JSON.stringify(edges),
+    );
+  assert.equal(new Set(edges.map((e) => e[0])).size, 6);
+  const baseline = await save("before");
+  const editor = "[data-testid=config-editor]";
+  await js("void " + el(editor + " summary") + ".click()");
+  await until(el(editor) + ".open");
+  await edit(editor + " textarea", "phase13-unsaved");
+  await edit("[name=label]", "draft-model");
+  await named("Run");
+  await state("running");
+  await until(all(".events button") + ".length>=1");
+  await named("Pause");
+  await state("paused");
+  assert.equal(await get(".diagnosis", "data-count"), "0");
+  await press(".events button");
+  await waitAttr("[data-current-event]", "data-current-event", 1);
+  await named("Resume");
+  await state("failed");
+  assert.equal(await get("[data-current-event]", "data-current-event"), "1");
+  const failure = await text("#outcome"),
+    failedRevision = await revision();
+  for (const part of [
+    "GPU 显存不足",
+    "483,807,232 B",
+    "检查 #5",
+    "终态 #6",
+    "GPU_MEMORY_EXCEEDED",
+    "9,073,741,824 B",
+    "8,589,934,592 B",
+    "未新增分配",
+    "存储未验证",
+  ])
+    assert(failure.includes(part), part);
+  await shot("failure", "#outcome");
+  await choose('[aria-label="严重性"]', "错误");
+  await press("#inspect-event");
+  await visibleFocus("#hidden-event");
+  await press("#hidden-event");
+  await waitAttr("[data-current-event]", "data-current-event", 5);
+  await named("跟随最新事件");
+  await waitAttr("[data-current-event]", "data-current-event", 6);
+  const gpuEdge = edges.find((e) => e[3] === ids.gpu)[0];
+  async function locate() {
+    await focus("[data-current-event]");
+    await tabTo("#event-locate");
+    key("Space");
+    await visibleFocus("#located");
+    assert.equal(await get("#located", "data-selected"), ids.gpu);
+    await until(el(".located-edge") + "?.dataset.edgeId===" + JSON.stringify(gpuEdge));
+    assert.equal(await get(".react-flow__node.located.selected", "data-id"), ids.gpu);
+    await until(
+      "(()=>{const a=" +
+        el(".canvas") +
+        ".getBoundingClientRect(),b=" +
+        el(".react-flow__node.located.selected") +
+        ".getBoundingClientRect();return b.width>20&&b.left>=a.left&&b.right<=a.right&&b.top>=a.top&&b.bottom<=a.bottom})()",
+      "GPU in viewport",
+    );
+    const ledger = await text("[data-ledger]");
+    assert(ledger.includes("已分配 0 B") && ledger.includes("容量 8,589,934,592 B"));
+    return ledger;
+  }
+  const ledger = await locate();
+  await shot("ledger", "[data-ledger]");
+  await press("#related");
+  await visibleFocus("[data-current-event]");
+  await until(el('[aria-label="设备"]') + ".value===" + JSON.stringify(ids.gpu));
+  assert.deepEqual(await js(all(".events button") + ".map(b=>b.innerText)"), [
+    "5. RESOURCE_CHECK_COMPLETED",
+    "6. GPU_MEMORY_EXCEEDED",
+  ]);
+  await choose('[aria-label="严重性"]', "警告");
+  await until("!" + el("[data-current-event]") + "&&!" + el(".events li"));
+  await named("清除筛选");
+  await until(el('[aria-label="设备"]')+'.value==="" && '+all(".events button")+".length===6","restored all events");
+  await js("void " + el(".react-flow__node:has([data-role=model])") + ".click()");
+  await waitAttr("#located", "data-selected", ids.model);
+  assert.equal(await val("[name=label]"), "draft-model");
+  assert.equal(await val(editor + " textarea"), "phase13-unsaved");
+  assert.equal(await revision(), failedRevision);
+  await named("Reset");
+  await state("idle");
+  assert.equal(await save("after"), baseline);
+  win.setBounds({ x: 12, y: 12, width: 1040, height: 760 });
+  content.setZoomFactor(1.25);
+  await until(
+    "innerWidth<=832 && document.documentElement.scrollWidth<=innerWidth",
+    "no page overflow",
+  );
+  const narrow = {
+    bounds: win.getBounds(),
+    content: win.getContentSize(),
+    zoom: content.getZoomFactor(),
+    width: await js("innerWidth"),
+    scrollWidth: await js("document.documentElement.scrollWidth"),
+  };
+  console.log("DIP", win.getBounds(), win.getContentSize(), content.getZoomFactor());
+  assert.deepEqual(win.getSize(), [1040, 760]);
+  assert.equal(content.getZoomFactor(), 1.25);
+  await named("Run");
+  await state("failed");
+  await waitAttr(".diagnosis", "data-count", 2);
+  await shot("narrow-failure", "#outcome");
+  await press("#inspect-event");
+  await visibleFocus("[data-current-event]");
+  assert.equal(await get("[data-current-event]", "data-current-event"), "5");
+  await tabTo("#event-locate");
+  key("Space");
+  await visibleFocus("#located");
+  key("Tab");
+  await visibleFocus("#back-origin");
+  key("Space");
+  await visibleFocus("#event-locate");
+  await named("跟随最新事件");
+  await waitAttr("[data-current-event]", "data-current-event", 6);
+  await focus("[data-current-event]");
+  await locate();
+  await tabTo("#edit-target");
+  key("Space");
+  await visibleFocus("[name=size]");
+  await typeNumber("[name=size]", 12);
+  await change("应用设备");
+  await state("idle");
+  assert.match(await text("#prior"), /上次运行.*待验证/);
+  await named("Run");
+  await state("ready");
+  const success = await text("#outcome");
+  assert(success.includes("SIMULATED_SERVICE_READY") && success.includes("存储未验证"));
+  if ((await get("#comparison button", "aria-expanded")) !== "true")
+    await press("#comparison button");
+  await waitAttr("#comparison button", "aria-expanded", true);
+  const diff = await text("#changes");
+  for (const part of [
+    "+4,294,967,296 B",
+    "-483,807,232 B",
+    "+3,811,160,064 B",
+    "12,884,901,888 B",
+    "9,073,741,824 B",
+  ])
+    assert(diff.includes(part), part);
+  const pair = await js(all("[data-history]") + ".map(e=>e.dataset.history)");
+  assert.deepEqual(pair, ["2", "3"]);
+  for (const n of pair)
+    assert.equal(
+      await get('[data-history="' + n + '"] [data-account=gpu]', "data-device"),
+      ids.gpu,
+    );
+  const commits = await text('[data-history="3"] [data-account=gpu]');
+  assert(
+    commits.includes("MODEL_WEIGHTS 8,000,000,000 B") &&
+      commits.includes("KV_CACHE 1,073,741,824 B"),
+  );
+  const owners = await js(all("[data-ledger] [data-owner]") + ".map(e=>e.dataset.owner)");
+  assert.deepEqual(owners, [ids.engine, ids.engine]);
+  assert(await js("document.documentElement.scrollWidth<=innerWidth"));
+  await shot("narrow-comparison", "#changes > section");
+  win.setSize(1380, 900);
+  content.setZoomFactor(1);
+  await until("innerWidth>1000");
+  await shot("comparison", "#changes > section");
+  await named("Stop");
+  await state("idle");
+  const released = await text("[data-ledger]");
+  assert(released.includes("已分配 0 B"));
+  assert.equal(await text('[data-history="3"] [data-account=gpu]'), commits);
+  const raw = {
+    ids,
+    edges,
+    gpuEdge,
+    owners,
+    rejected,
+    failure,
+    ledger,
+    success,
+    diff,
+    pair,
+    commits,
+    released,
+  };
+  const processEvidence = {
+    pid: process.pid,
+    time: new Date().toISOString(),
+    raw,
+    narrow,
+    failedRevision,
+    preflightRevision: rev,
+    comparedBytes: Buffer.byteLength(baseline),
+  };
+  await fs.writeFile(
+    path.join(folder, restart ? "phase13-restart-process.json" : "phase13-normal-process.json"),
+    JSON.stringify(processEvidence, null, 2),
+  );
+  const map = [
+    ...Object.entries(ids).map(([k, v]) => [v, k]),
+    ...edges.map(([id, k, f, t]) => [id, k + ":" + f + ">" + t]),
+  ];
+  let normalized = JSON.stringify(raw);
+  for (const [id, role] of map.reverse()) normalized = normalized.replaceAll(id, role);
+  await fs.writeFile(file, JSON.stringify(JSON.parse(normalized), null, 2) + "\n");
+  if (restart)
+    assert.deepEqual(
+      await fs.readFile(file),
+      await fs.readFile(path.join(folder, "phase13-results.json")),
+    );
+  else {
+    await fs.writeFile(
+      path.join(profile, "phase13-marker.json"),
+      JSON.stringify({ checkout, pid: process.pid }),
+    );
+    await fs.writeFile(pointer, JSON.stringify({ profile, pid: process.pid }));
+  }
+  win.destroy();
+  console.log("P13 PASS", process.pid);
+}
+const watchdog = setTimeout(() => {
+  console.error("Phase 13 desktop timeout");
+  app.exit(1);
+}, 120000);
+run().then(
+  () => {
+    clearTimeout(watchdog);
+    app.quit();
+  },
+  (error) => {
+    console.error(error);
+    clearTimeout(watchdog);
+    app.exit(1);
+  },
+);

@@ -1,4 +1,5 @@
 import { queryContextCapacity } from "./context-capacity.ts";
+import { resolveDeployment } from "./deployment-binding.ts";
 import { allocate, type Config, type ModelProfile, validate } from "./domain.ts";
 import { engineVersions } from "./engine-versions.ts";
 import type { FaultRun } from "./faults.ts";
@@ -74,45 +75,10 @@ function capacity(state: WorkspaceSnapshot, device: Device): number {
   );
 }
 
-function prepareDeployment(state: WorkspaceSnapshot, plan: DeploymentSettings) {
-  const active = (id: string, kind: Device["kind"]) =>
-    state.devices.find((device) => device.id === id && device.kind === kind && device.enabled);
-  const host = state.devices.find((device) => device.kind === "host" && device.enabled);
-  if (!host) throw new Error("Enable a virtual host before running a deployment");
-  const attached = (kind: Device["kind"]) =>
-    state.connections
-      .filter((edge) => edge.kind === "CONTAINS" && edge.from === host.id)
-      .map((edge) => active(edge.to, kind))
-      .filter((entry) => entry !== undefined);
-  const [cpu] = attached("cpu");
-  const [gpu] = attached("gpu");
-  const [ram] = attached("ram");
-  if (!cpu || !ram || attached("cpu").length !== 1 || attached("ram").length !== 1) {
-    throw new Error("Attach exactly one enabled CPU and RAM device to the host");
-  }
-  if (plan.gpuLayers > 0 && !gpu) throw new Error("GPU layers require an enabled attached GPU");
-  const engine = active(plan.engineDeviceId, "engine");
-  if (!engine || !active(plan.modelDeviceId, "model"))
-    throw new Error("Enable the selected engine and model devices");
-  const osLinks = state.connections.filter(
-    (edge) => edge.kind === "RUNS_ON" && edge.from === engine.id,
-  );
-  const osLink = osLinks.length === 1 ? osLinks[0] : undefined;
-  const os = attached("os").find((device) => device.id === osLink?.to);
-  const environment = state.environments.find((entry) => entry.deviceId === os?.id);
-  if (!environment?.software.some(({ id }) => id === plan.engine)) {
-    throw new Error("Install the selected virtual engine in its linked operating system");
-  }
-  if (
-    !state.connections.some(
-      (edge) => edge.kind === "LOADS" && edge.from === engine.id && edge.to === plan.modelDeviceId,
-    )
-  ) {
-    throw new Error("Link the engine to the selected model device");
-  }
-  const storage = attached("storage");
-  if (storage.length > 1)
-    throw new Error("Only one enabled storage device is supported by this simulator");
+export function prepareDeployment(state: WorkspaceSnapshot, plan: DeploymentSettings) {
+  const binding = resolveDeployment(state, plan);
+  if (!binding.ok) throw new Error(binding.issue.message);
+  const { cpu, gpu, ram, storage, engine, platform } = binding;
   const config: Config = {
     hardware: {
       cpu: cpu.name,
@@ -120,7 +86,7 @@ function prepareDeployment(state: WorkspaceSnapshot, plan: DeploymentSettings) {
       vram: gpu ? capacity(state, gpu) : 0,
       ram: capacity(state, ram),
       storage: storage.length === 1 ? capacity(state, storage[0]) : null,
-      os: environment.platform,
+      os: platform,
     },
     model: plan.model,
     context: plan.context,
@@ -145,7 +111,19 @@ function prepareDeployment(state: WorkspaceSnapshot, plan: DeploymentSettings) {
       }
     : undefined;
   const kvProfile = toKvProfile(state.resourceProfile, config, model);
-  return { config, catalog, model, fileEvidence, faultRun, kvProfile, storage, gpu, ram, engine };
+  return {
+    binding,
+    config,
+    catalog,
+    model,
+    fileEvidence,
+    faultRun,
+    kvProfile,
+    storage,
+    gpu,
+    ram,
+    engine,
+  };
 }
 
 export function workspaceContextCapacity(state: WorkspaceSnapshot) {

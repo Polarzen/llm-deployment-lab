@@ -197,7 +197,7 @@ export function analyzeAdapterScratchSensitivity(
   nodes: AdapterTransitionDraft,
   scope: ScratchScope = { kind: "full" },
 ) {
-  const base = estimateAdapterTransitionDraft(source, nodes, 0, scope);
+  const base = estimateAdapterTransitionDraft(source, nodes, 0, scope, true);
   const release = orderEvidence(base, "release-first");
   const allocate = orderEvidence(base, "allocate-first");
   const orders = { "release-first": release, "allocate-first": allocate };
@@ -230,5 +230,5 @@ export function previewAdapterScratchSensitivity(
 ) {
   if (typeof scratchMiB !== "number")
     throw new AdapterInputError("scratchMiB", "preview requires a concrete integer");
-  return estimateAdapterTransitionDraft(source, nodes, scratchMiB, scope);
+  return estimateAdapterTransitionDraft(source, nodes, scratchMiB, scope, true);
 }

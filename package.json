@@ -39,7 +39,10 @@
     "example:phase11": "node examples/phase11.ts",
     "desktop:smoke:sensitivity": "electron desktop/adapter-sensitivity-smoke.cjs",
     "desktop:smoke:sensitivity-restart": "electron desktop/adapter-sensitivity-smoke.cjs --sensitivity-restart",
+    "example:phase13": "node examples/phase13.ts",
     "example:phase12": "node examples/phase12.ts",
+    "desktop:smoke:diagnosis": "electron desktop/diagnosis-smoke.cjs",
+    "desktop:smoke:diagnosis-restart": "electron desktop/diagnosis-smoke.cjs --diagnosis-restart",
     "desktop:smoke:capacity": "electron desktop/adapter-capacity-smoke.cjs",
     "desktop:smoke:capacity-restart": "electron desktop/adapter-capacity-smoke.cjs --capacity-restart"
   },

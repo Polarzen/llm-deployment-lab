@@ -442,6 +442,14 @@ async function run() {
     const baseline=await save(path.join(profile,"before.llmlab"));
     const project=()=>js(all("[data-testid=scenario-active],[data-testid=simulation-status],main small.message")+".map(e=>e.textContent)");
     const projectBefore=await project();
+    const editor="[data-testid=config-editor]", draft=editor+" textarea";
+    await js("void ("+el(editor)+".open=true)");
+    await until(el(editor)+".open");
+    await edit(draft,"capacity-unsaved");
+    await js("void "+el(draft)+".setSelectionRange(1,6)");
+    const pending=()=>js("(()=>{const t="+el(draft)+";return [t.value,t.selectionStart,t.selectionEnd,"+el(editor+" input")+".value,..."+all(editor+" .row button")+".slice(0,3).map(b=>b.disabled)]})()");
+    const unsaved=await pending();
+    assert.deepEqual(unsaved,["capacity-unsaved",1,6,"/config/deploy.json",false,true,true]);
     await click("#open-adapter");
     await edit(a("data-adapter-side","left")+" "+field("microBatch"),3);
     await edit(a("data-adapter-side","right")+" "+field("microBatch"),5);
@@ -452,11 +460,12 @@ async function run() {
     await press(action("sequence-return"));await focusIs(action("sequence-example"));
     assert.deepEqual(await drafts(),before);
     await press("#close-adapter");assert.deepEqual(await project(),projectBefore);
+    assert.deepEqual(await pending(),unsaved);
     const after=await save(path.join(profile,"after.llmlab"));
     assert.deepEqual(after,baseline);
     await fs.writeFile(path.join(folder,"phase12-project-isolation.json"),JSON.stringify({
       originalBytes:baseline.length, afterBytes:after.length, sha256:createHash("sha256").update(after).digest("hex"),
-      comparedVisibleDraftControls:before.length, comparedWorkspaceLabels:projectBefore.length
+      unsavedSelection:unsaved.slice(1,3),draftButtonsDisabled:unsaved.slice(4),comparedVisibleDraftControls:before.length, comparedWorkspaceLabels:projectBefore.length
     },null,2)+"\n");
   }
 

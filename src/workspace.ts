@@ -12,6 +12,7 @@ import {
   type DeploymentSettings,
   simulateDeployment,
 } from "./deployment.ts";
+import { type Diagnosis, observeDiagnosis } from "./deployment-diagnosis.ts";
 import { type ModelProfile, parseModel } from "./domain.ts";
 import { checkFault, type Fault, faultLimit } from "./faults.ts";
 import { workspaceModels } from "./model-registry.ts";
@@ -890,6 +891,10 @@ export class Workspace {
   #listeners = new Set<() => void>();
   #inputsFrozen = false;
   #lastRun: RunRecord | undefined;
+  #diagnoses: Diagnosis[] = [];
+  get diagnoses() {
+    return structuredClone(this.#diagnoses);
+  }
 
   get lastRun(): RunRecord | undefined {
     return structuredClone(this.#lastRun);
@@ -972,7 +977,15 @@ export class Workspace {
           draft.deployment.events = [];
         }
         draft.revision += 1;
-        this.#lastRun = recordRun(this.#lastRun, this.#state, draft, action);
+        const record = recordRun(this.#lastRun, this.#state, draft, action);
+        this.#diagnoses = observeDiagnosis(
+          this.#diagnoses,
+          this.#state,
+          draft,
+          record,
+          action.type === "RUN_ENGINE_COMMAND",
+        );
+        this.#lastRun = record;
         this.#state = draft;
       }
     } catch (error) {

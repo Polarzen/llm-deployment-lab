@@ -23,3 +23,7 @@
 检查成功才排入 SIMULATED_SERVICE_READY 并在该步占用资源。失败按 GPU、RAM 顺序排入对应的 MEMORY_EXCEEDED 事件，双失败保留两条且占用均为零。队列耗尽后 step 返回 undefined。run(callback) 每步后调用回调，可调用 pause 停在事件边界，再次 run 继续。CLI 同步执行，命令之间可单步观察，不能在一次同步 run 中途键入打断命令。
 
 快照是配置副本。重启清零时钟、事件和分配，规则不读取系统时间或随机源，相同输入可深比较全部事件。见[状态测试](../../tests/lab.test.ts)与[参考实验](../../examples/scenarios.ts)。
+
+## Phase 13 · 部署诊断
+
+启动、单步和直接命令共用既有模拟动作。只有成功提交进入 failed / ready 后才在该工作区追加一次，最多两条。直接命令读取生效的 settings，轨迹超限时限制对照。启动拒绝、回滚、暂停、取消、停止和重复查看不追加。检查余额取 RESOURCE_CHECK_COMPLETED 的 availableBytes 减 requiredBytes，精确整数 B，零为恰满。压力已反映在可用量内，不能重复扣除。用既有 allocate 规则拆分权重和 KV，用提交前后引擎所有者的新增条目核对实际提交。不可用、未检查、未知文件大小、未挂载和零分开处理。比较要求相同池身份、模型、布局及规则，结果只说明差异。

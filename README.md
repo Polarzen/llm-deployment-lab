@@ -1,4 +1,26 @@
 # llm-deployment-lab
+
+## Phase 13 · 在部署工作区定位一次失败
+
+使用 Node 24.16.0。新工作树先运行 `npm ci --ignore-scripts --no-audit --no-fund` 和 `node node_modules/electron/install.js`，然后 `npm run desktop:build`、`npm run desktop`。Windows PowerShell 可以使用 npm.cmd。
+
+1. 点「新建」。从设备库添加虚拟主机、CPU、GPU、RAM、操作系统、引擎、模型。保持 GPU 8 GiB、RAM 16 GiB。在操作系统设备里选 windows，并点「登记 llama.cpp」。
+2. 在左侧依次连接主机 → CPU、GPU、RAM、操作系统（四条 CONTAINS），引擎 → 操作系统（RUNS_ON）和引擎 → 模型（LOADS）。可以故意少连最后一条。此时 Run 被拒绝，右侧可以预选缺线两端，仍需自己点「连接设备」。
+3. 右侧「部署方案」选择实际引擎和模型设备。设 llama.cpp、gqa、fp16、上下文 8192、并发 1、GPU 层 32，应用部署后 Run。
+4. 读右侧「还差 483,807,232 B」。查看检查依据或直接定位 GPU。检查时需要 9,073,741,824 B，整次提交取消，所以当前新增为 0 B。选中设备也能回查关联事件。用「清除筛选」「跟随最新事件」「返回来源」恢复浏览。
+5. 将 GPU 容量改为 12 GiB，点「应用设备」，再 Run。在「上次 / 本次对照」中确认预算差变为 +3,811,160,064 B。Stop 后当前分配归零，历史新增仍为 9,073,741,824 B。未挂载存储时只确认内存检查，真实吞吐和延迟均未测量。
+
+快捷路径可从「参考实验」开始，只在窗口内的 Deployment Shell 逐行输入以下虚拟命令。
+
+```text
+config set context 8192
+simulate
+gpu set --vram 12GiB
+simulate
+service stop
+```
+
+`npm run example:phase13` 可离线查看同一流程和缺线、压力、内存不足的结构化账单。[操作与逐项验收](docs/PHASE_13_EXPERIMENTS.md) · [测试记录](docs/PHASE_13_TEST_REPORT.md) · [交付范围](docs/PHASE_13_FINAL_REPORT.md)。工具栏仍提供场景 A/B、批量实验、报告复核、采样和微调资源，右侧保留虚拟配置、故障、布局与张量清单。
 A Packet Tracer-inspired local LLM deployment simulation platform with virtual hardware, interactive CLI, visual topology, resource estimation, and event-driven simulation, without downloading or running model weights.
 
 ## Phase 9 · 训练配置序列 · Simulation
