@@ -144,6 +144,13 @@ function Bill({
     </section>
   );
 }
+function modelShort(id:string) {
+  const parts=Array.from(id);
+  return parts.length<=22?id:parts.slice(0,13).join("")+"…"+parts.slice(-6).join("");
+}
+function HistoricalModel({id}:{id:string}) {
+  return <>{modelShort(id)}{modelShort(id)!==id&&<Identity title="历史模型">原始模型 ID {id}</Identity>}</>;
+}
 function RecordView({ run: r }: { run: Diagnosis }) {
   const s = r.settings;
   return (
@@ -167,9 +174,18 @@ function RecordView({ run: r }: { run: Diagnosis }) {
         </Identity>
       </div>
       <div>
-        {s.engine} · {s.model} · {s.precision} · 上下文 {s.context} · 并发 {s.parallel} · GPU 层{" "}
+        {s.engine} · <HistoricalModel id={s.model}/> · {s.precision} · 上下文 {s.context} · 并发 {s.parallel} · GPU 层{" "}
         {s.gpuLayers} · {r.layout ?? "默认布局"} · {r.rule ?? "默认规则"}
       </div>
+      {r.stale&&r.lostEdges.length===0&&<p>无法核实是哪一条关系失效，历史跳转不可用。</p>}
+      {r.lostEdges.map(id=>{
+        const edge=r.binding.edges.find(e=>e.id===id);
+        return <div key={id} data-lost-edge={id}>
+          {edge?<>失效关系：{caption(r.labels,edge.from)} → {caption(r.labels,edge.to)} · {edge.kind}；原连接曾断开或改变，重接不会恢复旧跳转。
+            <Identity title={"原连接 "+edge.kind}>{relation(edge,bound(r))}</Identity></>
+            :<>失效关系的端点或类型无法核实。<Identity title="原连接 ID">{id}</Identity></>}
+        </div>;
+      })}
       {r.events.map((e) => (
         <div key={e.id}>
           #{e.id} {e.type} {e.fault?.id} {e.fault?.kind}{" "}
@@ -202,8 +218,8 @@ export function DiagnosisPanel({
 }: {
   snapshot: WorkspaceSnapshot;
   history: Diagnosis[];
-  locate: (l: Link) => void;
-  inspect: (id: number) => void;
+  locate: (l: Link, origin:HTMLElement) => void;
+  inspect: (id: number, origin:HTMLElement) => void;
   connect: (m: NonNullable<StartIssue["missing"]>) => void;
 }) {
   const [expanded, toggle] = React.useState(false);
@@ -225,12 +241,12 @@ export function DiagnosisPanel({
           <strong>{plan ? "启动检查 · INVALID" : "下一步"}</strong> {issue.hint}
           {issue.device && (
             <button
-              onClick={() =>
+              onClick={(e) =>
                 locate({
                   ids: [issue.device!.id],
                   edges: [],
                   software: issue.reason === "software" ? plan?.engine : undefined,
-                })
+                },e.currentTarget)
               }
             >
               定位 {name(issue.device.id)} {issue.reason === "software" && "登记 " + plan?.engine}
@@ -281,11 +297,11 @@ export function DiagnosisPanel({
           {end.reason ? (
             <p>无可确认的设备 · {end.reason}，请核实事件目标与运行绑定。</p>
           ) : (
-            <button id="locate-failure" onClick={() => locate(end)}>
+            <button id="locate-failure" onClick={e => locate(end,e.currentTarget)}>
               定位 {account?.pool.toUpperCase() ?? "设备"}
             </button>
           )}
-          <button id="inspect-event" onClick={() => inspect(run.check ?? end.id)}>
+          <button id="inspect-event" onClick={e => inspect(run.check ?? end.id,e.currentTarget)}>
             查看检查依据
           </button>
           {run.events
@@ -350,8 +366,8 @@ export function DiagnosisPanel({
                 {diff.changes.map(([k, a, b]) => (
                   <div key={String(k)}>
                     {k} ·{" "}
-                    {String(k).endsWith("DeviceId") ? caption(history[0].labels, String(a)) : a} →{" "}
-                    {String(k).endsWith("DeviceId") ? caption(history[1].labels, String(b)) : b}
+                    {String(k).endsWith("DeviceId") ? caption(history[0].labels, String(a)) : k==="model"?<HistoricalModel id={String(a)}/>:a} →{" "}
+                    {String(k).endsWith("DeviceId") ? caption(history[1].labels, String(b)) : k==="model"?<HistoricalModel id={String(b)}/>:b}
                   </div>
                 ))}
                 {history.map((r, i) => (
@@ -368,13 +384,13 @@ export function DiagnosisPanel({
                     d,
                     i,
                     changed: Boolean(
-                      d.capacity ||
+                      d.capacityReason || d.deltaReason || d.capacity ||
                         d.delta ||
                         history[0].accounts[i].added !== history[1].accounts[i].added,
                     ),
                   }))
                   .sort((a, b) => Number(b.changed) - Number(a.changed))
-                  .map(({ d, i }) => (
+                  .map(({ d, i, changed }) => (
                     <section key={d.pool}>
                       <b>{d.pool.toUpperCase()}</b>
                       <div>
@@ -384,7 +400,7 @@ export function DiagnosisPanel({
                       <div>
                         预算差变化 {signed(d.delta)} {d.deltaReason}
                       </div>
-                      {history.map((r, j) => (
+                      {(() => {const evidence=history.map((r, j) => (
                         <div key={r.serial} data-side={d.pool + j}>
                           {j ? "本次" : "上次"}运行 {r.serial} {r.status} · #{r.events.at(-1)?.id}{" "}
                           {r.events.at(-1)?.type}
@@ -397,7 +413,7 @@ export function DiagnosisPanel({
                           )}{" "}
                           · 差额 {signed(r.accounts[i].margin)} · 新增 {bytes(r.accounts[i].added)}
                         </div>
-                      ))}
+                      ));return changed?evidence:<details data-unchanged-pool={d.pool}><summary>展开相同且可比较的 {d.pool.toUpperCase()} 明细</summary>{evidence}</details>})()}
                     </section>
                   ))}
                 <small>目标、模型、布局、规则有差异或证据不足时不可比。变化不表明唯一原因。</small>
@@ -412,9 +428,9 @@ export function DiagnosisPanel({
       {binding.ok && plan && (
         <details>
           <summary>
-            当前方案 · {plan.engine} / {plan.model} · {plan.context}
+            当前方案 · {plan.engine} / {modelShort(plan.model)} · {plan.context}
           </summary>
-          启动拓扑已确认 · {name(binding.engine.id)} → {name(binding.modelDevice.id)} ·{" "}
+          模型 ID {plan.model} · 启动拓扑已确认 · {name(binding.engine.id)} → {name(binding.modelDevice.id)} ·{" "}
           {binding.platform} / {name(binding.os.id)} 已登记 {plan.engine}
         </details>
       )}

@@ -20,7 +20,7 @@ function phase(type: SimulationEvent["type"]): string {
 function severity(event:SimulationEvent):string {
   return event.after.status==="failed" ? "错误" : event.type==="FAULT_APPLIED" ? "警告" : "信息";
 }
-export function TimelinePanel({scene,snapshot,request,locate,back}:{scene:Scenario;snapshot:WorkspaceSnapshot;request?:{event?:number;device?:string};locate:(l:Link)=>void;back:()=>void}){
+export function TimelinePanel({scene,snapshot,request,locate,back}:{scene:Scenario;snapshot:WorkspaceSnapshot;request?:{event?:number;device?:string};locate:(l:Link,origin:HTMLElement)=>void;back:()=>void}){
   const [filters,setFilters]=useState({phase:"",device:"",severity:"",type:""});
   const [selected,select]=useState(0);
   const [verified,setVerified]=useState<{revision:number;result:TraceResult}|null>(null);
@@ -35,10 +35,18 @@ export function TimelinePanel({scene,snapshot,request,locate,back}:{scene:Scenar
   useEffect(()=>{if(!events.length)select(0)},[events.length]);
   // Focus the committed selection before the next user input. A later animation
   // frame could otherwise steal focus from a subsequent filter or scene.
+  const previousDevice=React.useRef<string|null>(null);
   const [applied,setApplied]=useState<typeof request>();
   useLayoutEffect(()=>{
     setApplied(request);
-    if(request?.device){setFilters(f=>({...f,device:request.device!}));select(0)}
+    if(request?.device){
+      if(previousDevice.current===null)previousDevice.current=filters.device;
+      setFilters(f=>({...f,device:request.device!}));select(0);
+    } else if(previousDevice.current!==null) {
+      const value=previousDevice.current;previousDevice.current=null;
+      setFilters(f=>({...f,device:value}));
+    }
+    if(!request)select(0);
     if(request?.event)select(request.event);
   },[request]);
   useLayoutEffect(()=>{
@@ -73,9 +81,10 @@ export function TimelinePanel({scene,snapshot,request,locate,back}:{scene:Scenar
     {!shown.length&&<div>没有匹配事件</div>}
     {event&&<div data-current-event={event.id} tabIndex={-1}>
     {completed?"运行 "+completed:"本次运行"} · {selected?"已选":"跟随最新"} #{event.id} · {phase(event.type)} · {event.type}
-    {link(event).ids.length?<button id="event-locate" onClick={()=>locate(link(event))}>定位 {link(event).ids.map(id=>caption(tags,id)).join(" / ")}</button>:<span>无可确认的设备 · {link(event).reason}</span>}
+    {link(event).ids.length?<button id="event-locate" onClick={e=>locate(link(event),e.currentTarget)}>定位 {link(event).ids.map(id=>caption(tags,id)).join(" / ")}</button>:<span>无可确认的设备 · {link(event).reason}</span>}
     <button onClick={()=>select(0)}>跟随最新事件</button>
-    <button id="back-event" onClick={back}>返回来源</button></div>}
+    {request&&<button id="back-event" onClick={back}>返回来源</button>}</div>}
+    {!event&&request&&<button id="back-event" onClick={back}>直接返回来源</button>}
     <div className="row timeline-controls">
       {(Object.keys(options) as Array<keyof typeof options>).map(key=><label key={key}>{options[key].label}
         <select aria-label={options[key].label} value={filters[key]} onChange={e=>setFilters({...filters,[key]:e.target.value})}>

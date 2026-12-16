@@ -42,6 +42,7 @@ module.exports = async function identityWindow({
     accessibility: {},
   };
   const business = {};
+  const p15={}; const P15prefix=restart?"p15-wb-restart-":"p15-wb-normal-";
   const report = async () =>
     fs.writeFile(
       path.join(folder, restart ? "phase14-restart-process.json" : "phase14-normal-process.json"),
@@ -407,8 +408,18 @@ module.exports = async function identityWindow({
   const original = await disclosure(".layout form:has([name=linkId])");
   assert(original.includes("has-gpu") && original.includes("host") && original.includes("gpu"));
   await change("断开连接");
+  await press("#comparison button");
+  await waitAttr("#comparison button","aria-expanded",true);
+  const stale='[data-lost-edge="has-gpu"]';
+  p15.lost=await text(stale);
+  assert.match(p15.lost,/CONTAINS.*重接不会恢复旧跳转/);
+  assert.match(await disclosure(stale),/has-gpu/);
+  await capture(P15prefix+"lost-edge");
   await choose("[name=targetNode]", "gpu");
   await change("连接设备");
+  assert.match(await text(stale),/原连接曾断开/);
+  await press("#comparison button");
+  await waitAttr("#comparison button","aria-expanded",false);
   await named("Run");
   await state("failed");
   await press("#comparison button");
@@ -416,6 +427,12 @@ module.exports = async function identityWindow({
   business.reconnect = await text("#changes");
   assert.match(business.reconnect, /资源池关系已变/);
   assert.match(business.reconnect, /RAM[\s\S]*预算差变化 0 B/);
+  const unchanged='[data-unchanged-pool="ram"]';
+  await until(el(unchanged)+"&&!"+el(unchanged)+".open","unchanged RAM details collapsed");
+  await clicked(unchanged+" summary");
+  await until(el(unchanged)+".open","unchanged RAM details expanded");
+  await clicked(unchanged+" summary");
+  p15.ram=true;
   await shot("reconnected", "#changes");
   await report();
 
@@ -787,6 +804,72 @@ module.exports = async function identityWindow({
   win.setSize(1380, 900);
   content.setZoomFactor(1);
   await settle();
+  // Exercise actual controls through distinct fixed fixture IDs, then save/reopen.
+  const collision=structuredClone(initial);
+  collision.a.workspace.name="Phase 15 caption collision";
+  const c=collision.a.workspace.devices.find(d=>d.kind==="cpu");
+  c.name="CPU";c.enabled=false;
+  collision.a.workspace.devices.push({...c,id:"cpu-enabled-parens",name:"CPU（禁用）",enabled:true});
+  await openProject(collision,"p15-collision");
+  const colliding=async selector=>(await options(selector)).filter(row=>[c.id,"cpu-enabled-parens"].includes(row[0]));
+  for(const selector of ["[name=sourceNode]","[name=targetNode]"]){
+    const choices=await colliding(selector);
+    assert.equal(choices.length,2);assert.notEqual(choices[0][1],choices[1][1]);
+    await choose(selector,"cpu-enabled-parens");assert.equal(await val(selector),"cpu-enabled-parens");
+  }
+  p15.labels=(await colliding("[name=targetNode]")).map(row=>row[1]);
+  const repro=structuredClone(fixed);
+  repro.a.workspace.name="Phase 15 timeline and canvas";
+  await openProject(repro,"p15-events");
+  await named("Run");await state("failed");
+  await choose("[aria-label=阶段]","配置");
+  await press("#inspect-event");await focused("#hidden-event");
+  assert.equal(await val("[aria-label=阶段]"),"配置");
+  await capture(P15prefix+"hidden-event");
+  await press("#back-event");await focused("#inspect-event");
+  assert.equal(await val("[aria-label=阶段]"),"配置");
+  await press("#inspect-event");await focused("#hidden-event");
+  await press("#hidden-event");await until(el("[data-current-event]")+".dataset.currentEvent==='5'");
+  await choose("[aria-label=阶段]","配置");await focused("[aria-label=阶段]");
+  await press("#back-event");await focused("#inspect-event");
+  assert.equal(await val("[aria-label=阶段]"),"配置");
+  await choose("[aria-label=阶段]","");
+  p15.hiddenEvent=true;
+  const gpuId=repro.a.workspace.devices.find(d=>d.kind==="gpu").id;
+  const canvasNode='.react-flow__node[data-id="'+gpuId+'"]';
+  await until(el(canvasNode)+"?.getClientRects().length","GPU canvas node");
+  await clicked(canvasNode);await focusIs("#located");
+  await press("#related");await focused("[data-current-event]");
+  await press("#event-locate");await focusIs("#located");
+  await press("#back-origin");await focused("#event-locate");
+  await press("#back-event");await focused("#related");
+  assert.equal(await get("#located","data-selected"),gpuId);
+  await press("#back-origin");await focusIs(canvasNode);
+  p15.canvasReturn=true;
+
+  // Record natural auto-alignment calls separately from user focus/actions.
+  await js(`(()=>{
+    const native=HTMLElement.prototype.scrollIntoView;
+    window.__phase15Align=[];
+    HTMLElement.prototype.scrollIntoView=function(...args){
+      if(this.id==="outcome")window.__phase15Align.push([document.querySelector('[data-testid=scenario-active]')?.textContent?.[0],this.textContent.match(/运行 ([0-9]+)/)?.[1]]);
+      return native.apply(this,args);
+    };
+  })()`);
+  await named("Stop"); await state("idle");
+  await named("冻结 A 并复制 B"); await until(el("[data-testid=scenario-active]")+".innerText==='B'");
+  await named("Run");await state("failed");
+  await named("Stop");await state("idle");
+  await named("场景 A");await until(el("[data-testid=scenario-active]")+".innerText.includes('冻结')");
+  await settle();
+  assert.deepEqual(await js("window.__phase15Align"),[["B","1"]]);
+  await named("Run");await state("failed");
+  await settle();
+  assert.deepEqual(await js("window.__phase15Align"),[["B","1"],["A","2"]]);
+  p15.align=await js("window.__phase15Align");
+  await capture(P15prefix+"new-terminal");
+  raw.phase15=p15;business.phase15=p15;
+  await fs.writeFile(path.join(folder,"phase15-workbench-"+(restart?"restart":"normal")+".json"),JSON.stringify({pid:process.pid,p15},null,2));
   await report();
 
   return { business, raw };
