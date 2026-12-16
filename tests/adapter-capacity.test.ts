@@ -338,6 +338,13 @@ test("P12-13 one through sixteen rows, adjacent input isolation and original ide
   assert(actual?.every((point) => point.kind === "replayed"));
   assert.throws(() => analyze(source, flawed, 320, { kind: "adjacent", toIndex: 2 }), /nodes\[1\]/);
   const invalid = nodes.map((n, i) => (i === 0 ? { ...n, microBatch: 0 } : n));
+  assert.deepEqual(analyze(source, invalid, 320, local), adjacent);
+  assert.throws(() => analyze(source, invalid, 320, full), /microBatch/);
+  assert.throws(
+    () => analyze(source, invalid, 320, { kind: "adjacent", toIndex: 2 }),
+    /microBatch/,
+  );
+  assert.throws(() => analyze(source, [...Array(5), nodes[5]], 320, local), /nodes/);
   assert.throws(() => estimateAdapterTransition(source, invalid, 320, local), /microBatch/);
   assert.throws(
     () => analyze(source, nodes, 320, { kind: "adjacent", toIndex: 1 }),

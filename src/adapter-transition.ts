@@ -372,16 +372,33 @@ export function estimateAdapterTransitionDraft(
   nodes: AdapterTransitionDraft,
   scratchMiB: number | null,
   scope: AdapterTransitionScope = { kind: "full" },
+  strictCompleteDraft = false,
 ) {
-  if (!Array.isArray(nodes) || !nodes.includes(null))
-    return estimateAdapterTransition(
-      source,
-      nodes as readonly AdapterSequenceNode[],
-      scratchMiB,
-      scope,
-    );
-  if (nodes.length > ADAPTER_SEQUENCE_LIMIT)
-    throw new AdapterInputError("nodes", "must contain from 1 through 16 nodes");
+  if (
+    !Array.isArray(nodes) ||
+    nodes.length < 1 ||
+    nodes.length > ADAPTER_SEQUENCE_LIMIT ||
+    Array.from(nodes).some((n) => n !== null && (typeof n !== "object" || Array.isArray(n)))
+  )
+    throw new AdapterInputError("nodes", "must contain from 1 through 16 draft rows");
+  // Preserve full sequence context for valid drafts, including the seven-row UI.
+  if (!nodes.includes(null)) {
+    try {
+      return estimateAdapterTransition(
+        source,
+        nodes as readonly AdapterSequenceNode[],
+        scratchMiB,
+        scope,
+      );
+    } catch (error) {
+      if (
+        strictCompleteDraft ||
+        scope?.kind !== "adjacent" ||
+        !(error instanceof AdapterInputError)
+      )
+        throw error;
+    }
+  }
   if (!scope || scope.kind !== "adjacent")
     throw new AdapterInputError(
       "nodes",
