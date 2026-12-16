@@ -1,6 +1,6 @@
 import {parameterScale} from "../src/workspace-identity.ts";
 import React, { useEffect, useRef, useState } from "react";
-import { ADAPTER_LAYOUTS, AdapterInputError, DEFAULT_ADAPTER_BUDGET, TARGET_IDS, compareAdapterMemory, defaultAdapterPlan, estimateAdapterMemory, findMaxMicroBatch, parseAdapterInteger } from "../src/adapter-memory.ts";
+import { ADAPTER_LAYOUTS, AdapterInputError, DEFAULT_ADAPTER_BUDGET, TARGET_IDS, compareAdapterMemory, defaultAdapterPlan, estimateAdapterMemory, findMaxMicroBatch, inspectAdapterLayout, parseAdapterInteger, type AdapterLayoutIssue } from "../src/adapter-memory.ts";
 import { adapterSequenceNodeFromPlan, createAdapterSequenceSource, defaultAdapterSequence } from "../src/adapter-sequence.ts";
 import { AdapterSequencePanel, type SequenceInput } from "./adapter-sequence-panel.tsx";
 import "./adapter-panel.css";
@@ -87,18 +87,90 @@ function Charts({estimate,scale,unit}:{estimate:Estimate;scale:number;unit:Unit}
     })}
   </>;
 }
-function PlanView({side,plan,layout,change,result,scale,unit,lookup}:{side:"left"|"right";plan:Draft;layout:Layout;change:(p:Draft)=>void;result:ReturnType<typeof tryInput<Estimate>>;scale:number;unit:Unit;lookup:()=>Boundary}){
+const sides = ["left", "right"] as const;
+type Side = typeof sides[number];
+type Check = ReturnType<typeof inspectAdapterLayout>;
+const sideLabel = (side:Side) => side==="left"?"左侧":"右侧";
+const issueKey = (issue:AdapterLayoutIssue) => issue.field+":"+issue.kind;
+function issueText(issue:AdapterLayoutIssue, check:Check) {
+  const raw=issue.raw===null||issue.raw===""?"空值":issue.raw;
+  const prefix=label(issue.field)+"："+raw;
+  if(issue.kind==="above"){
+    const matrices=issue.field==="rank"&&check.limits.rankTargets.length?"（"+check.limits.rankTargets.map(label).join("、")+"）":"";
+    return prefix+"，目标上限 "+issue.max+matrices;
+  }
+  if(issue.kind==="inverted")return prefix+"，不能小于起始层 "+check.values.firstLayer;
+  if(issue.kind==="below")return prefix+"，最小值为 1";
+  if(issue.kind==="targets")return "选择有效且不重复的目标矩阵后才能确认 Rank 上限";
+  return prefix+"，请输入安全范围内的十进制整数";
+}
+function focusDraft(side:Side, field:AdapterLayoutIssue["field"]){
+  const selector=field==="targets"?"input[data-target]":'input[data-field="'+field+'"]';
+  const input=document.querySelector<HTMLInputElement>('[data-adapter-side="'+side+'"] '+selector);
+  input?.focus();
+}
+function LayoutPreflight({layout,checks,alternate,preview}:{layout:Layout;checks:Record<Side,Check>;alternate:Layout;preview:Record<Side,Check>}){
+  const newIssues=(side:Side)=>preview[side].issues.filter(i=>!checks[side].issues.some(j=>issueKey(i)===issueKey(j)));
+  const repaired=(side:Side)=>checks[side].issues.filter(i=>!preview[side].issues.some(j=>issueKey(i)===issueKey(j)));
+  const countFields=(issues:AdapterLayoutIssue[])=>new Set(issues.map(i=>i.field)).size;
+  const summary=sides.map(side=>{
+    const n=countFields(newIssues(side)), prior=countFields(checks[side].issues);
+    const sole=newIssues(side)[0];
+    return sideLabel(side)+"："+(n ? (n===1&&sole?issueText(sole,preview[side]):n+" 个字段新增冲突") : preview[side].issues.length?"无新增冲突":"符合目标布局")+(prior?"；当前有 "+prior+" 个问题":"");
+  });
+  return <section className="ad-preflight" data-layout-preflight={alternate} aria-label="切换布局前预检">
+    <p>当前 {layout}。切到 <strong>{alternate} · {parameterScale(layoutCounts[alternate])}</strong> 会保留原值。</p>
+    <p role="status">{summary.join("；")}</p>
+    <details><summary>查看两侧预检、原值及定位</summary>
+      <p>仅检查结构；预算与实际计算状态另行显示。</p>
+      {sides.map(side=><div key={side} data-preview-side={side}>
+        <strong>{sideLabel(side)} · {countFields(newIssues(side))} 个新增冲突</strong>
+        <p>目标：1–{preview[side].limits.layers} 层；序列长度 ≤ {preview[side].limits.sequenceLength}；Rank 上限 {preview[side].limits.rank??"待确认"}。</p>
+        {!!preview[side].issues.length&&<ul>{preview[side].issues.map(issue=><li key={issueKey(issue)} data-preview-field={issue.field}>
+          {checks[side].issues.some(i=>issueKey(i)===issueKey(issue))?"当前也有问题：":"切换新增："}
+          {issueText(issue,preview[side])} <button type="button" onClick={()=>focusDraft(side,issue.field)}>定位{sideLabel(side)}{label(issue.field)}</button>
+        </li>)}</ul>}
+        {!!repaired(side).length&&<p>切换后兼容：{repaired(side).map(i=>label(i.field)).join("、")}。当前仍需按当前布局判定。</p>}
+      </div>)}
+    </details>
+  </section>;
+}
+function PlanView({side,plan,layout,change,result,scale,unit,lookup,check}:{side:Side;plan:Draft;layout:Layout;check:Check;change:(p:Draft)=>void;result:ReturnType<typeof tryInput<Estimate>>;scale:number;unit:Unit;lookup:()=>Boundary}){
   const [matrix,setMatrix]=useState<Plan["targets"][number]|null>(null);
   const [searched,setSearched]=useState(false);
   const estimate=result.value;
   const selected=estimate?.targets.find(row=>row.id===matrix);
   const boundary=estimate&&searched?lookup():null;
   const put=<K extends keyof Draft,>(key:K,value:Draft[K])=>change({...plan,[key]:value});
-  const invalid=(key:string)=>result.error?.field===key;
+  const invalid=(key:string)=>result.error?.field===key||check.issues.some(i=>i.field===key);
+  const allLayers=()=>change({...plan,firstLayer:"1",lastLayer:String(check.limits.layers)});
+  const first=check.values.firstLayer, last=check.values.lastLayer;
+  const validRange=first!==null&&last!==null&&!check.issues.some(i=>i.field==="firstLayer"||i.field==="lastLayer");
   const numberField=(key:NumericPlan)=> <NumberField key={key} field={key} value={plan[key]??""} onChange={v=>put(key,v)} invalid={invalid(key)} errorId={side+"-adapter-errors"}/>;
   return <section className="ad-plan" data-adapter-side={side} aria-label={side==="left"?"左侧方案":"右侧方案"}>
     <h3>{side==="left"?"左侧":"右侧"} · {plan.method==="lora"?"LoRA":"QLoRA · 合成 4-bit"}</h3>
-    <div id={side+"-adapter-errors"}>{result.error&&errorMessage(result.error)}</div>
+    <div id={side+"-adapter-errors"}>
+    {result.error&&errorMessage(result.error)}
+    {!!check.issues.length&&<div className="ad-error ad-current-issues" aria-label="当前布局问题">
+      <p>当前布局有 {new Set(check.issues.map(i=>i.field)).size} 个字段需检查。</p>
+      <ul>{check.issues.map(issue=>{
+        const bound=issue.field==="rank"?check.limits.rank:issue.field==="sequenceLength"?check.limits.sequenceLength:null;
+        return <li key={issueKey(issue)} data-current-field={issue.field}>
+          {issueText(issue,check)} <button type="button" onClick={()=>focusDraft(side,issue.field)}>定位{sideLabel(side)}{label(issue.field)}</button>
+          {issue.kind==="above"&&bound!==null&&(issue.field==="rank"||issue.field==="sequenceLength")&&
+            <button type="button" data-repair={issue.field} onClick={()=>{
+              const latest=inspectAdapterLayout(layout,plan);
+              const max=issue.field==="rank"?latest.limits.rank:latest.limits.sequenceLength;
+              if(max!==null&&latest.issues.some(i=>i.field===issue.field&&i.kind==="above")){
+                focusDraft(side,issue.field);
+                if(issue.field==="rank"||issue.field==="sequenceLength")put(issue.field,String(max));
+              }
+            }}>将{label(issue.field)}改为 {bound}</button>}
+        </li>;
+      })}</ul>
+    </div>}
+    </div>
+    {validRange&&<p data-layer-selection={last!-first!+1}>已选 {last!-first!+1} / {check.limits.layers} 层（{first}–{last}）。</p>}
     {estimate&&<><dl className="ad-metrics">
       <Metric field="trainableParameters" value={estimate.trainableParameters}/><Metric field="baseWeights" value={estimate.components.baseWeights} display={format(estimate.components.baseWeights,unit)}/>
       <Metric field="peakBytes" value={estimate.peakBytes} display={format(estimate.peakBytes,unit)}/><Metric field="budgetBytes" value={estimate.budgetBytes} display={format(estimate.budgetBytes,unit)}/>
@@ -113,10 +185,10 @@ function PlanView({side,plan,layout,change,result,scale,unit,lookup}:{side:"left
       <label className="ad-field">保存激活<select data-field="activation" value={plan.activation??"unknown"} onChange={e=>put("activation",e.currentTarget.value==="unknown"?null:e.currentTarget.value as Plan["activation"])}><option value="layerwise">逐层保存</option><option value="segment4">每四层分段重计算</option><option value="unknown">未知</option></select></label>
     </div>
     <div className="ad-actions" aria-label="常用秩">{[4,8,16,32,64].map(r=><button type="button" key={r} onClick={()=>put("rank",String(r))}>r={r}</button>)}
-    <button type="button" onClick={()=>change({...plan,firstLayer:"1",lastLayer:String(defaultAdapterPlan(layout,plan.method).lastLayer)})}>选择全部层</button></div>
+    <button type="button" data-action="all-layers" aria-describedby={side+"-all-layers-limit"} onClick={allLayers}>选择全部层</button><small id={side+"-all-layers-limit"}>将本侧范围改为 1–{check.limits.layers}。</small></div>
     <fieldset><legend>目标矩阵（支持手动选择）</legend>
       <div className="ad-actions"><button type="button" onClick={()=>put("targets",["q_proj","v_proj"])}>Q+V</button><button type="button" onClick={()=>put("targets",["q_proj","k_proj","v_proj","o_proj"])}>全部注意力</button><button type="button" onClick={()=>put("targets",[...TARGET_IDS])}>全部七项</button></div>
-      <div className="ad-targets">{TARGET_IDS.map(id=><label key={id}><input type="checkbox" data-target={id} checked={plan.targets.includes(id)} aria-invalid={invalid("targets")} onChange={e=>put("targets",e.currentTarget.checked?[...plan.targets,id]:plan.targets.filter(target=>target!==id))}/>{label(id)}</label>)}</div>
+      <div className="ad-targets">{TARGET_IDS.map(id=><label key={id}><input type="checkbox" data-target={id} aria-describedby={invalid("targets")?side+"-adapter-errors":undefined} checked={plan.targets.includes(id)} aria-invalid={invalid("targets")} onChange={e=>put("targets",e.currentTarget.checked?[...plan.targets,id]:plan.targets.filter(target=>target!==id))}/>{label(id)}</label>)}</div>
     </fieldset>
     <details data-advanced=""><summary>高级设置 · 累积与字节假设</summary>
       <div className="ad-fields">{numberField("gradientAccumulation")}
@@ -160,6 +232,9 @@ export function AdapterPanel({onClose}:{onClose:()=>void}){
   const geometry=ADAPTER_LAYOUTS[layout];
   const [plans,setPlans]=useState(()=>({left:draft(initialLayout,"lora"),right:draft(initialLayout,"qlora")}));
   const [budgetDraft,setBudgetDraft]=useState(makeBudget);
+  const alternate:Layout=layout==="wide-gqa-v1"?"small-mha-v1":"wide-gqa-v1";
+  const current={left:inspectAdapterLayout(layout,plans.left),right:inspectAdapterLayout(layout,plans.right)};
+  const preview={left:inspectAdapterLayout(alternate,plans.left),right:inspectAdapterLayout(alternate,plans.right)};
   const [unit,setUnit]=useState<Unit>("B");
   const [epoch,setEpoch]=useState(0);
   const [sequence,setSequence]=useState<SequenceInput|null>(null);
@@ -208,12 +283,13 @@ export function AdapterPanel({onClose}:{onClose:()=>void}){
       </div>
       <div id="adapter-errors">{budget.error&&errorMessage(budget.error)}</div>
       <p>{geometry.name} · {geometry.layers} 层 · H={count(geometry.hidden)} · Q={count(geometry.queryHeads*geometry.headDim)} · K/V={count(geometry.kvHeads*geometry.headDim)} · 序列长度上限 {count(geometry.maxSequenceLength)}。</p>
-      <p>布局改变后保留输入。如层范围或序列长度超出新布局，请手动修正、选择全部层或重置。</p>
+      <p>当前 Rank 上限：左 {current.left.limits.rank??"待确认"}，右 {current.right.limits.rank??"待确认"}。</p>
+      <LayoutPreflight layout={layout} checks={current} alternate={alternate} preview={preview}/>
       <div className="ad-actions" aria-label="虚拟容量预设">{[4,8,12,16,24,48].map(size=><button type="button" key={size} onClick={()=>setBudgetDraft(prev=>({...prev,capacityBytes:String(size*gib)}))}>{size} GiB</button>)}</div>
       <div className="ad-actions"><button type="button" data-action="copy" disabled={!left.value||!budget.value} onClick={()=>setPlans(prev=>({...prev,right:{...prev.left,targets:[...prev.left.targets]}}))}>复制左到右</button>
         <button type="button" data-action="swap" onClick={()=>setPlans(prev=>({left:prev.right,right:prev.left}))}>交换</button><button type="button" data-action="reset" onClick={reset}>恢复默认</button></div>
     </section>
-    <div className="ad-grid" key={epoch}>{(["left","right"] as const).map(side=><PlanView key={side} side={side} plan={plans[side]} layout={layout} change={plan=>change(side,plan)} result={invalidate(side==="left"?left:right)} unit={unit} scale={scale} lookup={()=>findMaxMicroBatch(layout,parse(plans[side]),budget.value??DEFAULT_ADAPTER_BUDGET)}/>)}</div>
+    <div className="ad-grid" key={epoch}>{(["left","right"] as const).map(side=><PlanView key={side} side={side} plan={plans[side]} layout={layout} check={current[side]} change={plan=>change(side,plan)} result={invalidate(side==="left"?left:right)} unit={unit} scale={scale} lookup={()=>findMaxMicroBatch(layout,parse(plans[side]),budget.value??DEFAULT_ADAPTER_BUDGET)}/>)}</div>
     <section className="ad-compare" aria-label="差异明细"><h3>差异明细 · 右减左</h3>
       {rows?<><p>左：max({format(left.value?.forwardBackward.bytes??null,unit)}, {format(left.value?.update.bytes??null,unit)})；右：max({format(right.value?.forwardBackward.bytes??null,unit)}, {format(right.value?.update.bytes??null,unit)})。先逐侧取实际阶段最大值，再做差。</p>
         <div className="ad-scroll" tabIndex={0} role="region" aria-label="左右差异表"><table><thead><tr><th>字段</th><th>左</th><th>右</th><th>右减左</th></tr></thead><tbody>{rows.map(row=>{

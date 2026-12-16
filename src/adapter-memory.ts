@@ -265,15 +265,9 @@ function phase(resident: bigint, items: readonly [AdapterUnknown, bigint | null]
   };
 }
 
-export function estimateAdapterMemory(
-  layoutId: AdapterLayoutId,
-  plan: AdapterPlan,
-  budget: AdapterBudget,
-) {
-  const layout = getLayout(layoutId);
-  const budgetBig = budgetFor(budget);
-  requireObject(plan, "plan");
-  checkMethod(plan.method);
+const MAX_ADAPTER_RANK = 256;
+
+function adapterGeometry(layout: ReturnType<typeof getLayout>) {
   const l = integer(layout.layers, "layout.layers", 1);
   const h = integer(layout.hidden, "layout.hidden", 1);
   const qh = integer(layout.queryHeads, "layout.queryHeads", 1);
@@ -295,10 +289,95 @@ export function estimateAdapterMemory(
     up_proj: [h, f],
     down_proj: [f, h],
   } as const satisfies Record<TargetId, readonly [bigint, bigint]>;
+  return { l, h, v, shapes };
+}
+
+export type AdapterLayoutField = "firstLayer" | "lastLayer" | "rank" | "sequenceLength";
+const layoutFields = ["firstLayer", "lastLayer", "rank", "sequenceLength"] as const;
+export type AdapterLayoutDraft = Record<AdapterLayoutField, string | null> & {
+  targets: readonly TargetId[];
+};
+export type AdapterLayoutIssue = {
+  field: AdapterLayoutField | "targets";
+  kind: "text" | "below" | "above" | "inverted" | "targets";
+  raw: string | null;
+  max?: number;
+};
+const rankFits = (rank: bigint, [input, output]: readonly [bigint, bigint]) =>
+  rank <= input && rank <= output;
+
+export function adapterLayoutLimits(id: AdapterLayoutId, targets: readonly TargetId[]) {
+  const layout = getLayout(id);
+  const { shapes } = adapterGeometry(layout);
+  const valid =
+    targets.length > 0 &&
+    new Set(targets).size === targets.length &&
+    targets.every((target) => Object.hasOwn(shapes, target));
+  const rank = valid
+    ? targets.reduce(
+        (limit, target) => Math.min(limit, ...shapes[target].map(Number)),
+        MAX_ADAPTER_RANK,
+      )
+    : null;
+  const rankTargets =
+    rank === null
+      ? []
+      : TARGET_IDS.filter(
+          (target) => targets.includes(target) && Math.min(...shapes[target].map(Number)) === rank,
+        );
+  return { layers: layout.layers, sequenceLength: layout.maxSequenceLength, rank, rankTargets };
+}
+
+/** Structural checks only: never mutates draft text, sets a budget, or calculates a result. */
+export function inspectAdapterLayout(id: AdapterLayoutId, draft: AdapterLayoutDraft) {
+  const limits = adapterLayoutLimits(id, draft.targets);
+  const maxes = {
+    firstLayer: limits.layers,
+    lastLayer: limits.layers,
+    rank: limits.rank ?? MAX_ADAPTER_RANK,
+    sequenceLength: limits.sequenceLength,
+  };
+  const values: Record<AdapterLayoutField, number | null> = {
+    firstLayer: null,
+    lastLayer: null,
+    rank: null,
+    sequenceLength: null,
+  };
+  const issues: AdapterLayoutIssue[] = [];
+  for (const field of layoutFields) {
+    const raw = draft[field];
+    if (raw !== null) {
+      try {
+        values[field] = parseAdapterInteger(raw, field);
+      } catch (error) {
+        if (!(error instanceof AdapterInputError)) throw error;
+      }
+    }
+    const n = values[field];
+    if (n === null) issues.push({ field, kind: "text", raw });
+    else if (n < 1) issues.push({ field, kind: "below", raw });
+    else if (n > maxes[field]) issues.push({ field, kind: "above", raw, max: maxes[field] });
+    if (field === "lastLayer" && n !== null && values.firstLayer !== null && values.firstLayer > n)
+      issues.push({ field, kind: "inverted", raw });
+  }
+  if (limits.rank === null) issues.push({ field: "targets", kind: "targets", raw: null });
+  return { limits, values, issues };
+}
+
+export function estimateAdapterMemory(
+  layoutId: AdapterLayoutId,
+  plan: AdapterPlan,
+  budget: AdapterBudget,
+) {
+  const layout = getLayout(layoutId);
+  const budgetBig = budgetFor(budget);
+  requireObject(plan, "plan");
+  checkMethod(plan.method);
+  const { l, h, v, shapes } = adapterGeometry(layout);
   const first = integer(plan.firstLayer, "firstLayer", 1, layout.layers);
   const last = integer(plan.lastLayer, "lastLayer", plan.firstLayer, layout.layers);
   const layerCount = last - first + 1n;
-  const rank = integer(plan.rank, "rank", 1, 256);
+  const rank = integer(plan.rank, "rank", 1, MAX_ADAPTER_RANK);
   const b = integer(plan.microBatch, "microBatch", 1, 64);
   const s = integer(plan.sequenceLength, "sequenceLength", 1, layout.maxSequenceLength);
   const g = integer(plan.gradientAccumulation, "gradientAccumulation", 1, 128);
@@ -310,8 +389,7 @@ export function estimateAdapterMemory(
       throw new AdapterInputError("targets", "unknown projection");
     if (selected.has(id)) throw new AdapterInputError("targets", "duplicate projection: " + id);
     selected.add(id);
-    const [i, o] = shapes[id];
-    if (rank > i || rank > o)
+    if (!rankFits(rank, shapes[id]))
       throw new AdapterInputError("rank", "exceeds min(input, output) for " + id);
   }
   if (plan.adapterBytes !== 2 && plan.adapterBytes !== 4)

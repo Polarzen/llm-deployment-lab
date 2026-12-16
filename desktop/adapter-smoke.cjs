@@ -83,6 +83,7 @@ async function run() {
   const result = {};
   dialog.showMessageBoxSync = () => 0;
   await js("void (window.confirm=()=>true)");
+  await require("./adapter-preflight-smoke.cjs")({win,view,js,el,p,field,out,open,close,until,click,edit,select,value,dir,restart});
   await button("新建");
   console.log("P8_EMPTY_WORKSPACE");
   await until(el(test("simulation-status")) + ".textContent.includes('unconfigured')");
