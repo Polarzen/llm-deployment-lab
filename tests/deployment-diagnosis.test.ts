@@ -420,3 +420,37 @@ test("P13-16/17 frozen A and detached trials cannot leak results or accept stale
   copy[0].binding.gpu.name = "mutated";
   assert.deepEqual(w.diagnoses[0], original[0]);
 });
+
+test("P15-19/20 a reused edge ID never restores historical continuity", () => {
+  const { w, run, apply, last } = setup();
+  run("config set gpuLayers 0");
+  run();
+  run("service stop");
+  const gpuEdge = w.snapshot.connections.find((e) => e.id === "has-gpu");
+  const shared = w.snapshot.connections.find((e) => e.id === "runs-on");
+  assert(gpuEdge && shared);
+  const before = last();
+  apply({ type: "DISCONNECT_DEVICES", target: gpuEdge.id });
+  const lost = last();
+  assert.deepEqual(lost.lostEdges, [gpuEdge.id]);
+  assert.deepEqual(
+    lost.binding.edges.find((e) => e.id === gpuEdge.id),
+    gpuEdge,
+  );
+  apply({ type: "CONNECT_DEVICES", connection: gpuEdge });
+  assert.deepEqual(w.diagnoses, [lost]);
+  assert.deepEqual(before.lostEdges, []);
+  run();
+  const comparison = compareDiagnosis(w.diagnoses[0], last()).differences;
+  assert.equal(comparison.find((row) => row.pool === "gpu")?.deltaReason, "资源池关系已变");
+  assert.equal(comparison.find((row) => row.pool === "ram")?.delta, 0);
+  run("service stop");
+  apply({ type: "DISCONNECT_DEVICES", target: shared.id });
+  apply({ type: "CONNECT_DEVICES", connection: shared });
+  assert(w.diagnoses.every((r) => r.lostEdges.includes(shared.id)));
+  assert.equal(
+    compareDiagnosis(w.diagnoses[0], last()).differences.find((row) => row.pool === "ram")
+      ?.deltaReason,
+    "共同依赖已变",
+  );
+});
