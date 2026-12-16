@@ -141,7 +141,7 @@ async function run() {
   await fs.mkdir(dir, { recursive: true });
   await fs.rm(evidenceFile, { force: true });
   const oracle = nodeOracle();
-  const out = {};
+  const out = { observedAccessibility: [], observedPaths: [] };
   const win = await start({ offline: true });
   const view = win.webContents;
   console.log("P11_WINDOW_READY");
@@ -233,10 +233,26 @@ async function run() {
     assert.match(await text(preview), new RegExp("预览[^\\n]*" + format(mib) + "\\s*MiB"));
   };
   const step = delta => preview + " " + attr("data-action", "sensitivity-step") + attr("data-delta", delta);
-  const ariaName = async (s, pattern) => {
-    const name = await js("(()=>{const e=" + el(s) + ";const refs=e.getAttribute('aria-labelledby');return e.getAttribute('aria-label')||(refs||'').split(/\\s+/).filter(Boolean).map(id=>document.getElementById(id)?.innerText||'').join(' ')||e.innerText})()");
-    assert.match(name, pattern, "accessible name " + s);
-    return name;
+  const ariaName = async (s, pattern, role = "button") => {
+    await until(el(s) + "?.getClientRects().length", "visible AX target " + s);
+    const cdp = view.debugger;
+    cdp.attach();
+    try {
+      const { root } = await cdp.sendCommand("DOM.getDocument", { depth: 0 });
+      const { nodeId } = await cdp.sendCommand("DOM.querySelector", { nodeId: root.nodeId, selector: s });
+      assert(nodeId > 0, "DOM node for AX target " + s);
+      const { node } = await cdp.sendCommand("DOM.describeNode", { nodeId });
+      const { nodes } = await cdp.sendCommand("Accessibility.getPartialAXTree", {
+        backendNodeId: node.backendNodeId, fetchRelatives: false,
+      });
+      const ax = nodes.find(item => item.backendDOMNodeId === node.backendNodeId);
+      assert(ax && !ax.ignored, "AX node must be exposed: " + s);
+      const actual = { selector: s, role: ax.role?.value, name: ax.name?.value };
+      out.observedAccessibility.push(actual);
+      assert.equal(actual.role,role,s);
+      assert.match(actual.name,pattern,"computed accessible name " + s);
+      return actual.name;
+    } finally { if(cdp.isAttached()) cdp.detach(); }
   };
 
   async function readReport(expected, from, to, count) {
@@ -301,9 +317,9 @@ async function run() {
         const cell = intervals + attr("data-from-mib",f) + attr("data-to-mib",t) + " " +
           attr("data-sensitivity-interval-status",order);
         const literal = await text(cell);
-        const status = e[order];
+        const status = await attrValue(cell, "data-status");
+        assert.equal(status,e[order]);
         assert.match(literal, { within:/未超|可行|预算内/, over:/超预算|超限|必超/, unknown:/未定|证据不足/ }[status]);
-        assert.equal(await attrValue(cell, "data-status"), status);
         result[order] = status;
       }
       observedIntervals.push(result);
@@ -333,54 +349,85 @@ async function run() {
     return { range, orders:orderResults, intervals:observedIntervals, upperDifferenceMiB };
   }
 
-  async function readNumber(base, k, expected, required) {
-    const selector = bytes(base,k);
-    if (await shown(selector)) {
-      assert.equal(number(await attrValue(selector,"data-value")), expected, selector);
-      if (expected === null) assert.match(await text(selector), /未知|未定/, selector);
-      else expectVisibleNumber(await text(selector), expected, "B", selector);
-    } else assert(!required && expected === null, "Missing visible amount " + selector);
-    return expected;
+  const amountFields = ["peakBytes","lowerBoundBytes","marginBytes","minimumExcessBytes"];
+  async function captureNumber(base, key) {
+    const q=bytes(base,key);
+    if(!await shown(q)) return null;
+    return { attr:await attrValue(q,"data-value"), literal:await text(q),
+      ...(key==="excessBytes"?{ context:await js(el(q)+".parentElement.innerText") }:{}) };
   }
-
-  async function readPath(q, expected) {
-    const e = expected.maximum, f = expected.first;
-    assert.match(await text(q + " > p > strong"), statusText[e.status], "visible path status " + q);
-    assert.equal(await attrValue(q, "data-status"), e.status);
-    const observed = { maximum:{}, first:{} };
-    for (const k of ["peakBytes","lowerBoundBytes","marginBytes","minimumExcessBytes"])
-      observed.maximum[k] = await readNumber(q,k,e[k],k === "peakBytes" || k === "lowerBoundBytes" || k === "marginBytes");
-    observed.maximum.status = e.status;
-    const maxText = await text(maximum(q));
-    const lower = e.peakBytes === null;
-    assert.match(maxText, lower ? /下界来源/ : /峰值位置/);
-    assert.deepEqual(positions(maxText), lower ? e.lowerBoundPositions : e.peakPositions, "ordered visible maximum locations");
-    observed.maximum.peakPositions = lower ? [] : positions(maxText);
-    observed.maximum.lowerBoundPositions = lower ? positions(maxText) : e.lowerBoundPositions;
-    const visibleFirst = await text(first(q));
-    assert.match(visibleFirst, firstText[f.kind]);
-    const firstOver = (await attrValue(first(q),"data-first-over")) || null;
-    const firstUnknown = (await attrValue(first(q),"data-first-unknown")) || null;
+  function checkNumber(value,expected,required,selector) {
+    if(!value) { assert(!required&&expected===null,"Missing visible amount "+selector); return null; }
+    assert.match(value.attr??"",/^(?:unknown|-?\d+)$/,"actual byte attribute "+selector);
+    const actual=number(value.attr);
+    assert.equal(actual,expected,selector);
+    if(actual===null)assert.match(value.literal,/未知|未定/,selector);
+    else expectVisibleNumber(value.literal,actual,"B",selector);
+    return actual;
+  }
+  async function capturePath(q) {
+    const amounts={};
+    for(const k of amountFields) amounts[k]=await captureNumber(q,k);
+    return {
+      status:await attrValue(q,"data-status"), statusText:await text(q+" > p > strong"), amounts,
+      maximumText:await text(maximum(q)),
+      // A hidden list's attribute is not visible text. The visible list is verified separately.
+      peakPositionsAttr:await attrValue(maximum(q),"data-peak-positions"),
+      lowerBoundPositionsAttr:await attrValue(maximum(q),"data-lower-bound-positions"),
+      firstText:await text(first(q)), firstKind:await attrValue(first(q),"data-kind"),
+      firstOverAttr:await attrValue(first(q),"data-first-over"), firstUnknownAttr:await attrValue(first(q),"data-first-unknown"),
+      excess:await captureNumber(first(q),"excessBytes"),
+    };
+  }
+  function ids(value) {
+    assert.equal(typeof value,"string","present location attribute");
+    const out=value?value.split(","):[];
+    for(const id of out)assert.match(id,/^(?:node:\d+|transition:\d+:\d+)$/);
+    return out;
+  }
+  async function readPath(q, expected, scenario) {
+    const actual=await capturePath(q);
+    out.observedPaths.push({scenario,...actual});
+    const e=expected.maximum,f=expected.first;
+    assert.equal(actual.status,e.status);
+    assert.match(actual.statusText,statusText[actual.status],"visible path status "+q);
+    const observed={maximum:{},first:{}};
+    for(const k of amountFields) observed.maximum[k]=checkNumber(actual.amounts[k],e[k],k!=="minimumExcessBytes",bytes(q,k));
+    observed.maximum.status=actual.status;
+    const lower=observed.maximum.peakBytes===null;
+    assert.match(actual.maximumText,lower?/下界来源/:/峰值位置/);
+    observed.maximum.peakPositions=ids(actual.peakPositionsAttr);
+    observed.maximum.lowerBoundPositions=ids(actual.lowerBoundPositionsAttr);
+    assert.deepEqual(positions(actual.maximumText),lower?observed.maximum.lowerBoundPositions:observed.maximum.peakPositions,"ordered visible maximum locations");
+    assert.equal(actual.firstKind,f.kind);
+    assert.match(actual.firstText,firstText[actual.firstKind]);
+    const over=ids(actual.firstOverAttr),unknown=ids(actual.firstUnknownAttr);
+    assert(over.length<=1&&unknown.length<=1);
+    const firstOver=over[0]??null,firstUnknown=unknown[0]??null;
     assert.equal(firstOver,f.firstOver);
     assert.equal(firstUnknown,f.firstUnknown);
-    assert.equal(await attrValue(first(q),"data-kind"),f.kind);
-    assert.deepEqual(positions(visibleFirst), [f.firstOver, f.firstUnknown].filter(Boolean), "ordered visible first locations");
-    if (f.excessIsLowerBound) assert.match(visibleFirst,/至少|最低缺口/);
-    observed.first = { kind:f.kind, firstOver, firstUnknown,
-      excessBytes:await readNumber(first(q),"excessBytes",f.excessBytes,false), excessIsLowerBound:f.excessIsLowerBound };
-    assert.deepEqual(observed, expected, q);
+    assert.deepEqual(positions(actual.firstText),[firstOver,firstUnknown].filter(Boolean),"ordered visible first locations");
+    if(f.excessIsLowerBound)assert.match(actual.firstText,/至少|最低缺口/);
+    observed.first={kind:actual.firstKind,firstOver,firstUnknown,
+      excessBytes:checkNumber(actual.excess,f.excessBytes,false,bytes(first(q),"excessBytes")),
+      excessIsLowerBound:/至少\s*超出|最低缺口/.test(actual.excess?.context??"")};
+    assert.deepEqual(observed,expected,q);
     return observed;
   }
-  async function readPreview(as, mib) {
-    const snapshots = {};
-    for (const order of orders) snapshots[order] = await readPath(orderPath(preview,order),oracle[as].points[mib][order]);
+  async function readPreview(as,mib) {
+    const actual=number(await attrValue(preview,"data-mib"));
+    assert.equal(actual,mib);
+    expectVisibleNumber(await text(preview+" > h6"),actual,"MiB",preview);
+    const snapshots={};
+    for(const order of orders)snapshots[order]=await readPath(orderPath(preview,order),oracle[as].points[mib][order],
+      {fixture:as,kind:"preview",scratchMiB:actual,order});
     return snapshots;
   }
-  async function readCard(as, order, kind, mib) {
-    const q = card(order,kind);
-    await expectAttr(q,"data-mib",mib);
-    expectVisibleNumber(await text(q), mib, "MiB", q);
-    return readPath(orderPath(q,order),oracle[as].points[mib][order]);
+  async function readCard(as,order,kind,mib) {
+    const q=card(order,kind),actual=number(await attrValue(q,"data-mib"));
+    assert.equal(actual,mib);
+    expectVisibleNumber(await text(q),actual,"MiB",q);
+    return readPath(orderPath(q,order),oracle[as].points[mib][order],{fixture:as,kind,scratchMiB:actual,order});
   }
 
   const scratch = control("scratchMiB");
@@ -430,7 +477,7 @@ async function run() {
   await click("#open-adapter");
   await startSequence();
   await ariaName(sx("toggle"),/暂存临界值/);
-  await ariaName(chart,/共同暂存整数轴.*联合预算区间/);
+  await ariaName(chart,/共同暂存整数轴.*联合预算区间/,"region");
   assert.equal(await js(el(scopeNote) + ".disabled"),true);
   const note = await attrValue(scopeNote,"aria-describedby");
   assert.match(await text(attr("id",note)),/没有可用的直接前驱/);

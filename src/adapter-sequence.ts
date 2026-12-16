@@ -147,9 +147,16 @@ function over(status: AdapterBudgetStatus): boolean | null {
 export function estimateAdapterSequence(
   input: AdapterSequenceSource,
   nodes: readonly AdapterSequenceNode[],
+  firstIndex = 1,
 ) {
   if (!Array.isArray(nodes) || nodes.length < 1 || nodes.length > ADAPTER_SEQUENCE_LIMIT)
     throw new AdapterInputError("nodes", "must contain from 1 through 16 nodes");
+  if (
+    !Number.isSafeInteger(firstIndex) ||
+    firstIndex < 1 ||
+    firstIndex + nodes.length - 1 > ADAPTER_SEQUENCE_LIMIT
+  )
+    throw new AdapterInputError("firstIndex", "must preserve original node indexes");
   const source = createAdapterSequenceSource(input.layoutId, input.plan, input.budget);
   const rows: AdapterSequenceRow[] = [];
   const transitions: AdapterSequenceTransition[] = [];
@@ -159,7 +166,7 @@ export function estimateAdapterSequence(
   let lowerBoundBytes = 0;
   let lowerBoundIndexes: number[] = [];
   for (let i = 0; i < nodes.length; i++) {
-    const index = i + 1;
+    const index = i + firstIndex;
     if (!Object.hasOwn(nodes, i)) throw new AdapterInputError(`nodes[${index}]`, "missing node");
     const node = readNode(nodes[i], index);
     let estimate: AdapterEstimate;
@@ -210,7 +217,7 @@ export function estimateAdapterSequence(
   }
   const firstOverIndex = firstOver?.index ?? null;
   let kind: FirstKind;
-  if (firstOverIndex === 1) kind = "starts-over";
+  if (firstOverIndex === firstIndex) kind = "starts-over";
   else if (firstOverIndex !== null)
     kind =
       firstUnknownIndex !== null && firstUnknownIndex < firstOverIndex
