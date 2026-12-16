@@ -2,7 +2,7 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import { AdapterSensitivityPanel } from "./adapter-sensitivity-panel.tsx";
 import {
   TRANSITION_ORDERS, estimateAdapterTransition, parseTransitionScratch,
-  type AdapterTransitionEstimate, type TransitionObject, type TransitionObjectKind,
+  type AdapterTransitionDraft, type AdapterTransitionEstimate, type TransitionObject, type TransitionObjectKind,
   type TransitionOrder, type TransitionPeak, type TransitionPosition, type TransitionStep,
 } from "../src/adapter-transition.ts";
 import "./adapter-transition.css";
@@ -52,7 +52,7 @@ export function useAdapterTransition(source:Source,nodes:Nodes|null) {
     setScratchDraft(text);
     try { parseTransitionScratch(text); setLastCustom(text); } catch { /* Keep the last valid custom value. */ }
   };
-  return {enabled,setEnabled,scratchUnknown,setScratchUnknown,scratchDraft,setScratchDraft:editScratchDraft,result,scratchError,calculationError,
+  return {enabled,setEnabled,scratchUnknown,setScratchUnknown,scratchDraft,setScratchDraft:editScratchDraft,result,scratchMiB,scratchError,calculationError,
     canRestoreCustom:lastCustom!==null&&(scratchDraft!==lastCustom||scratchUnknown),
     restoreCustom:()=>{if(lastCustom!==null){setScratchDraft(lastCustom);setScratchUnknown(false);}},
     applyExample:()=>{setScratchDraft("320");setScratchUnknown(false);}};
@@ -163,18 +163,18 @@ function BoundaryView({boundary,budget,format}:{boundary:Boundary;budget:number;
     <div className="ad-transition-grid">{TRANSITION_ORDERS.map(order=><OrderView key={order} order={order} boundary={boundary} scale={scale} budget={budget} format={format}/>)}</div>
   </div>;
 }
-export function AdapterTransitionPanel({controller,source,nodes,sequenceKey,selectedIndex,onSelect,format}:{controller:ReturnType<typeof useAdapterTransition>;source:Source;nodes:Nodes|null;sequenceKey:string;selectedIndex:number;onSelect:(p:TransitionPosition)=>void;format:Format}){
-  const {enabled,setEnabled,scratchDraft,setScratchDraft,scratchUnknown,setScratchUnknown,applyExample,canRestoreCustom,restoreCustom,result,scratchError,calculationError}=controller;
+export function AdapterTransitionPanel({controller,source,nodes,sequenceKey,selectedIndex,onSelect,format}:{controller:ReturnType<typeof useAdapterTransition>;source:Source;nodes:AdapterTransitionDraft;sequenceKey:string;selectedIndex:number;onSelect:(p:TransitionPosition,focusRow:boolean)=>void;format:Format}){
+  const {enabled,setEnabled,scratchDraft,setScratchDraft,scratchUnknown,setScratchUnknown,applyExample,canRestoreCustom,restoreCustom,result,scratchMiB,scratchError,calculationError}=controller;
   const content=useId(), label=useId(), scratchErrorId=useId();
   const boundaryHeading=useRef<HTMLHeadingElement>(null);
   const requestedFocus=useRef(false);
   useEffect(()=>{if(requestedFocus.current){boundaryHeading.current?.focus();requestedFocus.current=false;}},[selectedIndex]);
   const navigate=(position:TransitionPosition)=>{
-    if(position.kind==="transition"){
+    onSelect(position, true);
+    if(position.kind==="transition" && result?.boundaries.some(cut=>cut.toIndex===position.toIndex)){
       if(selectedIndex===position.toIndex) boundaryHeading.current?.focus();
       else requestedFocus.current=true;
     }
-    onSelect(position);
   };
   const boundary=result?.boundaries[selectedIndex-2];
   const l=result?.paths["release-first"].maximum.peakBytes??null, h=result?.paths["allocate-first"].maximum.peakBytes??null;
@@ -194,7 +194,7 @@ export function AdapterTransitionPanel({controller,source,nodes,sequenceKey,sele
       {scratchError&&<p id={scratchErrorId} role="alert" className="ad-error" data-transition-invalid="scratch">{scratchError}</p>}
       {calculationError&&<p role="alert" className="ad-error" data-transition-invalid="estimate">当前切换对照无法计算：{calculationError}</p>}
       {!result&&!scratchError&&!calculationError&&<p data-transition-invalid="sequence">修正配置序列草稿后查看切换与路径。</p>}
-      <AdapterSensitivityPanel source={source} nodes={nodes} sequenceKey={sequenceKey} selectedIndex={selectedIndex} currentScratch={result?.scratchMiB??null} scratchInvalid={Boolean(scratchError)} format={format} onSelect={navigate}/>
+      <AdapterSensitivityPanel source={source} nodes={nodes} sequenceKey={sequenceKey} selectedIndex={selectedIndex} currentScratch={scratchMiB} scratchInvalid={Boolean(scratchError)} format={format} onSelect={navigate}/>
       {result&&<>
         <h4 ref={boundaryHeading} tabIndex={-1}>当前切换{boundary?" "+boundary.fromIndex+" → "+boundary.toIndex:""}</h4>
         <p>有效预算 <Amount field="budgetBytes" value={result.budgetBytes} format={format}/>；

@@ -9,6 +9,7 @@ import {
 } from "../src/adapter-transition.ts";
 import { parseTransitionScratch } from "../src/adapter-transition.ts";
 import "./adapter-sensitivity.css";
+import { AdapterCapacityPanel } from "./adapter-capacity-panel.tsx";
 
 type Source = Parameters<typeof analyzeAdapterScratchSensitivity>[0];
 type Nodes = Parameters<typeof analyzeAdapterScratchSensitivity>[1];
@@ -250,7 +251,7 @@ function Dominance({ analysis, onPreview }: { analysis: AdapterScratchSensitivit
 
 type Props = {
   source: Source;
-  nodes: Nodes | null;
+  nodes: Nodes;
   selectedIndex: number;
   /** Stable ordered row identities distinguish an explicit same-content reload from a rerender. */
   sequenceKey?: string;
@@ -275,12 +276,12 @@ export function AdapterSensitivityPanel({ source, nodes, selectedIndex, sequence
   const heading = useRef<HTMLHeadingElement>(null);
   const focusHeading = useRef(false);
   const noPredecessor = !Number.isInteger(selectedIndex) || selectedIndex < 2 || (nodes !== null && selectedIndex > nodes.length);
-  const canUseAdjacent = nodes !== null && !noPredecessor;
+  const canUseAdjacent = !noPredecessor;
   const toIndex = scopeMode === "adjacent" && canUseAdjacent ? selectedIndex : null;
   const scope = useMemo<ScratchScope>(() => toIndex === null ? { kind: "full" } : { kind: "adjacent", toIndex }, [toIndex]);
   // The renderer reparses drafts on every render. Bind preview and calculation to content, not array identity or display units.
   const inputsKey = JSON.stringify([source, nodes]);
-  const [snapshot, rows] = useMemo(() => JSON.parse(inputsKey) as [Source, Nodes | null], [inputsKey]);
+  const [snapshot, rows] = useMemo(() => JSON.parse(inputsKey) as [Source, Nodes], [inputsKey]);
   const context = JSON.stringify([inputsKey, selectedIndex, sequenceKey, scopeMode, currentScratch, scratchInvalid]);
   const previewValue = open && picked?.context === context ? picked.miB : null;
   const draftText = open && draft?.context === context ? draft.text : "";
@@ -377,13 +378,15 @@ export function AdapterSensitivityPanel({ source, nodes, selectedIndex, sequence
           disabled={!canUseAdjacent} aria-describedby={scopeHintId} onClick={() => pickScope("adjacent")}>仅分析相邻两行</button>
       </div>
       <p id={scopeHintId}>{(fellBack || (scopeMode === "adjacent" && noPredecessor)) && "已返回完整路径。"}
-        {nodes === null ? "修正配置序列草稿后可分析。" : noPredecessor ? "选中行没有可用的直接前驱。"
+        {noPredecessor ? "选中行没有可用的直接前驱。"
           : "相邻范围保留原序号和两个稳定端点；不裁剪原序列。"}</p>
-      <p data-sensitivity-current="" data-mib={currentMark ?? "unknown"}>
+      <p data-sensitivity-current="" data-input-state={scratchInvalid ? "invalid" : currentScratch === null ? "unknown" : "known"} data-mib={scratchInvalid ? "invalid" : currentScratch ?? "unknown"}>
         当前输入：{scratchInvalid ? "草稿无效，已隐藏当前标记" : currentScratch === null ? "未知" : miBText(currentScratch)}。
         {currentMark !== null && <> <button type="button" data-action="sensitivity-current" data-mib={currentMark}
           onClick={event => showPreview(currentMark, event.currentTarget)}>预览当前值</button></>}
       </p>
+      <AdapterCapacityPanel source={snapshot} nodes={rows} scope={scope} currentScratch={currentScratch}
+        scratchInvalid={scratchInvalid} previewScratch={previewValue} contextKey={context} format={format} onSelect={onSelect}/>
       <p>以下为条件分析：同一暂存量用于每个切换，不改写当前输入。合成估算不代表实际硬件上限。</p>
       {error && <p className="ad-error" role="alert">暂存临界值无法计算：{error}</p>}
       {analysis && !error && <>

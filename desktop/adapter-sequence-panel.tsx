@@ -51,9 +51,10 @@ export function AdapterSequencePanel({initial, origin, example, unit, setUnit, o
     return names[i]+"须为 1–"+limits[i]+" 的整数";
   }));
   const source=premise.source;
-  const nodes=errors.every(row=>row.every(e=>e===null))?rows.map(r=>({
+  const drafts = rows.map((r,i)=>errors[i].some(Boolean)?null:({
     microBatch:Number(r.microBatch),sequenceLength:Number(r.sequenceLength),gradientAccumulation:Number(r.gradientAccumulation),activation:r.activation,
-  })):null;
+  }));
+  const nodes = drafts.every((node)=>node!==null) ? drafts : null;
   const transition=useAdapterTransition(source,nodes);
   let result:ReturnType<typeof estimateAdapterSequence>|null=transition.result?.sequence??null;
   let error:string|null=null;
@@ -120,7 +121,7 @@ export function AdapterSequencePanel({initial, origin, example, unit, setUnit, o
       <p>前反向 / 更新额外工作区：{source.plan.forwardWorkspaceMiB??"未知"} / {source.plan.updateWorkspaceMiB??"未知"} MiB；容量 {bytes(source.budget.capacityBytes,unit)}，预留 {bytes(source.budget.reservedBytes,unit)}，预算内其他占用 {bytes(source.budget.otherBytes,unit)}。</p>
       <p>单虚拟 GPU、adapter-memory-v1；LoRA 按 2 B/元素，QLoRA 使用 synthetic-int4-row64-v1。每个节点是独立的稳定更新窗口，两阶段各含驻留，峰值取最大值。节点之间不累加或插值；{transition.enabled?"切换是独立的合成假设对照。":"关闭切换显存时只看稳态，不估计切换开销。"} 不估计真实性能或 OOM。</p>
     </details>
-    {!result&&<p role="alert" data-sequence-invalid="">请修正草稿；暂停所有估算和结论。{error}</p>}
+    {!result&&<p role="alert" data-sequence-invalid="">请修正草稿；完整路径和引用无效节点的分析已暂停。{error}</p>}
     {result&&first&&<div className="ad-seq-summary">
       <h4>原始稳定节点结论</h4>
       <p role="status" data-sequence-first="" data-kind={first.kind} data-first-over={first.firstOverIndex??""} data-first-unknown={first.firstUnknownIndex??""} data-excess={first.excessBytes??"unknown"} data-lower-bound={String(first.excessIsLowerBound)}>
@@ -178,8 +179,8 @@ export function AdapterSequencePanel({initial, origin, example, unit, setUnit, o
       })}</tbody></table>
     </div>
     {active&&<SequenceDetails row={active} previous={result?.rows[index-1]} unit={unit}/>}
-    <AdapterTransitionPanel controller={transition} source={source} nodes={nodes} sequenceKey={rows.map(row=>row.id).join(',')} selectedIndex={index+1}
-      onSelect={p=>choose(p.kind==="node"?p.index-1:p.toIndex-1,p.kind==="node")} format={(value,signed)=>bytes(value,unit,signed)}/>
+    <AdapterTransitionPanel controller={transition} source={source} nodes={drafts} sequenceKey={rows.map(row=>row.id).join(',')} selectedIndex={index+1}
+      onSelect={(p,focusRow)=>choose(p.kind==="node"?p.index-1:p.toIndex-1,focusRow)} format={(value,signed)=>bytes(value,unit,signed)}/>
   </section>;
 }
 
