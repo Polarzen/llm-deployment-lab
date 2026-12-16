@@ -1,3 +1,5 @@
+import {deviceLabels} from "../src/workspace-identity.ts";
+import {Identity,Target,Links,Metadata,caption,full} from "./identity.tsx";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { DiagnosisPanel, CurrentLedger, focusControl,type Link } from "./diagnosis-panel.tsx";
@@ -148,9 +150,13 @@ function App(){
   const [project,setProject]=useState(()=>initial(true));
   const [revision,setRevision]=useState(0);
   const flow=useRef<ReactFlowInstance|null>(null);
-  const origin=useRef<HTMLElement|null>(null);
-  const [highlight,setHighlight]=useState<Link>();
-  const [request,setRequest]=useState<{event?:number;device?:string}>();
+  const targetOrigin=useRef<HTMLElement|null>(null);
+  const eventOrigin=useRef<HTMLElement|null>(null);
+  const viewport=useRef<ReturnType<ReactFlowInstance["getViewport"]>>();
+  const [highlight,setHighlight]=useState<Link & {software?:string}>();
+  const [request,setRequest]=useState<{event?:number;device?:string;epoch:number}>();
+  const [endpoints,setEndpoints]=useState({from:"",to:""});
+  const [repairing,setRepairing]=useState(false);
   const drafts=useRef(new Map<string,{label:string;size?:string}>());
   const [selected,setSelected]=useState("");
   const [edgeType,setEdgeType]=useState<ConnectionKind>("CONTAINS");
@@ -175,28 +181,53 @@ function App(){
   const current=snapshot.devices.find(d=>d.id===selected);
   const deployment=snapshot.deployment;
   const history=workspace.diagnoses;
-  const label=(d:(typeof snapshot.devices)[number])=>snapshot.devices.some(o=>o.id!==d.id&&o.name===d.name)?d.name+" · "+d.id:d.name;
-  const remember=()=>{origin.current=document.activeElement as HTMLElement};
-  function back(){
-    setHighlight(undefined);
-    if(origin.current?.isConnected){origin.current.focus();origin.current.scrollIntoView({block:"center"})}
-    else focusControl("#outcome,#prior,.toolbar button");
+  const tags=deviceLabels(snapshot.devices);
+  const label=(d:(typeof snapshot.devices)[number])=>caption(tags,d.id);
+  const epoch=workspace.runEpoch;
+  function back(source:typeof targetOrigin){
+    const node=source.current;
+    source.current=null;
+    if(source===targetOrigin){
+      setHighlight(undefined);setRepairing(false);
+      if(viewport.current)flow.current?.setViewport(viewport.current);
+      viewport.current=undefined;
+    }else setRequest(undefined);
+    if(node?.isConnected&&node.getClientRects().length&&!node.matches(":disabled")&&!node.closest("[inert]")){
+      node.focus({preventScroll:true});node.scrollIntoView({block:"center"});
+      if(document.activeElement===node)return;
+    }
+    setMessage("来源已隐藏或不可用，已返回当前工作区");
+    focusControl(document.querySelector("#outcome")?"#outcome":".toolbar button");
   }
-  function locate(link:Link){
-    remember();setHighlight(link);setSelected(link.ids[0]);
+  function inspect(query:{event?:number;device?:string}){
+    eventOrigin.current=document.activeElement as HTMLElement;
+    setRequest({...query,epoch});
+  }
+  function locate(link:Link & {software?:string}){
+    targetOrigin.current=document.activeElement as HTMLElement;
+    viewport.current=flow.current?.getViewport();
+    setRepairing(false);setHighlight(link);setSelected(link.ids[0]);
     const area=document.querySelector(".canvas");
     if(flow.current&&area){
       const bounds=flow.current.getNodesBounds(link.ids);
       const zoom=Math.max(.25,Math.min(1.2,area.clientWidth*.79/bounds.width,area.clientHeight*.79/bounds.height));
       flow.current.setViewport({x:area.clientWidth/2-(bounds.x+bounds.width/2)*zoom,y:area.clientHeight/2-(bounds.y+bounds.height/2)*zoom,zoom});
     }
-    requestAnimationFrame(()=>{if(liveWorkspace.current===workspace)focusControl("#located")});
   }
-  useEffect(()=>{
-    if(!["running","paused"].includes(deployment?.status??""))setHighlight(undefined);
-    if(!deployment?.events.length)setRequest(undefined);
-    if(["failed","ready"].includes(deployment?.status??""))document.querySelector("#outcome")?.scrollIntoView({block:"start"});
-  },[workspace,snapshot.revision]);
+  React.useLayoutEffect(()=>{
+    if(!highlight)return;
+    const control='[data-register="'+highlight.software+'"]:enabled';
+    focusControl(highlight.software&&document.querySelector(control)?control:"#located");
+  },[highlight]);
+  React.useLayoutEffect(()=>{
+    setHighlight(undefined);setRequest(undefined);setRepairing(false);
+    targetOrigin.current=eventOrigin.current=null;
+    viewport.current=undefined;
+  },[workspace,epoch,configSession]);
+  const serial=history.at(-1)?.serial;
+  React.useLayoutEffect(()=>{
+    if(serial)document.querySelector("#outcome")?.scrollIntoView({block:"start"});
+  },[workspace,serial]);
   useEffect(()=>{const frame=requestAnimationFrame(()=>flow.current?.fitView({padding:.15,maxZoom:1}));return ()=>cancelAnimationFrame(frame)},[workspace,snapshot.devices.length]);
   const engineDevices=snapshot.devices.filter(d=>d.kind==="engine");
   const modelDevices=snapshot.devices.filter(d=>d.kind==="model");
@@ -207,7 +238,7 @@ function App(){
   const dispatch=(action:Input, expectedRevision=workspace.snapshot.revision)=>{
     const result=workspace.dispatch({...action,id:crypto.randomUUID(),source:"GUI",expectedRevision});
     setMessage(result.ok?"":result.code+" · "+result.message);
-    if(!result.ok)requestAnimationFrame(()=>{if(liveWorkspace.current===workspace)document.querySelector("#preflight")?.scrollIntoView({block:"start"})});
+    if(!result.ok)document.querySelector("#preflight")?.scrollIntoView({block:"start"});
     return result.ok;
   };
   useEffect(()=>{
@@ -223,7 +254,7 @@ function App(){
   function replace(next:typeof project){
     setSamplingOpen(false);
     liveWorkspace.current=activeScene(next).workspace;
-    drafts.current.clear();setRequest(undefined);setHighlight(undefined);setProject(next);setSelected("");setMessage("");setConfigSession(n=>n+1);
+    setEndpoints({from:'',to:''});setEdgeType('CONTAINS');drafts.current.clear();setRequest(undefined);setHighlight(undefined);setProject(next);setSelected("");setMessage("");setConfigSession(n=>n+1);
   }
   function changeScene(id:ScenarioId) {
     if (id===project.active) return;
@@ -281,11 +312,11 @@ function App(){
       gpuLayers:Number(raw.gpuLayers),precision:raw.precision==="int8"?"int8":"fp16"}});
   }
   const defaults:Record<string,Position>={host:{x:205,y:0},engine:{x:668,y:0},cpu:{x:0,y:220},gpu:{x:166,y:270},ram:{x:332,y:220},os:{x:498,y:270},model:{x:710,y:220}};
-  const nodes=snapshot.devices.map((d,i)=>({id:d.id,data:{label:<span data-role={d.kind} data-caption={names[d.kind]}>{label(d)}{d.enabled?"":"（禁用）"}</span>},type:"default",position:positions.get(d.id)??(snapshot.devices.find(o=>o.kind===d.kind)===d?defaults[d.kind]:undefined)??{x:(i%4)*180,y:390+Math.floor(i/4)*100},selected:d.id===selected,className:highlight?.ids.includes(d.id)?"located":""}));
+  const nodes=snapshot.devices.map((d,i)=>({id:d.id,data:{label:<span data-role={d.kind} data-caption={names[d.kind].toLowerCase()===d.name.toLowerCase()?undefined:names[d.kind]}>{label(d)}{d.enabled?"":"（禁用）"}</span>},type:"default",position:positions.get(d.id)??(snapshot.devices.find(o=>o.kind===d.kind)===d?defaults[d.kind]:undefined)??{x:(i%4)*180,y:390+Math.floor(i/4)*100},selected:d.id===selected,className:highlight?.ids.includes(d.id)?"located":""}));
   const labels=snapshot.connections.map(e=>{
     const active=highlight?.edges.some(a=>a.id===e.id&&a.from===e.from&&a.to===e.to&&a.kind===e.kind);
     const color=active?"#ffcc6c":"#8ab8db";
-    return {id:e.id,source:e.from,target:e.to,label:e.kind,style:{stroke:color,strokeWidth:active?4:2},className:active?"located-edge":"",markerEnd:{type:MarkerType.ArrowClosed,color},labelStyle:{fontSize:14,fontWeight:600},domAttributes:{"data-edge-id":e.id,"data-from":e.from,"data-to":e.to,"data-relation":e.kind}};
+    return {id:e.id,source:e.from,target:e.to,label:e.kind,style:{stroke:color,strokeWidth:active?4:2},className:active?"located-edge":"",markerEnd:{type:MarkerType.ArrowClosed,color},labelBgStyle:{fill:'#142334'},labelStyle:{fill:'#e4eff7',fontSize:14,fontWeight:600},domAttributes:{"data-edge-id":e.id,"data-from":e.from,"data-to":e.to,"data-relation":e.kind}};
   });
   const samplingBlocked=sweepOpen||reviewOpen||deployment?.status==="running"||deployment?.status==="paused";
   const adapterBlocked=samplingOpen||sweepOpen||reviewOpen||deployment?.status==="deploying"||deployment?.status==="running"||deployment?.status==="paused";
@@ -307,33 +338,36 @@ function App(){
       <aside className="panel"><h2>设备库</h2><div className="palette">{Object.entries(names).map(([kind,label])=><button key={kind} draggable disabled={editBlocked} onDragStart={e=>e.dataTransfer.setData("application/x-llmlab-device",kind)} onClick={()=>add(kind as DeviceKind)}>{label}</button>)}</div>
         <form className="fields divider" onSubmit={e=>{e.preventDefault();const values=new FormData(e.currentTarget);dispatch({type:"CONNECT_DEVICES",connection:{id:crypto.randomUUID(),kind:edgeType,from:String(values.get("sourceNode")),to:String(values.get("targetNode"))}});}}>
           <label>连线类型<select name="edgeType" value={edgeType} onChange={e=>setEdgeType(e.target.value as ConnectionKind)}>{edges.map(kind=><option key={kind}>{kind}</option>)}</select></label>
-          <label>从<select name="sourceNode" aria-label="连线起点">{snapshot.devices.map(d=><option key={d.id} value={d.id}>{label(d)}</option>)}</select></label>
-          <label>到<select name="targetNode" aria-label="连线终点">{snapshot.devices.map(d=><option key={d.id} value={d.id}>{label(d)}</option>)}</select></label>
+          <Target key={"from"+configSession} snapshot={snapshot} name="sourceNode" title="连线起点" selected={endpoints.from} onSelect={from=>setEndpoints({...endpoints,from})}/>
+          <Target key={"to"+configSession} snapshot={snapshot} name="targetNode" title="连线终点" selected={endpoints.to} onSelect={to=>setEndpoints({...endpoints,to})}/>
+          {repairing&&<button type="button" id="back-link" onClick={()=>back(targetOrigin)}>返回启动检查</button>}
           <button disabled={editBlocked||snapshot.devices.length<2}>连接设备</button>
         </form>
         <form className="fields divider" onSubmit={e=>{e.preventDefault();const id=String(new FormData(e.currentTarget).get("linkId"));dispatch({type:"DISCONNECT_DEVICES",target:id});}}>
-          <select name="linkId" aria-label="现有连接">{snapshot.connections.map(e=><option value={e.id} key={e.id}>{snapshot.devices.find(d=>d.id===e.from)?.name} → {snapshot.devices.find(d=>d.id===e.to)?.name}</option>)}</select>
+          <Links key={configSession} snapshot={snapshot}/>
           <button disabled={editBlocked||!snapshot.connections.length}>断开连接</button>
         </form>
       </aside>
       <div className="canvas" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const kind=e.dataTransfer.getData("application/x-llmlab-device");const area=e.currentTarget.getBoundingClientRect();if(Object.hasOwn(names,kind))add(kind as DeviceKind,{x:e.clientX-area.left,y:e.clientY-area.top});}}>
         <ReactFlow onInit={instance=>{flow.current=instance}} key={configSession} nodes={nodes} edges={labels} minZoom={0.25} maxZoom={2} fitView nodesDraggable={!editBlocked}
-          onNodeClick={(_e,n)=>{setSelected(n.id);setHighlight(undefined);}} onNodesChange={changes=>{for(const change of changes){if(change.type==="position"&&change.position){move(change.id,change.position);}}}}
+          onNodeClick={(e,n)=>{targetOrigin.current=(e.target as HTMLElement).closest(".react-flow__node");viewport.current=undefined;setSelected(n.id);setRepairing(false);setHighlight({ids:[n.id],edges:[]});}} onNodesChange={changes=>{for(const change of changes){if(change.type==="position"&&change.position){move(change.id,change.position);}}}}
           onConnect={e=>{if(e.source&&e.target)dispatch({type:"CONNECT_DEVICES",connection:{id:crypto.randomUUID(),from:e.source,to:e.target,kind:edgeType}});}}
           onEdgesDelete={list=>{for(const edge of list)dispatch({type:"DISCONNECT_DEVICES",target:edge.id});}} nodesConnectable={!editBlocked} deleteKeyCode={null}><Background/><Controls/></ReactFlow>
       </div>
       <aside className="panel" id="inspector">
-        <DiagnosisPanel key={configSession} snapshot={snapshot} history={history} locate={locate} inspect={event=>{remember();setRequest({event})}} connect={m=>{
+        <DiagnosisPanel key={configSession} snapshot={snapshot} history={history} locate={locate} inspect={event=>inspect({event})} connect={m=>{
           const from=document.querySelector<HTMLSelectElement>("[name=sourceNode]")!,to=document.querySelector<HTMLSelectElement>("[name=targetNode]")!;
           if((from.selectedIndex>0||to.selectedIndex>0||edgeType!=="CONTAINS")&&!window.confirm("用启动检查的端点替换当前连线选择？"))return;
-          setEdgeType(m.kind);from.value=m.from;to.value=m.to;focusControl("[name=edgeType]");
+          targetOrigin.current=document.activeElement as HTMLElement;viewport.current=undefined;setHighlight(undefined);setRepairing(true);
+          setEdgeType(m.kind);setEndpoints(m);focusControl("[name=edgeType]");
         }}/>
         <h2>配置</h2>
         {current&&<section id="located" tabIndex={-1} data-selected={current.id}>
-          <b>{names[current.kind]} · {current.name}</b> <small>{current.id}</small>
-          {highlight&&<><div>已定位 · {highlight.edges.map(e=>e.kind+" "+e.from+" → "+e.to).join(" / ")}</div><button id="back-origin" onClick={back}>返回来源</button></>}
+          <b>{names[current.kind].toLowerCase()===current.name.toLowerCase()?"":names[current.kind]+" · "}{label(current)}{current.enabled?"":"（禁用）"}</b>
+          {highlight&&<><div>已定位 · {highlight.edges.map(e=>e.kind+" "+caption(tags,e.from)+" → "+caption(tags,e.to)).join(" / ")}</div><button id="back-origin" onClick={()=>back(targetOrigin)}>返回来源</button></>}
+          <Identity key={current.id} title={label(current)}>{full(current)}</Identity>
           <button id="edit-target" onClick={()=>focusControl(current.capacityBytes!==undefined?"[name=size]":"[name=label]")}>查看设备配置</button>
-          <button id="related" onClick={()=>{remember();setRequest({device:current.id})}}>关联事件</button>
+          <button id="related" onClick={()=>inspect({device:current.id})}>关联事件 · {label(current)}</button>
           {current.capacityBytes!==undefined&&<CurrentLedger snapshot={snapshot} device={current}/>}
         </section>}
         {current&&<form className="fields" key={configSession+":"+current.id+":"+current.capacityBytes+":"+current.name} onChange={e=>{const f=new FormData(e.currentTarget);drafts.current.set(current.id,{label:String(f.get("label")),size:f.has("size")?String(f.get("size")):undefined})}} onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget); const size=data.get("size");if(dispatch({type:"UPDATE_DEVICE",target:current.id,patch:{name:String(data.get("label")), ...(size!==null?{capacityBytes:Math.round(Number(size)*GiB)}:{})}}))drafts.current.delete(current.id);}}>
@@ -341,14 +375,14 @@ function App(){
           {current.capacityBytes!==undefined&&<label>容量 (GiB)<input name="size" type="number" min="0" step="any" defaultValue={drafts.current.get(current.id)?.size??current.capacityBytes/GiB}/></label>}
           <div className="row"><button disabled={editBlocked}>应用设备</button><button type="button" disabled={editBlocked} onClick={()=>dispatch({type:"UPDATE_DEVICE",target:current.id,patch:{enabled:!current.enabled}})}>{current.enabled?"禁用":"启用"}</button><button type="button" disabled={editBlocked} onClick={()=>dispatch({type:"DELETE_DEVICE",target:current.id})}>删除</button></div>
           {current.kind==="os"&&<div className="row">{(["windows","linux"] as const).map(platform=><button key={platform} type="button" disabled={editBlocked} onClick={()=>dispatch({type:"CONFIGURE_VIRTUAL_OS",target:current.id,platform,hostname:"lab",version:null})}>{platform}</button>)}
-          {(["llama.cpp","ollama"] as const).map(software=><button key={software} type="button" disabled={editBlocked} onClick={()=>dispatch({type:"INSTALL_VIRTUAL_SOFTWARE",target:current.id,software})}>登记 {software}</button>)}</div>}
+          {(["llama.cpp","ollama"] as const).map(software=><button key={software} data-register={software} type="button" disabled={editBlocked} onClick={()=>dispatch({type:"INSTALL_VIRTUAL_SOFTWARE",target:current.id,software})}>登记 {software}</button>)}</div>}
         </form>}
         <form className="fields divider" key={"deployment-"+configSession+JSON.stringify([selectedEngine,selectedModel,deployment?.engine,deployment?.model,deployment?.context,deployment?.precision,deployment?.gpuLayers,deployment?.parallel])} onSubmit={e=>{e.preventDefault();configure(new FormData(e.currentTarget));}}>
           <h2>部署方案</h2>
-          <label>引擎设备<select required name="engineDeviceId" defaultValue={selectedEngine}>{engineDevices.map(d=><option key={d.id} value={d.id}>{label(d)}</option>)}</select></label>
-          <label>模型设备<select required name="modelDeviceId" defaultValue={selectedModel}>{modelDevices.map(d=><option key={d.id} value={d.id}>{label(d)}</option>)}</select></label>
+          <Target snapshot={snapshot} candidates={engineDevices} name="engineDeviceId" title="引擎设备" initial={selectedEngine}/>
+          <Target snapshot={snapshot} candidates={modelDevices} name="modelDeviceId" title="模型设备" initial={selectedModel}/>
           <label>引擎<select name="engine" defaultValue={deployment?.engine}><option>llama.cpp</option><option>ollama</option></select></label>
-          <label>模型（元数据）<select name="model" defaultValue={deployment?.model??"gqa"}>{[...models,...snapshot.customModels].map(m=><option key={m.id}>{m.id}</option>)}</select></label>
+          <Metadata initial={deployment?.model??"gqa"} models={[...models,...snapshot.customModels]}/>
           <label>上下文<input name="context" type="number" min="1" defaultValue={deployment?.context??4096}/></label>
           <label>并发<input name="parallel" type="number" min="1" defaultValue={deployment?.parallel??1}/></label>
           <label>GPU 层<input name="gpuLayers" type="number" min="0" defaultValue={deployment?.gpuLayers??32}/></label>
@@ -363,11 +397,11 @@ function App(){
         <ResourcePanel key={"resource-"+configSession} snapshot={snapshot}/>
         <Phase3ResourcePanel key={"phase3-"+configSession} workspace={workspace} snapshot={snapshot} busy={editBlocked}/>
         <TeachingManifest key={"manifest-"+configSession} value={scene.teachingManifest} freeze={editBlocked} onSave={saveExercise}/>
-        <div className="resources divider"><h2>资源账本</h2>{snapshot.devices.filter(d=>d.capacityBytes!==undefined).map(d=><div key={d.id}>{d.name}: {bytes(snapshot.allocations.filter(a=>a.deviceId===d.id).reduce((n,a)=>n+a.allocatedBytes,0))} / {bytes(d.capacityBytes??0)}</div>)}{deployment?.status === "ready" && !deployment.events.at(-1)?.after.capacity?.storage && <small>已建模内存项通过，存储未验证</small>}<small>理论估算；吞吐和真实运行时开销未知</small></div>
+        <div className="resources divider"><h2>资源账本</h2>{snapshot.devices.filter(d=>d.capacityBytes!==undefined).map(d=><div key={d.id}>{label(d)}: {bytes(snapshot.allocations.filter(a=>a.deviceId===d.id).reduce((n,a)=>n+a.allocatedBytes,0))} / {bytes(d.capacityBytes??0)}</div>)}{deployment?.status === "ready" && !deployment.events.at(-1)?.after.capacity?.storage && <small>已建模内存项通过，存储未验证</small>}<small>理论估算；吞吐和真实运行时开销未知</small></div>
       </aside>
     </div>
     <div className="foot"><section className="panel"><h2>Deployment Shell</h2><Console workspace={workspace}/></section>
-      <TimelinePanel request={request} locate={locate} back={back} key={"timeline-"+configSession} scene={scene} snapshot={snapshot}/>
+      <TimelinePanel request={request?.epoch===epoch?request:undefined} locate={locate} back={()=>back(eventOrigin)} key={"timeline-"+configSession+"-"+epoch} scene={scene} snapshot={snapshot}/>
     </div>
   </main></>;
 }

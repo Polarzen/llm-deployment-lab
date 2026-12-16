@@ -1,3 +1,4 @@
+import {parameterScale} from "../src/workspace-identity.ts";
 import React, { useEffect, useRef, useState } from "react";
 import { ADAPTER_LAYOUTS, AdapterInputError, DEFAULT_ADAPTER_BUDGET, TARGET_IDS, compareAdapterMemory, defaultAdapterPlan, estimateAdapterMemory, findMaxMicroBatch, parseAdapterInteger } from "../src/adapter-memory.ts";
 import { adapterSequenceNodeFromPlan, createAdapterSequenceSource, defaultAdapterSequence } from "../src/adapter-sequence.ts";
@@ -39,7 +40,8 @@ const formulas: Record<string,string> = {
   forwardWorkspace:"用户填写，MiB × 2²⁰", updateWorkspace:"用户填写，MiB × 2²⁰",
 };
 const segs = ["baseWeights","adapterWeights","gradients","masterCopy","optimizerStates","activations","dequantization","forwardWorkspace","updateWorkspace"] as const;
-const colors = ["#285478","#4199c5","#7359ae","#248169","#8d6519","#ca8b21","#a35177","#576d88","#667c3b"];
+const colors = ["#82c1f6","#47d7ec","#c2a6ff","#77dfad","#ffc967","#ffac64","#ef99cc","#b9cee5","#c4da79"];
+const layoutCounts=Object.fromEntries((Object.keys(ADAPTER_LAYOUTS) as Layout[]).map(id=>[id,estimateAdapterMemory(id,defaultAdapterPlan(id,"lora"),DEFAULT_ADAPTER_BUDGET).base.baseParameters]));
 const count = (n:number) => n.toLocaleString("en-US", {maximumFractionDigits:0});
 const label = (key:string) => labels[key] ?? key;
 const reason = (items: readonly string[]) => items.map(label).join("、");
@@ -200,7 +202,7 @@ export function AdapterPanel({onClose}:{onClose:()=>void}){
     </nav>
     <section className="ad-shared" aria-label="共享布局和虚拟 GPU">
       <div className="ad-fields">
-        <label className="ad-field">共享合成布局<select data-field="layoutId" value={layout} onChange={e=>setLayout(e.currentTarget.value as Layout)}>{Object.keys(ADAPTER_LAYOUTS).map(id=><option key={id} value={id}>{id}</option>)}</select></label>
+        <label className="ad-field ad-layout">共享合成布局<select data-field="layoutId" value={layout} onChange={e=>setLayout(e.currentTarget.value as Layout)}>{Object.keys(ADAPTER_LAYOUTS).map(id=><option key={id} value={id}>合成 {id} · {parameterScale(layoutCounts[id])}</option>)}</select><small data-base-count={layoutCounts[layout]}>基础参数 {layoutCounts[layout].toLocaleString("en-US")} · B 表示十亿参数，账单 B 表示字节</small></label>
         {budgetKeys.map(key=><NumberField key={key} field={key} value={budgetDraft[key]} invalid={budget.error?.field===key} onChange={value=>setBudgetDraft(prev=>({...prev,[key]:value}))}/>)}
         <label className="ad-field">结果单位<select data-field="unit" value={unit} onChange={e=>setUnit(e.currentTarget.value as Unit)}><option>B</option><option>MiB</option><option>GiB</option></select></label>
       </div>

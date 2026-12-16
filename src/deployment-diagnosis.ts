@@ -5,6 +5,7 @@ import type { Fault } from "./faults.ts";
 import type { SimulationEvent } from "./lab.ts";
 import type { RunRecord } from "./run-record.ts";
 import type { Device, WorkspaceSnapshot } from "./workspace.ts";
+import { deviceLabels } from "./workspace-identity.ts";
 
 export const pools = ["gpu", "ram", "storage"] as const;
 export type Pool = (typeof pools)[number];
@@ -112,7 +113,8 @@ function capture(
       prior: device ? ledger(before, device) : undefined,
       result,
       unavailable,
-      margin: result && !unavailable ? result.availableBytes - result.requiredBytes : null,
+      margin:
+        device && result && !unavailable ? result.availableBytes - result.requiredBytes : null,
       weights: pool === "storage" ? undefined : splitWeights?.[pool],
       kv: pool === "storage" ? undefined : splitKv?.[pool],
       commits,
@@ -126,6 +128,8 @@ function capture(
     binding,
     events,
     accounts,
+    labels: deviceLabels(before.devices),
+    lostEdges: [] as string[],
     stale: false,
     limited: !record || record.overflow,
     storageUnknown: fileEvidence.bytes === null,
@@ -159,49 +163,110 @@ export function observeDiagnosis(
     after.devices.length >= before.devices.length
   )
     return history;
-  return history.map((run) =>
-    run.stale ||
-    run.binding.edges.every((e) =>
-      after.connections.some(
-        (now) => now.id === e.id && now.kind === e.kind && now.from === e.from && now.to === e.to,
-      ),
-    )
+  return history.map((run) => {
+    const lostEdges = new Set(run.lostEdges);
+    for (const edge of run.binding.edges) {
+      if (
+        !after.connections.some(
+          (now) =>
+            now.id === edge.id &&
+            now.kind === edge.kind &&
+            now.from === edge.from &&
+            now.to === edge.to,
+        )
+      )
+        lostEdges.add(edge.id);
+    }
+    return lostEdges.size === run.lostEdges.length
       ? run
-      : { ...run, stale: true },
+      : { ...run, lostEdges: [...lostEdges], stale: true };
+  });
+}
+
+type Account = Diagnosis["accounts"][number];
+export function poolStatus(a: Account, storageUnknown: boolean) {
+  if (!a.device) return "未挂载，预算不适用";
+  if (a.unavailable) return "设备不可用，无法比较预算";
+  if (a.pool === "storage" && storageUnknown) return "未知，缺少文件大小";
+  if (!a.result || a.margin === null) return "未检查";
+  return a.margin === 0 ? "恰满" : a.margin > 0 ? "满足" : "不足";
+}
+
+// A lost edge blocks navigation permanently. Only the affected pool and
+// dependents of shared CPU, OS, engine or model edges lose numeric continuity.
+function dependencies(run: Diagnosis, account: Account) {
+  const common = [run.binding.cpu.id, run.binding.os.id];
+  return run.binding.edges.filter(
+    (e) => e.kind !== "CONTAINS" || common.includes(e.to) || e.to === account.device?.id,
   );
 }
+function discontinuity(a: Diagnosis, b: Diagnosis, left: Account, right: Account) {
+  if (a.limited || b.limited) return "记录超限或缺失";
+  if (!left.device || !right.device) return "设备未挂载";
+  if (left.device.id !== right.device.id) return "设备已更换";
+  const previous = dependencies(a, left),
+    current = dependencies(b, right);
+  for (const [run, edges] of [
+    [a, previous],
+    [b, current],
+  ] as const) {
+    if (run.stale && !run.lostEdges.length) return "身份连续性未知";
+    if (!edges.some((e) => e.to === left.device?.id && e.kind === "CONTAINS") || edges.length < 5)
+      return "绑定证据不完整";
+    for (const edge of edges)
+      if (run.lostEdges.includes(edge.id))
+        return edge.to === left.device.id ? "资源池关系已变" : "共同依赖已变";
+  }
+  if (
+    previous.length !== current.length ||
+    !previous.every((e) =>
+      current.some((n) => n.id === e.id && n.kind === e.kind && n.from === e.from && n.to === e.to),
+    )
+  )
+    return "依赖连接已变";
+  return null;
+}
+
 export function compareDiagnosis(a: Diagnosis, b: Diagnosis) {
   const changes = Object.entries(a.settings)
     .filter(([k, v]) => b.settings[k as keyof typeof b.settings] !== v)
     .map(([k, v]) => [k, v, b.settings[k as keyof typeof b.settings]]);
-  const compatible =
-    !a.limited &&
-    !b.limited &&
-    !a.stale &&
-    !b.stale &&
-    a.settings.model === b.settings.model &&
-    a.layout === b.layout &&
-    a.rule === b.rule &&
-    a.checkRule === b.checkRule;
   const differences = a.accounts.map((left, i) => {
     const right = b.accounts[i];
-    const comparable =
-      compatible &&
-      left.device !== undefined &&
-      left.device.id === right.device?.id &&
-      left.margin !== null &&
-      right.margin !== null;
+    const reason = discontinuity(a, b, left, right);
+    const capacityReason =
+      reason ??
+      (left.device?.capacityBytes === undefined || right.device?.capacityBytes === undefined
+        ? "容量未知"
+        : null);
+    const deltaReason =
+      reason ??
+      (a.settings.model !== b.settings.model
+        ? "模型不同"
+        : a.layout !== b.layout
+          ? "布局不同"
+          : a.rule !== b.rule || a.checkRule !== b.checkRule
+            ? "规则不同"
+            : left.margin === null
+              ? poolStatus(left, a.storageUnknown)
+              : right.margin === null
+                ? poolStatus(right, b.storageUnknown)
+                : !a.checkRule
+                  ? "检查依据缺失"
+                  : null);
     return {
       pool: left.pool,
-      delta:
-        comparable && right.margin !== null && left.margin !== null
-          ? right.margin - left.margin
-          : null,
+      capacityReason,
+      deltaReason,
       capacity:
-        comparable &&
-        left.device?.capacityBytes !== undefined &&
-        right.device?.capacityBytes !== undefined
+        capacityReason === null &&
+        right.device?.capacityBytes !== undefined &&
+        left.device?.capacityBytes !== undefined
           ? right.device.capacityBytes - left.device.capacityBytes
+          : null,
+      delta:
+        deltaReason === null && right.margin !== null && left.margin !== null
+          ? right.margin - left.margin
           : null,
     };
   });

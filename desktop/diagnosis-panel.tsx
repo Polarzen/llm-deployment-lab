@@ -1,5 +1,12 @@
 import React from "react";
-import { compareDiagnosis, ledger, type Diagnosis } from "../src/deployment-diagnosis.ts";
+import { deviceLabels } from "../src/workspace-identity.ts";
+import { Identity, caption, full, relation } from "./identity.tsx";
+import {
+  poolStatus,
+  compareDiagnosis,
+  ledger,
+  type Diagnosis,
+} from "../src/deployment-diagnosis.ts";
 import { resolveDeployment, type StartIssue } from "../src/deployment-binding.ts";
 import type { Device, WorkspaceSnapshot } from "../src/workspace.ts";
 
@@ -15,7 +22,7 @@ const labels: Record<string, string> = {
   SIMULATED_SERVICE_READY: "模拟服务就绪",
 };
 type Account = Diagnosis["accounts"][number];
-export type Link = Pick<Diagnosis["events"][number], "ids" | "edges">;
+export type Link = Pick<Diagnosis["events"][number], "ids" | "edges"> & { software?: string };
 export function focusControl(selector: string) {
   const node = document.querySelector<HTMLElement>(selector);
   if (!node) return;
@@ -31,10 +38,11 @@ export function CurrentLedger({
   snapshot: WorkspaceSnapshot;
   device: Device;
 }) {
+  const tags = deviceLabels(snapshot.devices);
   const current = ledger(snapshot, device);
   return (
     <section className="ledger" data-ledger={device.id}>
-      <b>当前账本 · {device.name}</b>
+      <b>当前账本 · {caption(tags, device.id)}</b>
       <div>
         容量 {bytes(device.capacityBytes)} · 预留 {bytes(current.reserved)}
       </div>
@@ -43,64 +51,96 @@ export function CurrentLedger({
       </div>
       {current.entries.map((e) => (
         <div key={e.id} data-owner={e.ownerId}>
-          {e.ownerId} · {e.kind} {bytes(e.allocatedBytes)}
+          {caption(tags, e.ownerId)} · {e.kind} {bytes(e.allocatedBytes)}
+          <Identity title={"分配 " + e.kind}>
+            ownerId {e.ownerId} ·{" "}
+            {full(
+              snapshot.devices.find((d) => d.id === e.ownerId),
+              e.ownerId,
+            )}{" "}
+            · 设备 {full(device)}
+          </Identity>
         </div>
       ))}
     </section>
   );
 }
-function Bill({ account: a }: { account: Account }) {
+function bound(r: Diagnosis) {
+  const b = r.binding;
+  return [b.host, b.cpu, b.os, b.engine, b.modelDevice, b.ram, b.gpu, ...b.storage].filter(
+    (d): d is Device => !!d,
+  );
+}
+function provenance(r: Diagnosis) {
+  return "历史运行 " + r.serial + (r.stale ? " · 绑定已失效，无法定位" : " · 绑定有效，仅展示快照");
+}
+function Bill({
+  account: a,
+  run: r,
+  compact = false,
+}: {
+  account: Account;
+  run: Diagnosis;
+  compact?: boolean;
+}) {
+  const tag = a.device ? caption(r.labels, a.device.id) : "";
+  const role = a.pool.toUpperCase();
+  const item = (e: Account["commits"][number]) => (
+    <div key={e.id} data-owner={e.ownerId}>
+      {caption(r.labels, e.ownerId)} · {e.kind} {bytes(e.allocatedBytes)}
+      <Identity title={"分配 " + e.kind}>
+        {provenance(r)} · ownerId {e.ownerId} ·{" "}
+        {full(
+          bound(r).find((d) => d.id === e.ownerId),
+          e.ownerId,
+        )}{" "}
+        · 设备 {full(a.device)}
+      </Identity>
+    </div>
+  );
   return (
-    <section data-account={a.pool} data-device={a.device?.id}>
+    <section data-account={a.pool} data-device={a.device?.id} className={compact ? "compact" : ""}>
       <b>
-        {a.pool.toUpperCase()} · {a.device?.name ?? "未挂载"} {a.device?.id}
+        {role}
+        {tag && role !== tag.toUpperCase() ? " · " + tag : ""}
       </b>
       {a.device && (
+        <Identity title={role + " " + tag}>
+          {provenance(r)} · {full(a.device)}
+        </Identity>
+      )}
+      {a.device && a.result && (
         <div>
-          容量 {bytes(a.device.capacityBytes)} · 预留 {bytes(a.prior?.reserved)} · 原占用{" "}
-          {bytes(a.prior?.allocated)}
+          需求 {bytes(a.result.requiredBytes)} · 检查可用 {bytes(a.result.availableBytes)}
         </div>
       )}
-      {a.prior?.entries.map((e) => (
-        <small key={e.id}>
-          {e.ownerId} · {e.kind} {bytes(e.allocatedBytes)}
-        </small>
-      ))}
-      {a.result ? (
+      {!compact && (
         <>
           <div>
-            需求 {bytes(a.result.requiredBytes)} · 检查可用 {bytes(a.result.availableBytes)}
+            {a.margin !== null && "预算差 " + signed(a.margin) + " · "}
+            {poolStatus(a, r.storageUnknown)}
           </div>
-          <div>
-            {a.unavailable ? (
-              "设备不可用，无法比较预算"
-            ) : (
-              <>
-                预算差 {signed(a.margin)} ·{" "}
-                {a.margin === 0 ? "恰满" : a.result.fits ? "满足" : "不足"}
-              </>
-            )}
-          </div>
+          {a.device && (
+            <div>
+              容量 {bytes(a.device.capacityBytes)} · 预留 {bytes(a.prior?.reserved)} · 原占用{" "}
+              {bytes(a.prior?.allocated)}
+            </div>
+          )}
+          {a.prior?.entries.map(item)}
           {a.weights != null && (
             <div>
               权重 {bytes(a.weights)} · KV Cache {bytes(a.kv)}
             </div>
           )}
+          <div>
+            引擎新增 {bytes(a.added)}{" "}
+            {a.device?.capacityBytes !== undefined && (
+              <small>· 容量 {Number((a.device.capacityBytes / 2 ** 30).toFixed(3))} GiB</small>
+            )}
+          </div>
+          {a.commits.map(item)}
         </>
-      ) : (
-        <div>未检查</div>
       )}
-      <div>
-        引擎新增 {bytes(a.added)}{" "}
-        {a.device?.capacityBytes !== undefined && (
-          <small>· 容量 {Number((a.device.capacityBytes / 2 ** 30).toFixed(3))} GiB</small>
-        )}
-      </div>
-      {a.commits.map((c) => (
-        <div key={c.id} data-owner={c.ownerId}>
-          {c.ownerId} · {c.kind} {bytes(c.allocatedBytes)}
-        </div>
-      ))}
     </section>
   );
 }
@@ -114,8 +154,17 @@ function RecordView({ run: r }: { run: Diagnosis }) {
       {r.stale && <p>绑定已失效，仅展示历史快照</p>}
       {r.limited && <p>轨迹超限或缺失，仅展示已确认数据</p>}
       <div>
-        {r.binding.engine.name} [{s.engineDeviceId}] → {r.binding.modelDevice.name} [
-        {s.modelDeviceId}] · {r.binding.platform}
+        {caption(r.labels, s.engineDeviceId)} → {caption(r.labels, s.modelDeviceId)} ·{" "}
+        {r.binding.platform}
+        <Identity title={"运行 " + r.serial}>
+          {provenance(r)}
+          {bound(r).map((d) => (
+            <span key={d.id}>
+              <br />
+              {full(d)}
+            </span>
+          ))}
+        </Identity>
       </div>
       <div>
         {s.engine} · {s.model} · {s.precision} · 上下文 {s.context} · 并发 {s.parallel} · GPU 层{" "}
@@ -124,18 +173,22 @@ function RecordView({ run: r }: { run: Diagnosis }) {
       {r.events.map((e) => (
         <div key={e.id}>
           #{e.id} {e.type} {e.fault?.id} {e.fault?.kind}{" "}
-          {e.fault && "bytes" in e.fault && bytes(e.fault.bytes)} → {e.reason ?? e.ids.join(" / ")}
+          {e.fault && "bytes" in e.fault && bytes(e.fault.bytes)} →{" "}
+          {e.reason ?? e.ids.map((id) => caption(r.labels, id)).join(" / ")}
           <br />
           <small>{e.rule}</small>
         </div>
       ))}
       {r.binding.edges.map((e) => (
         <div key={e.id}>
-          {e.from} → {e.to} · {e.kind} [{e.id}]
+          {caption(r.labels, e.from)} → {caption(r.labels, e.to)} · {e.kind}
+          <Identity title={e.kind + " " + caption(r.labels, e.to)}>
+            {provenance(r)} · {relation(e, bound(r))}
+          </Identity>
         </div>
       ))}
       {r.accounts.map((a) => (
-        <Bill key={a.pool} account={a} />
+        <Bill key={a.pool} run={r} account={a} />
       ))}
     </article>
   );
@@ -163,21 +216,41 @@ export function DiagnosisPanel({
   const end = run?.events.at(-1);
   const account = run?.accounts.find((a) => a.device?.id === end?.ids[0]);
   const diff = history.length === 2 ? compareDiagnosis(history[0], history[1]) : null;
-  const name = (id: string) => snapshot.devices.find((d) => d.id === id)?.name + " [" + id + "]";
+  const tags = deviceLabels(snapshot.devices);
+  const name = (id: string) => caption(tags, id);
   return (
     <section className="diagnosis" data-count={history.length} data-revision={snapshot.revision}>
       {issue && (
         <section id="preflight" tabIndex={-1}>
           <strong>{plan ? "启动检查 · INVALID" : "下一步"}</strong> {issue.hint}
           {issue.device && (
-            <button onClick={() => locate({ ids: [issue.device!.id], edges: [] })}>
-              定位 {name(issue.device.id)}
+            <button
+              onClick={() =>
+                locate({
+                  ids: [issue.device!.id],
+                  edges: [],
+                  software: issue.reason === "software" ? plan?.engine : undefined,
+                })
+              }
+            >
+              定位 {name(issue.device.id)} {issue.reason === "software" && "登记 " + plan?.engine}
             </button>
           )}
           {issue.missing && (
             <>
               <p>
                 {name(issue.missing.from)} → {name(issue.missing.to)} · {issue.missing.kind}
+                <Identity title={issue.missing.kind}>
+                  {full(
+                    snapshot.devices.find((d) => d.id === issue.missing!.from),
+                    issue.missing.from,
+                  )}{" "}
+                  →{" "}
+                  {full(
+                    snapshot.devices.find((d) => d.id === issue.missing!.to),
+                    issue.missing.to,
+                  )}
+                </Identity>
               </p>
               <button id="repair-link" onClick={() => connect(issue.missing!)}>
                 预选连接端点
@@ -187,15 +260,24 @@ export function DiagnosisPanel({
         </section>
       )}
       {run && end && (
-        <section id="outcome" tabIndex={-1} className={run.status === "failed" ? "warn" : ""}>
+        <section
+          key={run.serial}
+          id="outcome"
+          tabIndex={-1}
+          className={run.status === "failed" ? "warn" : ""}
+        >
           <strong>
             运行 {run.serial} · {labels[end.type] ?? end.type}
             {account?.margin != null && account.margin < 0 && "，还差 " + bytes(-account.margin)}
           </strong>
           <div>
-            {run.check ? "检查 #" + run.check : "未执行资源检查"} · 终态 #{end.id} · {end.type}
+            {run.check ? "检查 #" + run.check : "未执行资源检查"} · 终态 #{end.id}
           </div>
-          {run.status === "failed" && <div>部署未通过，原子提交取消。本次未新增分配（0 B）。</div>}
+          {run.status === "failed" ? (
+            <div>本次未新增分配（0 B）</div>
+          ) : (
+            <div>实际新增分配 {bytes(run.accounts.reduce((sum, a) => sum + a.added, 0))}</div>
+          )}
           {end.reason ? (
             <p>无可确认的设备 · {end.reason}，请核实事件目标与运行绑定。</p>
           ) : (
@@ -213,7 +295,7 @@ export function DiagnosisPanel({
                 <button
                   onClick={() => focusControl('[data-fault-id="' + e.fault!.id + '"] button')}
                 >
-                  查看故障 #{e.id} · {e.fault?.id} → {e.fault?.target}
+                  查看故障 #{e.id} · 故障 ID {e.fault!.id} → {name(e.fault!.target)}
                 </button>
                 {e.fault && "bytes" in e.fault && (
                   <p>虚拟压力 {bytes(e.fault.bytes)} 已计入检查，最低扣至 0 B，不计入分配。</p>
@@ -232,12 +314,12 @@ export function DiagnosisPanel({
                   : "未执行检查"}
             </p>
           )}
-          {account && <Bill account={account} />}
+          {account && <Bill compact run={run} account={account} />}
           <details id="check-bill">
             <summary>全部资源与提交依据</summary>
-            {run.checkRule}
+            终态 {end.type} · {run.checkRule}
             {run.accounts.map((a) => (
-              <Bill key={a.pool} account={a} />
+              <Bill key={a.pool} run={run} account={a} />
             ))}
             <button onClick={() => focusControl("[data-testid=resource-evidence] summary")}>
               资源规则与缺项
@@ -255,46 +337,69 @@ export function DiagnosisPanel({
       )}
       {last && (
         <div id="comparison">
-          <button aria-expanded={expanded} onClick={() => toggle(!expanded)}>
+          <button
+            aria-controls="history-list"
+            aria-expanded={expanded}
+            onClick={() => toggle(!expanded)}
+          >
             {diff ? "上次 / 本次对照" : "查看运行记录"} · 只读
           </button>
-          <div hidden={!expanded}>
+          <div id="history-list" hidden={!expanded}>
             {diff && (
               <section id="changes">
                 {diff.changes.map(([k, a, b]) => (
                   <div key={String(k)}>
-                    {k} · {a} → {b}
+                    {k} ·{" "}
+                    {String(k).endsWith("DeviceId") ? caption(history[0].labels, String(a)) : a} →{" "}
+                    {String(k).endsWith("DeviceId") ? caption(history[1].labels, String(b)) : b}
                   </div>
                 ))}
                 {history.map((r, i) => (
                   <div key={r.serial}>
-                    {i ? "本次" : "上次"} · {r.layout ?? "默认布局"} · {r.rule ?? "默认规则"} ·
-                    命中故障{" "}
+                    {i ? "本次" : "上次"}运行 {r.serial} · {r.layout ?? "默认布局"} ·{" "}
+                    {r.rule ?? "默认规则"} · 命中故障{" "}
                     {r.events
                       .flatMap((e) => (e.fault ? [e.fault.id + " / " + e.fault.kind] : []))
                       .join("、") || "无"}
                   </div>
                 ))}
-                {diff.differences.map((d, i) => (
-                  <section key={d.pool}>
-                    <b>{d.pool.toUpperCase()}</b>
-                    <div>
-                      容量变化 {signed(d.capacity)}{" "}
-                      {d.capacity != null && " (" + d.capacity / 2 ** 30 + " GiB)"}
-                    </div>
-                    <div>预算差变化 {signed(d.delta)}</div>
-                    {history.map((r, j) => (
-                      <div key={r.serial} data-side={d.pool + j}>
-                        {j ? "本次" : "上次"} {r.status} · #{r.events.at(-1)?.id}{" "}
-                        {r.events.at(-1)?.type}
-                        <br />
-                        需求 {bytes(r.accounts[i].result?.requiredBytes)} · 可用{" "}
-                        {bytes(r.accounts[i].result?.availableBytes)} · 差额{" "}
-                        {signed(r.accounts[i].margin)} · 新增 {bytes(r.accounts[i].added)}
+                {diff.differences
+                  .map((d, i) => ({
+                    d,
+                    i,
+                    changed: Boolean(
+                      d.capacity ||
+                        d.delta ||
+                        history[0].accounts[i].added !== history[1].accounts[i].added,
+                    ),
+                  }))
+                  .sort((a, b) => Number(b.changed) - Number(a.changed))
+                  .map(({ d, i }) => (
+                    <section key={d.pool}>
+                      <b>{d.pool.toUpperCase()}</b>
+                      <div>
+                        容量变化 {signed(d.capacity)} {d.capacityReason}{" "}
+                        {d.capacity != null && " (" + d.capacity / 2 ** 30 + " GiB)"}
                       </div>
-                    ))}
-                  </section>
-                ))}
+                      <div>
+                        预算差变化 {signed(d.delta)} {d.deltaReason}
+                      </div>
+                      {history.map((r, j) => (
+                        <div key={r.serial} data-side={d.pool + j}>
+                          {j ? "本次" : "上次"}运行 {r.serial} {r.status} · #{r.events.at(-1)?.id}{" "}
+                          {r.events.at(-1)?.type}
+                          <br />
+                          {poolStatus(r.accounts[i], r.storageUnknown)} · 需求{" "}
+                          {bytes(r.accounts[i].device ? r.accounts[i].result?.requiredBytes : null)}{" "}
+                          · 可用{" "}
+                          {bytes(
+                            r.accounts[i].device ? r.accounts[i].result?.availableBytes : null,
+                          )}{" "}
+                          · 差额 {signed(r.accounts[i].margin)} · 新增 {bytes(r.accounts[i].added)}
+                        </div>
+                      ))}
+                    </section>
+                  ))}
                 <small>目标、模型、布局、规则有差异或证据不足时不可比。变化不表明唯一原因。</small>
               </section>
             )}

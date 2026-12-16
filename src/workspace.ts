@@ -891,6 +891,11 @@ export class Workspace {
   #listeners = new Set<() => void>();
   #inputsFrozen = false;
   #lastRun: RunRecord | undefined;
+  // Session only. A direct command can atomically replace even a failed run.
+  #runEpoch = 0;
+  get runEpoch() {
+    return this.#runEpoch;
+  }
   #diagnoses: Diagnosis[] = [];
   get diagnoses() {
     return structuredClone(this.#diagnoses);
@@ -985,6 +990,13 @@ export class Workspace {
           record,
           action.type === "RUN_ENGINE_COMMAND",
         );
+        if (
+          action.type === "RUN_ENGINE_COMMAND" ||
+          (this.#state.deployment?.status === "idle" &&
+            ["STEP_SIMULATION", "RUN_SIMULATION", "START_SIMULATION"].includes(action.type)) ||
+          (this.#state.deployment?.status !== "idle" && draft.deployment?.status === "idle")
+        )
+          this.#runEpoch++;
         this.#lastRun = record;
         this.#state = draft;
       }

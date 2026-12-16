@@ -127,7 +127,9 @@ async function run() {
   async function tabTo(s){
     for(let i=0;i<250;i++){
       if(await js("document.activeElement==="+el(s))){assert(await visibleFocus(s),s);return;}
+      await js("window.lastTabTarget=document.activeElement;void 0");
       key("Tab");
+      await until("document.activeElement!==window.lastTabTarget","keyboard tab movement");
     }
     throw Error("Keyboard tab order missed "+s);
   }
@@ -349,7 +351,13 @@ async function run() {
   await press(action("transition-scratch-example"));
   await until(el(scratch)?.concat("?.value==='320' && !",el(unknown),"?.checked"),"320 MiB draft ready");
   await edit(scratch,271);
-  await press(mode("full"));
+  // The input value changes before the calculated state commits. Traverse the
+  // committed controls to avoid moving focus during the scratch update.
+  await waitAttr("[data-sensitivity-current]","data-mib",271);
+  await visibleFocus(scratch);
+  await tabTo(mode("full"));
+  key("Space");
+  await waitAttr(mode("full"),"aria-pressed",true);
   const micro=row(1)+" "+field("microBatch"), microBefore=await val(micro);
   await edit(micro,"");
   const current= "[data-sensitivity-current]";

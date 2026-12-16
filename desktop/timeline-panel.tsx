@@ -1,6 +1,8 @@
 import {resolveDeployment} from "../src/deployment-binding.ts";
 import {eventLink} from "../src/deployment-diagnosis.ts";
 import {focusControl,type Link} from "./diagnosis-panel.tsx";
+import {deviceLabels} from "../src/workspace-identity.ts";
+import {caption} from "./identity.tsx";
 import React, { useEffect,useLayoutEffect,useState } from "react";
 import type { Scenario } from "../src/experiment.ts";
 import type { SimulationEvent } from "../src/lab.ts";
@@ -23,6 +25,8 @@ export function TimelinePanel({scene,snapshot,request,locate,back}:{scene:Scenar
   const [selected,select]=useState(0);
   const [verified,setVerified]=useState<{revision:number;result:TraceResult}|null>(null);
   const [error,setError]=useState("");
+  const tags=deviceLabels(snapshot.devices);
+  const completed=["ready","failed"].includes(snapshot.deployment?.status??"")?scene.workspace.diagnoses.at(-1)?.serial:undefined;
   const recorded=scene.workspace.lastRun;
   const events=snapshot.deployment?.events??[];
   const binding=resolveDeployment(snapshot);
@@ -68,21 +72,21 @@ export function TimelinePanel({scene,snapshot,request,locate,back}:{scene:Scenar
     {selected>0&&!event&&<button id="hidden-event" onClick={()=>setFilters(empty)}>筛选隐藏了 #{selected}，解除筛选</button>}
     {!shown.length&&<div>没有匹配事件</div>}
     {event&&<div data-current-event={event.id} tabIndex={-1}>
-    已选 #{event.id} · {phase(event.type)} · {event.type}
-    {link(event).ids.length?<button id="event-locate" onClick={()=>locate(link(event))}>定位 {link(event).ids.map(id=>snapshot.devices.find(d=>d.id===id)?.name).join(" / ")}</button>:<span>无可确认的设备 · {link(event).reason}</span>}
+    {completed?"运行 "+completed:"本次运行"} · {selected?"已选":"跟随最新"} #{event.id} · {phase(event.type)} · {event.type}
+    {link(event).ids.length?<button id="event-locate" onClick={()=>locate(link(event))}>定位 {link(event).ids.map(id=>caption(tags,id)).join(" / ")}</button>:<span>无可确认的设备 · {link(event).reason}</span>}
     <button onClick={()=>select(0)}>跟随最新事件</button>
-    <button onClick={back}>返回来源</button></div>}
+    <button id="back-event" onClick={back}>返回来源</button></div>}
     <div className="row timeline-controls">
       {(Object.keys(options) as Array<keyof typeof options>).map(key=><label key={key}>{options[key].label}
         <select aria-label={options[key].label} value={filters[key]} onChange={e=>setFilters({...filters,[key]:e.target.value})}>
           <option value="">全部</option>
-          {options[key].values.map(value=><option key={value} value={value}>{key==="device"?(snapshot.devices.find(d=>d.id===value)?.name??"")+" · "+value:value}</option>)}
+          {options[key].values.map(value=><option key={value} value={value}>{key==="device"?caption(tags,value):value}</option>)}
         </select>
       </label>)}
       <button onClick={()=>setFilters({phase:"",device:"",severity:"",type:""})}>清除筛选</button>
     </div>
     <ol className="events">{shown.map(e=><li key={e.id}><button aria-pressed={event?.id===e.id} onClick={()=>select(e.id)}>{e.id}. {e.type}</button></li>)}</ol>
-    {event&&<details><summary>逻辑步 {event.id} · {phase(event.type)} · {severity(event)}</summary>
+    {event&&<details key={event.id}><summary>逻辑步 {event.id} · {phase(event.type)} · {severity(event)}</summary>
       <pre className="details">{JSON.stringify({logicalStep:event.id,source:event.source,target:event.target,
         action:trigger>=0?recorded?.actions[trigger].command.type:"Unknown",
         deltaBytes:{gpu:event.after.allocatedBytes.gpu-event.before.allocatedBytes.gpu,ram:event.after.allocatedBytes.ram-event.before.allocatedBytes.ram},

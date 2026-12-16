@@ -92,6 +92,7 @@ async function start({offline=false}={}) {
   isolated.webRequest.onBeforeRequest((details, callback) => callback({ cancel: !details.url.startsWith(outputRootUrl) }));
   isolated.on("will-download", (event) => event.preventDefault());
   window = new BrowserWindow({
+    backgroundColor:"#0f1824",
     width: 1380, height: 900, minWidth: 960, minHeight: 680, title:"LLM Deployment Lab 鈥?Simulation",
     webPreferences:{ session:isolated, preload:path.join(__dirname,"preload.cjs"), sandbox:true,
       contextIsolation:true, nodeIntegration:false, webSecurity:true, webviewTag:false, backgroundThrottling:!offline },
