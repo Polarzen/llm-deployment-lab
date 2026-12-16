@@ -252,7 +252,11 @@ module.exports = async function identityWindow({
     console.log("Geometry", name);
     win.setBounds({ x: 12, y: 12, width, height });
     content.setZoomFactor(zoom);
+    // Give each reload its own visible identity so the previous failed run cannot satisfy the open wait.
+    fixed.a.workspace.name = "Fixed-" + name;
     await openProject(fixed, "fixed-" + name);
+    await state("idle");
+    await waitAttr(".diagnosis", "data-count", 0);
     await named("Run");
     await state("failed");
     // Sample the natural terminal state before any test-induced focus or scroll.
@@ -675,13 +679,12 @@ module.exports = async function identityWindow({
   assert(secondDetails.includes(second));
   assert(!secondDetails.includes(first));
   await change("连接设备");
-  const link = await js(
-    all(".react-flow__edge") +
-      ".find(e=>e.dataset.to===" +
-      JSON.stringify(second) +
-      ")?.dataset.edgeId",
-  );
-  assert(link);
+  // The workspace revision commits before React Flow finishes measuring its endpoints.
+  const newEdge =
+    '.react-flow__edge[data-from="engine"][data-relation="LOADS"][data-to="' + second + '"]';
+  await until(el(newEdge) + "?.dataset.edgeId", "canvas LOADS edge to the selected model");
+  const link = await get(newEdge, "data-edge-id");
+  assert(link && link !== "loads");
   await choose("[name=linkId]", link);
   const description = await disclosure("form:has([name=linkId])", false, "edge");
   assert([link, second, "LOADS", "engine"].every((id) => description.includes(id)));
