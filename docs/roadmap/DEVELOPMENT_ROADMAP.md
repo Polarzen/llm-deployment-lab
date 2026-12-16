@@ -16,9 +16,10 @@
 |11 暂存敏感性|完整和相邻路径的整数临界值、峰值换位、未知区间和只读预览|[详细 GOAL](PHASE_11_GOAL.zh-CN.md) · [验收](../PHASE_11_EXPERIMENTS.md) · [架构](../architecture/ADAPTER_MEMORY.md#phase-11-暂存敏感性)|
 |12 虚拟 GPU 容量诊断|最小总容量与缺口、限制位置、未知下界、域上限以及只读 ±1 B 回代|[详细 GOAL](PHASE_12_GOAL.zh-CN.md) · [验收](../PHASE_12_EXPERIMENTS.md) · [交付](../PHASE_12_FINAL_REPORT.md)|
 |13 部署拓扑与故障诊断|启动检查、设备与事件定位、运行账单、会话内两次对照|[详细 GOAL](PHASE_13_GOAL.zh-CN.md) · [验收](../PHASE_13_EXPERIMENTS.md) · [交付](../PHASE_13_FINAL_REPORT.md)|
+|14 工作台易用性|完整身份与短标签、参数规模、深色微调、按运行返回和按池对照|[详细 GOAL](PHASE_14_GOAL.zh-CN.md) · [验收](../PHASE_14_EXPERIMENTS.md) · [交付](../PHASE_14_FINAL_REPORT.md)|
 
 ## 状态与基线
 
-Phase 7 已经通过 PR #8 合入（`a5be4d3`）。`cff6f7b` 是独立的课堂模块移除前置提交，不计作 Phase 8 新功能。Phase 8 的[原独立提案](PHASE_8_GOAL.md)保留供参考，实施以详细 GOAL 为准。Phase 9 在独立分支实施，保留原始候选供参考；验收及合入状态以交付报告和 PR 为准。Phase 9 已由 PR #12 合入，main f3c2dc6。Phase 10 已由 PR #13 合入，main 78536b9。Phase 11 已由 PR #14 合入，main 7ffdbb8。Phase 12 已由 PR #15 合入 main 6aa48e9。Phase 13 见[独立草稿 PR #16](https://github.com/Polarzen/llm-deployment-lab/pull/16)，等待所有者审查。
+Phase 7 已经通过 PR #8 合入（`a5be4d3`）。`cff6f7b` 是独立的课堂模块移除前置提交，不计作 Phase 8 新功能。Phase 8 的[原独立提案](PHASE_8_GOAL.md)保留供参考，实施以详细 GOAL 为准。Phase 9 在独立分支实施，保留原始候选供参考；验收及合入状态以交付报告和 PR 为准。Phase 9 已由 PR #12 合入，main f3c2dc6。Phase 10 已由 PR #13 合入，main 78536b9。Phase 11 已由 PR #14 合入，main 7ffdbb8。Phase 12 已由 PR #15 合入 main 6aa48e9。Phase 13 已由 [PR #16](https://github.com/Polarzen/llm-deployment-lab/pull/16) 合入 main 299d57d。Phase 14 保留模型 ID、项目格式和两条会话历史。参考模型用标称规模，其余按参数计数。主界面与微调共用深色样式。同名设备可查完整 ID，故障定位可逐段返回。纯 CPU 不判 GPU 恰满，换线按池判断可比性。
 
 各阶段保持离线，不加载模型权重，不执行真实训练、推理或宿主命令。无教师/学生角色、课堂管理、习题、评分或提交入口。

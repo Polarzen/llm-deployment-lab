@@ -48,6 +48,10 @@ for (const order of [ids, [...ids].reverse()]) {
   assert.equal(record.binding.modelDevice.id, ids[1]);
   assert.equal(record.events.find((e) => e.fault)?.ids[0], ids[1]);
   act({ type: "UPDATE_DEVICE", target: ids[1], patch: { name: "节点" } });
+  act({ type: "UPDATE_DEVICE", target: "engine", patch: { name: "节点" } });
+  const renamed = deviceLabels(workspace.snapshot.devices);
+  assert.notEqual(renamed.get("engine"), renamed.get(ids[1]));
+  assert.equal(workspace.snapshot.deployment?.modelDeviceId, ids[1]);
   assert.equal(workspace.diagnoses[0].binding.modelDevice.name, "本地模型");
   console.log(
     order.map((id) => [id, names.get(id)]),

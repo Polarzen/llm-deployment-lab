@@ -1,5 +1,15 @@
 # llm-deployment-lab
 
+## Phase 14 · 核对设备、模型与运行
+
+设备同名时，先看名称前的短标识，再用「查看身份」核对类型、原名和完整 ID。连接同时列出方向与边 ID，分配列出 ownerId。Tab 到按钮，Space 或 Enter 展开，再次激活返回原处。设备改名不会改变绑定。部署里的模型设备和模型元数据分别选择。
+
+元数据末尾的 B 表示十亿参数。参考模型沿用标称规格，如 Qwen3-0.6B，展开可核对目录的 751,632,384 个元素。合成 GQA · 4B 仍提交 `gqa`。自定义模型按登记参数计数，微调布局按基础参数计数。约数保留三位有效数字。账单里的 B 表示字节。工作台与微调资源全流程统一深色。
+
+按下文搭建后，缺少 LOADS 可预选两端，缺少软件可直达 OS 对应登记按钮。两者都需手动确认。显存不足时走「查看检查依据 → 定位 → 查看身份 → 收起身份 → 返回来源 → 返回来源」，依次回到事件 #5 和原摘要。重跑后按运行号区分同号事件。只在虚拟 Shell 内用 `config set gpuLayers 0`，断开主机到 GPU 后 Run，未挂载不会判为恰满。只换 GPU 连接时，GPU 关系失效，RAM 证据完整时仍能比较。
+
+运行 `npm run example:phase14`，Windows 构建后依次运行 `npm run desktop:smoke:identity` 与 `npm run desktop:smoke:identity-restart`。[任务书](docs/roadmap/PHASE_14_GOAL.zh-CN.md) · [验收索引](docs/PHASE_14_EXPERIMENTS.md) · [实测与截图](docs/PHASE_14_TEST_REPORT.md) · [交付](docs/PHASE_14_FINAL_REPORT.md)
+
 ## Phase 13 · 在部署工作区定位一次失败
 
 使用 Node 24.16.0。新工作树先运行 `npm ci --ignore-scripts --no-audit --no-fund` 和 `node node_modules/electron/install.js`，然后 `npm run desktop:build`、`npm run desktop`。Windows PowerShell 可以使用 npm.cmd。
