@@ -349,3 +349,74 @@ test("P13-15/16/17 independent scenarios, incompatible evidence and trace-only r
   assert(restored.a.importedTrace && replayTrace(restored.a.importedTrace).ok);
   assert.deepEqual(restored.a.workspace.diagnoses, []);
 });
+
+test("P13-13 same effective config via restricted engine, run and stepped controls", () => {
+  const direct = setup(),
+    immediate = setup(),
+    stepped = setup();
+  direct.run("llama-server --model /models/gqa.gguf -c 8192 --gpu-layers 32");
+  immediate.run("config set context 8192");
+  immediate.run();
+  stepped.run("config set context 8192");
+  stepped.apply({ type: "START_SIMULATION" });
+  stepped.apply({ type: "TICK_SIMULATION" });
+  stepped.apply({ type: "PAUSE_SIMULATION" });
+  stepped.apply({ type: "RESUME_SIMULATION" });
+  for (let i = 1; i < 6; i++) stepped.apply({ type: "TICK_SIMULATION" });
+  assert.deepEqual(direct.last(), immediate.last());
+  assert.deepEqual(stepped.last(), immediate.last());
+  assert(!JSON.stringify(direct.last()).includes("/models/"));
+  assert.equal(direct.w.lastRun?.input.deployment?.context, 4096);
+  assert.equal(direct.last().settings.context, 8192);
+});
+test("P13-14/15 record overflow, cancelled run, and a replaced GPU never fill a missing delta", () => {
+  const { w, run, last, apply } = setup();
+  run();
+  const initial = last();
+  run("service stop");
+  apply({ type: "START_SIMULATION" });
+  for (let i = 0; i < 33; i++) {
+    apply({ type: "PAUSE_SIMULATION" });
+    apply({ type: "RESUME_SIMULATION" });
+  }
+  assert.equal(w.diagnoses.length, 1);
+  apply({ type: "RUN_SIMULATION" });
+  assert(last().limited);
+  assert.equal(compareDiagnosis(initial, last()).differences[0].delta, null);
+  run("service stop");
+  apply({ type: "DELETE_DEVICE", target: "gpu" });
+  apply({
+    type: "CREATE_DEVICE",
+    device: { id: "another", kind: "gpu", name: "gpu", enabled: true, capacityBytes: 8589934592 },
+  });
+  apply({
+    type: "CONNECT_DEVICES",
+    connection: { id: "new", kind: "CONTAINS", from: "host", to: "another" },
+  });
+  run();
+  assert.equal(last().accounts[0].device?.id, "another");
+  assert.equal(compareDiagnosis(initial, last()).differences[0].delta, null);
+});
+test("P13-16/17 frozen A and detached trials cannot leak results or accept stale ticks", () => {
+  const { w, run, apply, submit } = setup();
+  run();
+  run("service stop");
+  const original = w.diagnoses;
+  const isolated = w.forkIdle();
+  new WorkspaceShell(isolated).execute("simulate");
+  assert.deepEqual(w.diagnoses, original);
+  w.freezeInputs();
+  apply({ type: "START_SIMULATION" });
+  const pending = w.snapshot.revision;
+  apply({ type: "STOP_SIMULATION" });
+  assert.equal(submit({ type: "TICK_SIMULATION", expectedRevision: pending }).ok, false);
+  assert.deepEqual(w.diagnoses, original);
+  assert(
+    !submit({ type: "UPDATE_DEVICE", target: "gpu", patch: { capacityBytes: 12 * 2 ** 30 } }).ok,
+  );
+  run();
+  assert.equal(w.diagnoses.length, 2);
+  const copy = w.diagnoses;
+  copy[0].binding.gpu.name = "mutated";
+  assert.deepEqual(w.diagnoses[0], original[0]);
+});
