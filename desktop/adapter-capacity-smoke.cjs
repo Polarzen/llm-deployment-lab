@@ -96,9 +96,11 @@ async function run() {
     for(const type of ["mouseDown","mouseUp"])content.sendInputEvent({type,button:"left",x,y,clickCount:1});
   }
   async function named(label){
-    const s=await js(all("button")+".filter(b=>b.getClientRects().length).findIndex(b=>b.innerText.trim()==="+JSON.stringify(label)+")");
-    assert(s>=0,"visible button "+label);
-    await js("void "+all("button")+".filter(b=>b.getClientRects().length)["+s+"].focus()");
+    const target="("+all("button")+".find(b=>b.getClientRects().length&&!b.disabled&&b.innerText.trim()==="+JSON.stringify(label)+"))";
+    await until(target,"visible named button "+label);
+    win.focus();content.focus();
+    await js("void "+target+".focus()");
+    await until("document.activeElement==="+target,"focused named button "+label);
     key("Space");
   }
   async function edit(s,v){
