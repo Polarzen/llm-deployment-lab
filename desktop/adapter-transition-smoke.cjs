@@ -523,7 +523,9 @@ async function run() {
     const keyboard = async q => {
       for(let i=0;i<520;i++){
         if(await js("document.activeElement==="+el(q))){
-          assert(await js("(()=>{const r=document.activeElement.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth&&document.activeElement.matches(':focus-visible')})()"),q);
+          const visibleFocus = "document.activeElement===" + el(q) + " && (()=>{const r=document.activeElement.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth&&document.activeElement.matches(':focus-visible')})()";
+          await until(visibleFocus);
+          assert(await js(visibleFocus),q);
           return;
         }
         key("Tab");

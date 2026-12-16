@@ -150,6 +150,7 @@ async function run(){
     await contains("sampling-picked-left","雨");await contains("sampling-picked-right","雨");
     await click("sampling-swap");await contains("sampling-status","已生成 0 步");
     await keyboard("sampling-exit","Tab");
+    await until("document.activeElement!=="+q("sampling-exit"));
     assert(await js("document.activeElement!=="+q("sampling-exit")));
     await click("sampling-distribution-tab");
     win.setContentSize(1040,760);view.setZoomFactor(1.25);

@@ -120,7 +120,9 @@ async function run() {
   }
   async function visibleFocus(s){
     await focusIs(s);
-    return js("(()=>{const e=document.activeElement,r=e.getBoundingClientRect();return e.matches(':focus-visible')&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth})()");
+    const condition="document.activeElement==="+el(s)+" && (()=>{const e=document.activeElement,r=e.getBoundingClientRect();return e.matches(':focus-visible')&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth})()";
+    await until(condition,"visible keyboard focus: "+s);
+    return js(condition);
   }
   async function tabTo(s){
     for(let i=0;i<250;i++){
@@ -231,6 +233,7 @@ async function run() {
     }
     await tabTo(q+" "+action("capacity-return"));key("Space");
     await focusIs(button);assert(await visibleFocus(button));
+    await until("!"+el(q),"verification cleared after return");
     assert(!await has(q));
     check(await capture(viewFor(),"capacityBytes"),8589934592);
     return boundary;
@@ -354,6 +357,7 @@ async function run() {
   await waitAttr(current,"data-mib",271);
   const inputObservation={text:await text(current),miB:await get(current,"data-mib"),state:await get(current,"data-input-state")};
   assert.match(inputObservation.text,/271 MiB/);
+  await until(el(pane+" [data-capacity-invalid=sequence]")+" && !"+el(viewFor()),"invalid node clears complete-path capacity");
   assert(!await has(viewFor()));
   await checkFit("invalidNode");
   await press(mode("adjacent"));
@@ -365,6 +369,7 @@ async function run() {
   await until(el(viewFor()));
   await edit(scratch,"");
   await waitAttr(current,"data-input-state","invalid");
+  await until("!"+el(viewFor()),"invalid S clears current capacity");
   assert(!await has(viewFor()));
   const invalidObservation=await text(pane+" [data-capacity-invalid=scratch]");
   assert.match(invalidObservation,/草稿无效/);
