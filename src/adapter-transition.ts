@@ -6,6 +6,7 @@ import {
   parseAdapterInteger,
 } from "./adapter-memory.ts";
 import {
+  ADAPTER_SEQUENCE_LIMIT,
   type AdapterSequenceNode,
   type AdapterSequenceRow,
   type AdapterSequenceSource,
@@ -344,6 +345,8 @@ function rowsForScope(rows: AdapterSequenceRow[], scope: AdapterTransitionScope)
   return rows.slice(scope.toIndex - 2, scope.toIndex);
 }
 
+type Sequence = ReturnType<typeof estimateAdapterSequence>;
+
 /** Evaluate only the two declared whole-object lifetimes; this is not an allocator simulation. */
 export function estimateAdapterTransition(
   source: AdapterSequenceSource,
@@ -353,9 +356,58 @@ export function estimateAdapterTransition(
 ) {
   const scratchBytes = scratchMiB === null ? null : validateScratch(scratchMiB) * MIB;
   const sequence = estimateAdapterSequence(source, nodes);
+  return evaluateTransitionRows(
+    sequence,
+    rowsForScope(sequence.rows, scope),
+    scratchMiB,
+    scratchBytes,
+  );
+}
+
+export type AdapterTransitionDraft = readonly (AdapterSequenceNode | null)[];
+
+/** A missing draft row outside an adjacent window cannot affect its path. */
+export function estimateAdapterTransitionDraft(
+  source: AdapterSequenceSource,
+  nodes: AdapterTransitionDraft,
+  scratchMiB: number | null,
+  scope: AdapterTransitionScope = { kind: "full" },
+) {
+  if (!Array.isArray(nodes) || !nodes.includes(null))
+    return estimateAdapterTransition(
+      source,
+      nodes as readonly AdapterSequenceNode[],
+      scratchMiB,
+      scope,
+    );
+  if (nodes.length > ADAPTER_SEQUENCE_LIMIT)
+    throw new AdapterInputError("nodes", "must contain from 1 through 16 nodes");
+  if (!scope || scope.kind !== "adjacent")
+    throw new AdapterInputError(
+      "nodes",
+      "repair the invalid sequence draft before analyzing the full path",
+    );
+  const j = scope.toIndex;
+  if (!Number.isSafeInteger(j) || j < 2 || j > nodes.length)
+    throw new AdapterInputError("scope.toIndex", "must identify a row with a direct predecessor");
+  const scratchBytes = scratchMiB === null ? null : validateScratch(scratchMiB) * MIB;
+  const local = nodes.slice(j - 2, j).map((draft, offset) => {
+    if (!draft)
+      throw new AdapterInputError("nodes[" + (j - 1 + offset) + "]", "repair this draft row");
+    return draft;
+  });
+  const sequence = estimateAdapterSequence(source, local, j - 1);
+  return evaluateTransitionRows(sequence, sequence.rows, scratchMiB, scratchBytes);
+}
+
+function evaluateTransitionRows(
+  sequence: Sequence,
+  rows: AdapterSequenceRow[],
+  scratchMiB: number | null,
+  scratchBytes: number | null,
+) {
   const budgetBytes = sequence.rows[0]?.estimate.budgetBytes ?? 0;
   const boundaries: ReturnType<typeof evaluateBoundary>[] = [];
-  const rows = rowsForScope(sequence.rows, scope);
   let previous: AdapterSequenceRow | undefined;
   for (const row of rows) {
     if (previous) boundaries.push(evaluateBoundary(previous, row, scratchBytes, budgetBytes));
@@ -375,3 +427,34 @@ export function estimateAdapterTransition(
 }
 
 export type AdapterTransitionEstimate = ReturnType<typeof estimateAdapterTransition>;
+
+/** Actual unknowns in chronological path order, without duplicates within a cut. */
+export function transitionMissingReasons(base: AdapterTransitionEstimate, order: TransitionOrder) {
+  const missing: { position: TransitionPosition; field: string; originNode: number | null }[] = [];
+  for (const { position } of base.paths[order].positions) {
+    if (position.kind === "node") {
+      const row = base.sequence.rows.find((row) => row.index === position.index);
+      for (const field of row?.estimate.unknowns ?? [])
+        missing.push({ position, field, originNode: position.index });
+    } else {
+      const boundary = base.boundaries.find((cut) => cut.toIndex === position.toIndex);
+      const seen = new Set<TransitionObjectKind>();
+      for (const step of boundary?.orders[order].steps ?? []) {
+        for (const part of step.objects) {
+          if (part.bytes !== null || seen.has(part.kind)) continue;
+          seen.add(part.kind);
+          const field =
+            part.kind === "old-workspace"
+              ? "updateWorkspace"
+              : part.kind === "scratch"
+                ? "scratchMiB"
+                : part.kind === "resident"
+                  ? "resident"
+                  : "activations";
+          missing.push({ position, field, originNode: part.sourceIndex });
+        }
+      }
+    }
+  }
+  return missing;
+}

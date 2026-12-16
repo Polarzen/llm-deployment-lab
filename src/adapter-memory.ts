@@ -4,6 +4,7 @@ export const ADAPTER_MEMORY_RULE = "adapter-memory-v1";
 export const ADAPTER_QUANTIZATION_RULE = "synthetic-int4-row64-v1";
 export const MIB = 2 ** 20;
 export const GIB = 2 ** 30;
+export const ADAPTER_BUDGET_MAX_CAPACITY_BYTES = 128 * GIB;
 export const TARGET_IDS = Object.freeze([
   "q_proj",
   "k_proj",
@@ -194,7 +195,12 @@ function workspace(value: number | null, field: string): bigint | null {
 
 function budgetFor(budget: AdapterBudget): bigint {
   requireObject(budget, "budget");
-  const capacity = integer(budget.capacityBytes, "capacityBytes", 1, 128 * GIB);
+  const capacity = integer(
+    budget.capacityBytes,
+    "capacityBytes",
+    1,
+    ADAPTER_BUDGET_MAX_CAPACITY_BYTES,
+  );
   const reserved = integer(budget.reservedBytes, "reservedBytes", 0, budget.capacityBytes);
   const other = integer(budget.otherBytes, "otherBytes", 0, budget.capacityBytes);
   if (reserved + other > capacity)

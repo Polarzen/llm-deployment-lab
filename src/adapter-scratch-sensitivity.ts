@@ -1,13 +1,15 @@
 import { AdapterInputError, MIB } from "./adapter-memory.ts";
-import type { AdapterSequenceNode, AdapterSequenceSource } from "./adapter-sequence.ts";
+import type { AdapterSequenceSource } from "./adapter-sequence.ts";
 import {
   ADAPTER_TRANSITION_MAX_SCRATCH_MIB,
+  type AdapterTransitionDraft,
   type AdapterTransitionEstimate,
   type AdapterTransitionScope,
-  estimateAdapterTransition,
+  estimateAdapterTransitionDraft,
   TRANSITION_ORDERS,
   type TransitionOrder,
   type TransitionPosition,
+  transitionMissingReasons,
 } from "./adapter-transition.ts";
 
 export const ADAPTER_SCRATCH_SENSITIVITY_RULE = "adapter-scratch-sensitivity-v1";
@@ -97,34 +99,6 @@ function dominance(stable: Sources, cut: Sources | null): Dominance[] {
   return result;
 }
 
-function missingFor(
-  base: AdapterTransitionEstimate,
-  order: TransitionOrder,
-  positions: Evidence[],
-) {
-  const missing: Missing[] = [];
-  const boundaries = new Map(base.boundaries.map((boundary) => [boundary.toIndex, boundary]));
-  for (const { position } of positions) {
-    if (position.kind === "node") {
-      const row = base.sequence.rows[position.index - 1];
-      for (const field of row?.estimate.unknowns ?? [])
-        missing.push({ position, field, originNode: position.index });
-      continue;
-    }
-    const boundary = boundaries.get(position.toIndex);
-    const seen = new Set<string>();
-    for (const step of boundary?.orders[order].steps ?? []) {
-      for (const part of step.objects) {
-        if (part.bytes !== null || seen.has(part.kind)) continue;
-        seen.add(part.kind);
-        const field = part.kind === "old-workspace" ? "updateWorkspace" : "activations";
-        missing.push({ position, field, originNode: part.sourceIndex });
-      }
-    }
-  }
-  return missing;
-}
-
 function orderEvidence(base: AdapterTransitionEstimate, order: TransitionOrder): OrderEvidence {
   const { positions, maximum } = base.paths[order];
   const stable = sources(positions.filter((entry) => entry.position.kind === "node"));
@@ -135,7 +109,7 @@ function orderEvidence(base: AdapterTransitionEstimate, order: TransitionOrder):
     stable,
     cut,
     dominance: dominance(stable, cut),
-    missing: known ? [] : missingFor(base, order, positions),
+    missing: known ? [] : transitionMissingReasons(base, order),
   };
   const state = {
     maxFeasibleMiB: null,
@@ -220,10 +194,10 @@ function joint(orders: Record<TransitionOrder, OrderEvidence>): Interval[] {
 /** One zero-scratch transition evaluation; thresholds come from integer division, not sweep/search. */
 export function analyzeAdapterScratchSensitivity(
   source: AdapterSequenceSource,
-  nodes: readonly AdapterSequenceNode[],
+  nodes: AdapterTransitionDraft,
   scope: ScratchScope = { kind: "full" },
 ) {
-  const base = estimateAdapterTransition(source, nodes, 0, scope);
+  const base = estimateAdapterTransitionDraft(source, nodes, 0, scope);
   const release = orderEvidence(base, "release-first");
   const allocate = orderEvidence(base, "allocate-first");
   const orders = { "release-first": release, "allocate-first": allocate };
@@ -250,11 +224,11 @@ export type AdapterScratchSensitivity = ReturnType<typeof analyzeAdapterScratchS
 /** A concrete preview evaluates the unchanged Phase 10 lifetimes with one in-domain scratch value. */
 export function previewAdapterScratchSensitivity(
   source: AdapterSequenceSource,
-  nodes: readonly AdapterSequenceNode[],
+  nodes: AdapterTransitionDraft,
   scope: ScratchScope,
   scratchMiB: number,
 ) {
   if (typeof scratchMiB !== "number")
     throw new AdapterInputError("scratchMiB", "preview requires a concrete integer");
-  return estimateAdapterTransition(source, nodes, scratchMiB, scope);
+  return estimateAdapterTransitionDraft(source, nodes, scratchMiB, scope);
 }
