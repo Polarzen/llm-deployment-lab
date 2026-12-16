@@ -61,3 +61,34 @@ main.sweep-mode {grid-template-rows:auto auto minmax(0,1fr)} .sweep-layout {over
 .sampling-page :is(button,input,select,summary,[tabindex]):focus-visible{outline:2px solid #f9d075;outline-offset:2px}
 @media(max-width:830px){.sampling-control{grid-template-columns:1fr}.sampling-inputs input[type=range]{max-width:7rem}}
 @media(max-width:580px){.sampling-pair{grid-template-columns:1fr}.sampling-dl{grid-template-columns:1fr}}
+
+/* Deployment workspace */
+main:not(.sweep-mode){grid-template-rows:auto auto minmax(190px,1fr) clamp(154px,27vh,260px)}
+.top,.toolbar{gap:5px;padding:6px 10px;flex-wrap:wrap}
+.toolbar input{width:9em}
+.toolbar button,.top button,.diagnosis button,#located button{padding:5px 8px}
+.toolbar .message{max-width:100%;overflow-wrap:anywhere}
+.panel,.canvas,.top,.toolbar{min-width:0}
+.foot .panel{overflow-wrap:anywhere}
+:focus-visible{outline:3px solid #ffcf74;outline-offset:1px}
+.react-flow__node-default.located{outline:4px double #ffcc6c}
+.react-flow__node-default [data-caption]::before{content:attr(data-caption);display:block;color:#b3dbf2;font-size:10px}
+.react-flow__node-default{overflow-wrap:anywhere;font-size:15px}
+.diagnosis,#located,.ledger,[data-current-event]{font-size:13px;line-height:1.55;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.diagnosis section,.diagnosis details,.ledger,#prior,[data-current-event]{border-left:3px solid #6bcfc6;background:#102031;margin:5px 0;padding:7px}
+.diagnosis section.warn,#preflight{border-color:#ffbf76}
+.diagnosis [data-account],.ledger{color:#c7e5f0}
+.diagnosis summary{cursor:pointer;font-weight:600}
+.diagnosis button,#located button{margin:3px 4px 3px 0;overflow-wrap:anywhere;max-width:100%}
+.events button[aria-pressed=true]{border-left:4px solid #ffc364}
+.timeline-controls select{max-width:11rem}
+@media(max-width:1050px),(max-height:740px){
+ main:not(.sweep-mode){grid-template-rows:auto auto minmax(175px,1fr) min(28vh,190px)}
+ .toolbar,.top{font-size:12px;gap:4px;padding:4px 7px}
+ .toolbar button,.top button{padding:4px 6px}
+ .top h1{font-size:16px}
+ .top small{display:none}
+ .panel{padding:7px}
+ .toolbar input{max-width:95px}
+ .terminal{height:120px}
+}

@@ -1,4 +1,7 @@
-import React, { useState } from "react";
+import {resolveDeployment} from "../src/deployment-binding.ts";
+import {eventLink} from "../src/deployment-diagnosis.ts";
+import {focusControl,type Link} from "./diagnosis-panel.tsx";
+import React, { useEffect,useState } from "react";
 import type { Scenario } from "../src/experiment.ts";
 import type { SimulationEvent } from "../src/lab.ts";
 import { makeTrace, replayTrace, type TraceResult } from "../src/run-trace.ts";
@@ -15,33 +18,31 @@ function phase(type: SimulationEvent["type"]): string {
 function severity(event:SimulationEvent):string {
   return event.after.status==="failed" ? "错误" : event.type==="FAULT_APPLIED" ? "警告" : "信息";
 }
-function targets(event:SimulationEvent, snapshot:WorkspaceSnapshot):string[] {
-  const configured=snapshot.deployment;
-  const ids=new Set([event.target]);
-  for (const key of ["poolTarget","target","targetId"]){
-    const value=(event.diagnostic.inputs as Record<string,unknown>)[key];
-    if(typeof value==="string")ids.add(value);
-  }
-  if (event.target==="virtual-deployment" && configured) {
-    ids.add(phase(event.type)==="元数据" || phase(event.type)==="内存估算" ? configured.modelDeviceId : configured.engineDeviceId);
-  }
-  return [...ids];
-}
-
-export function TimelinePanel({scene,snapshot}:{scene:Scenario;snapshot:WorkspaceSnapshot}){
+export function TimelinePanel({scene,snapshot,request,locate,back}:{scene:Scenario;snapshot:WorkspaceSnapshot;request?:{event?:number;device?:string};locate:(l:Link)=>void;back:()=>void}){
   const [filters,setFilters]=useState({phase:"",device:"",severity:"",type:""});
   const [selected,select]=useState(0);
   const [verified,setVerified]=useState<{revision:number;result:TraceResult}|null>(null);
   const [error,setError]=useState("");
   const recorded=scene.workspace.lastRun;
   const events=snapshot.deployment?.events??[];
+  const binding=resolveDeployment(snapshot);
+  const link=(e:SimulationEvent)=>binding.ok?eventLink(e,binding):{ids:[],edges:[],reason:"缺少本次绑定"};
+  const empty={phase:"",device:"",severity:"",type:""};
+  useEffect(()=>{if(!events.length)select(0)},[events.length]);
+  useEffect(()=>{
+    if(!request)return;
+    if(request.device){setFilters(f=>({...f,device:request.device!}));select(0)}
+    if(request.event)select(request.event);
+    const frame=requestAnimationFrame(()=>focusControl(document.querySelector("[data-current-event],#hidden-event")?"[data-current-event],#hidden-event":"[data-testid=timeline] h2"));
+    return ()=>cancelAnimationFrame(frame);
+  },[request]);
   const shown=events.filter(e=>(!filters.phase||filters.phase===phase(e.type))&&
-    (!filters.device||targets(e,snapshot).includes(filters.device))&&
+    (!filters.device||link(e).ids.includes(filters.device))&&
     (!filters.severity||filters.severity===severity(e))&&(!filters.type||filters.type===e.type));
-  const event=shown.find(e=>e.id===selected)??shown.at(-1);
+  const event=selected?shown.find(e=>e.id===selected):shown.at(-1);
   const options={
     phase:{label:"阶段",values:[...new Set(events.map(e=>phase(e.type)))]},
-    device:{label:"设备",values:[...new Set(events.flatMap(e=>targets(e,snapshot)))]},
+    device:{label:"设备",values:[...new Set(events.flatMap(e=>link(e).ids))]},
     severity:{label:"严重性",values:["信息","警告","错误"]},
     type:{label:"事件类型",values:[...new Set(events.map(e=>e.type))]},
   };
@@ -57,17 +58,24 @@ export function TimelinePanel({scene,snapshot}:{scene:Scenario;snapshot:Workspac
     }catch(error){setError(error instanceof Error?error.message:"轨迹验证失败");}
   }
   return <section className="panel" data-testid="timeline">
-    <h2>模拟事件</h2>
+    <h2 tabIndex={-1}>模拟事件</h2>
+    {selected>0&&!event&&<button id="hidden-event" onClick={()=>setFilters(empty)}>筛选隐藏了 #{selected}，解除筛选</button>}
+    {!shown.length&&<div>没有匹配事件</div>}
+    {event&&<div data-current-event={event.id} tabIndex={-1}>
+    已选 #{event.id} · {phase(event.type)} · {event.type}
+    {link(event).ids.length?<button id="event-locate" onClick={()=>locate(link(event))}>定位 {link(event).ids.map(id=>snapshot.devices.find(d=>d.id===id)?.name).join(" / ")}</button>:<span>无可确认的设备 · {link(event).reason}</span>}
+    <button onClick={()=>select(0)}>跟随最新事件</button>
+    <button onClick={back}>返回来源</button></div>}
     <div className="row timeline-controls">
       {(Object.keys(options) as Array<keyof typeof options>).map(key=><label key={key}>{options[key].label}
         <select aria-label={options[key].label} value={filters[key]} onChange={e=>setFilters({...filters,[key]:e.target.value})}>
           <option value="">全部</option>
-          {options[key].values.map(value=><option key={value} value={value}>{key==="device"?snapshot.devices.find(d=>d.id===value)?.name??value:value}</option>)}
+          {options[key].values.map(value=><option key={value} value={value}>{key==="device"?(snapshot.devices.find(d=>d.id===value)?.name??"")+" · "+value:value}</option>)}
         </select>
       </label>)}
       <button onClick={()=>setFilters({phase:"",device:"",severity:"",type:""})}>清除筛选</button>
     </div>
-    <ol className="events">{shown.map(e=><li key={e.id}><button onClick={()=>select(e.id)}>{e.id}. {e.type}</button></li>)}</ol>
+    <ol className="events">{shown.map(e=><li key={e.id}><button aria-pressed={event?.id===e.id} onClick={()=>select(e.id)}>{e.id}. {e.type}</button></li>)}</ol>
     {event&&<details><summary>逻辑步 {event.id} · {phase(event.type)} · {severity(event)}</summary>
       <pre className="details">{JSON.stringify({logicalStep:event.id,source:event.source,target:event.target,
         action:trigger>=0?recorded?.actions[trigger].command.type:"Unknown",
