@@ -50,6 +50,7 @@ function orderEvidence(path: Path, offset: bigint, capacity: bigint, minimum: nu
           : ("unknown" as const),
     domainOverageBytes: domainOverage > 0n ? safeBytes(domainOverage) : null,
     canVerify: inDomain,
+    canInspectLowerBound: !exact && domainOverage <= 1n && required + 1n >= BigInt(minimum),
   };
 }
 
@@ -130,30 +131,40 @@ export function capacityPositionEvidence(
   };
 }
 
-/** Replay at most three legitimate capacities through the Phase 10 estimator. */
-export function verifyAdapterCapacity(
+function validOrder(order: TransitionOrder) {
+  if (order !== "release-first" && order !== "allocate-first")
+    throw new AdapterInputError("order", "unknown allocation order");
+}
+
+function replayAround(
   source: AdapterSequenceSource,
   nodes: AdapterTransitionDraft,
-  scratchMiB: number | null,
-  scope: AdapterTransitionScope,
+  diagnosis: AdapterCapacity,
   order: TransitionOrder,
+  center: number,
+  exact: boolean,
 ) {
-  const diagnosis = analyzeAdapterCapacity(source, nodes, scratchMiB, scope);
   const report = diagnosis.orders[order];
-  if (!report) throw new AdapterInputError("order", "unknown allocation order");
-  const required = report.minimumCapacityBytes;
-  if (!report.canVerify || required === null) return null;
   return ([-1, 0, 1] as const).map((delta) => {
-    const capacityBytes = required + delta;
+    const capacityBytes = safeBytes(BigInt(center) + BigInt(delta));
     if (
       capacityBytes < diagnosis.domain.minimumBytes ||
       capacityBytes > diagnosis.domain.maximumBytes
     )
       return { delta, capacityBytes, kind: "outside-domain" as const };
     const budget: AdapterBudget = { ...source.budget, capacityBytes };
-    const replay = estimateAdapterTransitionDraft({ ...source, budget }, nodes, scratchMiB, scope);
+    const replay = estimateAdapterTransitionDraft(
+      { ...source, budget },
+      nodes,
+      diagnosis.scratchMiB,
+      diagnosis.scope,
+    );
     const { maximum, first } = replay.paths[order];
-    if (maximum.peakBytes !== report.maximum.peakBytes || maximum.marginBytes !== delta)
+    if (
+      maximum.peakBytes !== report.maximum.peakBytes ||
+      maximum.lowerBoundBytes !== report.maximum.lowerBoundBytes ||
+      (exact && maximum.marginBytes !== delta)
+    )
       throw new Error("Capacity replay disagrees with unchanged path demand");
     return {
       delta,
@@ -164,4 +175,35 @@ export function verifyAdapterCapacity(
       first,
     };
   });
+}
+
+/** Replay at most three legitimate capacities through the Phase 10 estimator. */
+export function verifyAdapterCapacity(
+  source: AdapterSequenceSource,
+  nodes: AdapterTransitionDraft,
+  scratchMiB: number | null,
+  scope: AdapterTransitionScope,
+  order: TransitionOrder,
+) {
+  validOrder(order);
+  const diagnosis = analyzeAdapterCapacity(source, nodes, scratchMiB, scope);
+  const report = diagnosis.orders[order];
+  const required = report.minimumCapacityBytes;
+  if (!report.canVerify || required === null) return null;
+  return replayAround(source, nodes, diagnosis, order, required, true);
+}
+
+/** Inspect evidence around K without treating K as sufficient or as a threshold. */
+export function inspectAdapterCapacityLowerBound(
+  source: AdapterSequenceSource,
+  nodes: AdapterTransitionDraft,
+  scratchMiB: number | null,
+  scope: AdapterTransitionScope,
+  order: TransitionOrder,
+) {
+  validOrder(order);
+  const diagnosis = analyzeAdapterCapacity(source, nodes, scratchMiB, scope);
+  const report = diagnosis.orders[order];
+  if (!report.canInspectLowerBound) return null;
+  return replayAround(source, nodes, diagnosis, order, report.capacityLowerBoundBytes, false);
 }

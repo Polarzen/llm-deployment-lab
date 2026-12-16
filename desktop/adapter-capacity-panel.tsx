@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
-  analyzeAdapterCapacity, capacityPositionEvidence, verifyAdapterCapacity,
+  analyzeAdapterCapacity, capacityPositionEvidence, inspectAdapterCapacityLowerBound, verifyAdapterCapacity,
   type AdapterCapacity,
 } from "../src/adapter-capacity.ts";
 import { TRANSITION_ORDERS, type TransitionOrder, type TransitionPosition } from "../src/adapter-transition.ts";
@@ -48,9 +48,9 @@ function Amount({field,value,format,signed=false}:{field:string;value:number|nul
 function Jump({p,onSelect}:{p:TransitionPosition;onSelect:Props["onSelect"]}) {
   return <button type="button" data-capacity-position={pid(p)} aria-label={"定位"+location(p)} onClick={()=>onSelect(p)}>{location(p)}</button>;
 }
-function First({first,onSelect,format}:{first:Report["first"];onSelect:Props["onSelect"];format:Format}) {
+function First({first,onSelect,format,hypothetical=false}:{first:Report["first"];onSelect:Props["onSelect"];format:Format;hypothetical?:boolean}) {
   return <div data-capacity-first={first.kind}>
-    <span>{firstLabels[first.kind]}</span>
+    <span>{hypothetical&&first.kind==="first-over"?"本次假设最早超限":firstLabels[first.kind]}</span>
     {first.firstOver&&<>：<Jump p={first.firstOver} onSelect={onSelect}/>；{first.excessIsLowerBound?"至少":""}超出 <Amount field="firstExcessBytes" value={first.excessBytes} format={format}/></>}
     {first.firstUnknown&&<>；首个未定位置 <Jump p={first.firstUnknown} onSelect={onSelect}/></>}
   </div>;
@@ -74,7 +74,7 @@ function Card({result,order,format,onSelect,onVerify,commonScale}:{result:Adapte
     <div>{exact?"路径峰值 P":"路径需求已知下界"}：<Amount field="pathBytes" value={max.peakBytes??max.lowerBoundBytes} format={format}/></div>
     <LedgerBar result={result} peak={max.peakBytes??max.lowerBoundBytes} unknown={!exact} scale={commonScale}/>
     {r.differenceBytes!==null
-      ? <p>{r.differenceBytes<0?"当前缺口":r.differenceBytes>0?"当前可用余量":"当前容量恰好满足"}：<Amount field="differenceBytes" value={r.differenceBytes} format={format} signed/></p>
+      ? <p>{r.differenceBytes<0?"当前预算差（负值为缺口）":r.differenceBytes>0?"当前可用余量":"当前容量恰好满足"}：<Amount field="differenceBytes" value={r.differenceBytes} format={format} signed/></p>
       : r.minimumIncreaseBytes!==null
         ? <p>当前至少缺 <Amount field="minimumIncreaseBytes" value={r.minimumIncreaseBytes} format={format}/>；增至下界仍需核实未知项。</p>
         : <p>证据不足。当前是否可行未定，不能给出精确余量。</p>}
@@ -103,11 +103,12 @@ function Card({result,order,format,onSelect,onVerify,commonScale}:{result:Adapte
         <li key={pid(item.position)+":"+item.field} data-field={item.field} data-origin={item.originNode??"none"}><Jump p={item.position} onSelect={onSelect}/>：{missingNames[item.field]??item.field}未知{item.originNode===null?"":"（来源节点 "+item.originNode+"）"}。</li>)}</ul>}
     </details>
     {r.canVerify&&<button type="button" data-action="capacity-verify" aria-label={"验证"+names[order]+"的最小容量"} onClick={onVerify}>验证最小容量</button>}
+    {r.canInspectLowerBound&&<button type="button" data-action="capacity-inspect-bound" aria-label={"查看"+names[order]+"的容量下界证据"} onClick={onVerify}>查看下界证据</button>}
   </section>;
 }
 function View({result,context,props,preview}:{result:AdapterCapacity;context:string;props:Props;preview:boolean}) {
   const {source,nodes,format,onSelect}=props;
-  const [open,setOpen]=useState<{context:string;order:TransitionOrder;rows:Verification}|null>(null);
+  const [open,setOpen]=useState<{context:string;order:TransitionOrder;rows:Verification;lower:boolean}|null>(null);
   const active=open?.context===context?open:null;
   const title=useRef<HTMLHeadingElement>(null);
   const origin=useRef<HTMLButtonElement|null>(null);
@@ -132,23 +133,26 @@ function View({result,context,props,preview}:{result:AdapterCapacity;context:str
     <p>图条按同一字节比例：预留 + 其他占用 + 路径需求；竖线为总容量。未知时图条只画已知下界。</p>
     <div className="ad-capacity-pair">{TRANSITION_ORDERS.map(order=><Card key={order} result={result} order={order} format={format} onSelect={onSelect} commonScale={commonScale}
       onVerify={event=>{
-        const rows=verifyAdapterCapacity(source,nodes,result.scratchMiB,result.scope,order);
-        if(rows){origin.current=event.currentTarget;setOpen({context,order,rows});}
+        const lower=result.orders[order].minimumCapacityBytes===null;
+        const replay=lower?inspectAdapterCapacityLowerBound:verifyAdapterCapacity;
+        const rows=replay(source,nodes,result.scratchMiB,result.scope,order);
+        if(rows){origin.current=event.currentTarget;setOpen({context,order,rows,lower});}
       }}/>)}</div>
     {compared&&<p data-capacity-comparison="">
       {compared.preferredOrder===null?"两种顺序最小总容量相同。":"任选一种时 "+names[compared.preferredOrder]+"需求更低，少 "}
       {compared.preferredOrder!==null&&<><Amount field="orderDifferenceBytes" value={compared.differenceBytes} format={format}/>；</>}
       理论总容量：任一顺序 <Amount field="eitherBytes" value={compared.eitherBytes} format={format}/>，两种均满足 <Amount field="bothBytes" value={compared.bothBytes} format={format}/>。
     </p>}
-    {active&&<section className="ad-capacity-verify" data-capacity-verification={active.order}>
-      <h6 tabIndex={-1} ref={title}>验证最小容量 · {names[active.order]}</h6>
+    {active&&<section className="ad-capacity-verify" data-capacity-verification={active.order} data-capacity-evidence={active.lower?"lower-bound":"exact"}>
+      <h6 tabIndex={-1} ref={title}>{active.lower?"查看下界证据":"验证最小容量"} · {names[active.order]}</h6>
+      {active.lower&&<p>下界不是可行门槛；达到或高于下界时仍需核实未知项。</p>}
       <p>假设总容量；固定系统预留 {byteText(result.budget.reservedBytes)}、其他占用 {byteText(result.budget.otherBytes)} 和 {result.scratchMiB===null?"未知暂存":result.scratchMiB+" MiB 暂存"}。不改写当前预算。</p>
       <button type="button" data-action="capacity-return" onClick={()=>{setOpen(null);origin.current?.focus();}}>返回容量诊断</button>
       <div className="ad-capacity-pair">{active.rows.map(point=><div className="ad-capacity-card" key={point.delta} data-capacity-delta={point.delta} data-status={point.kind==="replayed"?point.maximum.status:point.kind}>
-        <strong>{point.delta===0?"刚好达到":point.delta<0?"少 1 B":"多 1 B"}</strong>：<Amount field="hypotheticalBytes" value={point.capacityBytes} format={format}/>
+        <strong>{point.delta===0?(active.lower?"等于下界":"刚好达到"):point.delta<0?(active.lower?"低于下界 1 B":"少 1 B"):(active.lower?"高于下界 1 B":"多 1 B")}</strong>：<Amount field="hypotheticalBytes" value={point.capacityBytes} format={format}/>
         {point.kind==="outside-domain"?<p>超出合法容量域，未回代。</p>:<>
-          <p>{labels[point.maximum.status]} · 预算差 <Amount field="marginBytes" value={point.maximum.marginBytes} format={format} signed/>；有效预算 <Amount field="effectiveBytes" value={point.effectiveBytes} format={format}/>；路径峰值不变 <Amount field="pathBytes" value={point.maximum.peakBytes} format={format}/>。</p>
-          <First first={point.first} onSelect={onSelect} format={format}/>
+          <p>{labels[point.maximum.status]} · {active.lower ? (point.maximum.minimumExcessBytes===null?"精确预算差未知":<>至少缺 <Amount field="minimumExcessBytes" value={point.maximum.minimumExcessBytes} format={format}/></>) : <>预算差 <Amount field="marginBytes" value={point.maximum.marginBytes} format={format} signed/></>}；有效预算 <Amount field="effectiveBytes" value={point.effectiveBytes} format={format}/>；{active.lower?"需求下界不变":"路径峰值不变"} <Amount field="pathBytes" value={point.maximum.peakBytes??point.maximum.lowerBoundBytes} format={format}/>。</p>
+          <First first={point.first} onSelect={onSelect} format={format} hypothetical/>
         </>}
       </div>)}</div>
     </section>}

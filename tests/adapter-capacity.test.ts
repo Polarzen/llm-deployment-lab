@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   analyzeAdapterCapacity as analyze,
   capacityPositionEvidence,
+  inspectAdapterCapacityLowerBound,
   ADAPTER_CAPACITY_MAX_BYTES as max,
   verifyAdapterCapacity as verify,
 } from "../src/adapter-capacity.ts";
@@ -109,7 +110,7 @@ test("P12-05 actual ±1 B replay checks both orders without mutation", () => {
     [allocate, 8_628_215_808, 8_091_344_896, cut(5, 6)],
   ] as const) {
     const got = verify(immutable, readonlyNodes, 320, local, order);
-    assert(got && got.every((p) => p.kind === "replayed"));
+    assert(got?.every((p) => p.kind === "replayed"));
     for (const point of got) assert(point.kind === "replayed");
     assert.deepEqual(
       got.map((p) => p.capacityBytes),
@@ -255,6 +256,24 @@ test("P12-11/12 unknown evidence distinguishes equality, lower deficits and exac
       { position: cut(5, 6), field: "scratchMiB", originNode: null },
     ]);
     assert.equal(verify(source, nodes, null, local, order), null);
+    const around = inspectAdapterCapacityLowerBound(source, nodes, null, local, order);
+    assert(around?.every((point) => point.kind === "replayed"));
+    assert.deepEqual(
+      around.map((point) => point.capacityBytes),
+      [8_517_066_751, 8_517_066_752, 8_517_066_753],
+    );
+    assert.deepEqual(
+      around.map((point) => point.maximum.status),
+      ["at-least-over-budget", "insufficient-evidence", "insufficient-evidence"],
+    );
+    assert.deepEqual(
+      around.map((point) => point.maximum.marginBytes),
+      [null, null, null],
+    );
+    assert.deepEqual(
+      around.map((point) => point.maximum.minimumExcessBytes),
+      [1, null, null],
+    );
     const equality = analyze(withBudget({ capacityBytes: 8_517_066_752 }), nodes, null, local)
       .orders[order];
     assert.equal(equality.maximum.status, "insufficient-evidence");
@@ -316,7 +335,7 @@ test("P12-13 one through sixteen rows, adjacent input isolation and original ide
   assert.deepEqual(asPairs(adjacent, "minimumCapacityBytes"), [8_517_066_752, 8_628_215_808]);
   assert.deepEqual(adjacent.orders[allocate].maximum.peakPositions, [cut(5, 6)]);
   const actual = verify(source, flawed, 320, local, allocate);
-  assert(actual && actual.every((point) => point.kind === "replayed"));
+  assert(actual?.every((point) => point.kind === "replayed"));
   assert.throws(() => analyze(source, flawed, 320, { kind: "adjacent", toIndex: 2 }), /nodes\[1\]/);
   const invalid = nodes.map((n, i) => (i === 0 ? { ...n, microBatch: 0 } : n));
   assert.throws(() => estimateAdapterTransition(source, invalid, 320, local), /microBatch/);
@@ -353,6 +372,11 @@ test("P12-14 four upper-domain outcomes and skipped out-of-domain replay", () =>
     [unknown.minimumCapacityBytes, unknown.capacityLowerBoundBytes, unknown.domainStatus],
     [null, 137_438_953_472, "unknown"],
   );
+  const upperEvidence = inspectAdapterCapacityLowerBound(below, nodes, null, local, release);
+  assert.deepEqual(
+    upperEvidence?.map((point) => (point.kind === "replayed" ? point.maximum.status : point.kind)),
+    ["at-least-over-budget", "insufficient-evidence", "outside-domain"],
+  );
   const ruledOut = analyze(above, nodes, null, local).orders[release];
   assert.deepEqual(
     [
@@ -379,6 +403,13 @@ test("P12-15 zero-budget and invalid values reject safely", () => {
     [{ otherBytes: Number.MAX_SAFE_INTEGER + 1 }, /otherBytes/],
   ] as const)
     assert.throws(() => analyze(withBudget(p), nodes, 0), message);
+  for (const invalidOrder of ["constructor", "__proto__", "toString"] as const) {
+    assert.throws(() => verify(source, nodes, 320, local, invalidOrder as never), /order/);
+    assert.throws(
+      () => inspectAdapterCapacityLowerBound(source, nodes, null, local, invalidOrder as never),
+      /order/,
+    );
+  }
   for (const s of [-1, 16_385, 0.5]) assert.throws(() => analyze(source, nodes, s), /scratchMiB/);
   assert(analyze(source, nodes, 16_384).orders[allocate].minimumCapacityBytes !== null);
 });

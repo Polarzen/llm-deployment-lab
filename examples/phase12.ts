@@ -1,4 +1,8 @@
-import { analyzeAdapterCapacity, verifyAdapterCapacity } from "../src/adapter-capacity.ts";
+import {
+  analyzeAdapterCapacity,
+  inspectAdapterCapacityLowerBound,
+  verifyAdapterCapacity,
+} from "../src/adapter-capacity.ts";
 import { defaultAdapterSequence } from "../src/adapter-sequence.ts";
 import { TRANSITION_ORDERS } from "../src/adapter-transition.ts";
 
@@ -26,6 +30,16 @@ for (const [scope, scratchMiB] of [
   );
 }
 for (const order of TRANSITION_ORDERS) {
+  console.log(
+    JSON.stringify(
+      {
+        order,
+        lowerBoundEvidence: inspectAdapterCapacityLowerBound(source, nodes, null, adjacent, order),
+      },
+      null,
+      2,
+    ),
+  );
   const results = verifyAdapterCapacity(source, nodes, 320, adjacent, order);
   console.log(JSON.stringify({ order, replay: results }, null, 2));
 }

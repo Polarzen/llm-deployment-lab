@@ -102,7 +102,11 @@ async function run() {
     key("Space");
   }
   async function edit(s,v){
-    await focus(s);key("A",["Control"]);
+    await focus(s);
+    // Select the real input text before sending native editing events. The hosted
+    // Windows runner did not reliably route Ctrl+A immediately after focus.
+    await js("void "+el(s)+".select()");
+    await until(el(s)+".selectionStart===0 && "+el(s)+".selectionEnd==="+el(s)+".value.length",s+" selected input");
     if(v==="")key("Backspace");else await content.insertText(String(v));
     await until(el(s)+"?.value==="+JSON.stringify(String(v)),s+" draft");
   }
@@ -203,7 +207,7 @@ async function run() {
     }
     return r;
   }
-  async function replay(scope,order){
+  async function replay(scope,order,allowScreenshot=true){
     const idx=orders.indexOf(order), b=card(order), q=verify(order);
     const button=b+" "+action("capacity-verify");
     await press(button);
@@ -219,7 +223,10 @@ async function run() {
       assert.equal(actual.first,delta!==-1?null:vectors[scope][idx][4]);
       boundary.push(actual);
     }
-    if(scope==="local"&&idx===1)await shot("boundary",q+" "+a("data-capacity-delta",0));
+    if(scope==="local"&&idx===1&&allowScreenshot){
+      await checkFit("oneByteReplay");
+      await shot("boundary",q+" "+a("data-capacity-delta",0));
+    }
     await tabTo(q+" "+action("capacity-return"));key("Space");
     await focusIs(button);assert(await visibleFocus(button));
     assert(!await has(q));
@@ -242,6 +249,11 @@ async function run() {
   dialog.showMessageBoxSync=()=>0;
   await js("void(window.confirm=()=>true)");
   assert(!await has(seq)&&!await has(pane)&&!await has("[data-capacity-verification]"),"fresh application state before resetting or loading an example");
+  await click("#open-adapter");
+  out.freshAdapter={ title:await text("#adapter-title"), sequenceMounted:await has(seq),
+    capacityMounted:await has(pane), scratchMounted:await has(scratch), previewMounted:await has("[data-capacity-verification]") };
+  assert.deepEqual([out.freshAdapter.sequenceMounted,out.freshAdapter.capacityMounted,out.freshAdapter.scratchMounted,out.freshAdapter.previewMounted],[false,false,false,false]);
+  await press("#close-adapter");
   await named("新建");
   await click("#open-adapter");
   await startSequence();
@@ -249,11 +261,16 @@ async function run() {
   assert.deepEqual(win.getContentSize(),[1040,760]);assert.equal(content.getZoomFactor(),1.25);
   const noWide="document.documentElement.scrollWidth<=document.documentElement.clientWidth+1 && (()=>{const p=document.querySelector('#adapter-panel');return p.scrollWidth<=p.clientWidth+1})()";
   await until(noWide,"no horizontal overflow");
-  out.layout={window:win.getContentSize(),zoom:content.getZoomFactor(),noHorizontalOverflow:await js(noWide)};
+  out.layout={window:win.getContentSize(),zoom:content.getZoomFactor(),noHorizontalOverflow:await js(noWide),scenarios:{}};
+  const checkFit=async name=>{
+    await until(noWide,"no horizontal overflow: "+name);
+    out.layout.scenarios[name]=await js(noWide);
+  };
   out.ax={toggle:await ax(toggle,"button",/需要多大显存/),full:await ax(mode("full"),"button",/完整路径/)};
   await press(action("transition-scratch-example"));
   await waitAttr(amount(card(orders[1]),"minimumCapacityBytes"),"data-value",8997314560);
   out.full=await record("current","full");
+  await checkFit("fullExactBytes");
   console.log("P12_FULL_CAPTURED");
   out.fullReplay={};
   for(const order of orders)out.fullReplay[order]=await replay("full",order);
@@ -263,6 +280,7 @@ async function run() {
   await waitAttr(mode("adjacent"),"aria-pressed",true);
   await waitAttr(amount(card(orders[1]),"minimumCapacityBytes"),"data-value",8628215808);
   out.local=await record("current","local");
+  await checkFit("localExactBytes");
   console.log("P12_LOCAL_CAPTURED");
   out.localReplay={};
   for(const order of orders)out.localReplay[order]=await replay("local",order);
@@ -276,6 +294,15 @@ async function run() {
     }
   }else throw Error("Sequence display unit is not accessible");
 
+  await edit(scratch,214);
+  await waitAttr(amount(card(orders[1]),"minimumCapacityBytes"),"data-value",8517066752);
+  await openLimits(card(orders[1]));
+  out.tied=await js(all(card(orders[1])+" [data-capacity-limit]")+".map(e=>[e.dataset.capacityLimit,e.innerText])");
+  assert.deepEqual(out.tied.map(pair=>pair[0]),["transition:5:6","node:6"]);
+  assert.match(out.tied[0][1],/切换 5 → 6/);assert.match(out.tied[1][1],/节点 6/);
+  await checkFit("tiedLimits");
+  await shot("ties",card(orders[1])+" details");
+  await edit(scratch,320);
   await click(unknown);
   await waitAttr(card(orders[1]),"data-status","insufficient-evidence");
   await openLimits(card(orders[1]));
@@ -284,7 +311,27 @@ async function run() {
   out.unknown={bound:await capture(card(orders[1]),"capacityLowerBoundBytes"),missing:await text(missing),state:await get(card(orders[1]),"data-status")};
   check(out.unknown.bound,8_517_066_752);assert.match(out.unknown.missing,/切换 5 → 6.*切换暂存 S未知/);
   assert(!await has(card(orders[1])+" "+action("capacity-verify")));
+  await checkFit("unknown");
   await shot("unknown",card(orders[1]));
+  const boundButton=card(orders[1])+" "+action("capacity-inspect-bound"),boundPanel=verify(orders[1]);
+  await press(boundButton);
+  await waitAttr(boundPanel,"data-capacity-evidence","lower-bound");
+  assert(await visibleFocus(boundPanel+" h6"));
+  assert.match(await text(boundPanel+" > h6"),/下界证据/);
+  out.lowerReplay=[];
+  for(const delta of [-1,0,1]){
+    const q=boundPanel+" "+a("data-capacity-delta",delta);
+    const observed={status:await get(q,"data-status"),value:await capture(q,"hypotheticalBytes"),display:await text(q)};
+    check(observed.value,8_517_066_752+delta);
+    assert.equal(observed.status,delta===-1?"at-least-over-budget":"insufficient-evidence");
+    if(delta===-1)check(await capture(q,"minimumExcessBytes"),1);else assert.match(observed.display,/精确预算差未知/);
+    assert(!await has(amount(q,"marginBytes")));
+    out.lowerReplay.push(observed);
+  }
+  await checkFit("lowerBoundReplay");
+  await shot("unknown-boundary",boundPanel+" "+a("data-capacity-delta",0));
+  await tabTo(boundPanel+" "+action("capacity-return"));key("Space");
+  await focusIs(boundButton);
   await edit(field("sensitivityPreviewMiB"),320);
   await press(action("sensitivity-preview-mib"));
   await waitAttr(amount(card(orders[1],"hypothetical"),"minimumCapacityBytes"),"data-value",8628215808);
@@ -295,6 +342,7 @@ async function run() {
   assert.equal(await checked(unknown),true);
 
   await press(action("transition-scratch-example"));
+  await until(el(scratch)?.concat("?.value==='320' && !",el(unknown),"?.checked"),"320 MiB draft ready");
   await edit(scratch,271);
   await press(mode("full"));
   const micro=row(1)+" "+field("microBatch"), microBefore=await val(micro);
@@ -302,17 +350,23 @@ async function run() {
   const current= "[data-sensitivity-current]";
   await waitAttr(current,"data-input-state","known");
   await waitAttr(current,"data-mib",271);
-  assert.match(await text(current),/271 MiB/);
+  const inputObservation={text:await text(current),miB:await get(current,"data-mib"),state:await get(current,"data-input-state")};
+  assert.match(inputObservation.text,/271 MiB/);
   assert(!await has(viewFor()));
+  await checkFit("invalidNode");
   await press(mode("adjacent"));
   await until(el(viewFor()));
-  assert.match(await text(viewFor()+" .ad-capacity-summary"),/原 5 → 6/);
+  const localObservation=await text(viewFor()+" .ad-capacity-summary");
+  assert.match(localObservation,/原 5 → 6/);
   await press(mode("full"));
   await edit(micro,microBefore);
   await until(el(viewFor()));
   await edit(scratch,"");
   await waitAttr(current,"data-input-state","invalid");
   assert(!await has(viewFor()));
+  const invalidObservation=await text(pane+" [data-capacity-invalid=scratch]");
+  assert.match(invalidObservation,/草稿无效/);
+  await checkFit("invalidScratch");
   await edit(field("sensitivityPreviewMiB"),320);
   await press(action("sensitivity-preview-mib"));
   const p=preview+" "+a("data-order","allocate-first")+" "+a("data-position","transition:6:7");
@@ -321,7 +375,8 @@ async function run() {
   assert(await visibleFocus(selected(7)),"P11 fallback focus on selected visible row");
   assert(!await has(viewFor("hypothetical")),"old verification hidden after locating a new row");
   console.log("P12_PREREQUISITE_CAPTURE");
-  out.prerequisite={currentMiB:271,invalidNodeDidNotMakeScratchUnknown:true,localScopeStillWorked:true,focus:await ax(selected(7),"button",/选择节点 7/)};
+  out.prerequisite={inputObservation,localObservation,invalidObservation,
+    focusedNodeVisible:await visibleFocus(selected(7)),focus:await ax(selected(7),"button",/选择节点 7/)};
   await shot("keyboard",selected(7));
 
   await edit(scratch,320);
@@ -330,12 +385,23 @@ async function run() {
   await until(el(verify(orders[1])));
   await pick(6);
   assert(!await has(verify(orders[1])));
+  await press(mode("adjacent"));
+  const editOrder=card(orders[1]), verifyEdit=editOrder+" "+action("capacity-verify");
+  await press(verifyEdit);await until(el(verify(orders[1])));
   await press(action("sequence-up"));
   await waitAttr(selected(5),"aria-pressed",true);
   assert(!await has(verify(orders[1])));
+  await openLimits(editOrder);
+  const moved={template:await text(viewFor()+" .ad-capacity-summary"),minimum:await capture(editOrder,"minimumCapacityBytes"),limit:await text(limit(editOrder,"transition:4:5"))};
+  check(moved.minimum,8_628_215_808);assert.match(moved.limit,/切换 4 → 5/);
+  await press(verifyEdit);await until(el(verify(orders[1])));
   await press(action("sequence-delete"));
   await until(all("[data-sequence-row]")+".length===6");
   assert(!await has(verify(orders[1])));
+  const removed={template:await text(viewFor()+" .ad-capacity-summary"),minimum:await capture(editOrder,"minimumCapacityBytes")};
+  check(removed.minimum,6_044_524_544);
+  out.edits={moved,removed};
+  await press(verifyEdit);await until(el(verify(orders[1])));
   await press(seq+" "+action("sequence-restore"));
   await press(action("sequence-confirm"));
   await until(all("[data-sequence-row]")+".length===1");
@@ -343,6 +409,8 @@ async function run() {
   assert(!await has(verify(orders[1])));
   out.restored=await text(viewFor()+" .ad-capacity-summary");
   assert.match(out.restored,/完整路径/);
+  out.edits.restored=await capture(editOrder,"minimumCapacityBytes");
+  check(out.edits.restored,4_993_851_392);
   await press(seq+" "+action("sequence-example"));
   await press(action("sequence-confirm"));
   await until(all("[data-sequence-row]")+".length===7");
@@ -351,7 +419,8 @@ async function run() {
   await waitAttr(card(orders[1]),"data-status","at-least-over-budget");
   assert(!await has(verify(orders[1])));
   await press(toggle);
-  assert(!await has(viewFor()));
+  await waitAttr(toggle,"aria-expanded",false);
+  await until("!"+el(viewFor()),"closed capacity report");
   await press(action("sequence-return"));
   await focusIs(action("sequence-example"));
   await shot("returned","#adapter-title");
@@ -372,7 +441,7 @@ async function run() {
     const drafts=()=>js(all("#adapter-panel input,#adapter-panel select")+".map(e=>[e.dataset.field,e.value,e.checked??null,e.disabled])");
     const before=await drafts();
     await startSequence();await pick(6);await press(mode("adjacent"));await press(action("transition-scratch-example"));
-    await replay("local",orders[1]);
+    await replay("local",orders[1],false);
     await press(action("sequence-return"));await focusIs(action("sequence-example"));
     assert.deepEqual(await drafts(),before);
     await press("#close-adapter");assert.deepEqual(await project(),projectBefore);
