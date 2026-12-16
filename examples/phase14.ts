@@ -86,3 +86,29 @@ const [record] = cpu.workspace.diagnoses;
 assert.equal(record.status, "ready");
 assert.match(poolStatus(record.accounts[0], record.storageUnknown), /未挂载/);
 console.log(modelOptions(workspaceModels).map((m) => [m.id, m.label]));
+
+const direct = fixture();
+direct.act({ type: "UPDATE_DEVICE", target: "ram", patch: { capacityBytes: 2 ** 32 } });
+direct.run("config set context 8192");
+direct.run("simulate");
+direct.run("llama-server --model /models/gqa.gguf -c 4096 --gpu-layers 0");
+const history = direct.workspace.diagnoses;
+assert.deepEqual(
+  history.map((r) => [r.serial, r.events.at(-1)?.id, r.events.at(-1)?.type]),
+  [
+    [1, 6, "GPU_MEMORY_EXCEEDED"],
+    [2, 6, "SYSTEM_MEMORY_EXCEEDED"],
+  ],
+);
+console.log(history.map((r) => [r.serial, r.events.at(-1)]));
+direct.act({ type: "DISCONNECT_DEVICES", target: "has-gpu" });
+direct.act({
+  type: "CONNECT_DEVICES",
+  connection: { id: "new-gpu", kind: "CONTAINS", from: "host", to: "gpu" },
+});
+direct.run("simulate");
+const [before, after] = direct.workspace.diagnoses;
+const comparison = compareDiagnosis(before, after);
+assert.equal(comparison.differences[0].delta, null);
+assert.equal(comparison.differences[1].delta, 0);
+console.log(comparison);

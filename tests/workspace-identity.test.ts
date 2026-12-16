@@ -31,7 +31,8 @@ test("P14-01..03 display identity is stable across order and cropping", () => {
     { id: `${"z".repeat(74)}xxxxxx`, name: `${"中".repeat(60)}A${"中".repeat(59)}` },
     { id: "model-A-123456", name: "本地模型" },
     { id: "model-B-123456", name: "本地模型" },
-    { id: "fake", name: "[123456-1] 本地模型" },
+    { id: "fake", name: "[123456#1] 本地模型" },
+    { id: "G-1", name: "GPU" },
     { id: "f", name: "RAM" },
   ];
   const labels = deviceLabels(devices);
@@ -41,7 +42,7 @@ test("P14-01..03 display identity is stable across order and cropping", () => {
     new Set([...labels.values()].map((s) => s.toLowerCase().replace(/\s/g, ""))).size,
     devices.length,
   );
-  assert.match(labels.get("model-B-123456") ?? "", /^\[123456-2\]/);
+  assert.match(labels.get("model-B-123456") ?? "", /^\[123456#2\]/);
   assert([...labels.values()].every((s) => s.length < 25));
 });
 test("P14-12..13 active simulation context follows accepted actions only", () => {

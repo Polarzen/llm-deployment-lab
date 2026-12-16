@@ -30,7 +30,7 @@ export function deviceLabels(devices: readonly Pick<Device, "id" | "name">[]) {
     // Reserve the leading brackets for tags, including lookalike user names.
     const tag = similar(id).length > 1 || fold(name).startsWith("[") || !name;
     const peers = suffix(id);
-    const n = peers.length > 1 ? `-${peers.indexOf(id) + 1}` : "";
+    const n = peers.length > 1 ? `#${peers.indexOf(id) + 1}` : "";
     result.set(id, (tag ? `[${id.slice(-6)}${n}] ` : "") + name);
   }
   return result;

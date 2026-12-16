@@ -92,3 +92,42 @@ main:not(.sweep-mode){grid-template-rows:auto auto minmax(190px,1fr) clamp(154px
  .toolbar input{max-width:95px}
  .terminal{height:120px}
 }
+
+:root {
+  --page:#0f1824; --panel:#142334; --surface:#203b51; --field:#0d1b2a;
+  --text:#e4eff7; --muted:#bdd0df; --border:#93b3c9; --accent:#79e4dc;
+  --focus:#ffcf74; --success:#7ae2ac; --warning:#ffd09c; --error:#ffaaaa;
+  --unknown:#c3cdd9; --selected:#264d5a;
+  background:var(--page); color:var(--text); accent-color:var(--accent);
+}
+.panel{background:var(--panel)}
+small{color:var(--muted)}
+.warn{color:var(--warning)}
+button,#adapter-panel button{background:var(--surface);color:var(--text);border-color:var(--border)}
+input,select,textarea,#adapter-panel :is(input,select){background:var(--field);color:var(--text);border-color:var(--border)}
+textarea{border:1px solid var(--border)}
+button:enabled:hover,#adapter-panel button:enabled:hover,button[aria-pressed=true],#adapter-panel button[aria-pressed=true]{background:var(--selected);border-color:var(--accent)}
+:disabled,#adapter-panel :disabled,button:disabled,#adapter-panel button:disabled,input[readonly]{opacity:1;color:var(--muted);background:var(--panel);border-style:dashed}
+:focus-visible,#adapter-panel :focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+[aria-invalid=true],#adapter-panel [aria-invalid=true]{border-color:var(--error)}
+#adapter-panel .ad-layout{grid-column:1/-1}
+#adapter-panel .ad-layout select{max-width:32rem}
+#adapter-panel .ad-head{position:static}
+#adapter-panel [data-budget-line]{box-shadow:0 0 0 1px var(--page)}
+#adapter-panel tr:has([aria-pressed=true]),#adapter-panel [aria-selected=true]{background:var(--selected)}
+.react-flow__controls-button{fill:var(--text);background:var(--surface);border-color:var(--border)}
+.react-flow__controls-button:hover{background:var(--selected)}
+#outcome strong{display:block;color:var(--text);font-size:14px}
+#outcome.warn strong{color:var(--warning)}
+#outcome:not(.warn) strong{color:var(--success)}
+#outcome>p{color:var(--muted)}
+#outcome .compact{padding-block:3px;margin-block:2px}
+#outcome .compact>div{line-height:1.4}
+.identity button,.diagnosis .identity button,#located .identity button{padding:2px 5px;margin:3px 1px;color:var(--accent)}
+.identity-body:not([hidden]){display:block;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;cursor:text;color:var(--text);background:var(--field);padding:6px}
+.target small{overflow-wrap:anywhere}
+.layout aside.panel{overflow-x:auto}
+.layout .fields>*{min-width:0}
+.layout select{width:100%;min-width:0}
+.layout button{overflow-wrap:anywhere}
+[data-current-event] button{max-width:100%;overflow-wrap:anywhere}

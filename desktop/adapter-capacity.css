@@ -1,16 +1,16 @@
-.ad-capacity { border: 1px solid #728597; border-radius: .6rem; padding: .7rem; margin-block: .75rem; min-width: 0; overflow-wrap: anywhere; }
+.ad-capacity { border: 1px solid var(--border); border-radius: .6rem; padding: .7rem; margin-block: .75rem; min-width: 0; overflow-wrap: anywhere; }
 .ad-capacity h5, .ad-capacity h6 { margin-block: .4rem; }
 .ad-capacity-pair, .ad-capacity-ledger { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(15rem,100%),1fr)); gap: .55rem; align-items: start; }
-.ad-capacity-card, .ad-capacity-verify { border: 1px solid #728597; border-radius: .45rem; padding: .65rem; min-width: 0; }
+.ad-capacity-card, .ad-capacity-verify { border: 1px solid var(--border); border-radius: .45rem; padding: .65rem; min-width: 0; }
 .ad-capacity-verify { margin-block: .7rem; }
 .ad-capacity-amount { font-variant-numeric: tabular-nums; }
 .ad-capacity-card details { margin-block: .55rem; }
 .ad-capacity-summary { font-weight: 600; }
-.ad-capacity-bar { position: relative; display: flex; margin-block: .45rem; min-height: .55rem; background: #76869b33; }
+.ad-capacity-bar { position: relative; display: flex; margin-block: .45rem; min-height: .55rem; background: var(--surface); }
 .ad-capacity-bar i { display: block; }
 .ad-capacity-bar b { position: absolute; inset-block: -.2rem; width: 2px; margin-inline-start: -1px; background: currentColor; }
-.ad-capacity-reserved { background: #b98d48; }
-.ad-capacity-other { background: #9466b1; }
-.ad-capacity-path { background: #259e9a; }
-.ad-capacity-bar[data-lower-bound="true"] .ad-capacity-path { background: repeating-linear-gradient(45deg,#259e9a 0 3px,#76869b33 3px 6px); }
+.ad-capacity-reserved { background: var(--warning); }
+.ad-capacity-other { background: #c2a6ff; }
+.ad-capacity-path { background: var(--accent); }
+.ad-capacity-bar[data-lower-bound="true"] .ad-capacity-path { background: repeating-linear-gradient(45deg,var(--accent) 0 3px,var(--surface) 3px 6px); }
 .ad-capacity :focus-visible, .ad-capacity h6:focus { outline: 2px solid currentColor; outline-offset: 3px; }

@@ -1,3 +1,5 @@
+import {deviceLabels} from "../src/workspace-identity.ts";
+import {Target,Identity,caption,full} from "./identity.tsx";
 import React, { useState } from "react";
 import { previewFaultDisable } from "../src/fault-repair.ts";
 import { faultKinds, makeFault } from "../src/faults.ts";
@@ -40,20 +42,20 @@ export function FaultPanel({workspace,snapshot,busy}: {
     }}>
       <label>故障类型<select name="faultKind" value={kind} onChange={event=>setKind(event.target.value as typeof kind)}>{faultKinds.map(value=><option key={value} value={value}>{names[value]}</option>)}</select></label>
       <label>故障 ID<input name="faultId" required maxLength={80} placeholder="fault-1"/></label>
-      <label>虚拟设备<select name="faultTarget" key={kind} required>{candidates.map(device=><option key={device.id} value={device.id}>{device.name}</option>)}</select></label>
+      <Target key={kind} snapshot={snapshot} candidates={candidates} name="faultTarget" title="虚拟设备"/>
       {kind!=="gpu-unavailable"&&<label>{kind==="engine-conflict"?"冲突版本":kind==="metadata-missing"?"隐藏字段":"压力字节 (B)"}<input name="faultParameter" key={kind} required maxLength={32} placeholder={kind==="engine-conflict"?"v0.0.1":kind==="metadata-missing"?"kvHeads":"67108864"}/></label>}
       <button disabled={busy||!candidates.length}>添加虚拟故障</button>
     </form>
     <small role="status">{message}</small>
     {(snapshot.faults??[]).map(fault=><div key={fault.id} className="divider" data-fault-id={fault.id}>
-      <small>{fault.id} · {names[fault.kind]} · {fault.target} · {fault.enabled?"已启用":"已停用"}</small>
+      <small>故障 ID {fault.id} · {names[fault.kind]} · 目标 {caption(deviceLabels(snapshot.devices),fault.target)} · {fault.enabled?"已启用":"已停用"}</small>
       <div className="row">
         {fault.enabled?<button disabled={busy} onClick={()=>{
           try {setPreview(previewFaultDisable(workspace.snapshot,fault.id));setMessage("仅预览，故障计划未改变");}
           catch(problem){setPreview(undefined);error(problem);}
         }}>预览停用故障</button>:<button disabled={busy} onClick={()=>act({type:"SET_FAULT_ENABLED",target:fault.id,enabled:true})}>启用故障</button>}
         <button disabled={busy} onClick={()=>act({type:"REMOVE_FAULT",target:fault.id})}>清除故障</button>
-      </div></div>)}
+      </div><Identity title={"故障目标 "+fault.id}>{full(snapshot.devices.find(d=>d.id===fault.target),fault.target)}</Identity></div>)}
     {preview&&<div data-testid="fault-preview">
       <small>预览：{preview.id} 启用 → 停用</small>
       <pre className="details">{JSON.stringify({before:preview.before,after:preview.after},null,2)}</pre>
