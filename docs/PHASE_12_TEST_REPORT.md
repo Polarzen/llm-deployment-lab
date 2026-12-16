@@ -1,0 +1,20 @@
+# Phase 12 · 测试报告
+
+[实验与 P0 索引](PHASE_12_EXPERIMENTS.md) · [交付报告](PHASE_12_FINAL_REPORT.md)
+
+## 启动基线
+
+- 目标 `Polarzen/llm-deployment-lab`；PR #14 已合并，main `7ffdbb8efd37b4bac0434673dd7bbee563f6e480`，文件树 `fb12594f1fffe886b1235a9819e35bdd89b2ae6e`。任务书记载的基线与实际一致。独立分支从该提交建立；前一阶段工作树不修改。
+- [基线 CI](https://github.com/Polarzen/llm-deployment-lab/actions/runs/49575834313) 核实 Windows 与 Ubuntu 都已成功。查阅贡献规范、资源架构、旧实验索引、锁文件和相关实现。Node 24.16.0，Windows 使用锁文件安装；Electron 仅用于验证。
+- 基线真实窗口复现：空节点使有效 271 MiB 显示成「当前输入：未知」；非法暂存下从假设 320 MiB 键盘定位切换 6 → 7，节点选中后焦点落到 `body`。Phase 11 证据脚本的静态审查发现采集函数返回了预期字段。修复后采集实际数值、文本、路径位置和 Chromium 计算的 role/name。
+
+## 新验证层次
+
+- `npm run check`：类型、Biome、全核心回归。容量新增 11 个场景，固定期望独立于待测结果。覆盖 128 GiB 上界、0 预算、±1 B、未知下界、重复峰和两布局两方法。
+- `npm run example:phase12`：仅 TypeScript 的离线入口；输出完整/相邻/未知、两种分配顺序的回代以及上限四态。其余九个示例保持原入口。
+- `npm run desktop:smoke:capacity` 和 `npm run desktop:smoke:capacity-restart`：仅对隔离合成项目使用真实 Electron、实际鼠标键盘和 DOM/AX 观测。重启是第二个进程，使用正常运行生成的同一隔离资料目录；先查无残存草稿，再操作、采集，并对业务 JSON 做逐字节比较。进程资料另存。实际系统或 GPU 运行性能不在验证范围内。
+- `npm run desktop`：生产入口与窗口证据独立于自动化 Electron 启动方式；不使用它作为远端 CI 的替代。
+
+## 执行结果
+
+Windows Node 24.16.0：Phase 11 基线 166/166，Phase 12 核心 177/177（失败 0、跳过 0），全部 10 个离线示例成功。Phase 12 真实窗口及独立进程重启通过。两次同工作树运行验证了 1040×760 DIP / 125% 放大、键盘定位、范围、未知、双顺序 ±1 B 回代与项目快照不变。Phase 11 证据脚本的正常及重启入口也已通过；Windows 完整兼容性结果由 16 条入口及 CI 终态确认。最终 SHA、双平台结果及证据包以草稿 PR 的最新检查为准，不把未运行环境记作通过。

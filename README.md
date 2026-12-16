@@ -136,3 +136,12 @@ Windows 先运行 npm.cmd run desktop:build，再运行 npm.cmd run desktop。�
 当配置缺项时只保留能证明的下界或范围，未知不视为可行。该分析是两套固定合成生命周期的条件结论，不能作为真实训练或硬件的安全保证。
 
 [离线实验与 20 项验收](docs/PHASE_11_EXPERIMENTS.md) · [计算架构](docs/architecture/ADAPTER_MEMORY.md#phase-11-暂存敏感性) · [交付报告](docs/PHASE_11_FINAL_REPORT.md)
+
+
+## Phase 12 · 虚拟 GPU 最小容量 · Simulation
+
+在「微调资源 → 配置序列 → 切换显存 → 暂存临界值」打开「需要多大显存」。七节点示例在 8 GiB 总容量、512 MiB 预留、0 B 其他占用、320 MiB 暂存下，先释放至少需 8,886,165,504 B，先申请至少需 8,997,314,560 B；对应缺口 296,230,912 B 和 407,379,968 B。两种顺序首次越界都在切换 2 → 3，而限制位置分别在节点 7 和切换 6 → 7。
+
+选第 6 行并切到「仅分析相邻两行」，原 5 → 6 先释放余 72,867,840 B，先申请缺 38,281,216 B。展开限制位置或用「验证最小容量」核对阈值前后 1 B；验证只改变临时总容量。未知只显示可证下界，已知要求超过 128 GiB 则域内无解；所有数字只适用于给定合成假设。退出后不修改原预算、S 或项目。
+
+[操作与 20 项验收](docs/PHASE_12_EXPERIMENTS.md) · [计算架构](docs/architecture/ADAPTER_MEMORY.md#phase-12-虚拟总容量诊断) · [交付报告](docs/PHASE_12_FINAL_REPORT.md)
