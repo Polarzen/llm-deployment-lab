@@ -7,15 +7,17 @@ const path = require("node:path");
 const { app, dialog } = require("electron");
 const { start } = require("./main.cjs");
 
+const identity = process.argv.includes("--identity");
 const restart = process.argv.includes("--diagnosis-restart");
+const phase = identity ? "phase14" : "phase13";
 const folder = path.resolve("dist/desktop-smoke");
-const file = path.join(folder, restart ? "phase13-restart.json" : "phase13-results.json");
+const file = path.join(folder, restart ? phase + "-restart.json" : phase + "-results.json");
 const checkout = createHash("sha256")
   .update(realpathSync(process.cwd()))
   .digest("hex")
   .slice(0, 24);
-const pointer = path.join(tmpdir(), "llmlab-p13-" + checkout + ".json");
-const prefix = "llmlab-p13-profile-";
+const pointer = path.join(tmpdir(), "llmlab-" + phase + "-" + checkout + ".json");
+const prefix = "llmlab-" + phase + "-profile-";
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 function newProfile() {
   assert(!app.commandLine.hasSwitch("user-data-dir"));
@@ -25,7 +27,7 @@ function newProfile() {
   assert.equal(path.resolve(path.dirname(saved.profile)), path.resolve(tmpdir()));
   assert(path.basename(saved.profile).startsWith(prefix) && statSync(saved.profile).isDirectory());
   assert.deepEqual(
-    JSON.parse(readFileSync(path.join(saved.profile, "phase13-marker.json"), "utf8")),
+    JSON.parse(readFileSync(path.join(saved.profile, phase + "-marker.json"), "utf8")),
     { checkout, pid: saved.pid },
   );
   return saved.profile;
@@ -41,6 +43,7 @@ async function run() {
   if (!restart) await fs.rm(pointer, { force: true });
   await fs.mkdir(folder, { recursive: true });
   await fs.rm(file, { force: true });
+  if (identity) require("electron").nativeTheme.themeSource = "light";
   const win = await start({ offline: true });
   const content = win.webContents;
   const js = (code) => content.executeJavaScript(code);
@@ -151,7 +154,7 @@ async function run() {
     const image = await content.capturePage();
     assert(!image.isEmpty());
     await fs.writeFile(
-      path.join(folder, "p13-" + (restart ? "restart-" : "") + name + ".png"),
+      path.join(folder, (identity ? "p14-" : "p13-") + (restart ? "restart-" : "") + name + ".png"),
       image.toPNG(),
     );
   }
@@ -176,6 +179,37 @@ async function run() {
     "empty session",
   );
   await js("void (window.confirm=()=>true)");
+  const extra = identity
+    ? await require("./identity-smoke.cjs")({
+        win,
+        content,
+        profile,
+        folder,
+        restart,
+        js,
+        el,
+        all,
+        until,
+        get,
+        val,
+        text,
+        key,
+        focus,
+        focusIs,
+        press,
+        named,
+        edit,
+        change,
+        choose,
+        visibleFocus,
+        tabTo,
+        shot,
+        revision,
+        state,
+        waitAttr,
+        save,
+      })
+    : null;
   if (restart) await shot("fresh", ".diagnosis");
   await named("新建");
   await until(all(".react-flow__node") + ".length===0");
@@ -228,6 +262,10 @@ async function run() {
   const rev = await revision();
   await named("Run");
   await until(el(".message") + ".textContent.includes('INVALID')");
+  const short = await text("#preflight");
+  assert(short.includes("引擎 → 模型") && !short.includes(ids.model));
+  await press("#preflight .identity button");
+  await waitAttr("#preflight .identity button", "aria-expanded", true);
   const rejected = await text("#preflight");
   assert(
     rejected.includes(ids.engine) && rejected.includes(ids.model) && rejected.includes("LOADS"),
@@ -256,7 +294,7 @@ async function run() {
   const editor = "[data-testid=config-editor]";
   await js("void " + el(editor + " summary") + ".click()");
   await until(el(editor) + ".open");
-  await edit(editor + " textarea", "phase13-unsaved");
+  await edit(editor + " textarea", phase + "-unsaved");
   await edit("[name=label]", "draft-model");
   await named("Run");
   await state("running");
@@ -269,6 +307,8 @@ async function run() {
   await named("Resume");
   await state("failed");
   assert.equal(await get("[data-current-event]", "data-current-event"), "1");
+  await js("void " + el("#check-bill summary") + ".click()");
+  await until(el("#check-bill") + ".open");
   const failure = await text("#outcome"),
     failedRevision = await revision();
   for (const part of [
@@ -283,6 +323,8 @@ async function run() {
     "存储未验证",
   ])
     assert(failure.includes(part), part);
+  await js("void " + el("#check-bill summary") + ".click()");
+  await until("!" + el("#check-bill") + ".open");
   await shot("failure", "#outcome");
   await choose('[aria-label="严重性"]', "错误");
   await press("#inspect-event");
@@ -324,11 +366,14 @@ async function run() {
   await choose('[aria-label="严重性"]', "警告");
   await until("!" + el("[data-current-event]") + "&&!" + el(".events li"));
   await named("清除筛选");
-  await until(el('[aria-label="设备"]')+'.value==="" && '+all(".events button")+".length===6","restored all events");
+  await until(
+    el('[aria-label="设备"]') + '.value==="" && ' + all(".events button") + ".length===6",
+    "restored all events",
+  );
   await js("void " + el(".react-flow__node:has([data-role=model])") + ".click()");
   await waitAttr("#located", "data-selected", ids.model);
   assert.equal(await val("[name=label]"), "draft-model");
-  assert.equal(await val(editor + " textarea"), "phase13-unsaved");
+  assert.equal(await val(editor + " textarea"), phase + "-unsaved");
   assert.equal(await revision(), failedRevision);
   await named("Reset");
   await state("idle");
@@ -376,6 +421,8 @@ async function run() {
   assert.match(await text("#prior"), /上次运行.*待验证/);
   await named("Run");
   await state("ready");
+  await js("void " + el("#check-bill summary") + ".click()");
+  await until(el("#check-bill") + ".open");
   const success = await text("#outcome");
   assert(success.includes("SIMULATED_SERVICE_READY") && success.includes("存储未验证"));
   if ((await get("#comparison button", "aria-expanded")) !== "true")
@@ -404,6 +451,18 @@ async function run() {
   );
   const owners = await js(all("[data-ledger] [data-owner]") + ".map(e=>e.dataset.owner)");
   assert.deepEqual(owners, [ids.engine, ids.engine]);
+  if (extra) {
+    const owner = '[data-history="3"] [data-account=gpu] [data-owner] .identity button';
+    await press(owner);
+    await waitAttr(owner, "aria-expanded", true);
+    extra.raw.ownerEvidence = await text(
+      '[data-history="3"] [data-account=gpu] [data-owner] .identity-body',
+    );
+    assert([ids.engine, ids.gpu, "历史运行 3"].every((id) => extra.raw.ownerEvidence.includes(id)));
+    await shot("history-owner", owner);
+    await press(owner);
+    await waitAttr(owner, "aria-expanded", false);
+  }
   assert(await js("document.documentElement.scrollWidth<=innerWidth"));
   await shot("narrow-comparison", "#changes > section");
   win.setSize(1380, 900);
@@ -416,6 +475,7 @@ async function run() {
   assert(released.includes("已分配 0 B"));
   assert.equal(await text('[data-history="3"] [data-account=gpu]'), commits);
   const raw = {
+    additional: extra?.business,
     ids,
     edges,
     gpuEdge,
@@ -432,6 +492,7 @@ async function run() {
   const processEvidence = {
     pid: process.pid,
     time: new Date().toISOString(),
+    ...extra?.raw,
     raw,
     narrow,
     failedRevision,
@@ -439,7 +500,7 @@ async function run() {
     comparedBytes: Buffer.byteLength(baseline),
   };
   await fs.writeFile(
-    path.join(folder, restart ? "phase13-restart-process.json" : "phase13-normal-process.json"),
+    path.join(folder, restart ? phase + "-restart-process.json" : phase + "-normal-process.json"),
     JSON.stringify(processEvidence, null, 2),
   );
   const map = [
@@ -452,22 +513,25 @@ async function run() {
   if (restart)
     assert.deepEqual(
       await fs.readFile(file),
-      await fs.readFile(path.join(folder, "phase13-results.json")),
+      await fs.readFile(path.join(folder, phase + "-results.json")),
     );
   else {
     await fs.writeFile(
-      path.join(profile, "phase13-marker.json"),
+      path.join(profile, phase + "-marker.json"),
       JSON.stringify({ checkout, pid: process.pid }),
     );
     await fs.writeFile(pointer, JSON.stringify({ profile, pid: process.pid }));
   }
   win.destroy();
-  console.log("P13 PASS", process.pid);
+  console.log(phase + " PASS", process.pid);
 }
-const watchdog = setTimeout(() => {
-  console.error("Phase 13 desktop timeout");
-  app.exit(1);
-}, 120000);
+const watchdog = setTimeout(
+  () => {
+    console.error("Phase 13 desktop timeout");
+    app.exit(1);
+  },
+  identity ? 300000 : 120000,
+);
 run().then(
   () => {
     clearTimeout(watchdog);

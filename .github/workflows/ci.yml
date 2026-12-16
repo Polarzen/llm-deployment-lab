@@ -32,6 +32,7 @@ jobs:
       - run: npm run example:phase11
       - run: npm run example:phase12
       - run: npm run example:phase13
+      - run: npm run example:phase14
 
       - name: Install checksum-verified desktop runtime
         if: runner.os == 'Windows'
@@ -93,6 +94,12 @@ jobs:
       - name: Verify independent diagnosis restart and mapped identities
         if: runner.os == 'Windows'
         run: npm run desktop:smoke:diagnosis-restart
+      - name: Verify identity, scale, keyboard and dark controls
+        if: runner.os == 'Windows'
+        run: npm run desktop:smoke:identity
+      - name: Compare independent identity process
+        if: runner.os == 'Windows'
+        run: npm run desktop:smoke:identity-restart
       - name: Preserve Windows GUI evidence
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -119,5 +126,9 @@ jobs:
             dist/desktop-smoke/phase12-*.json
             docs/PHASE_12_EXPERIMENTS.md
             dist/desktop-smoke/phase13-*.json
+            dist/desktop-smoke/phase14-*.json
+            docs/PHASE_14_EXPERIMENTS.md
+            docs/PHASE_14_TEST_REPORT.md
+            docs/evidence/phase14/
             docs/PHASE_13_EXPERIMENTS.md
           if-no-files-found: error
