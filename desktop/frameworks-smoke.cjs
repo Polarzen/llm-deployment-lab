@@ -5,7 +5,7 @@ const { dialog } = require("electron");
 
 module.exports = async function frameworksWindow({
   win, content, profile, folder, restart, js, el, all, until, get, val, text, key, focus, focusIs,
-  press, named, edit, change, choose, visibleFocus, tabTo, shot, revision, state, save,
+  press, named: nativeNamed, edit, change, choose, visibleFocus, tabTo, shot, revision, state, save,
 }) {
   const engine="[name=engine]";
   const panel="[data-testid=framework-preflight]";
@@ -16,6 +16,7 @@ module.exports = async function frameworksWindow({
   const business={};
   const chooseEngine=async id=>{ await choose(engine,id); assert.equal(await val(engine),id); };
   const stable=()=>js("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))");
+  const named=async label=>{await nativeNamed(label);await stable();};
   const noteFocus=async s=>{await visibleFocus(s);raw.focus.push({selector:s,...await js("(()=>{const a=document.activeElement,r=a.getBoundingClientRect();return {name:a.name||a.innerText,x:r.left,y:r.top,w:r.width,h:r.height,focus:a.matches(':focus-visible')}})()")});};
   const show=async s=>{await js("void "+el(s)+".scrollIntoView({block:'center',inline:'nearest'})");await stable();};
   const body=async()=>js("document.documentElement.scrollWidth");
@@ -67,19 +68,19 @@ module.exports = async function frameworksWindow({
   await edit("[name=gpuLayers]",12);
   await choose("[name=precision]","int8");
   await chooseEngine("vllm");
-  const conflicts=()=>js(all(panel+" [data-conflict]")+".map(e=>e.dataset.conflict)");
-  assert.deepEqual(await conflicts(),["gpuLayers","precision","kvLayout"]);
+  const conflicts=expected=>until("JSON.stringify("+all(panel+" [data-conflict]")+".map(e=>e.dataset.conflict))==="+JSON.stringify(JSON.stringify(expected)),"framework conflicts: "+expected.join(", "));
+  await conflicts(["gpuLayers","precision","kvLayout"]);
   await named("使用全部 32 层");
   assert.equal(await val("[name=precision]"),"int8");
-  assert.deepEqual(await conflicts(),["precision","kvLayout"]);
+  await conflicts(["precision","kvLayout"]);
   await named("改用 FP16");
-  assert.deepEqual(await conflicts(),["kvLayout"]);
+  await conflicts(["kvLayout"]);
   await named("恢复 FP16 KV");
   await noteFocus("[aria-label=\"K/V 布局\"]");
   await choose("[aria-label=\"K/V 布局\"]","f16-f16");
   await named("预览布局切换");
   await change("确认布局");
-  assert.deepEqual(await conflicts(),[]);
+  await conflicts([]);
   await named("取消框架候选");
   assert.equal(await val(engine),"llama.cpp");
   await edit("[name=context]","44e97");
@@ -114,9 +115,9 @@ module.exports = async function frameworksWindow({
   await chooseEngine("vllm");
   assert.match(await text(panel),/尚不能启动/);
   await named("定位登记操作系统");
+  await until(el("#located")+"?.dataset.selected && "+el("[data-register=vllm]"),"registration target and controls");
   const os=await get("#located","data-selected");
-  const actual=await js(all(".react-flow__edge")+".find(e=>e.getAttribute('data-relation')==='RUNS_ON')?.getAttribute('data-to')");
-  assert.equal(os,actual);
+  assert(os,"registration exposes the actual selected device ID");
   raw.identity.os=os;
   await focusIs("[data-register=vllm]");
   await noteFocus("[data-register=vllm]");
@@ -157,6 +158,10 @@ module.exports = async function frameworksWindow({
   assert.equal(saved.schemaVersion,4);assert.equal(a.trace.versions.schemaVersion,3);
   assert.equal(a.workspace.deployment.engineDeviceId,raw.identity.engine);
   assert.equal(a.workspace.deployment.modelDeviceId,raw.identity.model);
+  // Match the focused device to the exported topology, not asynchronously painted SVG edges.
+  const registrationLinks=a.workspace.connections.filter(link=>link.kind==="RUNS_ON"&&link.from===raw.identity.engine);
+  assert.deepEqual(registrationLinks.map(link=>link.to),[raw.identity.os]);
+  assert.equal(a.workspace.devices.find(device=>device.id===raw.identity.os)?.kind,"os");
   assert.equal(a.workspace.deployment.engine,"sglang");
   const e=a.trace.expected.events.find(e=>e.type==="KV_CACHE_ESTIMATED");
   assert(e && e.diagnostic.inputs.slots===4497);
