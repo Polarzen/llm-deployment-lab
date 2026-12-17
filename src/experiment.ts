@@ -2,12 +2,13 @@ import { configRule, readStrictJson } from "./config-draft.ts";
 import { simulateDeployment, workspaceContextCapacity } from "./deployment.ts";
 import { engineVersions } from "./engine-versions.ts";
 import { type Fault, faultLimit, faultRule } from "./faults.ts";
+import { inferenceRules, isNewEngine, simulationEngineVersions } from "./inference-frameworks.ts";
 import { referenceModels, workspaceModels } from "./model-registry.ts";
 import { decodeProject, type Position, projectLimit, stoppedProjectInput } from "./project-file.ts";
 import type { TensorManifest } from "./resource-evidence.ts";
 import { phase3ResourceRules, resourceRules } from "./resource-evidence.ts";
 import { normalizedEvent } from "./run-record.ts";
-import { makeTrace, type StoredTrace, validateTrace } from "./run-trace.ts";
+import { makeTrace, replayTrace, type StoredTrace, validateTrace } from "./run-trace.ts";
 import { readTeachingManifest } from "./teaching-manifest.ts";
 import type { Workspace } from "./workspace.ts";
 
@@ -23,7 +24,7 @@ export type Experiment = {
   name: string;
   createdAt: string;
   active: ScenarioId;
-  sourceSchema?: 1 | 2 | 3;
+  sourceSchema?: 1 | 2 | 3 | 4;
   a: Scenario;
   b?: Scenario;
 };
@@ -34,6 +35,12 @@ const rules3 = {
   experiment: "offline-experiment/2",
   resource: phase3ResourceRules,
   historicalResource: resourceRules,
+};
+const rules4 = {
+  ...rules3,
+  experiment: "offline-experiment/3",
+  engines: simulationEngineVersions,
+  inference: inferenceRules,
 };
 type Dict = Record<string, unknown>;
 function record(input: unknown, required: string[], extra: string[] = []): Dict {
@@ -47,13 +54,23 @@ function record(input: unknown, required: string[], extra: string[] = []): Dict 
     throw new Error("Invalid experiment fields");
   return input as Dict;
 }
-function parseRules(input: unknown, version: 2 | 3): void {
-  const expected = version === 3 ? rules3 : rules;
+function parseRules(input: unknown, version: 2 | 3 | 4): void {
+  const expected = version === 4 ? rules4 : version === 3 ? rules3 : rules;
   const saved = record(input, Object.keys(expected));
-  const engines = record(saved.engines, ["llama.cpp", "ollama"]);
+  const engines = record(saved.engines, Object.keys(expected.engines));
+  if (version === 4) {
+    const inference = record(saved.inference, Object.keys(inferenceRules));
+    if (
+      inference.vllm !== inferenceRules.vllm ||
+      inference.sglang !== inferenceRules.sglang ||
+      engines.vllm !== simulationEngineVersions.vllm ||
+      engines.sglang !== simulationEngineVersions.sglang
+    )
+      throw new Error("Unsupported inference rule reference");
+  }
   if (
     saved.experiment !== expected.experiment ||
-    (version === 3 &&
+    (version >= 3 &&
       (saved.resource !== rules3.resource ||
         saved.historicalResource !== rules3.historicalResource)) ||
     saved.config !== configRule ||
@@ -86,16 +103,16 @@ function scenarioInput(project: Experiment, scene: Scenario, includeTrace?: bool
 }
 function restoreScenario(
   input: unknown,
-  version: 2 | 3,
+  version: 2 | 3 | 4,
 ): ReturnType<typeof decodeProject> & Pick<Scenario, "importedTrace" | "teachingManifest"> {
   const root = record(
     input,
     ["workspace", "faults"],
-    ["trace", "configOrigin", ...(version === 3 ? ["resourceProfile", "teachingManifest"] : [])],
+    ["trace", "configOrigin", ...(version >= 3 ? ["resourceProfile", "teachingManifest"] : [])],
   );
   if (!Array.isArray(root.faults) || root.faults.length > faultLimit)
     throw new Error("Invalid experiment fault count");
-  const restored = decodeProject(JSON.stringify(root.workspace));
+  const restored = decodeProject(JSON.stringify(root.workspace), version === 4);
   if (Object.hasOwn(root, "configOrigin"))
     restored.workspace.restoreConfigOrigin(root.configOrigin);
   if (Object.hasOwn(root, "resourceProfile")) {
@@ -123,6 +140,12 @@ function restoreScenario(
   const importedTrace = validateTrace(root.trace);
   if (version === 2 && importedTrace.versions.schemaVersion !== 1)
     throw new Error("Experiment schema v2 cannot contain a Phase 3 trace");
+  if (version < 4 && importedTrace.versions.schemaVersion === 3)
+    throw new Error("Legacy experiment cannot contain a Phase 16 trace");
+  if (importedTrace.versions.schemaVersion === 3) {
+    const replay = replayTrace(importedTrace);
+    if (!replay.ok) throw new Error(`Invalid Phase 16 trace at ${replay.at}: ${replay.reason}`);
+  }
   return { ...restored, ...exercise, importedTrace };
 }
 export function decodeExperiment(text: string): Experiment {
@@ -141,12 +164,22 @@ export function decodeExperiment(text: string): Experiment {
     };
   }
   const version = (parsed as Dict).schemaVersion;
-  if (version !== 2 && version !== 3) throw new Error("Unsupported experiment schema version");
+  if (version !== 2 && version !== 3 && version !== 4)
+    throw new Error("Unsupported experiment schema version");
   const root = record(parsed, ["schemaVersion", "rules", "active", "a"], ["b"]);
   parseRules(root.rules, version);
   if (root.active !== "A" && root.active !== "B") throw new Error("Invalid active scene");
   const a = restoreScenario(root.a, version);
   const b = Object.hasOwn(root, "b") ? restoreScenario(root.b, version) : undefined;
+  if (
+    version === 4 &&
+    ![a, b].some(
+      (scene) =>
+        isNewEngine(scene?.workspace.snapshot.deployment?.engine) ||
+        scene?.importedTrace?.versions.schemaVersion === 3,
+    )
+  )
+    throw new Error("Experiment schema v4 requires Phase 16 deployment or trace");
   if (root.active === "B" && !b) throw new Error("Scene B is missing");
   if (b) {
     if (a.projectId !== b.projectId || a.name !== b.name || a.createdAt !== b.createdAt)
@@ -166,6 +199,11 @@ export function decodeExperiment(text: string): Experiment {
 export function encodeExperiment(project: Experiment, includeTrace?: boolean): string {
   const a = scenarioInput(project, project.a, includeTrace);
   const b = project.b ? scenarioInput(project, project.b, includeTrace) : undefined;
+  const modern = [a, b].some(
+    (scene) =>
+      isNewEngine(scene?.workspace.deployment?.engine) ||
+      scene?.trace?.versions.schemaVersion === 3,
+  );
   const update = [a, b].some(
     (scene) =>
       scene?.resourceProfile ||
@@ -174,8 +212,8 @@ export function encodeExperiment(project: Experiment, includeTrace?: boolean): s
   );
   const text = JSON.stringify(
     {
-      schemaVersion: update ? 3 : 2,
-      rules: update ? rules3 : rules,
+      schemaVersion: modern ? 4 : update ? 3 : 2,
+      rules: modern ? rules4 : update ? rules3 : rules,
       active: project.active,
       a,
       ...(b ? { b } : {}),
@@ -224,7 +262,7 @@ export function copyBaseline(project: Experiment): Experiment {
     throw new Error("Stop A and any existing B before copying");
   const clone = restoreScenario(
     scenarioInput(project, project.a, false),
-    a.resourceProfile || project.a.teachingManifest ? 3 : 2,
+    isNewEngine(a.deployment?.engine) ? 4 : a.resourceProfile || project.a.teachingManifest ? 3 : 2,
   );
   project.a.workspace.freezeInputs();
   return { ...project, b: clone, active: "B" };
@@ -301,12 +339,16 @@ function summary(workspace: Workspace) {
     terminal: events.at(-1)
       ? { type: events.at(-1)?.type, rule: events.at(-1)?.diagnostic.rule }
       : null,
-    kvRule: plan ? (state.resourceProfile?.rule ?? resourceRules) : null,
+    kvRule: plan
+      ? isNewEngine(plan.engine)
+        ? inferenceRules[plan.engine]
+        : (state.resourceProfile?.rule ?? resourceRules)
+      : null,
     kvLayout: plan ? (state.resourceProfile?.kvLayout ?? "f16-f16") : null,
     upperContext,
     capacityNote,
     engine: plan?.engine ?? null,
-    engineVersion: plan ? engineVersions[plan.engine] : null,
+    engineVersion: plan ? simulationEngineVersions[plan.engine] : null,
     context: plan?.context ?? null,
     parallel: plan?.parallel ?? null,
     gpuLayers: plan?.gpuLayers ?? null,

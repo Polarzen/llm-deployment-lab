@@ -8,6 +8,13 @@ import type { DeploymentSettings } from "./deployment.ts";
 import { GiB } from "./domain.ts";
 import { previewFaultDisable } from "./fault-repair.ts";
 import { makeFault } from "./faults.ts";
+import { previewFramework } from "./framework-preflight.ts";
+import {
+  framework,
+  isFrameworkId,
+  isNewEngine,
+  isSimulationEngine,
+} from "./inference-frameworks.ts";
 import { isKvLayout } from "./kv-layout.ts";
 import { referenceModels, workspaceModels } from "./model-registry.ts";
 import { applyContext, applyLayout, previewContext, previewLayout } from "./resource-actions.ts";
@@ -28,7 +35,7 @@ const commands = [
   "ollama list|ps; ollama show|run|stop <virtual-alias[:latest]> (v0.40.22; no prompts, downloads or flags)",
   "llama-server -m /models/<id>.gguf -c <tokens> -ngl <layers> (v1.1.1; explicit settings only)",
   "config show | config validate <path> | config diff <path> | config apply <path> | config cancel",
-  "engine set llama.cpp|ollama",
+  "engine set llama.cpp|ollama|vllm|sglang",
   "model list | model show <id> | model select <id> | model register <virtual-path>",
   "config set context|parallel|gpuLayers <integer>",
   "config set precision fp16|int8",
@@ -265,7 +272,16 @@ export class WorkspaceShell {
           e.type === "KV_CACHE_ESTIMATED" ||
           e.type === "RESOURCE_CHECK_COMPLETED",
       );
-      return `Simulation\n${JSON.stringify({ profile: snapshot.resourceProfile ?? { rule: "phase2-resource-v1", kvLayout: "f16-f16" }, observed: resourceEvents.map((e) => e.diagnostic), note: resourceEvents.length ? "Recorded run, not runtime measurements" : "No run evidence yet. Run or query context capacity." }, null, 2)}`;
+      const preview =
+        isNewEngine(plan.engine) && !resourceEvents.length
+          ? previewFramework(snapshot, {
+              ...settings({}),
+              context: String(plan.context),
+              parallel: String(plan.parallel),
+              gpuLayers: String(plan.gpuLayers),
+            })
+          : undefined;
+      return `Simulation\n${JSON.stringify({ profile: snapshot.resourceProfile ?? { rule: "phase2-resource-v1", kvLayout: "f16-f16" }, ...(isNewEngine(plan.engine) ? { engine: plan.engine, rule: framework(plan.engine).rule, version: framework(plan.engine).version } : {}), ...(preview?.kind === "simulation" ? { estimated: preview.evidence, conditions: preview.binding?.ok === false ? preview.binding.issue.message : preview.note } : {}), observed: resourceEvents.map((e) => e.diagnostic), note: resourceEvents.length ? "Recorded run, not runtime measurements" : preview ? "Conditional simulation estimate, not a deployed service" : "No run evidence yet. Run or query context capacity." }, null, 2)}`;
     }
     if (command === "config" && action === "cancel" && argc === 2) {
       this.#configPreview = undefined;
@@ -365,14 +381,15 @@ export class WorkspaceShell {
         target: device.id,
         patch: { capacityBytes: integer(value.slice(0, -3)) * GiB },
       });
-    } else if (
-      command === "engine" &&
-      action === "set" &&
-      argc === 3 &&
-      (key === "llama.cpp" || key === "ollama")
-    )
+    } else if (command === "engine" && action === "set" && argc === 3) {
+      if (!isSimulationEngine(key))
+        throw new Error(
+          isFrameworkId(key)
+            ? `${framework(key).label} is reference-only`
+            : "Unsupported virtual framework",
+        );
       configure({ engine: key });
-    else if (
+    } else if (
       command === "model" &&
       action === "select" &&
       argc === 3 &&

@@ -39,3 +39,8 @@
 ## Phase 15 · 查看一次终态与只读历史
 
 工作台按工作区对象独立记住已对齐的运行编号，来回切换 A/B 不重放旧终态。事件筛选只改视图；隐藏事件可用原筛选下的返回入口。对照按已有连续性证据展示失效关系和不可比原因；重接不能修复历史证据。历史原关系及原 ID 继续可查，不追加字段到项目/轨迹。
+
+
+## Phase 16
+
+New frameworks use the same stage numbers, fault and transactional reservation behavior. The existing KV_CACHE_ESTIMATED and RESOURCE_CHECK_COMPLETED events carry engine-specific evidence only for the new rules. The budget inverse uses the same candidate arithmetic. No extra event or runtime process is added.

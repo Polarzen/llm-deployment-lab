@@ -7,7 +7,13 @@ import { virtualPath, virtualRead } from "./workspace-files.ts";
 
 export const configRule = "offline-config/1";
 
-import { engineVersions } from "./engine-versions.ts";
+import {
+  framework,
+  isFrameworkId,
+  isNewEngine,
+  isSimulationEngine,
+  simulationEngineVersions,
+} from "./inference-frameworks.ts";
 
 export type ConfigField = "engine" | "model" | "context" | "parallel" | "gpuLayers" | "precision";
 export const configFields: readonly ConfigField[] = [
@@ -251,13 +257,22 @@ function parseDraft(
       if (field !== "engineVersion" && field !== "kvLayout" && !fields.includes(field as Field))
         reject("UNKNOWN_ARGUMENT", field, "Unknown simulation config field");
     const engine = Object.hasOwn(obj, "engine") ? obj.engine : base.engine;
-    if (engine !== "ollama" && engine !== "llama.cpp")
-      reject("INVALID", "engine", "Expected llama.cpp or ollama");
-    if (Object.hasOwn(obj, "engineVersion") && obj.engineVersion !== engineVersions[engine])
+    if (!isSimulationEngine(engine))
+      reject(
+        "INVALID",
+        "engine",
+        isFrameworkId(engine)
+          ? `${framework(engine).label} is reference-only`
+          : "Unsupported simulated framework",
+      );
+    if (
+      Object.hasOwn(obj, "engineVersion") &&
+      obj.engineVersion !== simulationEngineVersions[engine]
+    )
       reject(
         "UNSUPPORTED_VERSION",
         "engineVersion",
-        `Supported reference: ${engineVersions[engine]}`,
+        `Supported reference: ${simulationEngineVersions[engine]}`,
       );
     const edits: Edit[] = [];
     for (const field of fields) {
@@ -343,6 +358,14 @@ function measure(state: WorkspaceSnapshot, settings: DeploymentSettings): object
     const run = simulateDeployment(state, settings);
     return {
       status: run.status,
+      ...(isNewEngine(settings.engine)
+        ? {
+            engine: settings.engine,
+            rule: framework(settings.engine).rule,
+            engineVersion: framework(settings.engine).version,
+            kv: run.events.find((e) => e.type === "KV_CACHE_ESTIMATED")?.diagnostic.inputs ?? null,
+          }
+        : {}),
       resourceCheck:
         run.events.find((event) => event.type === "RESOURCE_CHECK_COMPLETED")?.diagnostic?.inputs ??
         null,
@@ -385,7 +408,11 @@ export function previewConfig(state: WorkspaceSnapshot, rawPath: string) {
   try {
     assertSettings(settings, state.customModels, resourceProfile);
   } catch (cause) {
-    reject("INVALID", path, cause instanceof Error ? cause.message : "Invalid configuration");
+    const message = cause instanceof Error ? cause.message : "Invalid configuration";
+    const field = [...fields, "kvLayout"].find(
+      (key) => message.startsWith(key + ":") || message.startsWith(key + " "),
+    );
+    reject("INVALID", field ?? path, message);
   }
   const mayApply = plan.status === "idle" || plan.status === "failed";
   return {
@@ -393,7 +420,7 @@ export function previewConfig(state: WorkspaceSnapshot, rawPath: string) {
     revision: state.revision,
     mayApply,
     rule: configRule,
-    engineVersion: engineVersions[settings.engine],
+    engineVersion: simulationEngineVersions[settings.engine],
     affectedService: { id: plan.engineDeviceId, status: plan.status },
     settings,
     ...(resourceProfile ? { resourceProfile } : {}),

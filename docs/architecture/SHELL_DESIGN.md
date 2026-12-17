@@ -19,3 +19,8 @@
 只参考 [llama.cpp 84bfd4a](https://github.com/ggml-org/llama.cpp/blob/84bfd4ac407f18f337ba0ec67afac53b8b383d81/common/arg.cpp)。在模拟提示符输入 `llama-server -m virtual-model.gguf -ngl 32 -c 8192`。三个短参数各一次，可调换顺序。-m 只匹配该字面量，映射至 gqa，不查文件。-ngl 是请求的 GPU 层数，-c 是请求上下文，均为十进制整数，单序列 parallel 固定为 1，保留硬件和精度。全部验证后一次提交，不自动运行。超范围值、重复参数、长选项、auto、all、模型 URL 和额外标志均拒绝。与上游自动拟合、实际层放置和默认值的差异见[版本审查](../research/ENGINES.md)。
 
 其他引擎命令、历史管理、Tab 补全和参数提示未实现。后续终端将输入交给同一解释器，渲染器不能提供 PTY 或宿主命令通道。
+
+
+## Phase 16
+
+Use engine set vllm or engine set sglang on a valid idle configuration after virtual OS registration. resource explain shows rule, version and a conditional pre-run estimate or recorded evidence. DeepInfer and TensorRT-LLM are desktop reference previews, not Shell targets. No new execution mechanism or host flags.

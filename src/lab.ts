@@ -16,6 +16,7 @@ import {
   targetFaults,
   withoutFields,
 } from "./faults.ts";
+import { framework, frameworkKv, type NewEngine, tokenBudget } from "./inference-frameworks.ts";
 import { estimateKv, type KvEvidenceBasis, type KvLayout } from "./kv-layout.ts";
 import { type CapacityCheck, checkResources } from "./resource-check.ts";
 import type { ByteEvidence } from "./resource-evidence.ts";
@@ -97,6 +98,7 @@ export class Lab {
   readonly #faults: Fault[];
   readonly #faultRun: FaultRun | undefined;
   readonly #kvProfile: Phase3KvProfile | undefined;
+  readonly #frameworkEngine: NewEngine | undefined;
   #applied = new Set<string>();
   #config: Config;
   #state = initialState();
@@ -110,7 +112,9 @@ export class Lab {
     storageEvidence?: ByteEvidence,
     faultRun?: FaultRun,
     kvProfile?: Phase3KvProfile,
+    frameworkEngine?: NewEngine,
   ) {
+    this.#frameworkEngine = frameworkEngine;
     this.#kvProfile = kvProfile ? structuredClone(kvProfile) : undefined;
     this.#storageEvidence = storageEvidence ? structuredClone(storageEvidence) : undefined;
     this.#catalog = structuredClone(catalog);
@@ -332,6 +336,27 @@ export class Lab {
         const { model } = state;
         invariant(model, "Simulation model is missing");
         const { layers, kvHeads, headDim } = model;
+        if (this.#frameworkEngine) {
+          const result = frameworkKv(this.#frameworkEngine, config, model);
+          this.#state = { ...state, kvBytes: result.kvBytes };
+          return {
+            category: "Analytical Estimate",
+            rule: result.rule,
+            inputs: {
+              context: config.context,
+              parallel: config.parallel,
+              ...result,
+              engineVersion: framework(this.#frameworkEngine).version,
+            },
+            assumptions: [
+              this.#frameworkEngine === "vllm"
+                ? "Lab reserves independent 16-token blocks per sequence."
+                : "Lab reserves one slot per logical token.",
+              "Full GPU / FP16. No sharing, runtime overhead, or real hardware claims.",
+            ],
+            unknowns: ["Runtime, backend, hardware compatibility and over-allocation"],
+          };
+        }
         if (this.#kvProfile) {
           const result = estimateKv({
             layers,
@@ -415,6 +440,23 @@ export class Lab {
             gpuLayers: config.gpuLayers,
             layers: model.layers,
             ...capacity,
+            ...(this.#frameworkEngine
+              ? {
+                  framework: this.#frameworkEngine,
+                  engineVersion: framework(this.#frameworkEngine).version,
+                  inferenceRule: framework(this.#frameworkEngine).rule,
+                  ...(this.#frameworkEngine === "sglang"
+                    ? {
+                        tokenBudget: tokenBudget(
+                          unavailable ? null : capacity.gpu.availableBytes,
+                          weightBytes,
+                          frameworkKv(this.#frameworkEngine, config, model)
+                            .bytesPerTokenPerSequence,
+                        ),
+                      }
+                    : {}),
+                }
+              : {}),
             ...(active.length
               ? {
                   activeFaults: active.map((fault) => fault.id),

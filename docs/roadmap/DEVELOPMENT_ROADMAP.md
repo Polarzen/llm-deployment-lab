@@ -19,6 +19,7 @@
 |14 工作台易用性|完整身份与短标签、参数规模、深色微调、按运行返回和按池对照|[详细 GOAL](PHASE_14_GOAL.zh-CN.md) · [验收](../PHASE_14_EXPERIMENTS.md) · [交付](../PHASE_14_FINAL_REPORT.md)|
 
 |15 布局预检与工作台回归|保留双方案原始输入、单侧修正、焦点和历史证据|[GOAL](PHASE_15_GOAL.zh-CN.md) · [验收](../PHASE_15_EXPERIMENTS.md) · [交付](../PHASE_15_FINAL_REPORT.md)|
+|16 推理框架模拟|vLLM 逐序列块预留、SGLang Token 槽预算；DeepInfer 和 TensorRT-LLM 仅预检|[GOAL](PHASE_16_GOAL.zh-CN.md) · [验收](../PHASE_16_EXPERIMENTS.md) · [交付](../PHASE_16_FINAL_REPORT.md)|
 
 ## 状态与基线
 

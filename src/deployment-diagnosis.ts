@@ -2,6 +2,7 @@ import { prepareDeployment } from "./deployment.ts";
 import type { Binding } from "./deployment-binding.ts";
 import { allocate } from "./domain.ts";
 import type { Fault } from "./faults.ts";
+import { framework, isNewEngine } from "./inference-frameworks.ts";
 import type { SimulationEvent } from "./lab.ts";
 import type { RunRecord } from "./run-record.ts";
 import type { Device, WorkspaceSnapshot } from "./workspace.ts";
@@ -91,6 +92,10 @@ function capture(
     failed: e.after.status === "failed",
     ...eventLink(e, binding),
   }));
+  const resourceFramework = framework(settings.engine);
+  const kvEvidence = steps.find((e) => e.type === "KV_CACHE_ESTIMATED")?.diagnostic.inputs as
+    | { slots?: number; logicalTokens?: number; paddingBytes?: number }
+    | undefined;
   const check = steps.find((e) => e.type === "RESOURCE_CHECK_COMPLETED");
   const weights = check?.after.weightBytes,
     kv = check?.after.kvBytes;
@@ -133,8 +138,17 @@ function capture(
     stale: false,
     limited: !record || record.overflow,
     storageUnknown: fileEvidence.bytes === null,
-    layout: after.resourceProfile?.kvLayout,
-    rule: after.resourceProfile?.rule,
+    layout: isNewEngine(settings.engine) ? "f16-f16" : after.resourceProfile?.kvLayout,
+    rule: resourceFramework.rule ?? after.resourceProfile?.rule,
+    framework: resourceFramework.label,
+    engineVersion: resourceFramework.version,
+    frameworkEvidence: isNewEngine(settings.engine)
+      ? {
+          slots: kvEvidence?.slots ?? null,
+          logicalTokens: kvEvidence?.logicalTokens ?? null,
+          paddingBytes: kvEvidence?.paddingBytes ?? null,
+        }
+      : null,
     check: check?.id,
     checkRule: check?.diagnostic.rule,
   };
@@ -254,8 +268,27 @@ export function compareDiagnosis(a: Diagnosis, b: Diagnosis) {
                 : !a.checkRule
                   ? "检查依据缺失"
                   : null);
+    const canMeasureCrossRule =
+      !reason &&
+      a.settings.model === b.settings.model &&
+      a.settings.precision === b.settings.precision &&
+      a.layout === b.layout &&
+      !left.unavailable &&
+      !right.unavailable &&
+      left.result !== undefined &&
+      right.result !== undefined &&
+      (a.frameworkEvidence !== null || b.frameworkEvidence !== null);
     return {
       pool: left.pool,
+      demandDelta:
+        canMeasureCrossRule && left.result && right.result
+          ? right.result.requiredBytes - left.result.requiredBytes
+          : null,
+      budgetDelta:
+        canMeasureCrossRule && right.margin !== null && left.margin !== null
+          ? right.margin - left.margin
+          : null,
+      committedDelta: canMeasureCrossRule ? right.added - left.added : null,
       capacityReason,
       deltaReason,
       capacity:

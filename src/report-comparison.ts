@@ -1,3 +1,4 @@
+import { inferenceRules } from "./inference-frameworks.ts";
 import { referenceModels, workspaceModels } from "./model-registry.ts";
 import type { ReadableReport } from "./report-review.ts";
 
@@ -16,7 +17,9 @@ const fields = [
 ] as const;
 const rootFields = ["weightsBytes", "kBytes", "vBytes", "kvBytes", "fileBytes"] as const;
 const done = (p: ReportRow | undefined): p is Done => !!p && p.status !== "not-run";
-function delta(left: number | null, right: number | null) {
+function delta(left: number | null, right: number | null, comparable = true) {
+  if (!comparable)
+    return { left, right, difference: null, reason: "different-framework-rules" as const };
   if (left === null || right === null)
     return { left, right, difference: null, reason: "unknown" as const };
   const d = right - left;
@@ -69,6 +72,7 @@ function shapeRow(
   r: ReportRow | undefined,
   leftRole: (id: string) => string,
   rightRole: (id: string) => string,
+  comparable: boolean,
 ) {
   const state = !l
     ? "right-only"
@@ -83,15 +87,15 @@ function shapeRow(
             : "both-executed";
   const pair = done(l) && done(r) ? ([l, r] as const) : null;
   const measured = pair
-    ? rootFields.map((name) => ({ name, ...delta(pair[0][name], pair[1][name]) }))
+    ? rootFields.map((name) => ({ name, ...delta(pair[0][name], pair[1][name], comparable) }))
     : [];
   const resources = pair
     ? pools.map((name) => {
         const left = pair[0].resources[name],
           right = pair[1].resources[name];
-        const budget = delta(left.budgetBytes, right.budgetBytes);
-        const required = delta(left.requiredBytes, right.requiredBytes);
-        const margin = delta(left.differenceBytes, right.differenceBytes);
+        const budget = delta(left.budgetBytes, right.budgetBytes, comparable);
+        const required = delta(left.requiredBytes, right.requiredBytes, comparable);
+        const margin = delta(left.differenceBytes, right.differenceBytes, comparable);
         const cause =
           budget.difference === null || required.difference === null
             ? "insufficient-evidence"
@@ -105,7 +109,10 @@ function shapeRow(
         return {
           name,
           cause,
-          fields: fields.map((field) => ({ field, ...delta(left[field], right[field]) })),
+          fields: fields.map((field) => ({
+            field,
+            ...delta(left[field], right[field], comparable),
+          })),
           deltaConserved:
             budget.difference === null || required.difference === null || margin.difference === null
               ? null
@@ -122,13 +129,14 @@ function shapeRow(
           leftRole(e.target) !== rightRole(pair[1].events[i]?.target ?? ""),
       )
     : -1;
-  const firstEventDifference = !pair
-    ? null
-    : stageDifference >= 0
-      ? stageDifference
-      : pair[0].events.length === pair[1].events.length
-        ? null
-        : Math.min(pair[0].events.length, pair[1].events.length);
+  const firstEventDifference =
+    !pair || !comparable
+      ? null
+      : stageDifference >= 0
+        ? stageDifference
+        : pair[0].events.length === pair[1].events.length
+          ? null
+          : Math.min(pair[0].events.length, pair[1].events.length);
   const numericChange =
     measured.some((x) => x.difference !== null && x.difference !== 0) ||
     resources.some((x) => x.fields.some((f) => f.difference !== null && f.difference !== 0));
@@ -145,7 +153,7 @@ function shapeRow(
     resources,
     numericChange,
     firstEventDifference,
-    conclusionChange: pair ? pair[0].conclusion !== pair[1].conclusion : false,
+    conclusionChange: pair && comparable ? pair[0].conclusion !== pair[1].conclusion : false,
   };
 }
 
@@ -299,6 +307,8 @@ function compareConditions(l: ReadableReport, r: ReadableReport) {
 export function compareReports(left: ReadableReport, right: ReadableReport) {
   const l = overview(left),
     r = overview(right);
+  const newRule = (rule: string) => rule === inferenceRules.vllm || rule === inferenceRules.sglang;
+  const mismatch = l.rule !== r.rule && (newRule(l.rule) || newRule(r.rule));
   const lmap = new Map(left.points.map((p) => [p.value, p]));
   const rmap = new Map(right.points.map((p) => [p.value, p]));
   const values = [...new Set([...l.values, ...r.values])].sort((x, y) => x - y);
@@ -306,7 +316,9 @@ export function compareReports(left: ReadableReport, right: ReadableReport) {
     rRole = locateRoles(right);
   const rows =
     l.axis === r.axis
-      ? values.map((value) => shapeRow(value, lmap.get(value), rmap.get(value), lRole, rRole))
+      ? values.map((value) =>
+          shapeRow(value, lmap.get(value), rmap.get(value), lRole, rRole, !mismatch),
+        )
       : [];
   const common = rows.filter((row) => lmap.has(row.value) && rmap.has(row.value));
   const completed = common.filter((row) => row.state === "both-executed");
@@ -315,6 +327,9 @@ export function compareReports(left: ReadableReport, right: ReadableReport) {
     version: 1,
     mode: "Simulation",
     direction: "right-minus-left",
+    ...(mismatch
+      ? { incompatible: "Different framework resource rules: source evidence is shown separately." }
+      : {}),
     left: l,
     right: r,
     alignment:

@@ -1,6 +1,6 @@
 import { assertSettings, type DeploymentSettings, workspaceContextCapacity } from "./deployment.ts";
-import { engineVersions } from "./engine-versions.ts";
 import type { Experiment } from "./experiment.ts";
+import { simulationEngineVersions } from "./inference-frameworks.ts";
 import type { SimulationEvent } from "./lab.ts";
 import { referenceModels, workspaceModels } from "./model-registry.ts";
 import type { PoolCheck } from "./resource-check.ts";
@@ -87,7 +87,7 @@ function summarize(state: WorkspaceSnapshot, settings: DeploymentSettings) {
   return {
     settings: {
       engine: settings.engine,
-      engineVersion: engineVersions[settings.engine],
+      engineVersion: simulationEngineVersions[settings.engine],
       engineDevice: rename(settings.engineDeviceId),
       modelDevice: rename(settings.modelDeviceId),
       context: settings.context,

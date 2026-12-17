@@ -1,6 +1,6 @@
 # Project migration and A/B isolation
 
-A `.llmlab` file is input, not a running process. The Windows desktop opens both schema v1 and schema v2 using the existing local file dialog and strict 1 MiB UTF-8 cap. The JSON scanner rejects duplicate members and excessive nesting. Documents open into a staged, isolated workspace. If any field, rule reference, fault, layout entry, or virtual resource is invalid, the current project is not replaced.
+A `.llmlab` file is input, not a running process. The Windows desktop opens project schema v1–v4 using the existing local file dialog and strict 1 MiB UTF-8 cap. The JSON scanner rejects duplicate members and excessive nesting. Documents open into a staged, isolated workspace. If any field, rule reference, fault, layout entry, or virtual resource is invalid, the current project is not replaced.
 
 | Schema | Behavior |
 | --- | --- |
@@ -17,7 +17,7 @@ In a scene, run or step the simulation, optionally pause and resume, and stop it
 
 Trace version 1 records the pinned simulator/config/fault/engine rules, stopped virtual topology and effective settings, model metadata, pre-run reservations, fault plan, logical actions and checkpoints, and the observed event sequence and ledger. No random process or seed is used. Replaying recomputes each action through Workspace and the Lab scheduler. It reports the first divergent checkpoint or event field, followed by ledger and terminal outcome checks. Wall-clock presentation, transport IDs and origins of replayed actions, and allocation presentation source are excluded. Event source, sequence and diagnostic details are compared. Stop/Reset retains historical evidence immediately before clearing events and releasing runtime allocations; the post-stop idle state and zero logical event count are checked separately. The trace does not duplicate the virtual file bodies or layout; those remain scene inputs in the project.
 
-A project including traces remains within 1 MiB, with the same depth and duplicate-key protection. Each trace has at most 64 actions, 64 expected events, eight faults and 96 pre-run reservations. Excess is reported rather than silently cropped. Unknown versions or malformed structure fail during staged open; well-formed but altered evidence remains inert and reports a mismatch on explicit verification.
+A project including traces remains within 1 MiB, with the same depth and duplicate-key protection. Each trace has at most 64 actions, 64 expected events, eight faults and 96 pre-run reservations. Excess is reported rather than silently cropped. Unknown versions or malformed structure fail during staged open. Altered legacy evidence remains inert and reports the first mismatch on explicit verification. Phase 16 trace v3 also recomputes during staged open; mismatch rejects the enclosing input without replacing the active project.
 
 The Windows E11 smoke substitutes only file dialog selections, while exercising real IPC, files, validation and rendering. It steps, pauses, resumes, saves with a trace, reopens stopped, verifies successfully, and changes event 2’s diagnostic rule in a separate fixture to assert exact first-difference reporting.
 
@@ -49,3 +49,8 @@ Project v1 and experiment v2/v3 are unchanged. The opened outer schema is rememb
 ## Phase 13 · 部署诊断
 
 该阶段不新增文件字段。会话摘要保存在 Workspace 私有字段，snapshot、lastRun 与输入序列化契约不变。保存后仍可查看现场摘要，重新打开只恢复项目输入和可选轨迹。复制 B、实验候选、轨迹验证各自持有独立工作区。A/B 切换保留原场景实例，冻结规则继续由 dispatch 强制执行。
+
+
+## Phase 16
+
+Project v4 reuses the stopped v1-shaped workspace payload. It is required by a vLLM or SGLang deployment or a v3 trace, including only B. Legacy v1–v3 projects and v1–v2 traces cannot carry the new deployment or command. New rule metadata fixes all four executable references and both Phase 16 resource rule IDs. A trace v3 stores a nullable explicit K/V resource profile; null means historical implicit FP16 and does not change the engine-specific formula. Project drafts/reference samples and runtime allocations do not persist.

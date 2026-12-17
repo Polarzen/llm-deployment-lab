@@ -1,3 +1,6 @@
+import { FrameworkPanel } from "./framework-panel.tsx";
+import { previewFramework, type FrameworkDraft } from "../src/framework-preflight.ts";
+import { frameworkCatalog, isFrameworkId, isSimulationEngine } from "../src/inference-frameworks.ts";
 import {deviceLabels} from "../src/workspace-identity.ts";
 import {Identity,Target,Links,Metadata,caption,full} from "./identity.tsx";
 import React, { useEffect, useRef, useState } from "react";
@@ -256,6 +259,10 @@ function App(){
   const modelDevices=snapshot.devices.filter(d=>d.kind==="model");
   const selectedEngine=deployment?.engineDeviceId??engineDevices[0]?.id??"";
   const selectedModel=deployment?.modelDeviceId??modelDevices[0]?.id??"";
+  const deploymentForm=useRef<HTMLFormElement>(null);
+  const registration=useRef<{id:string;software:string}|null>(null);
+  const [candidateDraft,setCandidateDraft]=useState<FrameworkDraft>();
+  const formKey="deployment-"+configSession+JSON.stringify([selectedEngine,selectedModel,deployment?.engine,deployment?.model,deployment?.context,deployment?.precision,deployment?.gpuLayers,deployment?.parallel]);
   const busy=["running","paused","ready"].includes(deployment?.status??"");
   const editBlocked=busy||workspace.inputsFrozen;
   const dispatch=(action:Input, expectedRevision=workspace.snapshot.revision)=>{
@@ -315,7 +322,7 @@ function App(){
       const text=encodeExperiment(project,includeTrace);
       const result=await window.projectFiles.save(text);
       if(result){
-        const sourceSchema=JSON.parse(text).schemaVersion as 2|3;
+        const sourceSchema=JSON.parse(text).schemaVersion as 2|3|4;
         setProject(old=>activeScene(old).workspace===workspace?{...old,sourceSchema}:old);
       }
       if(result)setMessage(`已保存 ${result}`);
@@ -324,15 +331,34 @@ function App(){
   async function open(){
     try {const text=await window.projectFiles.open();if(text!==null){const opened=decodeExperiment(text);replace(opened);setIncludeTrace(Boolean(opened.a.importedTrace||opened.b?.importedTrace));}}catch(e){setMessage(errorText(e));}
   }
+  function readDraft(form:FormData):FrameworkDraft|undefined{
+    const engine=form.get("engine");
+    if(!isFrameworkId(engine))return;
+    return {engine,engineDeviceId:String(form.get("engineDeviceId")??""),modelDeviceId:String(form.get("modelDeviceId")??""),model:String(form.get("model")??""),context:String(form.get("context")??""),parallel:String(form.get("parallel")??""),gpuLayers:String(form.get("gpuLayers")??""),precision:String(form.get("precision")??"")};
+  }
+  React.useLayoutEffect(()=>{const node=deploymentForm.current;setCandidateDraft(node?readDraft(new FormData(node)):undefined);},[formKey,sweepOpen]);
+  React.useLayoutEffect(()=>{if(registration.current?.id!==selected)return;const item=registration.current; registration.current=null;focusControl(item.software ? "[data-register="+JSON.stringify(item.software)+"]" : "#edit-target");},[selected]);
+  function setFormField(field:string,value:string){
+    const node=deploymentForm.current;
+    const control=node?.elements.namedItem(field);
+    if(!node || !(control instanceof HTMLInputElement || control instanceof HTMLSelectElement))return;
+    control.value=value;
+    setCandidateDraft(readDraft(new FormData(node)));
+    focusControl("[name="+field+"]");
+  }
+  const currentPreview=candidateDraft?previewFramework(snapshot,candidateDraft):undefined;
+  const blockedCandidate=currentPreview?.kind==="reference" || Boolean(candidateDraft && deployment && candidateDraft.engine!==deployment.engine && isSimulationEngine(candidateDraft.engine));
   function configure(form:FormData){
     const engineDeviceId=String(form.get("engineDeviceId")??"");
     const modelDeviceId=String(form.get("modelDeviceId")??"");
     if (!engineDeviceId || !modelDeviceId) {setMessage("请选择引擎和模型设备");return;}
     const raw={engine:String(form.get("engine")),model:String(form.get("model")),context:String(form.get("context")),
       parallel:String(form.get("parallel")),gpuLayers:String(form.get("gpuLayers")),precision:String(form.get("precision"))};
-    dispatch({type:"CONFIGURE_DEPLOYMENT",raw,settings:{engineDeviceId,modelDeviceId,engine:raw.engine==="ollama"?"ollama":"llama.cpp",
-      model:raw.model,context:Number(raw.context),parallel:Number(raw.parallel),
-      gpuLayers:Number(raw.gpuLayers),precision:raw.precision==="int8"?"int8":"fp16"}});
+    const draft=readDraft(form);
+    if(!draft){setMessage("未知推理框架");return;}
+    const checked=previewFramework(workspace.snapshot,draft);
+    if(checked.kind!=="simulation" || !checked.settings || checked.issues.length){setMessage("请先处理框架配置冲突。");return;}
+    dispatch({type:"CONFIGURE_DEPLOYMENT",raw,settings:checked.settings},snapshot.revision);
   }
   const defaults:Record<string,Position>={host:{x:205,y:0},engine:{x:668,y:0},cpu:{x:0,y:220},gpu:{x:166,y:270},ram:{x:332,y:220},os:{x:498,y:270},model:{x:710,y:220}};
   const nodes=snapshot.devices.map((d,i)=>({id:d.id,data:{label:<span data-role={d.kind} data-caption={names[d.kind].toLowerCase()===d.name.toLowerCase()?undefined:names[d.kind]}>{label(d)}{d.enabled?"":"（禁用）"}</span>},type:"default",position:positions.get(d.id)??(snapshot.devices.find(o=>o.kind===d.kind)===d?defaults[d.kind]:undefined)??{x:(i%4)*180,y:390+Math.floor(i/4)*100},selected:d.id===selected,className:highlight?.ids.includes(d.id)?"located":""}));
@@ -346,7 +372,7 @@ function App(){
   return <>{adapterOpen&&<AdapterPanel onClose={()=>{restoreAdapterFocus.current=true;setAdapterOpen(false);}}/>}{samplingOpen&&<SamplingPanel onClose={()=>{restoreSamplingFocus.current=true;setSamplingOpen(false);}}/>}{reviewOpen&&<ReportReviewPanel onClose={()=>setReviewOpen(false)}/>}<main className={reviewOpen||samplingOpen||adapterOpen?"app-review-hidden":sweepOpen?"sweep-mode":undefined} inert={reviewOpen||samplingOpen||adapterOpen}>
     <header className="top"><div><h1>LLM Deployment Lab</h1><small>本地部署仿真 · 不启动推理引擎</small></div><span className="pill">Simulation</span><span className="grow"/><button onClick={()=>{if(window.confirm("新建实验并替换当前工作区？")){setIncludeTrace(false);replace(initial(false));}}}>新建</button><button onClick={()=>{if(window.confirm("加载参考实验并替换当前工作区？")){setIncludeTrace(false);replace(initial(true));}}}>参考实验</button><button onClick={open}>打开</button><label><input type="checkbox" aria-label="保存时附带轨迹" checked={includeTrace} onChange={e=>setIncludeTrace(e.target.checked)}/>保存时附带轨迹</label><button onClick={save}>保存 / 另存为</button></header>
     <section className="toolbar"><input value={project.name} maxLength={120} aria-label="项目名称" onChange={e=>setProject({...project,name:e.target.value})}/>
-      <button onClick={()=>dispatch({type:"START_SIMULATION"})}>Run</button><button onClick={()=>dispatch({type:"STEP_SIMULATION"})}>Step</button><button onClick={()=>dispatch({type:"PAUSE_SIMULATION"})}>Pause</button><button onClick={()=>dispatch({type:"RESUME_SIMULATION"})}>Resume</button><button onClick={()=>dispatch({type:"STOP_SIMULATION"})}>Stop</button><button onClick={()=>dispatch({type:"RESET_SIMULATION"})}>Reset</button>
+      <button disabled={blockedCandidate} onClick={()=>dispatch({type:"START_SIMULATION"})}>Run</button><button disabled={blockedCandidate} onClick={()=>dispatch({type:"STEP_SIMULATION"})}>Step</button><button onClick={()=>dispatch({type:"PAUSE_SIMULATION"})}>Pause</button><button onClick={()=>dispatch({type:"RESUME_SIMULATION"})}>Resume</button><button onClick={()=>dispatch({type:"STOP_SIMULATION"})}>Stop</button><button onClick={()=>dispatch({type:"RESET_SIMULATION"})}>Reset</button>
       <button aria-pressed={project.active==="A"} onClick={()=>changeScene("A")}>场景 A</button><button aria-pressed={project.active==="B"} disabled={!project.b} onClick={()=>changeScene("B")}>场景 B</button>
       <button onClick={copyA}>{project.b?"恢复 B":"冻结 A 并复制 B"}</button><span data-testid="scenario-active">{project.active}{workspace.inputsFrozen?" · 冻结":""}</span>
       <button data-testid="toggle-review" disabled={sweepOpen||deployment?.status==="deploying"||deployment?.status==="paused"} onClick={()=>setReviewOpen(true)}>{'\u62a5\u544a\u590d\u6838 \u00b7 Simulation'}</button>
@@ -400,18 +426,22 @@ function App(){
           {current.capacityBytes!==undefined&&<label>容量 (GiB)<input name="size" type="number" min="0" step="any" defaultValue={drafts.current.get(current.id)?.size??current.capacityBytes/GiB}/></label>}
           <div className="row"><button disabled={editBlocked}>应用设备</button><button type="button" disabled={editBlocked} onClick={()=>dispatch({type:"UPDATE_DEVICE",target:current.id,patch:{enabled:!current.enabled}})}>{current.enabled?"禁用":"启用"}</button><button type="button" disabled={editBlocked} onClick={()=>dispatch({type:"DELETE_DEVICE",target:current.id})}>删除</button></div>
           {current.kind==="os"&&<div className="row">{(["windows","linux"] as const).map(platform=><button key={platform} type="button" disabled={editBlocked} onClick={()=>dispatch({type:"CONFIGURE_VIRTUAL_OS",target:current.id,platform,hostname:"lab",version:null})}>{platform}</button>)}
-          {(["llama.cpp","ollama"] as const).map(software=><button key={software} data-register={software} type="button" disabled={editBlocked} onClick={()=>dispatch({type:"INSTALL_VIRTUAL_SOFTWARE",target:current.id,software})}>登记 {software}</button>)}</div>}
+          {(["llama.cpp","ollama","vllm","sglang"] as const).map(software=><button key={software} data-register={software} type="button" disabled={editBlocked} onClick={()=>dispatch({type:"INSTALL_VIRTUAL_SOFTWARE",target:current.id,software})}>登记 {software}</button>)}{candidateDraft&&<button type="button" onClick={()=>focusControl("[name=engine]")}>返回推理框架</button>}</div>}
         </form>}
-        <form className="fields divider" key={"deployment-"+configSession+JSON.stringify([selectedEngine,selectedModel,deployment?.engine,deployment?.model,deployment?.context,deployment?.precision,deployment?.gpuLayers,deployment?.parallel])} onSubmit={e=>{e.preventDefault();configure(new FormData(e.currentTarget));}}>
+        <form ref={deploymentForm} className="fields divider" key={formKey} onChange={e=>setCandidateDraft(readDraft(new FormData(e.currentTarget)))} onSubmit={e=>{e.preventDefault();configure(new FormData(e.currentTarget));}}>
           <h2>部署方案</h2>
           <Target snapshot={snapshot} candidates={engineDevices} name="engineDeviceId" title="引擎设备" initial={selectedEngine}/>
           <Target snapshot={snapshot} candidates={modelDevices} name="modelDeviceId" title="模型设备" initial={selectedModel}/>
-          <label>引擎<select name="engine" defaultValue={deployment?.engine}><option>llama.cpp</option><option>ollama</option></select></label>
+          <label>推理框架<select name="engine" aria-label="推理框架" disabled={editBlocked} defaultValue={deployment?.engine??"llama.cpp"}>{frameworkCatalog.map(row=><option key={row.id} value={row.id}>{row.label}</option>)}</select></label>
+          {candidateDraft&&<FrameworkPanel key={configSession+":"+candidateDraft.engine} state={snapshot} draft={candidateDraft} locked={editBlocked} cancel={()=>setFormField("engine",deployment?.engine??"llama.cpp")} repair={(field,value)=>{
+            if(field==="kvLayout"){const panel=document.querySelector<HTMLDetailsElement>("[data-testid=phase3-resources]");if(panel)panel.open=true;focusControl("[aria-label="+JSON.stringify("K/V 布局")+"]");}
+            else setFormField(field,value);
+          }} locate={(id,software)=>{registration.current={id,software};if(selected===id){registration.current=null;focusControl(software?"[data-register="+JSON.stringify(software)+"]":"#edit-target");}else setSelected(id);}}/>}
           <Metadata initial={deployment?.model??"gqa"} models={[...models,...snapshot.customModels]}/>
-          <label>上下文<input name="context" type="number" min="1" defaultValue={deployment?.context??4096}/></label>
-          <label>并发<input name="parallel" type="number" min="1" defaultValue={deployment?.parallel??1}/></label>
-          <label>GPU 层<input name="gpuLayers" type="number" min="0" defaultValue={deployment?.gpuLayers??32}/></label>
-          <label>精度<select name="precision" defaultValue={deployment?.precision}><option>fp16</option><option>int8</option></select></label><button disabled={editBlocked||!snapshot.devices.some(d=>d.kind==="engine")||!snapshot.devices.some(d=>d.kind==="model")}>应用部署</button>
+          <label>上下文<input name="context" type="text" inputMode="numeric" defaultValue={deployment?.context??4096}/></label>
+          <label>并发<input name="parallel" type="text" inputMode="numeric" defaultValue={deployment?.parallel??1}/></label>
+          <label>GPU 层<input name="gpuLayers" type="text" inputMode="numeric" defaultValue={deployment?.gpuLayers??32}/></label>
+          <label>精度<select name="precision" defaultValue={deployment?.precision}><option>fp16</option><option>int8</option></select></label><button disabled={editBlocked||currentPreview?.kind==="reference"||Boolean(currentPreview?.kind==="simulation"&&currentPreview.issues.length)||!snapshot.devices.some(d=>d.kind==="engine")||!snapshot.devices.some(d=>d.kind==="model")}>应用部署</button>
         </form>
         <form className="fields divider" onSubmit={e=>{e.preventDefault();try {const metadata=JSON.parse(String(new FormData(e.currentTarget).get("modelJson")));dispatch({type:"REGISTER_MODEL",metadata});}catch(problem){setMessage(errorText(problem));}}}>
           <label>登记本地模型元数据<textarea name="modelJson" maxLength={8192} rows={3} placeholder="粘贴本地 JSON；不读取权重"/></label><button disabled={editBlocked}>登记模型</button>

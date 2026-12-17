@@ -1,6 +1,12 @@
 import { parseModel } from "./domain.ts";
-import { engineVersions } from "./engine-versions.ts";
 import { faultKinds } from "./faults.ts";
+import {
+  frameworkKv,
+  inferenceRules,
+  isNewEngine,
+  isSimulationEngine,
+  simulationEngineVersions,
+} from "./inference-frameworks.ts";
 import { estimateKv } from "./kv-layout.ts";
 import { referenceModels } from "./model-registry.ts";
 import { readSweepReport, reportLimit } from "./sweep-report.ts";
@@ -235,8 +241,16 @@ function checkBaseline(report: ReadableReport) {
     if (!d || !type.includes(d.kind)) fail(field, "Unresolved or incompatible device role");
   };
   const s = b.settings;
-  member(s.engine, ["llama.cpp", "ollama"], "baseline.settings.engine");
-  if (s.engineVersion !== engineVersions[s.engine])
+  if (!isSimulationEngine(s.engine) || (isNewEngine(s.engine) && report.version !== 2))
+    fail("baseline.settings.engine", "Framework is not supported by this report version");
+  const modern = isNewEngine(s.engine) ? inferenceRules[s.engine] : null;
+  if (
+    modern
+      ? plan.resourceRule !== modern || s.precision !== "fp16" || plan.kvLayout !== "f16-f16"
+      : plan.resourceRule === inferenceRules.vllm || plan.resourceRule === inferenceRules.sglang
+  )
+    fail("baseline.resourceRule", "Framework and resource rule disagree");
+  if (s.engineVersion !== simulationEngineVersions[s.engine])
     fail("baseline.settings.engineVersion", "Engine reference is unsupported", "unsupported");
   member(s.precision, ["fp16", "int8"], "baseline.settings.precision");
   reference(s.engineDevice, ["engine"], "baseline.settings.engineDevice", true);
@@ -249,6 +263,8 @@ function checkBaseline(report: ReadableReport) {
     fail("baseline.kvLayout", "Historical rules support only the FP16 layout", "unsupported");
   if (b.model) {
     const m = b.model;
+    if (modern && s.gpuLayers !== m.geometry.layers)
+      fail("baseline.settings.gpuLayers", "Framework requires all layers on GPU");
     textField(m.id, "baseline.model.id", false, 96);
     textField(m.referenceRevision, "baseline.model.referenceRevision", true, 128);
     member(m.category, ["Exact Metadata"], "baseline.model.category");
@@ -412,6 +428,8 @@ function verifyProjectedEvidence(
   if (!b.model) return;
   const s = { ...b.settings, [r.plan.axis]: p.value };
   const m = b.model.geometry;
+  if (isNewEngine(s.engine) && s.gpuLayers !== m.layers && p.status !== "rejected")
+    fail(`${label}.status`, "Framework requires all layers on GPU");
   const w = BigInt(m.parameters) * (s.precision === "fp16" ? 2n : 1n);
   if (p.weightsBytes !== null && BigInt(p.weightsBytes) !== w)
     fail(`${label}.weightsBytes`, "Weight bytes disagree with geometry and precision");
@@ -422,13 +440,15 @@ function verifyProjectedEvidence(
   ) {
     let kv: ReturnType<typeof estimateKv> | undefined;
     try {
-      kv = estimateKv({
-        ...m,
-        context: s.context,
-        parallel: s.parallel,
-        layout: b.kvLayout,
-        basis: "synthetic-equal-width-full-window",
-      });
+      kv = isNewEngine(s.engine)
+        ? frameworkKv(s.engine, s, m)
+        : estimateKv({
+            ...m,
+            context: s.context,
+            parallel: s.parallel,
+            layout: b.kvLayout,
+            basis: "synthetic-equal-width-full-window",
+          });
     } catch {
       fail(`${label}.kvBytes`, "Layout cannot be evaluated for this geometry");
     }
@@ -501,7 +521,7 @@ export function readReviewReport(text: string): ReadableReport {
   } catch {
     return fail(
       "document",
-      "Expected a complete-format Simulation v1 report with valid structure and point counts",
+      "Expected a complete-format Simulation report with valid structure and point counts",
       "structure",
     );
   }

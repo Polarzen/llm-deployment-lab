@@ -1,5 +1,6 @@
 import { readStrictJson } from "./config-draft.ts";
 import type { DeploymentSettings } from "./deployment.ts";
+import { isNewEngine } from "./inference-frameworks.ts";
 import {
   type Action,
   type Connection,
@@ -109,6 +110,8 @@ export function encodeProject(
   positions: ReadonlyMap<string, Position>,
   createdAt: string,
 ): string {
+  if (isNewEngine(workspace.snapshot.deployment?.engine))
+    throw new Error("Schema v1 cannot save a Phase 16 deployment; use an experiment file");
   if (workspace.snapshot.faults?.length || workspace.snapshot.resourceProfile)
     throw new Error(
       "Schema v1 cannot save fault plans or resource profiles; use an experiment file",
@@ -120,7 +123,7 @@ export function encodeProject(
   );
 }
 
-export function decodeProject(text: string) {
+export function decodeProject(text: string, allowFrameworks = false) {
   if (typeof text !== "string" || new TextEncoder().encode(text).length > projectLimit)
     throw new Error("Project exceeds the 1 MiB limit");
   const parsed = readStrictJson(text, projectLimit, 16);
@@ -262,6 +265,12 @@ export function decodeProject(text: string) {
   }
   for (const metadata of array(root.customModels ?? [], 48))
     send({ type: "REGISTER_MODEL", metadata });
+  if (
+    root.deployment !== null &&
+    !allowFrameworks &&
+    isNewEngine((root.deployment as { engine?: unknown })?.engine)
+  )
+    throw new Error("Legacy project cannot contain a Phase 16 deployment");
   if (root.deployment !== null)
     send({
       type: "CONFIGURE_DEPLOYMENT",

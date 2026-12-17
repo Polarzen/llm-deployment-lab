@@ -1,5 +1,17 @@
 # llm-deployment-lab
 
+## Phase 16 · 推理框架对照 · Simulation
+
+在「参考实验」打开合成 GQA · 4B，GPU 8 GiB；保持全 32 层、FP16、并发 1，在推理框架中选择 vLLM。用「定位登记操作系统」在实际 RUNS_ON 终点登记 vLLM 和 SGLang，再返回表单。将上下文设为 4497，应用并 Run：vLLM 差 1,462,272 B，实际新增 0 B；Reset 后只切换 SGLang，余 503,808 B，实际新增 8,589,430,784 B。对照窗口区分需求、预算及实际分配。保存时可附轨迹，重开仍是停止状态。
+
+|框架|Lab 能力|
+|---|---|
+|llama.cpp、Ollama|原有模拟：CPU、部分 GPU 层与适用的 KV 设置|
+|vLLM、SGLang|单卡全层 FP16；分别按 16-Token 块和逐 Token 槽位模拟|
+|DeepInfer、TensorRT-LLM|仅对照资料、模型和硬件证据；不能应用或运行|
+
+不启动真实后端、读取权重或探测硬件。`npm run example:phase16` 离线复算；Windows 使用 `npm run desktop:smoke:frameworks` 和 `npm run desktop:smoke:frameworks-restart` 验证 Electron 实窗。[框架与公式](docs/architecture/INFERENCE_FRAMEWORKS.md) · [逐项验收](docs/PHASE_16_EXPERIMENTS.md) · [测试报告](docs/PHASE_16_TEST_REPORT.md)
+
 ## Phase 15 · 先预检，再切换微调布局
 
 打开「微调资源」，在共享布局旁查看另一套布局的 B 规格、目标上限及左右受影响字段。切到小布局会原样保留两侧输入；可以只修正左侧并从合法侧进入序列，随后返回修正右侧、比较峰值。切回宽布局会保留最新的 1–2 层，并提示已选 2 / 32 层；只有显式选择全部层才扩回。关闭微调面板不承诺保存临时草稿。

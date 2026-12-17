@@ -34,6 +34,7 @@ jobs:
       - run: npm run example:phase13
       - run: npm run example:phase14
       - run: npm run example:phase15
+      - run: npm run example:phase16
 
       - name: Install checksum-verified desktop runtime
         if: runner.os == 'Windows'
@@ -101,6 +102,12 @@ jobs:
       - name: Compare independent identity process
         if: runner.os == 'Windows'
         run: npm run desktop:smoke:identity-restart
+      - name: Verify inference framework comparison and integration
+        if: runner.os == 'Windows'
+        run: npm run desktop:smoke:frameworks
+      - name: Verify framework comparison after independent restart
+        if: runner.os == 'Windows'
+        run: npm run desktop:smoke:frameworks-restart
       - name: Preserve Windows GUI evidence
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -132,6 +139,13 @@ jobs:
             docs/PHASE_14_TEST_REPORT.md
             docs/evidence/phase14/
             dist/desktop-smoke/phase15-*.json
+            dist/desktop-smoke/phase16-*.json
+            dist/desktop-smoke/phase16-*-example.llmlab
+            examples/phase1-reference-v1.llmlab
+            examples/phase2-migration/traced-ab-v2.llmlab
+            examples/phase3-resource-reference.llmlab
+            docs/PHASE_16_EXPERIMENTS.md
+            docs/PHASE_16_TEST_REPORT.md
             docs/PHASE_15_EXPERIMENTS.md
             docs/PHASE_15_TEST_REPORT.md
             docs/PHASE_13_EXPERIMENTS.md
