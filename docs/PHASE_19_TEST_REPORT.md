@@ -25,3 +25,6 @@ Phase 19 初次 [Windows 作业](https://github.com/Polarzen/llm-deployment-lab/
 
 
 第三次 [调度专用作业](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50060718734/job/154330493509) 的实际窗口焦点到达入口，但原生展开没有出现。入口对键盘和指针使用同一个显式展开状态，复测继续用原生键盘操作；此轮尚未取得重启及生产对话框证据。
+
+
+第四次 [调度作业](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50061045131/job/154331614323) 的真实 Electron 双进程验收通过，PID 4488 与 2096，[尺寸、窗口截图与进程证据](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50061045131/artifacts/17119478400) 已上传。生产入口启动成功，但另存为未产生指定项目文件。生产验收继续使用原生对话框，补充可核对的文件名控件、确认方式和保存状态诊断；不能用受控选择器的通过代替此项。

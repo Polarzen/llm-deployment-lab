@@ -83,7 +83,8 @@ async function main() {
       const script=await fs.readFile(path.resolve("desktop/prefix-production-dialog.ps1"),"utf8");
       const command="& {\n"+script+"\n} -Owner "+pid+" -File '"+file.replaceAll("'","''")+"'";
       try {
-        await Promise.all([activation,exec("powershell.exe",["-NoProfile","-EncodedCommand",Buffer.from(command,"utf16le").toString("base64")],{timeout:16000})]);
+        const [, status] = await Promise.all([activation,exec("powershell.exe",["-NoProfile","-EncodedCommand",Buffer.from(command,"utf16le").toString("base64")],{timeout:16000})]);
+        console.log(label, status.stdout.trim());
       } catch(e) {
         console.log(JSON.stringify({label,pid,nativeError:[e.stdout,e.stderr,e.signal,e.code].filter(Boolean).join(' ').slice(0,3500),renderer:await js('document.querySelector(".message")?.innerText').catch(()=>null)}));
         throw new Error(label+' native dialog failed');
@@ -105,7 +106,16 @@ async function main() {
       await wait(()=>js('document.querySelector("[data-testid=shared-prefix-summary]")?.dataset.prefix==="384"'),"prefix applied");
       console.log("Phase 19 production native save");
       await dialog("保存 / 另存为");
-      const project = await wait(async()=>{try{return JSON.parse(await fs.readFile(file,"utf8"));}catch{return null;}},"native save");
+      let project;
+      try {
+        project = await wait(async()=>{try{return JSON.parse(await fs.readFile(file,"utf8"));}catch(e){if(e.code==="ENOENT")return null;throw e;}},"native save");
+      } catch (error) {
+        console.error("Native save did not produce the fixture",JSON.stringify({
+          renderer: await js('document.querySelector(".message")?.innerText').catch(()=>null),
+          fixtureDirectory: (await fs.readdir(dir)).filter(name=>name.endsWith(".llmlab")),
+        }));
+        throw error;
+      }
       assert.equal(project.schemaVersion,6);
       async function compare() {
         await js(panel+'?.querySelector("summary").click()');

@@ -9,6 +9,7 @@ using System.Text;
 public static class Phase18Dialogs {
   private delegate bool EnumProc(IntPtr h, IntPtr data);
   [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr h, EnumProc f, IntPtr data);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] private static extern int GetDlgCtrlID(IntPtr h);
   [DllImport("user32.dll",CharSet=CharSet.Unicode)] private static extern int GetClassName(IntPtr h,StringBuilder name,int size);
   [DllImport("user32.dll",CharSet=CharSet.Unicode)] private static extern IntPtr SendMessage(IntPtr h,uint m,IntPtr w,string value);
@@ -43,8 +44,7 @@ for($i=0;$i -lt 50;$i++){
     try {
       $class=[Phase18Dialogs]::Class($h)
       if($class -and $class -notin $classes){$classes+=$class}
-      if($class -ne '#32770'){continue}
-      if([Phase18Dialogs]::Use($h,$File)){exit 0}
+      if($class -ne '#32770' -or ![Phase18Dialogs]::IsWindowVisible($h)){continue}
       $dlg=[Windows.Automation.AutomationElement]::FromHandle($h)
       if(!$dlg){continue}
       $members=$dlg.FindAll([Windows.Automation.TreeScope]::Subtree,[Windows.Automation.Condition]::TrueCondition)
@@ -57,10 +57,20 @@ for($i=0;$i -lt 50;$i++){
         if($c.ControlType -eq [Windows.Automation.ControlType]::Button -and ($c.AutomationId -eq '1' -or $c.Name -match '^(Open|Save|打开|保存)(\s*\(.*\))?$')){$submit=$item}
       }
       if($field -and $submit){
-        $value=$field.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
-        $value.SetValue($File)
-        $invoke=$submit.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern)
-        $invoke.Invoke()
+        $value=$null;$invoke=$null
+        if($field.TryGetCurrentPattern([Windows.Automation.ValuePattern]::Pattern,[ref]$value) -and
+          $submit.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern,[ref]$invoke) -and
+          !$value.Current.IsReadOnly -and $submit.Current.IsEnabled){
+          $value.SetValue($File)
+          if($value.Current.Value -eq $File){
+            Write-Output 'Native picker: verified UI Automation filename and invoked confirmation'
+            $invoke.Invoke()
+            exit 0
+          }
+        }
+      }
+      if([Phase18Dialogs]::Use($h,$File)){
+        Write-Output 'Native picker: Win32 filename and confirmation'
         exit 0
       }
     }catch [Windows.Automation.ElementNotAvailableException]{continue}
