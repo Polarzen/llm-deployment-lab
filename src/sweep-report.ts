@@ -97,12 +97,26 @@ function arrayShape(value: unknown, fields: string) {
   for (const row of value) shape(row, fields);
 }
 
-function pointShape(value: unknown, withDifference: boolean) {
+function pointShape(value: unknown, withDifference: boolean, expanded: boolean) {
   const p = shape(
     value,
     "value inputIndex status scope conclusion diagnosis weightsBytes kBytes vBytes kvBytes fileBytes resources events" +
+      (expanded ? " modelEvidence" : "") +
       (withDifference ? " comparedWithSource" : ""),
   );
+  if (expanded) {
+    const model = shape(p.modelEvidence, "experts cache");
+    if (model.experts !== null)
+      shape(
+        model.experts,
+        "rule total common totalRouted activeRouted active expertLayers routedExperts activeExperts parametersPerExpert",
+      );
+    if (model.cache !== null)
+      shape(
+        model.cache,
+        "slots paddingSlots bytesPerSlot latentBytesPerSlot ropeKeyBytesPerSlot latentBytes ropeKeyBytes",
+      );
+  }
   const resources = shape(p.resources, "gpu ram storage");
   for (const pool of Object.values(resources))
     shape(
@@ -118,7 +132,7 @@ function pointShape(value: unknown, withDifference: boolean) {
   return p;
 }
 
-function baselineShape(value: unknown) {
+function baselineShape(value: unknown, expanded: boolean) {
   const b = shape(
     value,
     "settings resourceRule kvLayout model devices topology environments externalReservations faults modelSourceKind",
@@ -129,7 +143,21 @@ function baselineShape(value: unknown) {
   );
   if (b.model !== null) {
     const model = shape(b.model, "id category source referenceRevision geometry");
-    shape(model.geometry, "architecture parameters layers hidden heads kvHeads headDim maxContext");
+    const g = model.geometry as { architecture?: unknown; moe?: unknown } | null;
+    const latent = expanded && g?.architecture === "mla";
+    const hasMoe = expanded && !!g && Object.hasOwn(g, "moe");
+    const geometry = shape(
+      model.geometry,
+      "architecture parameters layers hidden heads maxContext " +
+        (latent ? "kvLatentDim ropeKeyDim" : "kvHeads headDim") +
+        (hasMoe ? " moe" : ""),
+    );
+    if (hasMoe) shape(geometry.moe, "expertLayers routedExperts activeExperts parametersPerExpert");
+    if (
+      !expanded &&
+      (g?.architecture === "mla" || (typeof model.id === "string" && model.id.startsWith("lab:")))
+    )
+      throw new Error("Legacy report cannot contain a Phase 17 model");
   }
   arrayShape(b.devices, "alias kind enabled capacityBytes reservedBytes");
   arrayShape(b.topology, "from to kind");
@@ -144,7 +172,7 @@ export function readSweepReport(text: string): Report {
     !input ||
     typeof input !== "object" ||
     input.kind !== reportKind ||
-    (input.version !== 1 && input.version !== 2) ||
+    (input.version !== 1 && input.version !== 2 && input.version !== 3) ||
     input.mode !== "Simulation" ||
     !Array.isArray(input.points) ||
     !input.plan ||
@@ -159,8 +187,9 @@ export function readSweepReport(text: string): Report {
     input,
     "kind version mode status incomplete reason plan baseline baselinePoint extraBaseline pointCount completedPoints ruleSources points sampledMaximum provenContextMaximum limits",
   );
-  baselineShape(input.baseline);
-  if (input.baselinePoint !== null) pointShape(input.baselinePoint, false);
+  const expanded = input.version === 3;
+  baselineShape(input.baseline, expanded);
+  if (input.baselinePoint !== null) pointShape(input.baselinePoint, false, expanded);
   const plan = readSweepPlan(JSON.stringify(input.plan));
   if (plan.version !== input.version) throw new Error("Report and plan formats differ");
   const ordered = plan.values
@@ -182,7 +211,7 @@ export function readSweepReport(text: string): Report {
     )
       throw new Error("Invalid report point");
     if (p.status === "not-run") shape(p, "value inputIndex status");
-    else pointShape(p, true);
+    else pointShape(p, true, expanded);
     if (
       p.status !== "not-run" &&
       (!p.resources?.gpu ||
@@ -310,11 +339,34 @@ export function sweepReportMarkdown(report: Report): string {
       lines.push(
         `### ${md(p.value)} · ${md(p.conclusion)}`,
         "",
-        "Weight / K / V / KV / File: " +
-          [p.weightsBytes, p.kBytes, p.vBytes, p.kvBytes, p.fileBytes].map(bytes).join(" / "),
+        report.baseline.model?.geometry.architecture === "mla"
+          ? "Weight / Compressed KV / Position Key / KV / File: " +
+              [
+                p.weightsBytes,
+                p.modelEvidence?.cache?.latentBytes ?? null,
+                p.modelEvidence?.cache?.ropeKeyBytes ?? null,
+                p.kvBytes,
+                p.fileBytes,
+              ]
+                .map(bytes)
+                .join(" / ")
+          : "Weight / K / V / KV / File: " +
+              [p.weightsBytes, p.kBytes, p.vBytes, p.kvBytes, p.fileBytes].map(bytes).join(" / "),
         `First difference against source: ${md(p.comparedWithSource?.firstDifference)}`,
         "",
       );
+      if (p.modelEvidence?.experts) {
+        const e = p.modelEvidence.experts;
+        lines.push(
+          `Total parameters: ${e.total}; active per token: ${e.active}; routed ${e.activeExperts}/${e.routedExperts} per expert layer.`,
+        );
+      }
+      if (p.modelEvidence?.cache) {
+        const c = p.modelEvidence.cache;
+        lines.push(
+          `Reserved slots: ${c.slots}; padding: ${c.paddingSlots}; bytes per slot: ${c.bytesPerSlot}.`,
+        );
+      }
       for (const pool of ["gpu", "ram", "storage"] as const) {
         const row = p.resources[pool];
         lines.push(

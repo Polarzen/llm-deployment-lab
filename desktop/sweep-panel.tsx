@@ -1,3 +1,4 @@
+import { architectureRules } from "../src/architecture-evidence.ts";
 import { useEffect, useRef, useState } from "react";
 import type { Experiment, ScenarioId } from "../src/experiment.ts";
 import { axes, parseSweepValues, planRules, projectWriteSchema, readSweepPlan, sourceProjectSchema, sweepPlanText, type SweepAxis } from "../src/sweep-plan.ts";
@@ -62,7 +63,8 @@ export function SweepPanel({project,session,visible,includeTrace}:{project:Exper
     try{
       if(requiresSave) throw new Error("请先保存 / 另存为新版项目，再绑定批量计划");
       const parsed=parseSweepValues(values);
-      const plan=readSweepPlan(JSON.stringify({kind:"llmlab-sweep",version:sourceProjectSchema(project)===4?2:1,projectSchema:sourceProjectSchema(project),scene,
+      const plan=readSweepPlan(JSON.stringify({kind:"llmlab-sweep",version:boundSchema===5?3:boundSchema===4?2:1,projectSchema:boundSchema,scene,
+        ...(boundSchema===5?{architectureRules}:{}),
         ...planRules(current.workspace.snapshot),axis,values:parsed,budget:{maxPoints:Number(max)}}));
       switchDraft(sweepPlanText(plan));
     }catch(e){setMessage(err(e))}

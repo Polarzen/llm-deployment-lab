@@ -1,5 +1,9 @@
+import { architectureRules } from "./architecture-evidence.ts";
 import { readStrictJson } from "./config-draft.ts";
-import type { Experiment, ScenarioId } from "./experiment.ts";
+import { type Experiment, projectWriteSchema, type ScenarioId } from "./experiment.ts";
+
+export { projectWriteSchema } from "./experiment.ts";
+
 import { inferenceRules, isNewEngine } from "./inference-frameworks.ts";
 import { isKvLayout, type KvLayout } from "./kv-layout.ts";
 import { phase3ResourceRules, resourceRules } from "./resource-evidence.ts";
@@ -11,8 +15,9 @@ export const axes = ["context", "parallel", "gpuLayers"] as const;
 export type SweepAxis = (typeof axes)[number];
 export type SweepPlan = {
   kind: "llmlab-sweep";
-  version: 1 | 2;
-  projectSchema: 1 | 2 | 3 | 4;
+  version: 1 | 2 | 3;
+  projectSchema: 1 | 2 | 3 | 4 | 5;
+  architectureRules?: typeof architectureRules;
   scene: ScenarioId;
   resourceRule:
     | typeof resourceRules
@@ -57,7 +62,8 @@ function whole(raw: unknown, min: number, max: number, at: string): number {
   return raw;
 }
 export function readSweepPlan(text: string): SweepPlan {
-  const row = exact(readStrictJson(text, planLimit, 8), keys, "plan");
+  const input = readStrictJson(text, planLimit, 8) as { version?: unknown } | null;
+  const row = exact(input, input?.version === 3 ? [...keys, "architectureRules"] : keys, "plan");
   // readStrictJson establishes valid JSON first. Skip complete string tokens
   // while checking the grammar of numeric literals (no rounding or exponents).
   const tokens = /"(?:\\[\s\S]|[^"\\])*"|-?\d+(?:\.\d+)?(?:[Ee][+-]?\d+)?/g;
@@ -67,17 +73,31 @@ export function readSweepPlan(text: string): SweepPlan {
   }
   const { kind, version, projectSchema, scene, resourceRule, kvLayout, axis } = row;
   if (kind !== "llmlab-sweep") throw new Error("kind: expected llmlab-sweep");
-  if (version !== 1 && version !== 2) throw new Error("version: expected 1 or 2");
-  if (projectSchema !== 1 && projectSchema !== 2 && projectSchema !== 3 && projectSchema !== 4)
-    throw new Error("projectSchema: expected 1, 2, 3 or 4");
-  if ((version === 2) !== (projectSchema === 4))
-    throw new Error("version: Phase 16 plans require projectSchema 4");
+  if (version !== 1 && version !== 2 && version !== 3)
+    throw new Error("version: expected 1, 2 or 3");
+  if (
+    projectSchema !== 1 &&
+    projectSchema !== 2 &&
+    projectSchema !== 3 &&
+    projectSchema !== 4 &&
+    projectSchema !== 5
+  )
+    throw new Error("projectSchema: expected 1, 2, 3, 4 or 5");
+  if (version !== (projectSchema === 5 ? 3 : projectSchema === 4 ? 2 : 1))
+    throw new Error(
+      "version: Phase 16 plans require projectSchema 4; Phase 17 plans require projectSchema 5",
+    );
+  if (version === 3) {
+    const rules = exact(row.architectureRules, Object.keys(architectureRules), "architectureRules");
+    if (rules.weights !== architectureRules.weights || rules.cache !== architectureRules.cache)
+      throw new Error("architectureRules: unsupported rule reference");
+  }
   if (scene !== "A" && scene !== "B") throw new Error("scene: expected A or B");
   const modernRule = resourceRule === inferenceRules.vllm || resourceRule === inferenceRules.sglang;
   if (
     resourceRule !== resourceRules &&
     resourceRule !== phase3ResourceRules &&
-    !(version === 2 && modernRule)
+    !(version >= 2 && modernRule)
   )
     throw new Error("resourceRule: unsupported rule");
   if (
@@ -109,6 +129,7 @@ export function readSweepPlan(text: string): SweepPlan {
     kind,
     version,
     projectSchema,
+    ...(version === 3 ? { architectureRules } : {}),
     scene,
     resourceRule,
     kvLayout,
@@ -129,37 +150,6 @@ export function planRules(state: WorkspaceSnapshot): Pick<SweepPlan, "resourceRu
       : (state.resourceProfile?.rule ?? resourceRules),
     kvLayout: state.resourceProfile?.kvLayout ?? ("f16-f16" as const),
   };
-}
-
-export function projectWriteSchema(project: Experiment, includeTrace?: boolean): 2 | 3 | 4 {
-  const scenes = [project.a, project.b];
-  const trace = (scene: Experiment["a"] | undefined) =>
-    includeTrace === false
-      ? undefined
-      : includeTrace && scene?.workspace.lastRun
-        ? isNewEngine(scene.workspace.lastRun.input.deployment?.engine) ||
-          scene.workspace.lastRun.actions.some(
-            ({ command }) =>
-              command.type === "RUN_ENGINE_COMMAND" && isNewEngine(command.settings.engine),
-          )
-          ? 3
-          : scene.workspace.lastRun.input.resourceProfile
-            ? 2
-            : 1
-        : scene?.importedTrace?.versions.schemaVersion;
-  if (
-    [project.a, project.b].some(
-      (scene) => isNewEngine(scene?.workspace.snapshot.deployment?.engine) || trace(scene) === 3,
-    )
-  )
-    return 4;
-  return scenes.some(
-    (scene) =>
-      scene &&
-      (scene.workspace.snapshot.resourceProfile || scene.teachingManifest || trace(scene) === 2),
-  )
-    ? 3
-    : 2;
 }
 
 export function sourceProjectSchema(project: Experiment): SweepPlan["projectSchema"] {
