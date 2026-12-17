@@ -37,6 +37,32 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     await check(continuous,"data-last",b);
     await check(fixed,"data-wait",w);
   }
+  async function readSides() {
+    return js("["+fixed+","+continuous+"].map(n=>({"+
+      "summary:n.querySelector('h3 + p').textContent,"+
+      "table:Array.from(n.querySelectorAll('tbody tr'),r=>[r.dataset.status,...Array.from(r.cells,c=>c.textContent)]),"+
+      "active:n.dataset.active.split(',').filter(Boolean),ended:n.dataset.finished,"+
+      "bill:n.querySelector('[data-testid=schedule-bill]').textContent,"+
+      "events:Array.from(n.querySelectorAll('details[open] li'),e=>e.textContent)}))");
+  }
+  async function timeline() {
+    await named("回到开始");
+    const steps=[];
+    for(let t=0;t<=6;t++){
+      if(t>0)await named("下一步");
+      await check(result,"data-step",t);
+      const [fixedState,continuousState]=await readSides();
+      steps.push({t,fixed:fixedState,continuous:continuousState});
+    }
+    assert.match(steps[0].fixed.bill,/8,589,824,000 B/);
+    assert.deepEqual(steps[1].fixed.active,["A"]);
+    assert.deepEqual(steps[1].continuous.active,["A","C"]);
+    assert(steps[1].fixed.events.some(x=>x.includes("完成并释放")));
+    assert(steps[1].continuous.events.some(x=>x.includes("C 本步准入")));
+    assert.equal(steps[5].continuous.events.length,0);
+    assert(steps[6].fixed.events.some(x=>x.includes("局部占用 0 B")));
+    return steps;
+  }
   const startWidths=[[1380,900,1],[1040,760,1],[1040,760,1.25]];
   for(const [i,[width,height,zoom]] of startWidths.entries()){
     win.setSize(width,height);
@@ -66,10 +92,11 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     await edit("[aria-label='逻辑步 t']",1);
     await named("跳转");
     await check(result,"data-step",1);
-    await shot("view-"+i,result);
+    await shot("view-"+i,result+" > h3");
     const focusEvidence=await js("(()=>{const e=document.activeElement,r=e.getBoundingClientRect();return {control:e.name||e.getAttribute('aria-label')||e.innerText,focusVisible:e.matches(':focus-visible'),rect:r.toJSON(),viewport:[innerWidth,innerHeight],scroll:[scrollX,scrollY]}})()");
     raw.focus.push(focusEvidence);
     raw.viewports.push({outer:win.getBounds(),content:win.getContentBounds(),osScale:screen.getDisplayMatching(win.getBounds()).scaleFactor,pageZoom:content.getZoomFactor(),css:focusEvidence.viewport});
+    const baselineTimeline=await timeline();
     await edit(prefix,0);
     await until("!"+el(result),"invalidated by prefix");
     await compare(8,8,12);
@@ -112,7 +139,7 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     await named("退出并清空实验");
     await focusIs(panel+" > summary");
     await readFile(filePath);
-    business.push({fixed:6,continuous:4,serial:8,vllm381Gap:479232,sharedRemaining:110592,gpuAllocated:0});
+    business.push({fixed:6,continuous:4,serial:8,vllm381Gap:479232,sharedRemaining:110592,gpuAllocated:0,timeline:baselineTimeline});
   }
   return {business,raw};
 };

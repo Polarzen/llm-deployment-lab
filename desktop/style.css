@@ -137,6 +137,9 @@ button:enabled:hover,#adapter-panel button:enabled:hover,button[aria-pressed=tru
 .scheduling-slot[hidden]{display:none}
 .request-scheduling{container-type:inline-size;color:inherit;margin:0;padding:.3rem .65rem;max-height:min(40vh,36rem);overflow:auto}
 .request-scheduling:not([open]){overflow:hidden}
+main:not(.sweep-mode):has(.request-scheduling[open]){grid-template-rows:auto auto minmax(8rem,1fr) auto clamp(88px,16vh,154px)}
+.request-scheduling[open]{max-height:min(60vh,44rem)}
+.schedule-side>h3{position:sticky;top:3.35rem;z-index:1;background:#141e2b;margin:.4rem 0;padding:.2rem 0}
 .request-scheduling>summary{cursor:pointer;font-weight:700}
 .request-scheduling input{width:6rem;max-width:100%}
 .schedule-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
