@@ -8,13 +8,14 @@ const { spawn, execFile } = require("node:child_process");
 const { promisify } = require("node:util");
 const exec = promisify(execFile);
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const scheduling = process.argv.includes("--scheduling");
 
 async function main() {
   assert.equal(process.platform, "win32");
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "llmlab-p18-production-"));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), scheduling ? "llmlab-p19-production-" : "llmlab-p18-production-"));
   const out = path.join("dist", "desktop-smoke");
   await fs.mkdir(out, { recursive: true });
-  const file = path.join(dir, "prefix-production.llmlab");
+  const file = path.join(dir, scheduling ? "scheduling-production.llmlab" : "prefix-production.llmlab");
   const server = net.createServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const port = server.address().port;
@@ -44,7 +45,7 @@ async function main() {
     socket.addEventListener("message",({data})=>{
       const m=JSON.parse(data), cb=calls.get(m.id);
       if(m.method==='Page.javascriptDialogOpening'){
-        const accepted=m.params.type==='confirm'&&m.params.message==='加载参考实验并替换当前工作区？';
+        const accepted=m.params.type==='confirm'&&(m.params.message==='加载参考实验并替换当前工作区？'||(scheduling&&m.params.message==='新建实验并替换当前工作区？'));
         confirmations.push({message:m.params.message,accepted});
         void cdp('Page.handleJavaScriptDialog',{accept:accepted}).catch(()=>{});
       }
@@ -74,7 +75,7 @@ async function main() {
     async function shot(label, selector){
       if(selector)await js('document.querySelector('+JSON.stringify(selector)+')?.scrollIntoView({block:"center"})');
       const image=await cdp("Page.captureScreenshot",{format:"png"});
-      await fs.writeFile(path.join(out,"p18-production-"+label+".png"),Buffer.from(image.data,"base64"));
+      await fs.writeFile(path.join(out,(scheduling?"p19-production-":"p18-production-")+label+".png"),Buffer.from(image.data,"base64"));
     }
     async function dialog(label){
       // A native modal may stop the renderer while the browser remains responsive.
@@ -94,6 +95,45 @@ async function main() {
     await input("engine","sglang");
     await button("定位登记操作系统"); await button("登记 sglang"); await button("返回推理框架");
     await input("model","lab:moe-mla-4b");await input("context",8192);await input("parallel",2);
+    if (scheduling) {
+      const panel = 'document.querySelector("[data-testid=request-scheduling]")';
+      const result = 'document.querySelector("[data-testid=scheduling-result]")';
+      const fixed = 'document.querySelector("[data-testid=schedule-fixed]")';
+      const continuous = 'document.querySelector("[data-testid=schedule-continuous]")';
+      await input("sharedPrefixTokens",384);
+      await button("应用部署");
+      await wait(()=>js('document.querySelector("[data-testid=shared-prefix-summary]")?.dataset.prefix==="384"'),"prefix applied");
+      console.log("Phase 19 production native save");
+      await dialog("保存 / 另存为");
+      const project = await wait(async()=>{try{return JSON.parse(await fs.readFile(file,"utf8"));}catch{return null;}},"native save");
+      assert.equal(project.schemaVersion,6);
+      async function compare() {
+        await js(panel+'?.querySelector("summary").click()');
+        await button("载入四请求示例");
+        await button("比较调度");
+        await wait(()=>js(fixed+'?.dataset.last==="6" && '+continuous+'?.dataset.last==="4"'),"comparison");
+        await button("下一步");
+        await wait(()=>js(result+'?.dataset.step==="1"'),"step one");
+        return await js('['+fixed+','+continuous+'].map(n=>({last:n.dataset.last,wait:n.dataset.wait,active:n.dataset.active,remaining:n.dataset.remaining}))');
+      }
+      const before = await compare();
+      assert.deepEqual(before,[{last:"6",wait:"5",active:"A",remaining:"287944704"},{last:"4",wait:"0",active:"A,C",remaining:"110592"}]);
+      await shot("before-close","[data-testid=scheduling-result]");
+      await button("新建");
+      await wait(()=>js('document.querySelectorAll(".react-flow__node").length===0'),"workspace closed");
+      console.log("Phase 19 production native open");
+      await dialog("打开");
+      await wait(()=>js('document.querySelector("[name=sharedPrefixTokens]")?.value==="384"'),"native open");
+      assert.equal(await js('Boolean('+result+')'),false);
+      const after=await compare();
+      assert.deepEqual(after,before);
+      await shot("reopened","[data-testid=scheduling-result]");
+      await fs.writeFile(path.join(out,"phase19-production.json"),JSON.stringify({
+        entry:"npm.cmd run desktop",pid,before,after,project:project.schemaVersion,confirmations,nativeDialogs:true,
+      },null,2));
+      console.log("Phase 19 Windows production PASS",pid);
+      return;
+    }
     const rows=[await row(0,16384,-14045184,"本次未新增分配")];
     await shot("no-prefix","#outcome");await button("Reset");
     await button("查最小前缀");

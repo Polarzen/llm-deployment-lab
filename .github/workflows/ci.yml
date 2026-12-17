@@ -37,6 +37,7 @@ jobs:
       - run: npm run example:phase16
       - run: npm run example:phase17
       - run: npm run example:phase18
+      - run: npm run example:phase19
 
       - name: Install checksum-verified desktop runtime
         if: runner.os == 'Windows'
@@ -122,6 +123,15 @@ jobs:
       - name: Verify shared prefix workflow in an independent Electron process
         if: runner.os == 'Windows'
         run: npm run desktop:smoke:prefix-restart
+      - name: Verify request scheduling in Windows Electron
+        if: runner.os == 'Windows'
+        run: npm run desktop:smoke:scheduling
+      - name: Compare independent scheduling process
+        if: runner.os == 'Windows'
+        run: npm run desktop:smoke:scheduling-restart
+      - name: Verify native save and reopen in the production scheduling entry point
+        if: runner.os == 'Windows'
+        run: npm run desktop:smoke:scheduling-production
       - name: Preserve Windows GUI evidence
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -156,6 +166,10 @@ jobs:
             dist/desktop-smoke/phase16-*.json
             dist/desktop-smoke/phase17-*.json
             dist/desktop-smoke/phase18-*.json
+            dist/desktop-smoke/phase19-*.json
+            dist/desktop-smoke/p19-*.png
+            docs/PHASE_19_EXPERIMENTS.md
+            docs/PHASE_19_TEST_REPORT.md
             docs/PHASE_18_EXPERIMENTS.md
             docs/PHASE_18_TEST_REPORT.md
             docs/PHASE_17_EXPERIMENTS.md

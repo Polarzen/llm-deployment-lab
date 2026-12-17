@@ -32,3 +32,8 @@ Phase 7 已经通过 PR #8 合入（`a5be4d3`）。`cff6f7b` 是独立的课堂�
 ### Phase 18 · 共享前缀与容量反查
 
 在原部署工作台增加前缀槽位、显存预算、最小公共前缀和固定前缀最大上下文反查；兼容旧项目与报告。各阶段独立审查，见 [Phase 18 GOAL](PHASE_18_GOAL.zh-CN.md) 及 [证据索引](../PHASE_18_EXPERIMENTS.md)。
+
+
+## Phase 19 · 连续批处理与推理请求调度模拟
+
+在现有工作台内按到达、释放、FIFO 准入与整数显存账单比较固定批次和连续批处理。见[任务书](PHASE_19_GOAL.zh-CN.md)和[验收实验](../PHASE_19_EXPERIMENTS.md)。
