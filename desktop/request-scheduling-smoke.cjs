@@ -38,7 +38,7 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     await check(fixed,"data-wait",w);
   }
   async function readSides() {
-    return js("["+fixed+","+continuous+"].map(n=>({"+
+    return js("["+el(fixed)+","+el(continuous)+"].map(n=>({"+
       "summary:n.querySelector('h3 + p').textContent,"+
       "table:Array.from(n.querySelectorAll('tbody tr'),r=>[r.dataset.status,...Array.from(r.cells,c=>c.textContent)]),"+
       "active:n.dataset.active.split(',').filter(Boolean),ended:n.dataset.finished,"+

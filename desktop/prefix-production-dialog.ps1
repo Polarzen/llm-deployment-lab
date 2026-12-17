@@ -1,4 +1,4 @@
-param([int]$Owner,[string]$File)
+param([int]$Owner,[string]$File,[switch]$Saving)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
 Add-Type @"
@@ -26,21 +26,31 @@ public static class Phase18Dialogs {
     }
     return 0;
   }
-  public static bool Use(IntPtr dialog,string file){
+  public static bool Use(IntPtr dialog,string file,bool saving){
     IntPtr edit=IntPtr.Zero, ok=IntPtr.Zero;int best=0;
     var controls=new List<string>();
+    var loneCombos=new List<IntPtr>();
     EnumChildWindows(dialog,delegate(IntPtr h,IntPtr d){
       if(!IsWindowVisible(h)||!IsWindowEnabled(h))return true;
       var cls=Class(h);var id=GetDlgCtrlID(h);
       if(cls=="Edit"){
         var score=FilenameScore(h,dialog);
         controls.Add(id+"/"+Class(GetParent(h))+"/"+GetDlgCtrlID(GetParent(h))+"/"+score);
+        if(id==1001&&Class(GetParent(h))=="ComboBox")loneCombos.Add(h);
         if(score>best){best=score;edit=h;}
       }
       if(cls=="Button"&&id==1)ok=h;
       return true;
     },IntPtr.Zero);
     Console.WriteLine("Visible native edit controls (id / parent / score): "+string.Join(", ",controls));
+    if(edit==IntPtr.Zero&&loneCombos.Count==1){
+      var former=new StringBuilder(32768);
+      ReadText(loneCombos[0],0xD,new IntPtr(former.Capacity),former);
+      // In this common-dialog variant the only visible combo edit has no
+      // stable ancestor ID; validate its default value against app behavior.
+      if(saving?(string.Equals(former.ToString(),"experiment.llmlab",StringComparison.OrdinalIgnoreCase)||string.Equals(former.ToString(),"experiment",StringComparison.OrdinalIgnoreCase)):former.Length==0)edit=loneCombos[0];
+      Console.WriteLine("Unique native filename edit matches expected starting value: "+(edit!=IntPtr.Zero));
+    }
     if(edit==IntPtr.Zero||ok==IntPtr.Zero)return false;
     SendNumber(edit,0xB1,IntPtr.Zero,new IntPtr(-1)); // EM_SETSEL: select the existing name.
     SendText(edit,0xC2,new IntPtr(1),file);          // EM_REPLACESEL: edit, notify the combo parent.
@@ -96,7 +106,7 @@ for($i=0;$i -lt 50;$i++){
           }
         }
       }
-      if([Phase18Dialogs]::Use($h,$File)){
+      if([Phase18Dialogs]::Use($h,$File,$Saving.IsPresent)){
         Write-Output 'Native picker: verified Win32 filename and posted confirmation'
         exit 0
       }

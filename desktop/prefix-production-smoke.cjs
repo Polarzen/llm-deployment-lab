@@ -81,7 +81,7 @@ async function main() {
       // A native modal may stop the renderer while the browser remains responsive.
       const activation=button(label);
       const script=await fs.readFile(path.resolve("desktop/prefix-production-dialog.ps1"),"utf8");
-      const command="& {\n"+script+"\n} -Owner "+pid+" -File '"+file.replaceAll("'","''")+"'";
+      const command="& {\n"+script+"\n} -Owner "+pid+" -File '"+file.replaceAll("'","''")+"'"+(label==="保存 / 另存为"?" -Saving":"");
       try {
         const [, status] = await Promise.all([activation,exec("powershell.exe",["-NoProfile","-EncodedCommand",Buffer.from(command,"utf16le").toString("base64")],{timeout:16000})]);
         console.log(label, status.stdout.trim());
