@@ -36,3 +36,8 @@ fault remove pressure
 ## Phase 3 选择与应用
 
 资源规则作为单独的 ResourceProfile（rule、kvLayout、source、虚拟位置）。GUI 和 Shell 的布局选择只预览；严格 JSON 通过 config diff 显示 before/after 及来源。确认使用 scene 身份、revision、冻结/活动状态校验，并与普通配置原子提交。申请容量也先查询再确认，失败保持原状，不隐式启动。GUI、Shell、JSON 不改 Phase 2 权重 precision 语义。新面板读取同一队列的事件。
+
+
+## Phase 16
+
+JSON and Shell accept vllm/sglang plus the original IDs. JSON optionally pins the exact current engine version; this remains distinct from the cache rule ID. The selected engine version is passed to existing version-conflict faults. Missing software is resolved at the linked OS before run, not by mutating the topology.

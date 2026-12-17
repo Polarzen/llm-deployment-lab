@@ -22,3 +22,8 @@ For the synthetic GQA case, a 16-of-32-layer split needs 4,268,435,456 B in each
 GPU/RAM 含各自总量、保留量和其他所有者，压力只在共享 checkResources 中扣一次。分层按旧版整数分摊，余数留 RAM；两池检查全通过后才记账。虚拟存储单独检查；缺乏文件证据不是 0 B。失败展示需求，但当前服务分配仍是零。
 
 反查固定其他输入，用同一 allocate+checkResources 探测候选。两个内存需求随 context 非递减，故上界二分；复杂度 O(log 模型上限)，不运行每个 token 的时间线。N 与 N+1 分开验证；已知的非内存阻塞优先分型，存储 Unknown 则只报告内存。不包含真实权重驻留、引擎缓冲、拨页、网络、驱动或吞吐。
+
+
+## Phase 16
+
+Phase 16 adds the exact per-sequence vLLM block round-up and SGLang token-slot rule. Both call the same cache byte core as direct runs and capacity probes. The two formulas can agree at aligned lengths. Neither models runtime or quantized KV; see [inference framework rules](INFERENCE_FRAMEWORKS.md).

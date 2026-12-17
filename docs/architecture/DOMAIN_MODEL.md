@@ -40,3 +40,8 @@ v1 保存 schemaVersion、rulesVersion、seed、workspace、config、模型快�
 ## Phase 15 · 可见标签和局部草稿
 
 选择器按包含启禁状态的最终文本检查碰撞，短标记来自设备 ID；提交、选择与保存仍以原 ID 为准。微调草稿只属已有双方案会话，各侧共用布局、预算，保存原始文本。布局预检不改变项目、运行或所有者归属。
+
+
+## Phase 16
+
+Only four framework IDs can be deployment settings. Two extra catalog IDs exist only in read-only inspector state. Device OS registration describes a virtual entry, not installed host software. Time, topology identity, model IDs and tensor metadata do not change when browsing a candidate.

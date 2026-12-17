@@ -1,8 +1,8 @@
-# 批量实验报告 v1 · Simulation
+# 批量实验报告 · Simulation
 
 报告是只读的独立输出。两种格式基于同一份规范化批次数据，导出不会读取变化后的场景，不会重跑模拟，也不接受任何报告作为计划、项目或命令。UTF-8 单份至多 1 MiB；JSON 统一顺序与换行，数值为安全整数。
 
-- 顶层：kind=llmlab-sweep-report、version=1、mode=Simulation、终态、不完整标记和原因；原计划、源基线、单独基准开销、固定证据、场景和规则、完成数量、规范序、采样最大值及可复核的上下文边界。
+- 顶层：kind=llmlab-sweep-report、version=1 或 2（必须等于计划版本）、mode=Simulation、终态、不完整标记和原因；原计划、源基线、单独基准开销、固定证据、场景和规则、完成数量、规范序、采样最大值及可复核的上下文边界。
 - 单点：规范值、原始零基索引、正向终态、证据范围、点结论、主要诊断、权重/K/V/KV/已知虚拟文件字节、简化逻辑事件、相对源值的分项差额与最先发生变化的环节。对照基准永远是源值，不是邻接行。未运行点只保留标识和状态，不列入失败数。
 - 资源池：总容量、reserved、其他所有者占用、有效压力、预算、需求、模拟账本提交、预算减需求与未检查原因。null 表示 Unknown；0 表示已知为零，实际未分配也是零。缺少附加存储/可靠文件尺寸不会被写作零需求。
 - 不包含原始环境、虚拟文件正文、日志、Shell 历史、传输 ID、时间、宿主路径或自定义设备名。设备/所有者使用工作区内别名；自定义模型名用 custom-model，保留公开可比的结构数字；Markdown 表格和文本进行转义。
@@ -11,3 +11,8 @@
 见 examples/phase4-redacted-summary.json（合成示例的少量字段）。报告没有 TTFT、TPOT、tokens/s 数字，也不把逻辑耗时解释为性能。Exact Metadata 与 Analytical Estimate 只在证据覆盖范围内成立。
 
 Phase 5 保持本合同 v1 不变，新增独立的外部只读复核及摘要入口，见 [REPORT_COMPARISON.md](REPORT_COMPARISON.md)。摘要不能作为原报告导入。
+
+
+## Phase 16
+
+Reports v2 are written only with plan v2. Their baseline pins the four-engine version table entries and matches engine to resource rule and layout. Review recomputes byte evidence using the same framework arithmetic; changing rule, precision, version, or a recorded result is not accepted as evidence. Cross-rule reports remain incomparable under the existing policy; each source stays independently readable.
