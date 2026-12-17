@@ -28,3 +28,6 @@ Phase 19 初次 [Windows 作业](https://github.com/Polarzen/llm-deployment-lab/
 
 
 第四次 [调度作业](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50061045131/job/154331614323) 的真实 Electron 双进程验收通过，PID 4488 与 2096，[尺寸、窗口截图与进程证据](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50061045131/artifacts/17119478400) 已上传。生产入口启动成功，但另存为未产生指定项目文件。生产验收继续使用原生对话框，补充可核对的文件名控件、确认方式和保存状态诊断；不能用受控选择器的通过代替此项。
+
+
+第五次 [原生对话框作业](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50061479485/job/154333103870) 显示应用已写出默认名 experiment.llmlab，说明已提交对话框，但脚本未改到真正的文件名编辑框。Win32 路径现在限定在文件名组合框内、使用会通知父控件的编辑操作，并在提交前回读完整路径。不会把保存到默认名误作通过。

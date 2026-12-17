@@ -12,14 +12,41 @@ public static class Phase18Dialogs {
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] private static extern int GetDlgCtrlID(IntPtr h);
   [DllImport("user32.dll",CharSet=CharSet.Unicode)] private static extern int GetClassName(IntPtr h,StringBuilder name,int size);
-  [DllImport("user32.dll",CharSet=CharSet.Unicode)] private static extern IntPtr SendMessage(IntPtr h,uint m,IntPtr w,string value);
+  [DllImport("user32.dll",EntryPoint="SendMessageW",CharSet=CharSet.Unicode)] private static extern IntPtr SendText(IntPtr h,uint m,IntPtr w,string value);
+  [DllImport("user32.dll",EntryPoint="SendMessageW",CharSet=CharSet.Unicode)] private static extern IntPtr ReadText(IntPtr h,uint m,IntPtr w,StringBuilder value);
+  [DllImport("user32.dll",EntryPoint="SendMessageW")] private static extern IntPtr SendNumber(IntPtr h,uint m,IntPtr w,IntPtr l);
+  [DllImport("user32.dll")] private static extern IntPtr GetParent(IntPtr h);
+  [DllImport("user32.dll")] private static extern bool IsWindowEnabled(IntPtr h);
   [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);
   public static string Class(IntPtr h){var s=new StringBuilder(100);GetClassName(h,s,s.Capacity);return s.ToString();}
+  private static int FilenameScore(IntPtr edit,IntPtr dialog){
+    for(IntPtr p=edit;p!=IntPtr.Zero&&p!=dialog;p=GetParent(p)){
+      if(GetDlgCtrlID(p)==1148)return 10; // File name combo / extended combo, not search.
+      if(Class(p)=="ComboBoxEx32")return 5;
+    }
+    return 0;
+  }
   public static bool Use(IntPtr dialog,string file){
-    IntPtr edit=IntPtr.Zero, ok=IntPtr.Zero;
-    EnumChildWindows(dialog,delegate(IntPtr h,IntPtr d){var cls=Class(h);var id=GetDlgCtrlID(h);if(cls=="Edit"&&(id==1001||id==1148))edit=h;if(cls=="Button"&&id==1)ok=h;return true;},IntPtr.Zero);
+    IntPtr edit=IntPtr.Zero, ok=IntPtr.Zero;int best=0;
+    var controls=new List<string>();
+    EnumChildWindows(dialog,delegate(IntPtr h,IntPtr d){
+      if(!IsWindowVisible(h)||!IsWindowEnabled(h))return true;
+      var cls=Class(h);var id=GetDlgCtrlID(h);
+      if(cls=="Edit"){
+        var score=FilenameScore(h,dialog);
+        controls.Add(id+"/"+Class(GetParent(h))+"/"+GetDlgCtrlID(GetParent(h))+"/"+score);
+        if(score>best){best=score;edit=h;}
+      }
+      if(cls=="Button"&&id==1)ok=h;
+      return true;
+    },IntPtr.Zero);
+    Console.WriteLine("Visible native edit controls (id / parent / score): "+string.Join(", ",controls));
     if(edit==IntPtr.Zero||ok==IntPtr.Zero)return false;
-    SendMessage(edit,12,IntPtr.Zero,file);
+    SendNumber(edit,0xB1,IntPtr.Zero,new IntPtr(-1)); // EM_SETSEL: select the existing name.
+    SendText(edit,0xC2,new IntPtr(1),file);          // EM_REPLACESEL: edit, notify the combo parent.
+    var written=new StringBuilder(32768);
+    ReadText(edit,0xD,new IntPtr(written.Capacity),written);
+    if(!string.Equals(written.ToString(),file,StringComparison.OrdinalIgnoreCase))return false;
     return PostMessage(ok,245,IntPtr.Zero,IntPtr.Zero);
   }
   [DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc f, IntPtr data);
@@ -70,7 +97,7 @@ for($i=0;$i -lt 50;$i++){
         }
       }
       if([Phase18Dialogs]::Use($h,$File)){
-        Write-Output 'Native picker: Win32 filename and confirmation'
+        Write-Output 'Native picker: verified Win32 filename and posted confirmation'
         exit 0
       }
     }catch [Windows.Automation.ElementNotAvailableException]{continue}
