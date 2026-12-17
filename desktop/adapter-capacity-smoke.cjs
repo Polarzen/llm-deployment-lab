@@ -166,7 +166,8 @@ async function run() {
     assert.match(observed.text,new RegExp("(?<![\\d,−+-])"+sign+regexEsc(format(value))+"\\s*"+unit+"\\b"));
   }
   async function startSequence(){
-    await click(action("sequence-example"));
+    // Activate from confirmed focus; OS scrolling and mouse hit-testing can race on hosted Windows.
+    await press(action("sequence-example"));
     await until(el(row(7)));
     assert.equal(await get(action("transition-toggle"),"aria-expanded"),"false");
     assert(!await has(pane),"no capacity report before opening transition analysis");
