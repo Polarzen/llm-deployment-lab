@@ -81,7 +81,12 @@ async function main() {
       const activation=button(label);
       const script=await fs.readFile(path.resolve("desktop/prefix-production-dialog.ps1"),"utf8");
       const command="& {\n"+script+"\n} -Owner "+pid+" -File '"+file.replaceAll("'","''")+"'";
-      await Promise.all([activation,exec("powershell.exe",["-NoProfile","-EncodedCommand",Buffer.from(command,"utf16le").toString("base64")],{timeout:16000})]);
+      try {
+        await Promise.all([activation,exec("powershell.exe",["-NoProfile","-EncodedCommand",Buffer.from(command,"utf16le").toString("base64")],{timeout:16000})]);
+      } catch(e) {
+        console.log(JSON.stringify({label,pid,nativeError:[e.stdout,e.stderr,e.signal,e.code].filter(Boolean).join(' ').slice(0,3500),renderer:await js('document.querySelector(".message")?.innerText').catch(()=>null)}));
+        throw new Error(label+' native dialog failed');
+      }
     }
     await cdp('Page.enable');
     console.log('Production input path started');

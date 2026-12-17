@@ -326,7 +326,7 @@ function App(){
       const text=encodeExperiment(project,includeTrace);
       const result=await window.projectFiles.save(text);
       if(result){
-        const sourceSchema=JSON.parse(text).schemaVersion as 2|3|4|5;
+        const sourceSchema=JSON.parse(text).schemaVersion as 2|3|4|5|6;
         setProject(old=>activeScene(old).workspace===workspace?{...old,sourceSchema}:old);
       }
       if(result)setMessage(`已保存 ${result}`);
