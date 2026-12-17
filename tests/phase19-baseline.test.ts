@@ -13,7 +13,7 @@ import { sweepReportJson } from "../src/sweep-report.ts";
 import { bindSweep } from "../src/sweep-run.ts";
 import { WorkspaceShell } from "../src/workspace-shell.ts";
 
-async function prefixReport(values: number[]) {
+async function prefixReport(values: number[], axis: "parallel" | "context" = "parallel") {
   const workspace = createReferenceWorkspace();
   assert(
     workspace.dispatch({
@@ -50,7 +50,7 @@ async function prefixReport(values: number[]) {
         scene: "A",
         resourceRule: inferenceRules.vllm,
         kvLayout: "f16-f16",
-        axis: "parallel",
+        axis,
         values,
         budget: { maxPoints: values.length },
         architectureRules,
@@ -109,6 +109,29 @@ test("P19-03: legacy summary shape omits prefix, and empty comparisons are uncom
   assert.equal(newer.comparedValues, 0);
   assert.match(reviewSummaryText(newer, "md"), /First conclusion change: not calculated/);
   assert.match(reviewSummaryText(newer, "md"), /First event change: not calculated/);
+});
+
+test("P19-03: mixed comparison preserves evidenced legacy zeros without inventing physical slots", async () => {
+  const legacy = readReviewReport(
+    readFileSync("examples/report-review/phase4-a-context.json", "utf8"),
+  );
+  const newer = readReviewReport(await prefixReport([8192], "context"));
+  const comparison = compareReports(legacy, newer);
+  assert(comparison.incompatible);
+  const sample = comparison.rows.find((row) => row.value === 8192);
+  assert(sample);
+  for (const name of ["declared", "eligible", "savedSlots", "savedKvBytes"]) {
+    const metric: (typeof sample.measured)[number] | undefined = sample.measured.find(
+      (entry) => entry.name === name,
+    );
+    assert(metric, name);
+    assert.equal(metric.left, 0);
+    assert.equal(metric.difference, null);
+  }
+  const physical = sample.measured.find((entry) => entry.name === "physicalSlots");
+  assert(physical);
+  assert.equal(physical.left, null);
+  assert.equal(physical.right, 12288);
 });
 
 test("P19-05: forward-run both maximums and their next point; reopen and actually run at S=0", () => {

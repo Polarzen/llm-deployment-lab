@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { compareReports, reviewSummaryText } from "../src/report-comparison.ts";
+import { compareReports, hasComparableNumericEvidence, reviewSummaryText } from "../src/report-comparison.ts";
 import { poolEvidence, reasonLabels } from "../src/report-pool-evidence.ts";
 import type { ReadableReport } from "../src/report-review.ts";
 
@@ -113,7 +113,7 @@ export function ReportReviewPanel({onClose}: {onClose:()=>void}){
         comparison.alignment==="no-common-values"?"没有共同取值":"同轴按取值对齐"} · 共同 {comparison.commonValues} ·
         两侧完成 {comparison.comparedValues} · 显示 {rows.length}/{comparison.rows.length}</p>
       {comparison.incompatible&&<p data-testid="review-incompatible">{comparison.incompatible.startsWith("Different model")?"模型架构规则不同":"框架资源规则不同"}，仅并列原始证据，不计算跨规则差值。</p>}
-      <p>首次数值差异：{comparison.firstNumericDifference??(comparison.incompatible?"不可比":comparison.comparedValues?"可比子集内无":"未计算")}；首次结论变化：{comparison.firstConclusionChange??(comparison.incompatible?"不可比":comparison.comparedValues?"可比子集内无":"未计算")}；
+      <p>首次数值差异：{comparison.firstNumericDifference??(comparison.incompatible?"不可比":hasComparableNumericEvidence(comparison)?"可比子集内无":"未计算")}；首次结论变化：{comparison.firstConclusionChange??(comparison.incompatible?"不可比":comparison.comparedValues?"可比子集内无":"未计算")}；
         首次事件差异：{comparison.firstEventDifference??(comparison.incompatible?"不可比":comparison.comparedValues?"可比子集内无":"未计算")}。</p>
       <details data-testid="review-conditions"><summary>固定条件与比较口径</summary>
         <p>变化分组：{comparison.conditions.changed.join("、")||"未观察到"}。</p>
