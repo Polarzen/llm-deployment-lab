@@ -132,7 +132,7 @@ export function ReportReviewPanel({onClose}: {onClose:()=>void}){
             <td>{reports.left?show(poolEvidence(reports.left,row.value,"gpu").budgetBytes):show(budget?.left)}</td><td>{reports.right?show(poolEvidence(reports.right,row.value,"gpu").budgetBytes):show(budget?.right)}</td>
             <td>{show(gpu?.fields.find(f=>f.field==="requiredBytes")?.difference)}</td>
             <td>{show(gpu?.fields.find(f=>f.field==="differenceBytes")?.difference)}</td>
-            <td>{row.firstEventDifference===null?"无可见事件差异":"事件序列第 "+(row.firstEventDifference+1)+" 项"}</td></tr>;
+            <td>{row.firstEventDifference===null?(comparison.incompatible?"不可比":row.state==="both-executed"?"无可见事件差异":"未计算"):"事件序列第 "+(row.firstEventDifference+1)+" 项"}</td></tr>;
         })}
       </tbody></table></div>
       {active&&<section data-testid="review-detail"><h3>取值 {active.value} · {rowLabels[active.state]}</h3>

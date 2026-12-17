@@ -299,7 +299,7 @@ function conditions(report: ReadableReport) {
       context: axis === "context" ? null : b.settings.context,
       parallel: axis === "parallel" ? null : b.settings.parallel,
       gpuLayers: axis === "gpuLayers" ? null : b.settings.gpuLayers,
-      sharedPrefixTokens: b.settings.sharedPrefixTokens ?? 0,
+      ...(report.version === 4 ? { sharedPrefixTokens: b.settings.sharedPrefixTokens } : {}),
     },
     devices: ordered(
       b.devices.map((d) => ({
@@ -360,7 +360,20 @@ function compareConditions(l: ReadableReport, r: ReadableReport) {
   return {
     left,
     right,
-    changed: areas.filter((key) => JSON.stringify(left[key]) !== JSON.stringify(right[key])),
+    changed: areas.filter((key) => {
+      if (key === "fixed")
+        return (
+          JSON.stringify({
+            ...left.fixed,
+            sharedPrefixTokens: left.fixed.sharedPrefixTokens ?? 0,
+          }) !==
+          JSON.stringify({
+            ...right.fixed,
+            sharedPrefixTokens: right.fixed.sharedPrefixTokens ?? 0,
+          })
+        );
+      return JSON.stringify(left[key]) !== JSON.stringify(right[key]);
+    }),
     modelIdentityUnverified: !left.model?.identityComplete || !right.model?.identityComplete,
     uniqueAttributionNotGuaranteed:
       left.ambiguousRoles.length > 0 ||
@@ -482,8 +495,8 @@ export function reviewSummaryText(summary: ReportComparison, format: "json" | "m
   }
   lines.push(
     `First numeric difference: ${summary.firstNumericDifference ?? (summary.incompatible ? "not comparable" : summary.comparedValues ? "none in compared subset" : "not calculated")}`,
-    `First conclusion change: ${summary.firstConclusionChange ?? (summary.incompatible ? "not comparable" : "none in compared subset")}`,
-    `First event change: ${summary.firstEventDifference ?? (summary.incompatible ? "not comparable" : "none in compared subset")}`,
+    `First conclusion change: ${summary.firstConclusionChange ?? (summary.incompatible ? "not comparable" : summary.comparedValues ? "none in compared subset" : "not calculated")}`,
+    `First event change: ${summary.firstEventDifference ?? (summary.incompatible ? "not comparable" : summary.comparedValues ? "none in compared subset" : "not calculated")}`,
     "",
   );
   lines.push(
