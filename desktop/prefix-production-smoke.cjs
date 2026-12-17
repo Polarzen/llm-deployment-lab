@@ -40,9 +40,14 @@ async function main() {
     socket=new WebSocket(url);
     await new Promise((resolve,reject)=>{socket.addEventListener("open",resolve,{once:true});socket.addEventListener("error",reject,{once:true});});
     let seq=0;
-    const calls=new Map();
+    const calls=new Map(), confirmations=[];
     socket.addEventListener("message",({data})=>{
       const m=JSON.parse(data), cb=calls.get(m.id);
+      if(m.method==='Page.javascriptDialogOpening'){
+        const accepted=m.params.type==='confirm'&&m.params.message==='加载参考实验并替换当前工作区？';
+        confirmations.push({message:m.params.message,accepted});
+        void cdp('Page.handleJavaScriptDialog',{accept:accepted}).catch(()=>{});
+      }
       if(cb){calls.delete(m.id);m.error?cb[1](new Error(m.error.message)):cb[0](m.result);}
     });
     socket.addEventListener('close',()=>{for(const [,reject] of calls.values())reject(new Error('Production DevTools connection closed'));calls.clear();});
@@ -78,6 +83,7 @@ async function main() {
       const command="& {\n"+script+"\n} -Owner "+pid+" -File '"+file.replaceAll("'","''")+"'";
       await Promise.all([activation,exec("powershell.exe",["-NoProfile","-EncodedCommand",Buffer.from(command,"utf16le").toString("base64")],{timeout:16000})]);
     }
+    await cdp('Page.enable');
     console.log('Production input path started');
     await button("参考实验");
     await input("engine","sglang");
@@ -116,7 +122,7 @@ async function main() {
     await button("隔离重放轨迹");
     const replay=await wait(()=>js('document.querySelector("[data-testid=trace-verdict]")?.innerText.includes("重放一致")&&document.querySelector("[data-testid=trace-verdict]").innerText'),"isolated replay");
     await shot("replay","[data-testid=trace-verdict]");
-    const evidence={entry:"npm.cmd run desktop",pid,rows,min,reverse,project:project.schemaVersion,replay,nativeDialogs:true};
+    const evidence={entry:"npm.cmd run desktop",pid,rows,min,reverse,project:project.schemaVersion,replay,confirmations,nativeDialogs:true};
     await fs.writeFile(path.join(out,"phase18-production.json"),JSON.stringify(evidence,null,2));
     console.log("Phase 18 Windows production PASS",pid);
   } finally {

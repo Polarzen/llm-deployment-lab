@@ -8,10 +8,12 @@ import {
   encodeExperiment,
   projectWriteSchema,
 } from "../src/experiment.ts";
+import { previewFramework } from "../src/framework-preflight.ts";
 import { frameworkKv, inferenceRules, type NewEngine } from "../src/inference-frameworks.ts";
 import { workspaceModels } from "../src/model-registry.ts";
 import { createReferenceWorkspace } from "../src/reference-workspace.ts";
 import { readReviewReport } from "../src/report-review.ts";
+import { phase3ResourceRules } from "../src/resource-evidence.ts";
 import { makeTrace, replayTrace } from "../src/run-trace.ts";
 import { sweepReportJson } from "../src/sweep-report.ts";
 import { bindSweep } from "../src/sweep-run.ts";
@@ -49,6 +51,62 @@ export function setup(
   };
   return { shell, ws, project };
 }
+test("P18-05: MLA without experts uses the same component bytes for default and explicit FP16", () => {
+  const { ws, shell } = setup("sglang", 0, 8192, 2);
+  assert(model.architecture === "mla");
+  const { moe: _moe, ...denseMla } = model;
+  assert(
+    ws.dispatch({
+      ...action,
+      type: "REGISTER_MODEL",
+      metadata: { ...denseMla, id: "mla-no-experts" },
+    }).ok,
+  );
+  shell.execute("model select mla-no-experts");
+  const plan = ws.snapshot.deployment;
+  assert(plan);
+  const { status: _status, events: _events, ...settings } = plan;
+  const draft = {
+    ...settings,
+    context: "8192",
+    parallel: "2",
+    gpuLayers: "32",
+    sharedPrefixTokens: "4096",
+  };
+  const read = () => {
+    const r = previewFramework(ws.snapshot, draft);
+    assert(r.kind === "simulation");
+    assert(
+      r.evidence.cacheDetail && "latentBytes" in r.evidence.cacheDetail,
+      JSON.stringify(r.issues),
+    );
+    const k = r.evidence.cacheDetail;
+    return [
+      r.evidence.weights,
+      k.bytesPerTokenPerSequence,
+      k.latentBytesPerSlot,
+      k.ropeKeyBytesPerSlot,
+      k.latentBytes,
+      k.ropeKeyBytes,
+    ];
+  };
+  assert.equal(ws.snapshot.resourceProfile, undefined);
+  const expected = [8000000000, 36864, 32768, 4096, 402653184, 50331648];
+  assert.deepEqual(read(), expected);
+  assert(
+    ws.dispatch({
+      ...action,
+      type: "SET_RESOURCE_PROFILE",
+      profile: {
+        rule: phase3ResourceRules,
+        kvLayout: "f16-f16",
+        source: "GUI",
+        location: "kvLayout",
+      },
+    }).ok,
+  );
+  assert.deepEqual(read(), expected);
+});
 test("P18-08/09: block and token reservation, alignment, and complete sharing", () => {
   const kv = (e: NewEngine, s: number, p = 3) =>
     frameworkKv(e, { context: 4097, parallel: p, sharedPrefixTokens: s }, model);
