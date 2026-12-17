@@ -365,7 +365,9 @@ export class Lab {
               this.#frameworkEngine === "vllm"
                 ? "Lab reserves independent 16-token blocks per sequence."
                 : "Lab reserves one slot per logical token.",
-              "Full GPU / FP16. No sharing, runtime overhead, or real hardware claims.",
+              result.prefix
+                ? "One declared full-granule prefix in a stable batch; no cross-run reuse or runtime claim."
+                : "Full GPU / FP16. No sharing, runtime overhead, or real hardware claims.",
             ],
             unknowns: ["Runtime, backend, hardware compatibility and over-allocation"],
           };

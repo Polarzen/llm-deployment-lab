@@ -16,7 +16,14 @@ import {
   simulationEngineVersions,
 } from "./inference-frameworks.ts";
 
-export type ConfigField = "engine" | "model" | "context" | "parallel" | "gpuLayers" | "precision";
+export type ConfigField =
+  | "engine"
+  | "model"
+  | "context"
+  | "parallel"
+  | "gpuLayers"
+  | "precision"
+  | "sharedPrefixTokens";
 export const configFields: readonly ConfigField[] = [
   "engine",
   "model",
@@ -26,7 +33,7 @@ export const configFields: readonly ConfigField[] = [
   "precision",
 ];
 type Field = ConfigField;
-const fields = configFields;
+const fields: readonly ConfigField[] = [...configFields, "sharedPrefixTokens"];
 type Category =
   | "INVALID"
   | "UNKNOWN_ARGUMENT"
@@ -46,7 +53,12 @@ function reject(code: Category, at: string, message: string): never {
   throw new ConfigError(code, at, message);
 }
 
-export function readStrictJson(source: string, byteLimit = 8192, depthLimit = 12): unknown {
+export function readStrictJson(
+  source: string,
+  byteLimit = 8192,
+  depthLimit = 12,
+  plainTopLevel?: ConfigField,
+): unknown {
   if (new TextEncoder().encode(source).length > byteLimit)
     reject("INVALID", "document", `JSON exceeds ${byteLimit} UTF-8 bytes`);
   let i = 0;
@@ -80,6 +92,7 @@ export function readStrictJson(source: string, byteLimit = 8192, depthLimit = 12
       }
       while (i < source.length) {
         space();
+        let plain = false;
         if (start === "{") {
           const key = stringToken();
           if (seen.has(key))
@@ -91,8 +104,13 @@ export function readStrictJson(source: string, byteLimit = 8192, depthLimit = 12
           seen.add(key);
           space();
           if (source[i++] !== ":") error();
+          plain = depth === 0 && key === plainTopLevel;
         }
+        space();
+        const valueStart = i;
         value(depth + 1);
+        if (plain && !/^\d+$/.test(source.slice(valueStart, i)))
+          reject("INVALID", plainTopLevel!, "Expected a non-negative decimal integer");
         space();
         if (source[i] === end) {
           i++;
@@ -250,7 +268,7 @@ function parseDraft(
   base: DeploymentSettings,
 ): { edits: Edit[]; kvLayout?: KvLayout } {
   if (path.endsWith(".json")) {
-    const raw = readStrictJson(source);
+    const raw = readStrictJson(source, 8192, 12, "sharedPrefixTokens");
     if (!raw || typeof raw !== "object" || Array.isArray(raw))
       reject("INVALID", path, "Expected a JSON object");
     const obj = raw as Record<string, unknown>;
@@ -279,7 +297,7 @@ function parseDraft(
     for (const field of fields) {
       if (!Object.hasOwn(obj, field)) continue;
       const input = obj[field];
-      let normalized: DeploymentSettings[Field];
+      let normalized: Exclude<DeploymentSettings[Field], undefined>;
       if (field === "model") {
         if (typeof input !== "string")
           reject("INVALID", field, "Expected a virtual model reference");
@@ -390,6 +408,7 @@ export function previewConfig(state: WorkspaceSnapshot, rawPath: string) {
     model: plan.model,
     context: plan.context,
     parallel: plan.parallel,
+    ...(plan.sharedPrefixTokens ? { sharedPrefixTokens: plan.sharedPrefixTokens } : {}),
     gpuLayers: plan.gpuLayers,
     precision: plan.precision,
   };
@@ -435,17 +454,25 @@ export function previewConfig(state: WorkspaceSnapshot, rawPath: string) {
           },
         }
       : {}),
-    fields: fields.map((field) => {
-      const edit = edits.find((entry) => entry.field === field);
-      return {
-        field,
-        before: before[field],
-        normalized: settings[field],
-        input: edit?.input ?? before[field],
-        source: edit ? `${path}:${edit.location}` : "current deployment",
-        reason: edit ? "Explicit virtual draft value" : "Unspecified; keep current value",
-      };
-    }),
+    fields: fields
+      .filter(
+        (field) =>
+          field !== "sharedPrefixTokens" ||
+          before.sharedPrefixTokens ||
+          settings.sharedPrefixTokens ||
+          edits.some((edit) => edit.field === field),
+      )
+      .map((field) => {
+        const edit = edits.find((entry) => entry.field === field);
+        return {
+          field,
+          before: before[field] ?? 0,
+          normalized: settings[field] ?? 0,
+          input: edit?.input ?? before[field] ?? 0,
+          source: edit ? `${path}:${edit.location}` : "current deployment",
+          reason: edit ? "Explicit virtual draft value" : "Unspecified; keep current value",
+        };
+      }),
     resources: mayApply
       ? { before: measure(state, before), after: measure({ ...state, resourceProfile }, settings) }
       : { status: "Unknown", reason: "Stop the active simulation before estimating a fresh run" },

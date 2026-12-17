@@ -72,7 +72,11 @@ const settingsKeys = [
 ];
 function deploymentSettings(value: object): DeploymentSettings {
   const fields = Object.fromEntries(settingsKeys.map((key) => [key, (value as RecordValue)[key]]));
-  return fields as unknown as DeploymentSettings;
+  const prefix = (value as DeploymentSettings).sharedPrefixTokens;
+  return {
+    ...fields,
+    ...(prefix ? { sharedPrefixTokens: prefix } : {}),
+  } as unknown as DeploymentSettings;
 }
 
 export function stoppedProjectInput(
@@ -125,7 +129,12 @@ export function encodeProject(
   );
 }
 
-export function decodeProject(text: string, allowFrameworks = false, allowArchitectures = false) {
+export function decodeProject(
+  text: string,
+  allowFrameworks = false,
+  allowArchitectures = false,
+  allowPrefix = false,
+) {
   if (typeof text !== "string" || new TextEncoder().encode(text).length > projectLimit)
     throw new Error("Project exceeds the 1 MiB limit");
   const parsed = readStrictJson(text, projectLimit, 16);
@@ -284,7 +293,11 @@ export function decodeProject(text: string, allowFrameworks = false, allowArchit
   if (root.deployment !== null)
     send({
       type: "CONFIGURE_DEPLOYMENT",
-      settings: object(root.deployment, settingsKeys) as unknown as DeploymentSettings,
+      settings: object(
+        root.deployment,
+        allowPrefix ? [...settingsKeys, "sharedPrefixTokens"] : settingsKeys,
+        settingsKeys,
+      ) as unknown as DeploymentSettings,
     });
   for (const target of disabled) send({ type: "UPDATE_DEVICE", target, patch: { enabled: false } });
   const ids = new Set(workspace.snapshot.devices.map(({ id }) => id));

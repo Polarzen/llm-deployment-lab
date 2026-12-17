@@ -44,7 +44,12 @@ function numberValue(value: unknown) {
   throw new Error("Invalid recorded configuration number");
 }
 function decodeInput(field: ConfigField, value: unknown, kind: OriginKind) {
-  if (field === "context" || field === "parallel" || field === "gpuLayers")
+  if (
+    field === "context" ||
+    field === "parallel" ||
+    field === "gpuLayers" ||
+    field === "sharedPrefixTokens"
+  )
     return numberValue(value);
   if (typeof value !== "string" || value.length > 96)
     throw new Error("Invalid recorded configuration input");
@@ -77,25 +82,30 @@ function checkLocation(kind: OriginKind, field: ConfigField, location: unknown):
   } else if (location !== field) throw new Error("Invalid direct configuration origin location");
   return location;
 }
+const visibleFields = (settings: DeploymentSettings): readonly ConfigField[] =>
+  settings.sharedPrefixTokens ? [...configFields, "sharedPrefixTokens"] : configFields;
+
 export function checkConfigOrigin(value: unknown, settings: DeploymentSettings): ConfigOrigin {
   const root = exact(value, ["rule", "engineVersion", "fields"]);
   const engineVersion = simulationEngineVersions[settings.engine];
+  const effective = visibleFields(settings);
   if (
     root.rule !== configRule ||
     root.engineVersion !== engineVersion ||
     !Array.isArray(root.fields) ||
-    root.fields.length !== configFields.length
+    root.fields.length !== effective.length
   )
     throw new Error("Invalid configuration origin version or field count");
   const entries = root.fields.map((part, index): Entry => {
     const row = exact(part, ["field", "kind", "location", "input", "normalized"]);
-    const field = configFields[index];
+    const field = effective[index];
+    const normalized = settings[field] ?? 0;
     const kind = kinds.find((item) => item === row.kind);
     if (
       row.field !== field ||
       !kind ||
-      row.normalized !== settings[field] ||
-      decodeInput(field, row.input, kind) !== settings[field]
+      row.normalized !== normalized ||
+      decodeInput(field, row.input, kind) !== normalized
     )
       throw new Error(`Configuration origin mismatch for ${field}`);
     return {
@@ -103,7 +113,7 @@ export function checkConfigOrigin(value: unknown, settings: DeploymentSettings):
       kind,
       location: checkLocation(kind, field, row.location),
       input: row.input as string | number,
-      normalized: settings[field],
+      normalized,
     };
   });
   return { rule: configRule, engineVersion, fields: entries };
@@ -118,7 +128,9 @@ export function directConfigOrigin(
     raw &&
     (typeof raw !== "object" ||
       Array.isArray(raw) ||
-      Object.keys(raw).some((key) => !configFields.includes(key as ConfigField)))
+      Object.keys(raw).some(
+        (key) => key !== "sharedPrefixTokens" && !configFields.includes(key as ConfigField),
+      ))
   ) {
     throw new Error("Unrecognized configuration origin field");
   }
@@ -126,7 +138,7 @@ export function directConfigOrigin(
     {
       rule: configRule,
       engineVersion: simulationEngineVersions[settings.engine],
-      fields: configFields.map((field, index) => {
+      fields: visibleFields(settings).map((field, index) => {
         const retained = previous?.fields[index];
         if (raw && !Object.hasOwn(raw, field) && retained?.normalized === settings[field])
           return retained;
@@ -134,8 +146,8 @@ export function directConfigOrigin(
           field,
           kind,
           location: field,
-          input: raw?.[field] ?? settings[field],
-          normalized: settings[field],
+          input: raw?.[field] ?? settings[field] ?? 0,
+          normalized: settings[field] ?? 0,
         };
       }),
     },
@@ -152,23 +164,25 @@ export function draftConfigOrigin(
     {
       rule: configRule,
       engineVersion: simulationEngineVersions[settings.engine],
-      fields: fields.map(({ field, input, source }, index) =>
-        source === "current deployment"
-          ? (previous?.fields[index] ?? {
-              field,
-              kind: "Reference",
-              location: field,
-              input: settings[field],
-              normalized: settings[field],
-            })
-          : {
-              field,
-              kind: path.endsWith(".json") ? "JSON" : "Modelfile",
-              location: source,
-              input,
-              normalized: settings[field],
-            },
-      ),
+      fields: fields
+        .filter(({ field }) => field !== "sharedPrefixTokens" || settings.sharedPrefixTokens)
+        .map(({ field, input, source }, index) =>
+          source === "current deployment"
+            ? (previous?.fields[index] ?? {
+                field,
+                kind: "Reference",
+                location: field,
+                input: settings[field] ?? 0,
+                normalized: settings[field] ?? 0,
+              })
+            : {
+                field,
+                kind: path.endsWith(".json") ? "JSON" : "Modelfile",
+                location: source,
+                input,
+                normalized: settings[field] ?? 0,
+              },
+        ),
     },
     settings,
   );

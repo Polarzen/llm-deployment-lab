@@ -1,4 +1,4 @@
-import { queryContextCapacity } from "./context-capacity.ts";
+import { queryContextCapacity, queryPrefixCapacity } from "./context-capacity.ts";
 import { resolveDeployment } from "./deployment-binding.ts";
 import {
   allocate,
@@ -32,6 +32,7 @@ export interface DeploymentSettings {
   model: string;
   context: number;
   parallel: number;
+  sharedPrefixTokens?: number;
   gpuLayers: number;
   precision: Config["precision"];
 }
@@ -53,6 +54,7 @@ export function assertSettings(
     "model",
     "context",
     "parallel",
+    "sharedPrefixTokens",
     "gpuLayers",
     "precision",
   ];
@@ -76,6 +78,9 @@ export function assertSettings(
     model: settings.model,
     context: settings.context,
     parallel: settings.parallel,
+    ...(Object.hasOwn(settings, "sharedPrefixTokens")
+      ? { sharedPrefixTokens: settings.sharedPrefixTokens }
+      : {}),
     gpuLayers: settings.gpuLayers,
     precision: settings.precision,
   };
@@ -83,6 +88,8 @@ export function assertSettings(
   if (isNewEngine(settings.engine))
     assertFrameworkConfig(settings.engine, config, model, resourceProfile);
   else {
+    if ((settings.sharedPrefixTokens ?? 0) > 0)
+      throw new Error("sharedPrefixTokens: positive values require vLLM or SGLang");
     if (hasExpandedArchitecture(model))
       throw new Error("model / framework: Lab MoE or MLA simulation requires vLLM or SGLang");
     toKvProfile(resourceProfile, config, model);
@@ -134,14 +141,21 @@ export function prepareDeployment(state: WorkspaceSnapshot, plan: DeploymentSett
     model: plan.model,
     context: plan.context,
     parallel: plan.parallel,
+    ...(Object.hasOwn(plan, "sharedPrefixTokens")
+      ? { sharedPrefixTokens: plan.sharedPrefixTokens }
+      : {}),
     gpuLayers: plan.gpuLayers,
     precision: plan.precision,
   };
   const catalog = [...workspaceModels, ...state.customModels];
   const model = validate(config, catalog);
   if (frameworkEngine) assertFrameworkConfig(frameworkEngine, config, model, state.resourceProfile);
-  else if (hasExpandedArchitecture(model))
-    throw new Error("model / framework: Lab MoE or MLA simulation requires vLLM or SGLang");
+  else {
+    if ((plan.sharedPrefixTokens ?? 0) > 0)
+      throw new Error("sharedPrefixTokens: positive values require vLLM or SGLang");
+    if (hasExpandedArchitecture(model))
+      throw new Error("model / framework: Lab MoE or MLA simulation requires vLLM or SGLang");
+  }
   const fileEvidence = virtualStorageEvidence(model.id, model.parameters, config.precision);
   const faultRun: FaultRun | undefined = state.faults?.some((fault) => fault.enabled)
     ? {
@@ -173,9 +187,11 @@ export function prepareDeployment(state: WorkspaceSnapshot, plan: DeploymentSett
   };
 }
 
-export function workspaceContextCapacity(state: WorkspaceSnapshot) {
-  const plan = state.deployment;
-  if (!plan || plan.status !== "idle")
+export function workspaceCapacityInput(
+  state: WorkspaceSnapshot,
+  plan: DeploymentSettings | undefined = state.deployment ?? undefined,
+) {
+  if (!plan || state.deployment?.status !== "idle")
     throw new Error("Stop the deployment before querying context capacity");
   if (state.allocations.some((entry) => entry.ownerId === plan.engineDeviceId))
     throw new Error("Release existing engine allocations before querying capacity");
@@ -183,14 +199,20 @@ export function workspaceContextCapacity(state: WorkspaceSnapshot) {
     state,
     plan,
   );
-  return queryContextCapacity({
+  return {
     config,
     model,
     storageFileBytes: fileEvidence.bytes,
     faultRun,
     kvProfile,
     frameworkEngine,
-  });
+  };
+}
+export function workspaceContextCapacity(state: WorkspaceSnapshot) {
+  return queryContextCapacity(workspaceCapacityInput(state));
+}
+export function workspacePrefixCapacity(state: WorkspaceSnapshot, candidate?: DeploymentSettings) {
+  return queryPrefixCapacity(workspaceCapacityInput(state, candidate));
 }
 
 export function simulateDeployment(

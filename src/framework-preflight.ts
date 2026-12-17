@@ -125,11 +125,12 @@ export function referencePreflight(
 
 export type FrameworkDraft = Omit<
   DeploymentSettings,
-  "engine" | "precision" | "context" | "parallel" | "gpuLayers"
+  "engine" | "precision" | "context" | "parallel" | "gpuLayers" | "sharedPrefixTokens"
 > & {
   engine: FrameworkId;
   context: string;
   parallel: string;
+  sharedPrefixTokens?: string;
   gpuLayers: string;
   precision: string;
 };
@@ -143,8 +144,12 @@ export function previewFramework(state: WorkspaceSnapshot, draft: FrameworkDraft
   const engine = draft.engine;
   const issues: Array<{ field: string; actual: string | number; expected: string | number }> = [];
   const model = [...workspaceModels, ...state.customModels].find((m) => m.id === draft.model);
-  const whole = (field: "context" | "parallel" | "gpuLayers", min: number, max: number) => {
-    const raw = draft[field],
+  const whole = (
+    field: "context" | "parallel" | "gpuLayers" | "sharedPrefixTokens",
+    min: number,
+    max: number,
+  ) => {
+    const raw = draft[field] ?? "0",
       n = Number(raw);
     if (!/^\d+$/.test(raw) || !Number.isSafeInteger(n) || n < min || n > max) {
       issues.push({ field, actual: raw, expected: min + "–" + max });
@@ -154,6 +159,13 @@ export function previewFramework(state: WorkspaceSnapshot, draft: FrameworkDraft
   };
   const context = whole("context", 1, model?.maxContext ?? Number.MAX_SAFE_INTEGER);
   const parallel = whole("parallel", 1, 65536);
+  const sharedPrefixTokens = whole("sharedPrefixTokens", 0, context ?? Number.MAX_SAFE_INTEGER);
+  if (sharedPrefixTokens && !isNewEngine(engine))
+    issues.push({
+      field: "sharedPrefixTokens",
+      actual: sharedPrefixTokens,
+      expected: "vLLM / SGLang or 0",
+    });
   const gpuLayers = whole("gpuLayers", 0, model?.layers ?? Number.MAX_SAFE_INTEGER);
   const precision =
     draft.precision === "fp16" || draft.precision === "int8" ? draft.precision : undefined;
@@ -173,7 +185,15 @@ export function previewFramework(state: WorkspaceSnapshot, draft: FrameworkDraft
   }
   const settings: DeploymentSettings | null =
     context !== undefined && parallel !== undefined && gpuLayers !== undefined && precision
-      ? { ...draft, engine, context, parallel, gpuLayers, precision }
+      ? {
+          ...draft,
+          engine,
+          context,
+          parallel,
+          gpuLayers,
+          precision,
+          sharedPrefixTokens: sharedPrefixTokens ?? 0,
+        }
       : null;
   const binding = settings ? resolveDeployment(state, settings) : undefined;
   const kvUnknown = {

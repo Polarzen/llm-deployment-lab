@@ -666,7 +666,13 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
           error instanceof Error ? error.message : "Invalid deployment configuration",
         );
       }
-      state.deployment = { ...action.settings, status: "idle", events: [] };
+      const { sharedPrefixTokens, ...priorSettings } = action.settings;
+      state.deployment = {
+        ...priorSettings,
+        ...(sharedPrefixTokens ? { sharedPrefixTokens } : {}),
+        status: "idle",
+        events: [],
+      };
       return true;
     }
     case "SET_RESOURCE_PROFILE": {

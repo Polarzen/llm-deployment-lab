@@ -144,7 +144,6 @@ function verifyPoint(p: SweepPoint, label: string) {
     fail(`${label}.scope`, "Passing scope disagrees with conclusion");
   const { gpu, ram } = p.resources;
   if (
-    p.conclusion !== "device-unavailable" &&
     known(gpu.requiredBytes) &&
     known(ram.requiredBytes) &&
     known(p.weightsBytes) &&
@@ -257,6 +256,14 @@ function checkBaseline(report: ReadableReport) {
   reference(s.modelDevice, ["model"], "baseline.settings.modelDevice", true);
   for (const key of ["context", "parallel", "gpuLayers"] as const)
     numberField(s[key], `baseline.settings.${key}`, false);
+  if (report.version === 4) {
+    numberField(s.sharedPrefixTokens, "baseline.settings.sharedPrefixTokens", false);
+    if (s.sharedPrefixTokens !== plan.sharedPrefixTokens || (s.sharedPrefixTokens ?? 0) > s.context)
+      fail(
+        "baseline.settings.sharedPrefixTokens",
+        "Fixed prefix differs from plan or exceeds context",
+      );
+  }
   if (s.context < 1 || s.parallel < 1 || s.parallel > 65536)
     fail("baseline.settings", "Invalid context or parallel setting");
   if (plan.resourceRule === "phase2-resource-v1" && plan.kvLayout !== "f16-f16")
@@ -313,7 +320,7 @@ function checkBaseline(report: ReadableReport) {
         fail("baseline.model.source", "Pinned identity cannot use a synthetic source");
       try {
         const profile = parseModel({ id: m.id, ...m.geometry });
-        if (hasExpandedArchitecture(profile) && (report.version !== 3 || !modern))
+        if (hasExpandedArchitecture(profile) && (report.version < 3 || !modern))
           fail(
             "baseline.model.geometry",
             "MoE or MLA requires a v3 report and a single-GPU framework",
@@ -387,7 +394,7 @@ function checkBaseline(report: ReadableReport) {
           "layers",
           "kvHeads",
           "headDim",
-          ...(report.version === 3 ? ["kvLatentDim", "ropeKeyDim"] : []),
+          ...(report.version >= 3 ? ["kvLatentDim", "ropeKeyDim"] : []),
         ],
         "baseline.faults.missingField",
       );
@@ -473,7 +480,13 @@ function verifyProjectedEvidence(
   if (p.weightsBytes !== null && BigInt(p.weightsBytes) !== w)
     fail(`${label}.weightsBytes`, "Weight bytes disagree with geometry and precision");
   const newEvidence = p.modelEvidence;
-  if (r.version === 3 && newEvidence) {
+  if (
+    r.version === 4 &&
+    (s.sharedPrefixTokens ?? 0) > s.context &&
+    (p.status !== "rejected" || !p.diagnosis.includes("INVALID_SETTINGS"))
+  )
+    fail(`${label}.status`, "Context is below the declared prefix");
+  if (r.version >= 3 && newEvidence) {
     const expected = hasStage("WEIGHTS_MEMORY_ESTIMATED") ? expertParameters(m) : null;
     if (!equal(newEvidence.experts, expected))
       fail(`${label}.modelEvidence.experts`, "Expert parameters do not match the bound geometry");
@@ -498,6 +511,20 @@ function verifyProjectedEvidence(
         kv = cache;
         const row = newEvidence?.cache;
         if (row) {
+          if (r.version === 4 && !equal(row.prefix, cache.prefix ?? null))
+            fail(
+              `${label}.modelEvidence.cache.prefix`,
+              "Prefix evidence does not match fixed settings and rule",
+            );
+          if (
+            r.version === 4 &&
+            (p.kvBytes === null ||
+              (!("latentBytes" in cache) && (p.kBytes === null || p.vBytes === null)))
+          )
+            fail(
+              `${label}.modelEvidence.cache`,
+              "Evaluated cache is missing required byte components",
+            );
           const latent = "latentBytes" in cache ? cache : null;
           const checks = {
             slots: cache.slots,
@@ -521,9 +548,9 @@ function verifyProjectedEvidence(
             numberField(
               row[key],
               `${label}.modelEvidence.cache.${key}`,
-              component || checks[key] === null,
+              (component && r.version < 4) || checks[key] === null,
             );
-            if (row[key] !== checks[key] && !(component && row[key] === null))
+            if (row[key] !== checks[key] && !(component && r.version < 4 && row[key] === null))
               fail(
                 `${label}.modelEvidence.cache.${key}`,
                 "Cache evidence does not match the versioned formula",

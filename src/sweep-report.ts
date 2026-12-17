@@ -97,7 +97,7 @@ function arrayShape(value: unknown, fields: string) {
   for (const row of value) shape(row, fields);
 }
 
-function pointShape(value: unknown, withDifference: boolean, expanded: boolean) {
+function pointShape(value: unknown, withDifference: boolean, expanded: boolean, prefix: boolean) {
   const p = shape(
     value,
     "value inputIndex status scope conclusion diagnosis weightsBytes kBytes vBytes kvBytes fileBytes resources events" +
@@ -111,11 +111,18 @@ function pointShape(value: unknown, withDifference: boolean, expanded: boolean) 
         model.experts,
         "rule total common totalRouted activeRouted active expertLayers routedExperts activeExperts parametersPerExpert",
       );
-    if (model.cache !== null)
-      shape(
+    if (model.cache !== null) {
+      const cache = shape(
         model.cache,
-        "slots paddingSlots bytesPerSlot latentBytesPerSlot ropeKeyBytesPerSlot latentBytes ropeKeyBytes",
+        "slots paddingSlots bytesPerSlot latentBytesPerSlot ropeKeyBytesPerSlot latentBytes ropeKeyBytes" +
+          (prefix ? " prefix" : ""),
       );
+      if (prefix && cache.prefix !== null)
+        shape(
+          cache.prefix,
+          "rule declared blockSize eligible unsharedPrefixTail privateSuffixPerSequence paddingPerSequence privateSlotsPerSequence independentSlots savedSlots physicalSlots paddingSlots independentKvBytes independentRequiredBytes savedKvBytes",
+        );
+    }
   }
   const resources = shape(p.resources, "gpu ram storage");
   for (const pool of Object.values(resources))
@@ -132,14 +139,15 @@ function pointShape(value: unknown, withDifference: boolean, expanded: boolean) 
   return p;
 }
 
-function baselineShape(value: unknown, expanded: boolean) {
+function baselineShape(value: unknown, expanded: boolean, prefix: boolean) {
   const b = shape(
     value,
     "settings resourceRule kvLayout model devices topology environments externalReservations faults modelSourceKind",
   );
   shape(
     b.settings,
-    "engine engineVersion engineDevice modelDevice context parallel gpuLayers precision",
+    "engine engineVersion engineDevice modelDevice context parallel gpuLayers precision" +
+      (prefix ? " sharedPrefixTokens" : ""),
   );
   if (b.model !== null) {
     const model = shape(b.model, "id category source referenceRevision geometry");
@@ -172,7 +180,7 @@ export function readSweepReport(text: string): Report {
     !input ||
     typeof input !== "object" ||
     input.kind !== reportKind ||
-    (input.version !== 1 && input.version !== 2 && input.version !== 3) ||
+    (input.version !== 1 && input.version !== 2 && input.version !== 3 && input.version !== 4) ||
     input.mode !== "Simulation" ||
     !Array.isArray(input.points) ||
     !input.plan ||
@@ -187,9 +195,10 @@ export function readSweepReport(text: string): Report {
     input,
     "kind version mode status incomplete reason plan baseline baselinePoint extraBaseline pointCount completedPoints ruleSources points sampledMaximum provenContextMaximum limits",
   );
-  const expanded = input.version === 3;
-  baselineShape(input.baseline, expanded);
-  if (input.baselinePoint !== null) pointShape(input.baselinePoint, false, expanded);
+  const expanded = input.version >= 3;
+  const prefix = input.version === 4;
+  baselineShape(input.baseline, expanded, prefix);
+  if (input.baselinePoint !== null) pointShape(input.baselinePoint, false, expanded, prefix);
   const plan = readSweepPlan(JSON.stringify(input.plan));
   if (plan.version !== input.version) throw new Error("Report and plan formats differ");
   const ordered = plan.values
@@ -211,7 +220,7 @@ export function readSweepReport(text: string): Report {
     )
       throw new Error("Invalid report point");
     if (p.status === "not-run") shape(p, "value inputIndex status");
-    else pointShape(p, true, expanded);
+    else pointShape(p, true, expanded, prefix);
     if (
       p.status !== "not-run" &&
       (!p.resources?.gpu ||
@@ -363,6 +372,12 @@ export function sweepReportMarkdown(report: Report): string {
       }
       if (p.modelEvidence?.cache) {
         const c = p.modelEvidence.cache;
+        if (c.prefix) {
+          const x = c.prefix;
+          lines.push(
+            `Prefix ${x.rule}: declared ${x.declared}, eligible ${x.eligible}, private prefix tail ${x.unsharedPrefixTail}; physical slots ${x.physicalSlots}; saved ${x.savedSlots ?? "Unknown"} slots and ${bytes(x.savedKvBytes)}.`,
+          );
+        }
         lines.push(
           `Reserved slots: ${c.slots}; padding: ${c.paddingSlots}; bytes per slot: ${c.bytesPerSlot}.`,
         );
