@@ -24,3 +24,7 @@ vLLM 的 block-size、max-model-len、max-num-seqs 分别涉及块粒度、逻�
 [框架计算](../../src/inference-frameworks.ts)供预检、运行、容量逆查、重放和批量复核共享。资源检查、故障注入、归属、释放和事件编号保持原管线。新证据加在既有事件，旧轨迹不插入新事件。预检、参考样本和未应用草稿不写项目。缩放或查看 OS 登记不会自动修改部署。
 
 禁止真实 GPU/NPU 探测、联网、模型权重、真实服务、训练与宿主命令；不模拟 MLA、MoE、前缀复用、多 GPU 或真实缓存调度。
+
+## Phase 17 扩展
+
+vLLM 与 SGLang 的同一槽位规则用于合成 MoE/MLA，但每槽按模型几何选择公式。MLA 不支持旧引擎、部分 GPU 层或混合精度。只读 DeepSeek-V3 参考不改变 DeepInfer 的模型身份检查。 详见[模型架构与部署内存](MODEL_ARCHITECTURES.md)。

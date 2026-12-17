@@ -27,3 +27,7 @@ GPU/RAM 含各自总量、保留量和其他所有者，压力只在共享 check
 ## Phase 16
 
 Phase 16 adds the exact per-sequence vLLM block round-up and SGLang token-slot rule. Both call the same cache byte core as direct runs and capacity probes. The two formulas can agree at aligned lengths. Neither models runtime or quantized KV; see [inference framework rules](INFERENCE_FRAMEWORKS.md).
+
+## Phase 17 扩展
+
+MLA 分别保存潜在缓存字节及位置键字节；传统 K/V 证据位不用于承载这两个分量。GPU 需求按全权重与缓存相加，账本分配与估算需求分开。 详见[模型架构与部署内存](MODEL_ARCHITECTURES.md)。

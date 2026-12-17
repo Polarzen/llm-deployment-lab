@@ -16,3 +16,7 @@ Phase 5 保持本合同 v1 不变，新增独立的外部只读复核及摘要�
 ## Phase 16
 
 Reports v2 are written only with plan v2. Their baseline pins the four-engine version table entries and matches engine to resource rule and layout. Review recomputes byte evidence using the same framework arithmetic; changing rule, precision, version, or a recorded result is not accepted as evidence. Cross-rule reports remain incomparable under the existing policy; each source stays independently readable.
+
+## Phase 17 扩展
+
+报告 3 对专家参数及 MLA 两分量各自复算；传统 K/V 维持原有意思。缺项和未运行不会补造数值。 详见[模型架构与部署内存](MODEL_ARCHITECTURES.md)。

@@ -24,3 +24,7 @@
 ## Phase 16
 
 Use engine set vllm or engine set sglang on a valid idle configuration after virtual OS registration. resource explain shows rule, version and a conditional pre-run estimate or recorded evidence. DeepInfer and TensorRT-LLM are desktop reference previews, not Shell targets. No new execution mechanism or host flags.
+
+## Phase 17 扩展
+
+model list、model show、model select 识别两个完整合成 ID；resource explain、capacity context 与 simulate 使用与桌面相同的 Workspace 核心。参考条目不可启动。 详见[模型架构与部署内存](MODEL_ARCHITECTURES.md)。

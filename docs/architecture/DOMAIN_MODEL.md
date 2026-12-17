@@ -45,3 +45,7 @@ v1 保存 schemaVersion、rulesVersion、seed、workspace、config、模型快�
 ## Phase 16
 
 Only four framework IDs can be deployment settings. Two extra catalog IDs exist only in read-only inspector state. Device OS registration describes a virtual entry, not installed host software. Time, topology identity, model IDs and tensor metadata do not change when browsing a candidate.
+
+## Phase 17 扩展
+
+注意力为传统与 MLA 两组互斥几何。专家参数分解与注意力独立。完整权重使用总参数；每 Token 活跃量是另一项证据。 详见[模型架构与部署内存](MODEL_ARCHITECTURES.md)。

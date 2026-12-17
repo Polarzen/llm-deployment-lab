@@ -1,5 +1,16 @@
 # llm-deployment-lab
 
+## Phase 17 · MoE 与 MLA 部署预算 · Simulation
+
+打开「参考实验」，保留 8 GiB 虚拟 GPU，定位操作系统登记 SGLang。用全 32 层 FP16、上下文 8192、并发 1，按顺序运行「合成 GQA · 4B」「合成 MoE GQA · 4B」「合成 MoE MLA · 4B」，每次先 Reset 或 Stop 再改模型。
+
+- 前两次权重都是 8,000,000,000 B，缓存都是 1,073,741,824 B，缺 483,807,232 B。MoE 的每 Token 激活 1.6B 不抵扣其余专家的驻留权重。
+- MLA 保持相同权重和专家配置，使用独立压缩向量及位置键，缓存 301,989,888 B，余 287,944,704 B。展开运行对照可查少用的 771,751,936 B。
+- 展开模型架构可查看 DeepSeek-V3 的只读参考。vLLM 按单序列 16 槽取整；SGLang 逐 Token 计槽。8 GiB 样本的单序列上限分别为 16000 和 16003。
+- 保存高级模型及轨迹后，重开仍处于停止状态，可独立重放。所有数字均为离线模型结果；真实权重格式、运行时额外开销、吞吐和兼容性未知。
+
+[架构与限制](docs/architecture/MODEL_ARCHITECTURES.md) · [验收索引](docs/PHASE_17_EXPERIMENTS.md) · [测试报告](docs/PHASE_17_TEST_REPORT.md) · [交付报告](docs/PHASE_17_FINAL_REPORT.md)
+
 ## Phase 16 · 推理框架对照 · Simulation
 
 在「参考实验」打开合成 GQA · 4B，GPU 8 GiB；保持全 32 层、FP16、并发 1，在推理框架中选择 vLLM。用「定位登记操作系统」在实际 RUNS_ON 终点登记 vLLM 和 SGLang，再返回表单。将上下文设为 4497，应用并 Run：vLLM 差 1,462,272 B，实际新增 0 B；Reset 后只切换 SGLang，余 503,808 B，实际新增 8,589,430,784 B。对照窗口区分需求、预算及实际分配。保存时可附轨迹，重开仍是停止状态。

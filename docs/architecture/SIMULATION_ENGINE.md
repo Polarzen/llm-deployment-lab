@@ -44,3 +44,7 @@
 ## Phase 16
 
 New frameworks use the same stage numbers, fault and transactional reservation behavior. The existing KV_CACHE_ESTIMATED and RESOURCE_CHECK_COMPLETED events carry engine-specific evidence only for the new rules. The budget inverse uses the same candidate arithmetic. No extra event or runtime process is added.
+
+## Phase 17 扩展
+
+新增架构复用既有阶段顺序。权重事件、缓存事件扩展专有证据；失败不提交资源。最近两次历史保存独立模型快照，不用新草稿替换历史。 详见[模型架构与部署内存](MODEL_ARCHITECTURES.md)。
