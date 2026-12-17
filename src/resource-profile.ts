@@ -44,6 +44,7 @@ export function toKvProfile(
   model: ModelProfile,
 ): Phase3KvProfile | undefined {
   if (!profile) return;
+  if (model.architecture === "mla") throw new RangeError("MLA requires its own compression rule");
   const basis =
     model.id === "dense" || model.id === "gqa" || model.id === "synthetic-mqa"
       ? ("synthetic-equal-width-full-window" as const)

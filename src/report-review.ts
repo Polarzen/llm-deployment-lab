@@ -427,7 +427,13 @@ function verifyProjectedEvidence(
     fail(`${label}.resources.storage`, "Storage scope, demand and file evidence disagree");
   if (!b.model) return;
   const s = { ...b.settings, [r.plan.axis]: p.value };
-  const m = b.model.geometry;
+  const geometry = b.model.geometry;
+  const m =
+    (b.model.source === "pinned-catalog" &&
+      referenceModels.find(
+        (entry) => entry.id === b.model?.id && entry.revision === b.model.referenceRevision,
+      )) ||
+    parseModel({ id: b.model.id, ...geometry });
   if (isNewEngine(s.engine) && s.gpuLayers !== m.layers && p.status !== "rejected")
     fail(`${label}.status`, "Framework requires all layers on GPU");
   const w = BigInt(m.parameters) * (s.precision === "fp16" ? 2n : 1n);
@@ -443,8 +449,14 @@ function verifyProjectedEvidence(
     (b.kvLayout === "f16-f16" || b.model.source === "synthetic-catalog")
   ) {
     try {
+      if (m.architecture === "mla") throw new RangeError("MLA requires a versioned report");
       kv = isNewEngine(s.engine)
-        ? frameworkKv(s.engine, s, m)
+        ? (() => {
+            const cache = frameworkKv(s.engine, s, m);
+            return "kBytes" in cache && "vBytes" in cache
+              ? { kBytes: cache.kBytes, vBytes: cache.vBytes, kvBytes: cache.kvBytes }
+              : undefined;
+          })()
         : estimateKv({
             ...m,
             context: s.context,

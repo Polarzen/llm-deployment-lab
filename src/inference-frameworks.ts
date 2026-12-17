@@ -1,6 +1,6 @@
 import type { Config, ModelProfile } from "./domain.ts";
 import { engineVersions } from "./engine-versions.ts";
-import { estimateKv, type KvLayout } from "./kv-layout.ts";
+import { estimateKv, estimateLatentCache, type KvLayout } from "./kv-layout.ts";
 
 export const frameworkCatalog = Object.freeze([
   {
@@ -116,7 +116,7 @@ function integer(n: bigint) {
 export function frameworkKv(
   engine: NewEngine,
   config: Pick<Config, "context" | "parallel">,
-  model: Pick<ModelProfile, "layers" | "kvHeads" | "headDim">,
+  model: ModelProfile,
 ) {
   const context = positive(config.context),
     parallel = positive(config.parallel);
@@ -124,6 +124,23 @@ export function frameworkKv(
   const reserved = blocks === null ? context : blocks * 16n;
   const logical = context * parallel;
   const slots = reserved * parallel;
+  const reservation = {
+    rule: inferenceRules[engine],
+    engine,
+    logicalTokens: integer(logical),
+    slots: integer(slots),
+    blocksPerSequence: blocks === null ? null : integer(blocks),
+    totalBlocks: blocks === null ? null : integer(blocks * parallel),
+    paddingSlots: integer(slots - logical),
+  };
+  if (model.architecture === "mla") {
+    const payload = estimateLatentCache(model, reservation.slots);
+    return {
+      ...payload,
+      ...reservation,
+      paddingBytes: integer((slots - logical) * BigInt(payload.bytesPerTokenPerSequence)),
+    };
+  }
   const payload = estimateKv({
     layers: model.layers,
     kvHeads: model.kvHeads,
@@ -135,13 +152,7 @@ export function frameworkKv(
   });
   return {
     ...payload,
-    rule: inferenceRules[engine],
-    engine,
-    logicalTokens: integer(logical),
-    slots: integer(slots),
-    blocksPerSequence: blocks === null ? null : integer(blocks),
-    totalBlocks: blocks === null ? null : integer(blocks * parallel),
-    paddingSlots: integer(slots - logical),
+    ...reservation,
     paddingBytes: integer((slots - logical) * BigInt(payload.bytesPerTokenPerSequence)),
   };
 }

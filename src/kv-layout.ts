@@ -1,3 +1,4 @@
+import type { LatentAttention } from "./domain.ts";
 import { phase3ResourceRules, tensorPayload } from "./resource-evidence.ts";
 
 export const kvLayouts = ["f16-f16", "q8_0-f16", "q8_0-q8_0"] as const;
@@ -27,6 +28,25 @@ function positive(value: number, name: string): bigint {
 function safeBytes(value: bigint, name: string): number {
   if (value > BigInt(Number.MAX_SAFE_INTEGER)) throw new RangeError(name + " exceeds safe integer");
   return Number(value);
+}
+
+export const mlaCacheRule = "mla-latent-rope-fp16-v1" as const;
+export function estimateLatentCache(model: LatentAttention & { layers: number }, slots: number) {
+  const layers = positive(model.layers, "Layers");
+  const slotCount = positive(slots, "Reserved slots");
+  const latentPerSlot = layers * positive(model.kvLatentDim, "Latent KV width") * 2n;
+  const ropePerSlot = layers * positive(model.ropeKeyDim, "RoPE key width") * 2n;
+  return {
+    cacheRule: mlaCacheRule,
+    layout: "f16-f16" as const,
+    latentBytesPerSlot: safeBytes(latentPerSlot, "Latent KV bytes per slot"),
+    ropeKeyBytesPerSlot: safeBytes(ropePerSlot, "RoPE Key bytes per slot"),
+    latentBytes: safeBytes(latentPerSlot * slotCount, "Latent KV payload"),
+    ropeKeyBytes: safeBytes(ropePerSlot * slotCount, "RoPE Key payload"),
+    kvBytes: safeBytes((latentPerSlot + ropePerSlot) * slotCount, "MLA payload"),
+    bytesPerTokenPerSequence: safeBytes(latentPerSlot + ropePerSlot, "MLA bytes per slot"),
+    backend: "Unknown" as const,
+  };
 }
 
 /** Fixed-width full-window teaching formula; never infers a runtime layout. */

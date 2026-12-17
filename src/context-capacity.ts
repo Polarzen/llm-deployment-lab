@@ -58,7 +58,9 @@ export function queryContextCapacity(input: ContextCapacityInput): ContextCapaci
         " conflicts with " +
         faultRun?.engineVersion,
     };
-  const metadata = faults.flatMap((f) => (f.kind === "metadata-missing" ? [f.field] : []));
+  const metadata = faults.flatMap((f) =>
+    f.kind === "metadata-missing" && Object.hasOwn(model, f.field) ? [f.field] : [],
+  );
   if (metadata.length > 0)
     return {
       status: "indeterminate",
@@ -91,7 +93,7 @@ export function queryContextCapacity(input: ContextCapacityInput): ContextCapaci
       const candidate = { ...config, context };
       const cache = frameworkEngine
         ? frameworkKv(frameworkEngine, candidate, model).kvBytes
-        : kvProfile
+        : kvProfile && model.architecture !== "mla"
           ? estimateKv({
               layers: model.layers,
               kvHeads: model.kvHeads,

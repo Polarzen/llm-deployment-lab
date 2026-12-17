@@ -1,5 +1,6 @@
 import { assertSettings, type DeploymentSettings, simulateDeployment } from "./deployment.ts";
 import { isKvLayout, type KvLayout } from "./kv-layout.ts";
+import { isArchitectureModelId } from "./model-registry.ts";
 import { phase3ResourceRules } from "./resource-evidence.ts";
 import { readResourceProfile } from "./resource-profile.ts";
 import type { WorkspaceSnapshot } from "./workspace.ts";
@@ -282,7 +283,7 @@ function parseDraft(
       if (field === "model") {
         if (typeof input !== "string")
           reject("INVALID", field, "Expected a virtual model reference");
-        normalized = virtualModel(input, "alias");
+        normalized = isArchitectureModelId(input) ? input : virtualModel(input, "alias");
       } else if (field === "engine") normalized = engine;
       else if (field === "precision") {
         if (input !== "fp16" && input !== "int8") reject("INVALID", field, "Expected fp16 or int8");

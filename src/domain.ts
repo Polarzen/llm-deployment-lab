@@ -10,16 +10,73 @@ export interface HardwareProfile {
   os: string;
 }
 
-export interface ModelProfile {
+export type ExpertGeometry = {
+  expertLayers: number;
+  routedExperts: number;
+  activeExperts: number;
+  parametersPerExpert: number;
+};
+
+type ModelBase = {
   id: string;
-  architecture: "mha" | "gqa" | "mqa";
   parameters: number;
   layers: number;
   hidden: number;
   heads: number;
+  maxContext: number;
+  moe?: ExpertGeometry;
+};
+
+export type TraditionalAttention = {
+  architecture: "mha" | "gqa" | "mqa";
   kvHeads: number;
   headDim: number;
-  maxContext: number;
+  kvLatentDim?: never;
+  ropeKeyDim?: never;
+};
+
+export type LatentAttention = {
+  architecture: "mla";
+  kvLatentDim: number;
+  ropeKeyDim: number;
+  kvHeads?: never;
+  headDim?: never;
+};
+
+export type ModelProfile = ModelBase & (TraditionalAttention | LatentAttention);
+export type TraditionalModel = ModelBase & TraditionalAttention;
+export const moeResidencyRule = "moe-full-resident-v1" as const;
+
+export function hasExpandedArchitecture(model: ModelProfile): boolean {
+  return model.architecture === "mla" || model.moe !== undefined;
+}
+
+export function expertParameters(model: Pick<ModelProfile, "parameters" | "layers" | "moe">) {
+  if (!model.moe) return null;
+  const { expertLayers, routedExperts, activeExperts, parametersPerExpert } = model.moe;
+  if (expertLayers > model.layers || activeExperts > routedExperts)
+    fail(
+      "INVALID_MODEL_METADATA",
+      "MoE expert layer count or active expert count exceeds its limit.",
+    );
+  const perExpert = BigInt(expertLayers) * BigInt(parametersPerExpert);
+  const totalRouted = perExpert * BigInt(routedExperts);
+  if (totalRouted > BigInt(model.parameters))
+    fail("INVALID_MODEL_METADATA", "Routed expert parameters exceed total model parameters.");
+  const common = BigInt(model.parameters) - totalRouted;
+  const activeRouted = perExpert * BigInt(activeExperts);
+  return {
+    rule: moeResidencyRule,
+    total: model.parameters,
+    common: Number(common),
+    totalRouted: Number(totalRouted),
+    activeRouted: Number(activeRouted),
+    active: Number(common + activeRouted),
+    expertLayers,
+    routedExperts,
+    activeExperts,
+    parametersPerExpert,
+  };
 }
 
 export interface Config {
@@ -69,6 +126,8 @@ function integer(value: unknown, field: string, code: string, minimum = 1): numb
 
 export function parseModel(raw: unknown): ModelProfile {
   const code = "INVALID_MODEL_METADATA";
+  const source = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : null;
+  const mla = source?.architecture === "mla";
   const data = fields(
     raw,
     [
@@ -78,28 +137,54 @@ export function parseModel(raw: unknown): ModelProfile {
       "layers",
       "hidden",
       "heads",
-      "kvHeads",
-      "headDim",
       "maxContext",
+      ...(mla ? ["kvLatentDim", "ropeKeyDim"] : ["kvHeads", "headDim"]),
+      ...(source && Object.hasOwn(source, "moe") ? ["moe"] : []),
     ],
     code,
   );
   const id = nonempty(data.id, "id", code);
   const { architecture } = data;
-  if (architecture !== "mha" && architecture !== "gqa" && architecture !== "mqa") {
+  if (
+    architecture !== "mha" &&
+    architecture !== "gqa" &&
+    architecture !== "mqa" &&
+    architecture !== "mla"
+  )
     fail(
       "UNSUPPORTED_MODEL_ARCHITECTURE",
-      "Supported attention architectures are mha, gqa, and mqa.",
+      "Supported attention architectures are mha, gqa, mqa, and mla.",
     );
-  }
   const parameters = integer(data.parameters, "parameters", code);
   const layers = integer(data.layers, "layers", code);
   const hidden = integer(data.hidden, "hidden", code);
   const heads = integer(data.heads, "heads", code);
+  const maxContext = integer(data.maxContext, "maxContext", code);
+  const base: ModelBase = { id, parameters, layers, hidden, heads, maxContext };
+  if (Object.hasOwn(data, "moe")) {
+    const m = fields(
+      data.moe,
+      ["expertLayers", "routedExperts", "activeExperts", "parametersPerExpert"],
+      code,
+    );
+    base.moe = {
+      expertLayers: integer(m.expertLayers, "expertLayers", code),
+      routedExperts: integer(m.routedExperts, "routedExperts", code),
+      activeExperts: integer(m.activeExperts, "activeExperts", code),
+      parametersPerExpert: integer(m.parametersPerExpert, "parametersPerExpert", code),
+    };
+    expertParameters(base);
+  }
+  if (architecture === "mla")
+    return {
+      ...base,
+      architecture,
+      kvLatentDim: integer(data.kvLatentDim, "kvLatentDim", code),
+      ropeKeyDim: integer(data.ropeKeyDim, "ropeKeyDim", code),
+    };
   const kvHeads = integer(data.kvHeads, "kvHeads", code);
   const headDim = integer(data.headDim, "headDim", code);
-  const maxContext = integer(data.maxContext, "maxContext", code);
-  if (hidden !== heads * headDim) {
+  if (BigInt(hidden) !== BigInt(heads) * BigInt(headDim)) {
     fail(code, "hidden must equal heads × headDim.");
   }
   if (
@@ -108,13 +193,24 @@ export function parseModel(raw: unknown): ModelProfile {
       : architecture === "mqa"
         ? kvHeads !== 1
         : kvHeads >= heads || heads % kvHeads !== 0
-  ) {
+  )
     fail(
       code,
       "MHA requires one KV head per query head. GQA requires equal groups of query heads.",
     );
-  }
-  return { id, architecture, parameters, layers, hidden, heads, kvHeads, headDim, maxContext };
+  // Preserve the versioned legacy ordering in projection hashes.
+  return {
+    id,
+    architecture,
+    parameters,
+    layers,
+    hidden,
+    heads,
+    kvHeads,
+    headDim,
+    maxContext,
+    ...(base.moe ? { moe: base.moe } : {}),
+  };
 }
 
 // Synthetic fixtures with equal parameter counts to isolate the effect of KV head count.
@@ -127,9 +223,16 @@ const synthetic = {
   maxContext: 32_768,
 };
 
-export const models: readonly ModelProfile[] = Object.freeze([
-  Object.freeze(parseModel({ ...synthetic, id: "dense", architecture: "mha", kvHeads: 32 })),
-  Object.freeze(parseModel({ ...synthetic, id: "gqa", architecture: "gqa", kvHeads: 8 })),
+function traditionalFixture(raw: unknown): TraditionalModel {
+  const model = parseModel(raw);
+  if (model.architecture === "mla") throw new Error("Expected traditional fixture geometry");
+  return model;
+}
+export const models: readonly TraditionalModel[] = Object.freeze([
+  Object.freeze(
+    traditionalFixture({ ...synthetic, id: "dense", architecture: "mha", kvHeads: 32 }),
+  ),
+  Object.freeze(traditionalFixture({ ...synthetic, id: "gqa", architecture: "gqa", kvHeads: 8 })),
 ]);
 
 export const defaultConfig: Config = {
@@ -148,6 +251,8 @@ export const defaultConfig: Config = {
   precision: "fp16",
 };
 
+export function validate(c: Config): TraditionalModel;
+export function validate(c: Config, catalog: readonly ModelProfile[]): ModelProfile;
 export function validate(c: Config, catalog: readonly ModelProfile[] = models): ModelProfile {
   const code = "INVALID_ENGINE_ARGUMENT";
   const config = fields(
@@ -199,7 +304,17 @@ export function weightBytes(c: Config, m: ModelProfile): number {
 
 // Each request reserves its full context, with one FP16 key and value per KV head.
 export function kvBytes(c: Config, m: ModelProfile): number {
-  return safeBytes(2 * m.layers * m.kvHeads * m.headDim * 2 * c.context * c.parallel);
+  if (m.architecture === "mla")
+    fail("INVALID_ENGINE_ARGUMENT", "MLA requires a supported single-GPU framework rule.");
+  return safeBytes(
+    2n *
+      BigInt(m.layers) *
+      BigInt(m.kvHeads) *
+      BigInt(m.headDim) *
+      2n *
+      BigInt(c.context) *
+      BigInt(c.parallel),
+  );
 }
 
 // Analytical layer split. The GPU receives whole bytes down to the proportional floor.

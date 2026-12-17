@@ -3,9 +3,10 @@ import {
   parseLlamaCommand,
   parseOllamaCommand,
   previewConfig,
+  readStrictJson,
 } from "./config-draft.ts";
 import type { DeploymentSettings } from "./deployment.ts";
-import { GiB } from "./domain.ts";
+import { expertParameters, GiB } from "./domain.ts";
 import { previewFaultDisable } from "./fault-repair.ts";
 import { makeFault } from "./faults.ts";
 import { previewFramework } from "./framework-preflight.ts";
@@ -202,7 +203,7 @@ export class WorkspaceShell {
     }
     if (command === "model" && action === "register" && argc === 3) {
       const text = virtualRead(snapshot.files, virtualPath(key, this.#cwd));
-      send({ type: "REGISTER_MODEL", metadata: JSON.parse(text) });
+      send({ type: "REGISTER_MODEL", metadata: readStrictJson(text, 16_384, 8) });
       return "Simulation\nVirtual model metadata registered";
     }
     if (command === "model" && action === "list" && argc === 2)
@@ -211,7 +212,8 @@ export class WorkspaceShell {
       const data =
         referenceModels.find(({ id }) => id === key) ?? models.find(({ id }) => id === key);
       if (!data) throw new Error("Unknown virtual model");
-      return `Simulation | Model metadata\n${JSON.stringify(data)}`;
+      const experts = expertParameters(data);
+      return `Simulation | Model metadata\n${JSON.stringify(experts ? { ...data, expertParameters: experts } : data)}`;
     }
     if (command === "help" && argc === 1) return `Simulation\n${commands.join("\n")}`;
     if (command === "config" && action === "show" && argc === 2)
