@@ -64,7 +64,8 @@ function Side({run,step,end,selected,select}:{run:Schedule;step:number;end:numbe
 }
 
 export function RequestSchedulingPanel({snapshot,scene,returnToDeployment}:{snapshot:WorkspaceSnapshot;scene:string;returnToDeployment:()=>void}){
-  const panel=useRef<HTMLDetailsElement>(null), entry=useRef<HTMLElement>(null), sequence=useRef(0), visited=useRef(false);
+  const entry=useRef<HTMLElement>(null), sequence=useRef(0), visited=useRef(false);
+  const [open,setOpen]=useState(false);
   const read=()=>{try{return {source:schedulingSource(snapshot),problem:"",revision:snapshot.revision}}catch(error){return {source:null,problem:error instanceof Error?error.message:String(error),revision:snapshot.revision}}};
   const [origin,setOrigin]=useState<{source:SchedulingSource|null;problem:string;revision:number}>(read);
   const [draft,setDraft]=useState<Draft[]>([]);
@@ -94,8 +95,14 @@ export function RequestSchedulingPanel({snapshot,scene,returnToDeployment}:{snap
     }catch(e){setError(e instanceof Error?e.message:String(e));}
   }
   const source=origin.source;
-  return <details ref={panel} className="divider request-scheduling" data-testid="request-scheduling" onToggle={e=>{if(e.currentTarget.open&&!visited.current){visited.current=true;refresh();}}}>
-    <summary ref={entry}>请求调度 · Simulation</summary>
+  function toggle(){
+    if(!open&&!visited.current){visited.current=true;refresh();}
+    setOpen(!open);
+  }
+  return <details open={open} className="divider request-scheduling" data-testid="request-scheduling">
+    <summary ref={entry} onClick={e=>{e.preventDefault();toggle();}} onKeyDown={e=>{
+      if(e.key==="Enter"||e.key===" "){e.preventDefault();if(!e.repeat)toggle();}
+    }}>请求调度 · Simulation</summary>
     <p>场景 {scene} · {schedulingRule} · 已应用设置；部署草稿不参与。完整预留输入与计划输出，预填充不计时。逻辑步不代表真实延迟或吞吐。</p>
     {source&&<p data-testid="schedule-source">模型 {source.model.id==="lab:moe-mla-4b"?"合成 MoE MLA · 4B":source.model.id+" · "+(source.model.parameters/1e9).toLocaleString("en-US",{maximumFractionDigits:6})+"B"} · {source.engine==="vllm"?"vLLM":"SGLang"} ·
       {source.rule} · 有效显存 {n(source.budget)} B · 上限 {source.context} Token / {source.parallel} 并发 · 部署前缀 {source.prefix} Token · {source.scope==="memory-only"?"仅核对内存，存储未知":"存储条件已核对"}</p>}
@@ -103,7 +110,7 @@ export function RequestSchedulingPanel({snapshot,scene,returnToDeployment}:{snap
     {(stale||origin.problem)&&<p role="status">{stale?"部署来源已变化，旧结果失效；请重新读取。":origin.problem}</p>}
     <div className="row">
       <button type="button" onClick={refresh}>重新读取部署</button><button type="button" onClick={returnToDeployment}>定位部署设置</button>
-      <button type="button" onClick={()=>{reset();visited.current=false;if(panel.current)panel.current.open=false;entry.current?.focus();}}>退出并清空实验</button>
+      <button type="button" onClick={()=>{reset();visited.current=false;setOpen(false);entry.current?.focus();}}>退出并清空实验</button>
     </div>
     <label>实验公共前缀 <input aria-label="实验公共前缀" inputMode="numeric" value={prefix} onChange={e=>{setPrefix(e.target.value);invalidate();}}/></label>
     <div className="row">

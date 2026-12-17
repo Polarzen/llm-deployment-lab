@@ -22,3 +22,6 @@ Phase 19 初次 [Windows 作业](https://github.com/Polarzen/llm-deployment-lab/
 
 
 第二次 [Windows 作业](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50059965562/job/154327868016) 在遗留暂存敏感性脚本重新打开工作台后，发现「载入示例」存在但指定点击点未命中。校验等待真实可点击状态而不是仅等待 DOM 存在，仍只发送一次原生鼠标点击；不满足时输出遮挡元素及坐标。须经后续 Windows 作业复核。
+
+
+第三次 [调度专用作业](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50060718734/job/154330493509) 的实际窗口焦点到达入口，但原生展开没有出现。入口对键盘和指针使用同一个显式展开状态，复测继续用原生键盘操作；此轮尚未取得重启及生产对话框证据。

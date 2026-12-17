@@ -28,8 +28,8 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
   }
   async function show(){
     await focus(panel+" > summary");
-    key("Return");
-    await until(el(panel)+".open", "scheduling open");
+    key("Space");
+    await until(el(panel)+".open", "scheduling opens with the keyboard");
   }
   async function compare(a,b,w){
     await named("比较调度");
@@ -64,7 +64,7 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     await named("上一步");
     await check(result,"data-step",0);
     await edit("[aria-label='逻辑步 t']",1);
-    key("Return");
+    await named("跳转");
     await check(result,"data-step",1);
     await shot("view-"+i,result);
     const focusEvidence=await js("(()=>{const e=document.activeElement,r=e.getBoundingClientRect();return {control:e.name||e.getAttribute('aria-label')||e.innerText,focusVisible:e.matches(':focus-visible'),rect:r.toJSON(),viewport:[innerWidth,innerHeight],scroll:[scrollX,scrollY]}})()");
