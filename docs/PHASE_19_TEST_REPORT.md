@@ -15,7 +15,7 @@
 
 ## 独立环境与交付
 
-Windows Electron 自动化、独立进程以及真实生产入口的结果以最终提交的作业和上传证据为准。本报告在发布前记录，未把 Windows 截图、原生文件对话框或远端 CI 声称为已通过。新增两框架最大上下文与下一点的 Windows 正向执行，并在重开后实际将 S 归零复跑；当前等待远端证据。百分之 125 页面缩放是模拟，实际显示缩放另记。若 CI 阻断，需保留原始日志，不能跳过回归换取绿灯。
+Windows Electron 自动化、独立进程以及真实生产入口的结果以最终提交的作业和上传证据为准。此节保留各提交实测记录；最终提交的状态以 PR Checks 为准。包含两框架最大上下文与下一点的 Windows 正向执行，并在重开后实际将 S 归零复跑。百分之 125 页面缩放是模拟，实际显示缩放另记。若 CI 阻断，需保留原始日志，不能跳过回归换取绿灯。
 
 
 Phase 19 初次 [Windows 作业](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50059632000/job/154326727679) 在普通窗口的键盘定位检查观察到账本裁切 13.125 CSS px。新面板加入后缺少独立的网格行，占用了原本的固定底部行，时间线落入隐式行。给调度入口独立且受限的行，保留原身份、焦点和几何断言，另核对调度区与原部署区、时间线的边界。此失败与 Phase 18 的 Duplicate identities 后渲染异常不是同一失败观测，后者仍以最终复测为准。
@@ -31,3 +31,6 @@ Phase 19 初次 [Windows 作业](https://github.com/Polarzen/llm-deployment-lab/
 
 
 第五次 [原生对话框作业](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50061479485/job/154333103870) 显示应用已写出默认名 experiment.llmlab，说明已提交对话框，但脚本未改到真正的文件名编辑框。Win32 路径现在限定在文件名组合框内、使用会通知父控件的编辑操作，并在提交前回读完整路径。不会把保存到默认名误作通过。
+
+
+[提交 df29fc0 的调度作业](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50062661134/job/154337207657)通过。已核对[证据 ZIP](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50062661134/artifacts/17120352977)的 GitHub SHA-256 与 CRC。Electron 45.7.0 / Windows，两个自动化进程 PID 6392 / 5988，三种外窗及缩放条件，逐步对照一致；生产 PID 852 使用实际原生保存、清空工作区、打开，工程 v6，复算一致。最终版本进一步要求生产入口完全退出后用新 PID 原生重开，及在窄窗口运行 32 行、实地找到 t=4608 的末行；分别检查 `phase19-production.json` 及 `phase19-results.json` 中的证据。未用模拟对话框替代生产操作。

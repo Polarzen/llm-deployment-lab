@@ -20,8 +20,9 @@ async function main() {
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const port = server.address().port;
   await new Promise((resolve) => server.close(resolve));
-  const launch = spawn("cmd.exe", ["/d", "/c", 'npm.cmd run desktop -- --user-data-dir="'+dir+'" --remote-debugging-port='+port], { stdio:"ignore", windowsHide:true });
-  const deadline=setTimeout(()=>{console.error('Production validation timed out');process.exitCode=1;launch.kill();socket?.close();},65000);
+  const launchDesktop = () => spawn("cmd.exe", ["/d", "/c", 'npm.cmd run desktop -- --user-data-dir="'+dir+'" --remote-debugging-port='+port], { stdio:"ignore", windowsHide:true });
+  let launch = launchDesktop();
+  const deadline=setTimeout(()=>{console.error('Production validation timed out');process.exitCode=1;launch.kill();socket?.close();},90000);
   let socket, pid;
   try {
     async function wait(test, label) {
@@ -32,26 +33,29 @@ async function main() {
       }
       throw new Error("Production window did not reach "+label);
     }
-    const url = await wait(async()=> {
-      try { const targets=await (await fetch("http://127.0.0.1:"+port+"/json/list")).json();return targets.find(x=>x.type==="page"&&x.url.startsWith("file:"))?.webSocketDebuggerUrl; }catch{return null;}
-    },"local production page");
-    console.log('Production target connected');
-    const {stdout}=await exec("powershell.exe",["-NoProfile","-Command","(Get-NetTCPConnection -LocalPort "+port+" -State Listen | Select-Object -First 1).OwningProcess"]);
-    pid=Number(stdout.trim());assert(pid>0);
-    socket=new WebSocket(url);
-    await new Promise((resolve,reject)=>{socket.addEventListener("open",resolve,{once:true});socket.addEventListener("error",reject,{once:true});});
     let seq=0;
     const calls=new Map(), confirmations=[];
-    socket.addEventListener("message",({data})=>{
-      const m=JSON.parse(data), cb=calls.get(m.id);
-      if(m.method==='Page.javascriptDialogOpening'){
-        const accepted=m.params.type==='confirm'&&(m.params.message==='加载参考实验并替换当前工作区？'||(scheduling&&m.params.message==='新建实验并替换当前工作区？'));
-        confirmations.push({message:m.params.message,accepted});
-        void cdp('Page.handleJavaScriptDialog',{accept:accepted}).catch(()=>{});
-      }
-      if(cb){calls.delete(m.id);m.error?cb[1](new Error(m.error.message)):cb[0](m.result);}
-    });
-    socket.addEventListener('close',()=>{for(const [,reject] of calls.values())reject(new Error('Production DevTools connection closed'));calls.clear();});
+    async function connect(){
+      const url = await wait(async()=> {
+        try { const targets=await (await fetch("http://127.0.0.1:"+port+"/json/list")).json();return targets.find(x=>x.type==="page"&&x.url.startsWith("file:"))?.webSocketDebuggerUrl; }catch{return null;}
+      },"local production page");
+      console.log('Production target connected');
+      const {stdout}=await exec("powershell.exe",["-NoProfile","-Command","(Get-NetTCPConnection -LocalPort "+port+" -State Listen | Select-Object -First 1).OwningProcess"]);
+      pid=Number(stdout.trim());assert(pid>0);
+      socket=new WebSocket(url);
+      await new Promise((resolve,reject)=>{socket.addEventListener("open",resolve,{once:true});socket.addEventListener("error",reject,{once:true});});
+      socket.addEventListener("message",({data})=>{
+        const m=JSON.parse(data), cb=calls.get(m.id);
+        if(m.method==='Page.javascriptDialogOpening'){
+          const accepted=m.params.type==='confirm'&&(m.params.message==='加载参考实验并替换当前工作区？'||(scheduling&&m.params.message==='新建实验并替换当前工作区？'));
+          confirmations.push({message:m.params.message,accepted});
+          void cdp('Page.handleJavaScriptDialog',{accept:accepted}).catch(()=>{});
+        }
+        if(cb){calls.delete(m.id);m.error?cb[1](new Error(m.error.message)):cb[0](m.result);}
+      });
+      socket.addEventListener('close',()=>{for(const [,reject] of calls.values())reject(new Error('Production DevTools connection closed'));calls.clear();});
+      await cdp('Page.enable');
+    }
     function cdp(method,params={}){return new Promise((resolve,reject)=>{const id=++seq;const timeout=setTimeout(()=>{calls.delete(id);reject(new Error('Timed out: '+method));},6000);calls.set(id,[(r)=>{clearTimeout(timeout);resolve(r)},(e)=>{clearTimeout(timeout);reject(e)}]);socket.send(JSON.stringify({id,method,params}));});}
     async function js(expression){const r=await cdp("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception?.description??expression);return r.result.value;}
     async function button(label) {
@@ -90,7 +94,7 @@ async function main() {
         throw new Error(label+' native dialog failed');
       }
     }
-    await cdp('Page.enable');
+    await connect();
     console.log('Production input path started');
     await button("参考实验");
     await input("engine","sglang");
@@ -129,8 +133,17 @@ async function main() {
       const before = await compare();
       assert.deepEqual(before,[{last:"6",wait:"5",active:"A",remaining:"287944704"},{last:"4",wait:"0",active:"A,C",remaining:"110592"}]);
       await shot("before-close","[data-testid=scheduling-result]");
-      await button("新建");
-      await wait(()=>js('document.querySelectorAll(".react-flow__node").length===0'),"workspace closed");
+      const firstPid=pid;
+      // Close the real production window and wait for the owning process to exit.
+      await cdp("Browser.close").catch(error=>{
+        if(error.message!=="Production DevTools connection closed")throw error;
+      });
+      await wait(()=>{try{process.kill(firstPid,0);return false;}catch(error){if(error.code==="ESRCH")return true;throw error;}},"original production process exit");
+      launch=launchDesktop();
+      pid=undefined;
+      await connect();
+      assert.notEqual(pid,firstPid);
+      assert.equal(await js('Boolean('+result+')'),false);
       console.log("Phase 19 production native open");
       await dialog("打开");
       await wait(()=>js('document.querySelector("[name=sharedPrefixTokens]")?.value==="384"'),"native open");
@@ -139,7 +152,7 @@ async function main() {
       assert.deepEqual(after,before);
       await shot("reopened","[data-testid=scheduling-result]");
       await fs.writeFile(path.join(out,"phase19-production.json"),JSON.stringify({
-        entry:"npm.cmd run desktop",pid,before,after,project:project.schemaVersion,confirmations,nativeDialogs:true,
+        entry:"npm.cmd run desktop",pids:[firstPid,pid],before,after,project:project.schemaVersion,confirmations,nativeDialogs:true,
       },null,2));
       console.log("Phase 19 Windows production PASS",pid);
       return;

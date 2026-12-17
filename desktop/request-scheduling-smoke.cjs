@@ -141,5 +141,36 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     await readFile(filePath);
     business.push({fixed:6,continuous:4,serial:8,vllm381Gap:479232,sharedRemaining:110592,gpuAllocated:0,timeline:baselineTimeline});
   }
+  // Exercise the UI cap in the narrow, zoomed window with real input.
+  await show();
+  await named("重置实验");
+  await edit(prefix,0);
+  const editor=panel+" [aria-label='编辑请求表']";
+  for(let i=1;i<=32;i++){
+    await named("新增请求");
+    await until(all(editor+" tbody tr")+".length==="+i,"request editor row "+i);
+  }
+  assert.equal(await js(all(panel+" button")+".find(b=>b.textContent==='新增请求').disabled"),true);
+  await edit("[aria-label='F1 到达步']",4096);
+  await edit("[aria-label='F1 输出 Token']",512);
+  await named("比较调度");
+  await check(fixed,"data-last",4608);
+  await check(continuous,"data-last",4608);
+  await named("到结束");
+  await check(result,"data-step",4608);
+  const tail=continuous+" tbody tr:last-child button";
+  await focus(tail);
+  assert(await visibleFocus(tail));
+  key("Space");
+  await until(el(continuous+" [data-testid=schedule-selected]")+"?.textContent.includes('F1 · 完成')");
+  const cap=await js("["+el(fixed)+","+el(continuous)+"].map(n=>({rows:n.querySelectorAll('tbody tr').length,tail:Array.from(n.querySelector('tbody tr:last-child').cells,c=>c.textContent),summary:n.querySelector('h3 + p').textContent,finished:n.dataset.finished}))");
+  for(const side of cap){
+    assert.equal(side.rows,32);
+    assert.deepEqual([side.tail[0],...side.tail.slice(2)],["F1","4096","4096","4608","0"]);
+    assert.match(side.summary,/完成 32 · 拒绝 0 · 输出 543 Token/);
+    assert.equal(side.finished,"true");
+  }
+  await shot("maximum-workload", tail);
+  business.push({maximumWorkload:cap,end:4608});
   return {business,raw};
 };
