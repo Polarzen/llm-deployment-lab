@@ -33,8 +33,11 @@ test("model parser distinguishes missing, unsupported, and invalid metadata", ()
   const model = validate(defaultConfig);
   const { kvHeads, ...missing } = model;
   assert.throws(() => parseModel(missing), { code: "MODEL_METADATA_MISSING", message: /kvHeads/ });
-  assert.throws(() => parseModel({ ...model, architecture: "mla" }), {
+  assert.throws(() => parseModel({ ...model, architecture: "nonexistent" }), {
     code: "UNSUPPORTED_MODEL_ARCHITECTURE",
+  });
+  assert.throws(() => parseModel({ ...model, architecture: "mla" }), {
+    code: "INVALID_MODEL_METADATA",
   });
   for (const invalid of [
     { ...model, kvHeads: kvHeads + 1 },

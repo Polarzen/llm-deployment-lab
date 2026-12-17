@@ -54,3 +54,7 @@ Project v1 and experiment v2/v3 are unchanged. The opened outer schema is rememb
 ## Phase 16
 
 Project v4 reuses the stopped v1-shaped workspace payload. It is required by a vLLM or SGLang deployment or a v3 trace, including only B. Legacy v1–v3 projects and v1–v2 traces cannot carry the new deployment or command. New rule metadata fixes all four executable references and both Phase 16 resource rule IDs. A trace v3 stores a nullable explicit K/V resource profile; null means historical implicit FP16 and does not change the engine-specific formula. Project drafts/reference samples and runtime allocations do not persist.
+
+## Phase 17 扩展
+
+项目 5 / 轨迹 4 固定扩展语义和架构规则。A/B、未部署已登记模型、故障和保存的轨迹共同决定项目版本。重放由输入复算，不接管当前工作区。 详见[模型架构与部署内存](MODEL_ARCHITECTURES.md)。

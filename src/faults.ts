@@ -10,7 +10,10 @@ export type Fault = Base &
   (
     | { kind: "vram-pressure" | "ram-pressure"; bytes: number }
     | { kind: "gpu-unavailable" }
-    | { kind: "metadata-missing"; field: "layers" | "kvHeads" | "headDim" }
+    | {
+        kind: "metadata-missing";
+        field: "layers" | "kvHeads" | "headDim" | "kvLatentDim" | "ropeKeyDim";
+      }
     | { kind: "engine-conflict"; version: string }
   );
 
@@ -63,7 +66,10 @@ export function checkFault(fault: Fault, devices: readonly Device[]): void {
       break;
     case "metadata-missing":
       param = "field";
-      if (target?.kind !== "model" || !["layers", "kvHeads", "headDim"].includes(fault.field))
+      if (
+        target?.kind !== "model" ||
+        !["layers", "kvHeads", "headDim", "kvLatentDim", "ropeKeyDim"].includes(fault.field)
+      )
         throw new Error("Metadata fault requires a model and a supported field");
       break;
     case "engine-conflict":
@@ -120,8 +126,14 @@ export function makeFault(kind: string, id: string, target: string, parameter?: 
     return { ...base, kind, bytes: Number(parameter) };
   }
   if (kind === "metadata-missing") {
-    if (parameter !== "layers" && parameter !== "kvHeads" && parameter !== "headDim")
-      throw new Error("Expected layers, kvHeads, or headDim");
+    if (
+      parameter !== "layers" &&
+      parameter !== "kvHeads" &&
+      parameter !== "headDim" &&
+      parameter !== "kvLatentDim" &&
+      parameter !== "ropeKeyDim"
+    )
+      throw new Error("Expected layers, kvHeads, headDim, kvLatentDim, or ropeKeyDim");
     return { ...base, kind, field: parameter };
   }
   if (kind === "engine-conflict" && parameter !== undefined)

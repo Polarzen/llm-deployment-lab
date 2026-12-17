@@ -1,5 +1,6 @@
 import { assertSettings, type DeploymentSettings, simulateDeployment } from "./deployment.ts";
 import { resolveDeployment } from "./deployment-binding.ts";
+import { hasExpandedArchitecture } from "./domain.ts";
 import {
   type FrameworkId,
   framework,
@@ -16,7 +17,7 @@ export type ReferenceSelection = "current" | "gpu" | "npu";
 export function referencePreflight(
   state: WorkspaceSnapshot,
   id: "deepinfer" | "tensorrt-llm",
-  draft: { model: string; engineDeviceId: string },
+  draft: { model: string; engineDeviceId: string; precision?: string },
   reference: ReferenceSelection = "current",
 ) {
   const host = state.devices.find((d) => d.kind === "host" && d.enabled);
@@ -107,13 +108,15 @@ export function referencePreflight(
             {
               title: "模型",
               required: "按模型架构、版本及具体后端核实",
-              evidence: model?.id ?? "无已登记模型",
+              evidence: model
+                ? `${model.id} · ${model.architecture.toUpperCase()}`
+                : "无已登记模型",
               verdict: "当前证据未知",
             },
             {
               title: "后端 / 精度",
               required: "按实际后端核实相应能力和产物",
-              evidence: "项目不探测运行时、不生成引擎产物",
+              evidence: `当前草稿：${draft.precision === "fp16" || draft.precision === "int8" ? draft.precision.toUpperCase() : "精度未知"}；未核实真实后端、版本及引擎产物`,
               verdict: "本项目未实现",
             },
           ],
@@ -158,6 +161,8 @@ export function previewFramework(state: WorkspaceSnapshot, draft: FrameworkDraft
     issues.push({ field: "precision", actual: draft.precision, expected: "fp16 / int8" });
   if (!model) issues.push({ field: "model", actual: draft.model, expected: "登记模型元数据" });
   if (model) {
+    if (hasExpandedArchitecture(model) && !isNewEngine(engine))
+      issues.push({ field: "engine", actual: engine, expected: "vLLM / SGLang（单卡全层 FP16）" });
     for (const issue of frameworkLimits(
       { engine, gpuLayers: gpuLayers ?? model.layers, precision: precision ?? "fp16" },
       model,
@@ -182,6 +187,7 @@ export function previewFramework(state: WorkspaceSnapshot, draft: FrameworkDraft
     required: null,
     margin: null,
     tokenBudget: null,
+    cacheDetail: null,
   };
   let evidence: {
     slots: number | null;
@@ -194,6 +200,7 @@ export function previewFramework(state: WorkspaceSnapshot, draft: FrameworkDraft
     required: number | null;
     margin: number | null;
     tokenBudget: ReturnType<typeof tokenBudget> | null;
+    cacheDetail: ReturnType<typeof frameworkKv> | null;
   } = kvUnknown;
   let note = "";
   if (!issues.length && settings) {
@@ -208,6 +215,23 @@ export function previewFramework(state: WorkspaceSnapshot, draft: FrameworkDraft
     }
   }
   if (!issues.length && settings && isNewEngine(engine) && model) {
+    const obscured = (state.faults ?? []).some(
+      (fault) =>
+        fault.enabled &&
+        fault.kind === "metadata-missing" &&
+        fault.target === settings.modelDeviceId &&
+        Object.hasOwn(model, fault.field),
+    );
+    if (obscured)
+      return {
+        kind: "simulation",
+        engine,
+        settings,
+        issues,
+        binding,
+        evidence,
+        note: "适用的虚拟故障隐藏了模型元数据；权重、缓存及预算未知。可运行以定位故障。",
+      } as const;
     const kv = frameworkKv(engine, settings, model);
     const weights = 2 * model.parameters;
     const active = state.deployment?.status;
@@ -215,6 +239,7 @@ export function previewFramework(state: WorkspaceSnapshot, draft: FrameworkDraft
     evidence = {
       ...kvUnknown,
       slots: kv.slots,
+      cacheDetail: kv,
       logicalTokens: kv.logicalTokens,
       blocksPerSequence: kv.blocksPerSequence,
       paddingBytes: kv.paddingBytes,

@@ -1,5 +1,7 @@
 # 威胁模型
 
+Phase 17 additionally validates mutually exclusive model geometries, bounded expert arithmetic, known local IDs, and independent cache/ledger evidence. A reference label never grants runtime support, access to a path, or permission to download a model.
+
 保护宿主文件、进程、网络、设备资源，以及模拟结果的完整性。用户在本地运行可信的项目代码和 Node 运行时。命令行文本、虚拟文件、模型字段和项目导入均视作不可信数据。当前 API 的调用者是应用代码，不提供隔离任意 JavaScript 的沙箱。
 
 |输入及风险|控制|证据与剩余风险|

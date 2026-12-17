@@ -1,4 +1,4 @@
-import { parseModel } from "./domain.ts";
+import { expertParameters, hasExpandedArchitecture, parseModel } from "./domain.ts";
 import { faultKinds } from "./faults.ts";
 import {
   frameworkKv,
@@ -8,7 +8,7 @@ import {
   simulationEngineVersions,
 } from "./inference-frameworks.ts";
 import { estimateKv } from "./kv-layout.ts";
-import { referenceModels } from "./model-registry.ts";
+import { isArchitectureModelId, referenceModels, workspaceModels } from "./model-registry.ts";
 import { readSweepReport, reportLimit } from "./sweep-report.ts";
 import type { SweepPoint } from "./sweep-run.ts";
 
@@ -241,7 +241,7 @@ function checkBaseline(report: ReadableReport) {
     if (!d || !type.includes(d.kind)) fail(field, "Unresolved or incompatible device role");
   };
   const s = b.settings;
-  if (!isSimulationEngine(s.engine) || (isNewEngine(s.engine) && report.version !== 2))
+  if (!isSimulationEngine(s.engine) || (isNewEngine(s.engine) && report.version < 2))
     fail("baseline.settings.engine", "Framework is not supported by this report version");
   const modern = isNewEngine(s.engine) ? inferenceRules[s.engine] : null;
   if (
@@ -310,8 +310,26 @@ function checkBaseline(report: ReadableReport) {
       if (m.source === "synthetic-catalog" && referenceModels.some((entry) => entry.id === m.id))
         fail("baseline.model.source", "Pinned identity cannot use a synthetic source");
       try {
-        parseModel({ id: m.id, ...m.geometry });
-      } catch {
+        const profile = parseModel({ id: m.id, ...m.geometry });
+        if (hasExpandedArchitecture(profile) && (report.version !== 3 || !modern))
+          fail(
+            "baseline.model.geometry",
+            "MoE or MLA requires a v3 report and a single-GPU framework",
+          );
+        if (
+          isArchitectureModelId(m.id) &&
+          (m.source !== "synthetic-catalog" ||
+            !equal(
+              profile,
+              workspaceModels.find((row) => row.id === m.id),
+            ))
+        )
+          fail(
+            "baseline.model.geometry",
+            "Built-in architecture metadata must match the canonical catalog",
+          );
+      } catch (error) {
+        if (error instanceof ReportReviewError) throw error;
         fail("baseline.model.geometry", "Invalid model geometry");
       }
     }
@@ -361,7 +379,16 @@ function checkBaseline(report: ReadableReport) {
         fail("baseline.faults.bytes", "Pressure must be positive");
     } else if (f.bytes !== null) fail("baseline.faults.bytes", "Byte pressure is not applicable");
     if (f.kind === "metadata-missing")
-      member(f.missingField, ["layers", "kvHeads", "headDim"], "baseline.faults.missingField");
+      member(
+        f.missingField,
+        [
+          "layers",
+          "kvHeads",
+          "headDim",
+          ...(report.version === 3 ? ["kvLatentDim", "ropeKeyDim"] : []),
+        ],
+        "baseline.faults.missingField",
+      );
     else if (f.missingField !== null)
       fail("baseline.faults.missingField", "Missing field is not applicable");
     if (f.kind === "engine-conflict") {
@@ -425,42 +452,116 @@ function verifyProjectedEvidence(
     (rsrc.storage.requiredBytes !== null && rsrc.storage.requiredBytes !== p.fileBytes)
   )
     fail(`${label}.resources.storage`, "Storage scope, demand and file evidence disagree");
-  if (!b.model) return;
+  if (!b.model) {
+    if (p.modelEvidence && (p.modelEvidence.experts !== null || p.modelEvidence.cache !== null))
+      fail(`${label}.modelEvidence`, "No bound model geometry");
+    return;
+  }
   const s = { ...b.settings, [r.plan.axis]: p.value };
-  const m = b.model.geometry;
+  const geometry = b.model.geometry;
+  const m =
+    (b.model.source === "pinned-catalog" &&
+      referenceModels.find(
+        (entry) => entry.id === b.model?.id && entry.revision === b.model.referenceRevision,
+      )) ||
+    parseModel({ id: b.model.id, ...geometry });
   if (isNewEngine(s.engine) && s.gpuLayers !== m.layers && p.status !== "rejected")
     fail(`${label}.status`, "Framework requires all layers on GPU");
   const w = BigInt(m.parameters) * (s.precision === "fp16" ? 2n : 1n);
   if (p.weightsBytes !== null && BigInt(p.weightsBytes) !== w)
     fail(`${label}.weightsBytes`, "Weight bytes disagree with geometry and precision");
+  const newEvidence = p.modelEvidence;
+  if (r.version === 3 && newEvidence) {
+    const expected = hasStage("WEIGHTS_MEMORY_ESTIMATED") ? expertParameters(m) : null;
+    if (!equal(newEvidence.experts, expected))
+      fail(`${label}.modelEvidence.experts`, "Expert parameters do not match the bound geometry");
+    if ((newEvidence.cache !== null) !== (isNewEngine(s.engine) && hasStage("KV_CACHE_ESTIMATED")))
+      fail(`${label}.modelEvidence.cache`, "Cache evidence disagrees with evaluated stages");
+  }
+  if (m.architecture === "mla" && (p.kBytes !== null || p.vBytes !== null))
+    fail(`${label}.kvBytes`, "Traditional K or V evidence is not applicable to MLA");
+  let kv: { kBytes?: number; vBytes?: number; kvBytes: number } | undefined;
   if (
-    p.kBytes !== null &&
-    p.vBytes !== null &&
+    (p.kBytes !== null ||
+      p.vBytes !== null ||
+      p.kvBytes !== null ||
+      rsrc.gpu.requiredBytes !== null ||
+      rsrc.ram.requiredBytes !== null ||
+      newEvidence?.cache != null) &&
     (b.kvLayout === "f16-f16" || b.model.source === "synthetic-catalog")
   ) {
-    let kv: ReturnType<typeof estimateKv> | undefined;
     try {
-      kv = isNewEngine(s.engine)
-        ? frameworkKv(s.engine, s, m)
-        : estimateKv({
-            ...m,
-            context: s.context,
-            parallel: s.parallel,
-            layout: b.kvLayout,
-            basis: "synthetic-equal-width-full-window",
-          });
-    } catch {
+      if (isNewEngine(s.engine)) {
+        const cache = frameworkKv(s.engine, s, m);
+        kv = cache;
+        const row = newEvidence?.cache;
+        if (row) {
+          const latent = "latentBytes" in cache ? cache : null;
+          const checks = {
+            slots: cache.slots,
+            paddingSlots: cache.paddingSlots,
+            bytesPerSlot: cache.bytesPerTokenPerSequence,
+            latentBytesPerSlot: latent?.latentBytesPerSlot ?? null,
+            ropeKeyBytesPerSlot: latent?.ropeKeyBytesPerSlot ?? null,
+            latentBytes: latent?.latentBytes ?? null,
+            ropeKeyBytes: latent?.ropeKeyBytes ?? null,
+          };
+          for (const key of [
+            "slots",
+            "paddingSlots",
+            "bytesPerSlot",
+            "latentBytesPerSlot",
+            "ropeKeyBytesPerSlot",
+            "latentBytes",
+            "ropeKeyBytes",
+          ] as const) {
+            const component = key === "latentBytes" || key === "ropeKeyBytes";
+            numberField(
+              row[key],
+              `${label}.modelEvidence.cache.${key}`,
+              component || checks[key] === null,
+            );
+            if (row[key] !== checks[key] && !(component && row[key] === null))
+              fail(
+                `${label}.modelEvidence.cache.${key}`,
+                "Cache evidence does not match the versioned formula",
+              );
+          }
+        }
+      } else if (m.architecture !== "mla") {
+        kv = estimateKv({
+          ...m,
+          context: s.context,
+          parallel: s.parallel,
+          layout: b.kvLayout,
+          basis: "synthetic-equal-width-full-window",
+        });
+      }
+    } catch (error) {
+      if (error instanceof ReportReviewError) throw error;
       fail(`${label}.kvBytes`, "Layout cannot be evaluated for this geometry");
     }
-    if (kv && (p.kBytes !== kv.kBytes || p.vBytes !== kv.vBytes))
-      fail(`${label}.kvBytes`, "Cache components disagree with supported full-window rule");
+    for (const field of ["kBytes", "vBytes", "kvBytes"] as const)
+      if (kv && p[field] !== null && p[field] !== kv[field])
+        fail(`${label}.${field}`, "Cache bytes disagree with supported full-window rule");
   }
-  if (p.weightsBytes !== null && p.kvBytes !== null && rsrc.gpu.requiredBytes !== null) {
+  const knownKv = kv?.kvBytes ?? p.kvBytes;
+  if (knownKv !== null && p.conclusion !== "device-unavailable") {
     const g = BigInt(s.gpuLayers),
       layers = BigInt(m.layers);
-    const expected = (BigInt(p.weightsBytes) * g) / layers + (BigInt(p.kvBytes) * g) / layers;
-    if (BigInt(rsrc.gpu.requiredBytes) !== expected)
-      fail(`${label}.resources.gpu.requiredBytes`, "GPU allocation disagrees with layer split");
+    const gpu = (w * g) / layers + (BigInt(knownKv) * g) / layers;
+    const ram = w + BigInt(knownKv) - gpu;
+    for (const [pool, expected] of [
+      ["gpu", gpu],
+      ["ram", ram],
+    ] as const) {
+      const actual = rsrc[pool].requiredBytes;
+      if (actual !== null && BigInt(actual) !== expected)
+        fail(
+          `${label}.resources.${pool}.requiredBytes`,
+          "Memory demand disagrees with layer split",
+        );
+    }
   }
   const host = b.devices.find((d) => d.kind === "host" && d.enabled);
   for (const pool of pools) {
@@ -483,7 +584,11 @@ function verifyProjectedEvidence(
       BigInt(row.otherBytes) !== other
     )
       fail(`${label}.resources.${pool}`, "Pool metadata disagrees with topology and reservations");
-    if (row.effectivePressureBytes !== null && row.capacityBytes !== null) {
+    if (
+      row.capacityBytes !== null &&
+      (row.effectivePressureBytes !== null ||
+        (row.budgetBytes !== null && p.conclusion !== "device-unavailable"))
+    ) {
       const pressure = b.faults
         .filter(
           (f) =>
@@ -494,10 +599,20 @@ function verifyProjectedEvidence(
         )
         .reduce((v, f) => v + BigInt(f.bytes ?? 0), 0n);
       const available = BigInt(row.capacityBytes) - BigInt(dev.reservedBytes) - other;
-      if (BigInt(row.effectivePressureBytes) !== (pressure > available ? available : pressure))
+      const effective = pressure > available ? available : pressure;
+      if (row.effectivePressureBytes !== null && BigInt(row.effectivePressureBytes) !== effective)
         fail(
           `${label}.resources.${pool}.effectivePressureBytes`,
           "Pressure does not match capped active reservations",
+        );
+      if (
+        row.budgetBytes !== null &&
+        p.conclusion !== "device-unavailable" &&
+        BigInt(row.budgetBytes) !== available - effective
+      )
+        fail(
+          `${label}.resources.${pool}.budgetBytes`,
+          "Budget does not match active pool evidence",
         );
     }
   }

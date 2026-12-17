@@ -1,6 +1,6 @@
-import { type ModelProfile, models } from "./domain.ts";
+import { type ModelProfile, models, parseModel, type TraditionalModel } from "./domain.ts";
 
-type CatalogEntry = ModelProfile & {
+type CatalogEntry = TraditionalModel & {
   source: string;
   revision: string;
   parameterBasis: string;
@@ -129,8 +129,37 @@ export const referenceModels: readonly CatalogEntry[] = Object.freeze(
   ),
 );
 
+export const architectureModelIds = ["lab:moe-gqa-4b", "lab:moe-mla-4b"] as const;
+export function isArchitectureModelId(
+  value: unknown,
+): value is (typeof architectureModelIds)[number] {
+  return architectureModelIds.some((id) => id === value);
+}
+const shared = {
+  parameters: 4_000_000_000,
+  layers: 32,
+  hidden: 4096,
+  heads: 32,
+  maxContext: 32768,
+  moe: Object.freeze({
+    expertLayers: 32,
+    routedExperts: 8,
+    activeExperts: 2,
+    parametersPerExpert: 12_500_000,
+  }),
+};
+const architectureModels = [
+  { ...shared, id: architectureModelIds[0], architecture: "gqa", kvHeads: 8, headDim: 128 },
+  { ...shared, id: architectureModelIds[1], architecture: "mla", kvLatentDim: 512, ropeKeyDim: 64 },
+].map((raw) => {
+  const model = parseModel(raw);
+  if (model.moe) Object.freeze(model.moe);
+  return Object.freeze(model);
+});
+
 export const workspaceModels: readonly ModelProfile[] = Object.freeze([
   ...models,
   ...referenceModels,
-  Object.freeze({ ...models[1], id: "synthetic-mqa", architecture: "mqa" as const, kvHeads: 1 }),
+  Object.freeze(parseModel({ ...models[1], id: "synthetic-mqa", architecture: "mqa", kvHeads: 1 })),
+  ...architectureModels,
 ]);

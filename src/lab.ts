@@ -1,6 +1,7 @@
 import {
   type Config,
   defaultConfig,
+  expertParameters,
   kvBytes,
   type ModelProfile,
   models,
@@ -188,7 +189,14 @@ export class Lab {
     const next = this.#queue[0];
     if (!next) return undefined;
     const fault = this.#faults.find(
-      (item) => faultStage(item) === next && !this.#applied.has(item.id),
+      (item) =>
+        faultStage(item) === next &&
+        !this.#applied.has(item.id) &&
+        (item.kind !== "metadata-missing" ||
+          Object.hasOwn(
+            this.#catalog.find((model) => model.id === this.#config.model) ?? {},
+            item.field,
+          )),
     );
     let stage: Stage = next;
     let target = "virtual-deployment";
@@ -321,11 +329,17 @@ export class Lab {
       case "WEIGHTS_MEMORY_ESTIMATED": {
         const { model } = state;
         invariant(model, "Simulation model is missing");
-        this.#state = { ...state, weightBytes: weightBytes(config, model) };
+        const bytes = weightBytes(config, model);
+        const experts = expertParameters(model);
+        this.#state = { ...state, weightBytes: bytes };
         return {
           category: "Analytical Estimate",
           rule: "Weight bytes = parameters × bytes per parameter.",
-          inputs: { parameters: model.parameters, precision: config.precision },
+          inputs: {
+            parameters: model.parameters,
+            precision: config.precision,
+            ...(experts ? { experts, weightBytes: bytes } : {}),
+          },
           assumptions: [
             "Uniform weights use 2 bytes for FP16 or 1 byte for INT8, excluding padding and quantization metadata.",
           ],
@@ -335,7 +349,6 @@ export class Lab {
       case "KV_CACHE_ESTIMATED": {
         const { model } = state;
         invariant(model, "Simulation model is missing");
-        const { layers, kvHeads, headDim } = model;
         if (this.#frameworkEngine) {
           const result = frameworkKv(this.#frameworkEngine, config, model);
           this.#state = { ...state, kvBytes: result.kvBytes };
@@ -357,6 +370,8 @@ export class Lab {
             unknowns: ["Runtime, backend, hardware compatibility and over-allocation"],
           };
         }
+        invariant(model.architecture !== "mla", "MLA requires its own framework cache rule");
+        const { layers, kvHeads, headDim } = model;
         if (this.#kvProfile) {
           const result = estimateKv({
             layers,

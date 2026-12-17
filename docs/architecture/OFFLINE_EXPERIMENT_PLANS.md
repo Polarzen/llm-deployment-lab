@@ -12,3 +12,7 @@
 ## Phase 16
 
 v2 binds to project schema 4, including a legacy scene inside a mixed project. Fixed baseline resourceRule identifies either a legacy rule or one of the two new cache rules, which require f16-f16. Framework is not a fourth scan axis. Incompatible gpuLayers points are rejected by source preflight and never normalized silently.
+
+## Phase 17 扩展
+
+计划 3 绑定 schema 5 项目；已打开旧来源出现新语义时必须另存后再绑定。计划不新增专家扫描轴，原三轴不变。 详见[模型架构与部署内存](MODEL_ARCHITECTURES.md)。

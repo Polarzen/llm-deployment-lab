@@ -1,25 +1,24 @@
 import { assertSettings, type DeploymentSettings, workspaceContextCapacity } from "./deployment.ts";
+import { resolveDeployment } from "./deployment-binding.ts";
+import { expertParameters, type ModelProfile, type TraditionalModel } from "./domain.ts";
 import type { Experiment } from "./experiment.ts";
 import { simulationEngineVersions } from "./inference-frameworks.ts";
 import type { SimulationEvent } from "./lab.ts";
 import { referenceModels, workspaceModels } from "./model-registry.ts";
 import type { PoolCheck } from "./resource-check.ts";
-import { planRules, readSweepPlan, type SweepPlan, sourceProjectSchema } from "./sweep-plan.ts";
+import {
+  planRules,
+  projectWriteSchema,
+  readSweepPlan,
+  type SweepPlan,
+  sourceProjectSchema,
+} from "./sweep-plan.ts";
 import type { Device, Workspace, WorkspaceSnapshot } from "./workspace.ts";
 
 const pools = ["gpu", "ram", "storage"] as const;
 type Pool = (typeof pools)[number];
 type PointInput = { value: number; inputIndex: number | null };
 const action = { id: "experiment-point", source: "INTERNAL" } as const;
-const topologyErrors = new Set([
-  "Enable a virtual host before running a deployment",
-  "Attach exactly one enabled CPU and RAM device to the host",
-  "GPU layers require an enabled attached GPU",
-  "Enable the selected engine and model devices",
-  "Install the selected virtual engine in its linked operating system",
-  "Link the engine to the selected model device",
-  "Only one enabled storage device is supported by this simulator",
-]);
 
 function getSettings(state: WorkspaceSnapshot): DeploymentSettings {
   if (!state.deployment) throw new Error("Configure the deployment before binding a plan");
@@ -47,17 +46,22 @@ function modelData(state: WorkspaceSnapshot, settings: DeploymentSettings) {
   const model = built ?? state.customModels.find((m) => m.id === settings.model);
   if (!model) return null;
   const known = referenceModels.find((m) => m.id === settings.model);
-  const { architecture, parameters, layers, hidden, heads, kvHeads, headDim, maxContext } = model;
-  const geometry = {
-    architecture,
+  const { architecture, parameters, layers, hidden, heads, maxContext } = model;
+  type Geometry =
+    | Omit<TraditionalModel, "id">
+    | Omit<Extract<ModelProfile, { architecture: "mla" }>, "id">;
+  const common = {
     parameters,
     layers,
     hidden,
     heads,
-    kvHeads,
-    headDim,
     maxContext,
+    ...(model.moe ? { moe: model.moe } : {}),
   };
+  const geometry: Geometry =
+    architecture === "mla"
+      ? { architecture, ...common, kvLatentDim: model.kvLatentDim, ropeKeyDim: model.ropeKeyDim }
+      : { architecture, ...common, kvHeads: model.kvHeads, headDim: model.headDim };
   return {
     id: built?.id ?? "custom-model",
     category: "Exact Metadata",
@@ -167,6 +171,18 @@ export type SweepPoint = PointInput & {
   vBytes: number | null;
   kvBytes: number | null;
   fileBytes: number | null;
+  modelEvidence?: {
+    experts: ReturnType<typeof expertParameters>;
+    cache: {
+      slots: number;
+      paddingSlots: number;
+      bytesPerSlot: number;
+      latentBytesPerSlot: number | null;
+      ropeKeyBytesPerSlot: number | null;
+      latentBytes: number | null;
+      ropeKeyBytes: number | null;
+    } | null;
+  };
   resources: Record<Pool, PoolObservation>;
   events: EvidenceEvent[];
 };
@@ -271,6 +287,7 @@ function execute(
   });
   if (!configured.ok) throw new Error("Isolated configuration rejected after successful preflight");
   const before = ws.snapshot;
+  const binding = resolveDeployment(before);
   const result = ws.dispatch({ ...action, type: "RUN_SIMULATION" });
   const after = ws.snapshot;
   const events = after.deployment?.events ?? [];
@@ -284,14 +301,33 @@ function execute(
         type === "ENGINE_PROFILE_CONFLICT",
     );
   const terminal = events.at(-1)?.after;
-  if (!result.ok && (result.code !== "INVALID" || !topologyErrors.has(result.message)))
+  if (
+    !result.ok &&
+    (result.code !== "INVALID" || binding.ok || result.message !== binding.issue.message)
+  )
     throw new Error(`Workspace rejected an isolated run (${result.code}); no partial commit`);
   const cap = terminal?.capacity;
   const fileInputs = events.find((row) => row.type === "RESOURCE_CHECK_COMPLETED")?.diagnostic
     .inputs as { fileEvidence?: { bytes: number | null } } | undefined;
   const fileBytes = fileInputs?.fileEvidence?.bytes ?? null;
   const kv = events.find((row) => row.type === "KV_CACHE_ESTIMATED");
-  const kvInputs = kv?.diagnostic.inputs as { kBytes?: number; vBytes?: number } | undefined;
+  const kvInputs = kv?.diagnostic.inputs as
+    | {
+        kBytes?: number;
+        vBytes?: number;
+        slots?: number;
+        paddingSlots?: number;
+        bytesPerTokenPerSequence?: number;
+        latentBytesPerSlot?: number;
+        ropeKeyBytesPerSlot?: number;
+        latentBytes?: number;
+        ropeKeyBytes?: number;
+      }
+    | undefined;
+  const metadata = [...workspaceModels, ...before.customModels].find(
+    (m) => m.id === settings.model,
+  );
+  const latent = metadata?.architecture === "mla";
   const kvBytes = terminal?.kvBytes ?? null;
   const attached = selectedPools(before);
   const unavailable = diagnostic.includes("GPU_DEVICE_UNAVAILABLE");
@@ -339,12 +375,36 @@ function execute(
     status,
     scope: cap ? (cap.storage ? "modeled-pools" : "memory-only") : "not-checked",
     conclusion,
-    diagnosis: !result.ok ? ["INVALID_TOPOLOGY", result.message] : diagnostic,
+    diagnosis:
+      !result.ok && !binding.ok
+        ? ["INVALID_TOPOLOGY", result.message, binding.issue.hint]
+        : diagnostic,
     weightsBytes: terminal?.weightBytes ?? null,
-    kBytes: kvInputs?.kBytes ?? (kvBytes === null ? null : kvBytes / 2),
-    vBytes: kvInputs?.vBytes ?? (kvBytes === null ? null : kvBytes / 2),
+    kBytes: latent ? null : (kvInputs?.kBytes ?? (kvBytes === null ? null : kvBytes / 2)),
+    vBytes: latent ? null : (kvInputs?.vBytes ?? (kvBytes === null ? null : kvBytes / 2)),
     kvBytes,
     fileBytes,
+    ...(plan.version === 3
+      ? {
+          modelEvidence: {
+            experts: metadata && terminal?.weightBytes != null ? expertParameters(metadata) : null,
+            cache:
+              kvInputs?.slots !== undefined &&
+              kvInputs.paddingSlots !== undefined &&
+              kvInputs.bytesPerTokenPerSequence !== undefined
+                ? {
+                    slots: kvInputs.slots,
+                    paddingSlots: kvInputs.paddingSlots,
+                    bytesPerSlot: kvInputs.bytesPerTokenPerSequence,
+                    latentBytesPerSlot: kvInputs.latentBytesPerSlot ?? null,
+                    ropeKeyBytesPerSlot: kvInputs.ropeKeyBytesPerSlot ?? null,
+                    latentBytes: kvInputs.latentBytes ?? null,
+                    ropeKeyBytes: kvInputs.ropeKeyBytes ?? null,
+                  }
+                : null,
+          },
+        }
+      : {}),
     resources,
     events: scopedEvents(events, before),
   };
@@ -381,6 +441,11 @@ export function bindSweep(project: Experiment, text: string, session: number) {
   const scene = plan.scene === "A" ? project.a : project.b;
   if (!scene) throw new Error(`scene: expected ${plan.scene}; scene is absent`);
   const schema = sourceProjectSchema(project);
+  const writable = projectWriteSchema(project);
+  if (project.sourceSchema !== undefined && writable >= 3 && writable > schema)
+    throw new Error(
+      `Save As: opened project v${schema} requires v${writable} before binding this batch`,
+    );
   if (plan.projectSchema !== schema)
     throw new Error(`projectSchema: expected ${schema}; received ${plan.projectSchema}`);
   const source = scene.workspace;

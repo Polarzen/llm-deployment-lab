@@ -22,14 +22,15 @@ export function ResourcePanel({snapshot}:{snapshot:WorkspaceSnapshot}){
   const check=events.find(e=>e.type==="RESOURCE_CHECK_COMPLETED");
   const file=model&&plan?virtualModelFileEvidence(model.id,model.parameters,plan.precision):null;
   const catalog=referenceModels.find(item=>item.id===model?.id);
-  const synthetic=Boolean(model && ["dense","gqa","synthetic-mqa"].includes(model.id));
+  const synthetic=Boolean(model && ["dense","gqa","synthetic-mqa","lab:moe-gqa-4b","lab:moe-mla-4b"].includes(model.id));
   return <details className="fields divider" data-testid="resource-evidence">
     <summary>资源估算与依据 · Simulation</summary>
     <small>{isNewEngine(plan?.engine)?framework(plan.engine).rule:resourceRules} · 本地解析与公式推导，无实测标定</small>
     {!model&&<p>模型结构和资源：Unknown。等待本次模拟解析元数据。</p>}
     {model&&<ul>
       <li><strong>模型元数据</strong>：{model.id} · {synthetic?"Exact Metadata · Synthetic":"已登记元数据"}<br/>
-        {model.parameters} 参数；{model.layers} 层，{model.kvHeads} 个 KV 头，头维 {model.headDim}<br/>
+        {model.parameters} 参数；{model.layers} 层，{model.architecture === "mla" ? "不适用" : model.kvHeads} 个 KV 头，头维 {model.architecture === "mla" ? "不适用" : model.headDim}<br/>
+        {model.architecture === "mla" && <span>MLA：潜在向量 {model.kvLatentDim} 维 · 位置键 {model.ropeKeyDim} 维<br/></span>}
         <small>{catalog?`${catalog.source} · ${catalog.parameterBasis}`:synthetic?"内置合成目录；不代表真实检查点":"用户提供的项目元数据；未验证外部来源"}</small></li>
       {file&&<><Evidence label="编码张量载荷" record={file.encodedTensors}/><Evidence label="容器文件大小" record={file.containerFile}/></>}
       <li><strong>常驻权重估算</strong>：{size(weights?.after.weightBytes)} · {weights?.diagnostic.category??"Unknown"}<br/>

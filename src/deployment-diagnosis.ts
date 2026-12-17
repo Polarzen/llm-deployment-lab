@@ -1,6 +1,6 @@
 import { prepareDeployment } from "./deployment.ts";
 import type { Binding } from "./deployment-binding.ts";
-import { allocate } from "./domain.ts";
+import { allocate, expertParameters } from "./domain.ts";
 import type { Fault } from "./faults.ts";
 import { framework, isNewEngine } from "./inference-frameworks.ts";
 import type { SimulationEvent } from "./lab.ts";
@@ -94,7 +94,13 @@ function capture(
   }));
   const resourceFramework = framework(settings.engine);
   const kvEvidence = steps.find((e) => e.type === "KV_CACHE_ESTIMATED")?.diagnostic.inputs as
-    | { slots?: number; logicalTokens?: number; paddingBytes?: number }
+    | {
+        slots?: number;
+        logicalTokens?: number;
+        paddingBytes?: number;
+        latentBytes?: number;
+        ropeKeyBytes?: number;
+      }
     | undefined;
   const check = steps.find((e) => e.type === "RESOURCE_CHECK_COMPLETED");
   const weights = check?.after.weightBytes,
@@ -149,6 +155,17 @@ function capture(
           paddingBytes: kvEvidence?.paddingBytes ?? null,
         }
       : null,
+    modelEvidence: {
+      id: model.id,
+      architecture: steps.some((event) => event.type === "MODEL_METADATA_RESOLVED")
+        ? model.architecture
+        : null,
+      experts: steps.some((event) => event.type === "WEIGHTS_MEMORY_ESTIMATED")
+        ? expertParameters(model)
+        : null,
+      latentBytes: kvEvidence?.latentBytes ?? null,
+      ropeKeyBytes: kvEvidence?.ropeKeyBytes ?? null,
+    },
     check: check?.id,
     checkRule: check?.diagnostic.rule,
   };
@@ -268,6 +285,38 @@ export function compareDiagnosis(a: Diagnosis, b: Diagnosis) {
                 : !a.checkRule
                   ? "检查依据缺失"
                   : null);
+    const budgetCause =
+      reason ??
+      (!left.device ||
+      !right.device ||
+      !left.prior ||
+      !right.prior ||
+      left.prior.available === null ||
+      right.prior.available === null ||
+      !left.result ||
+      !right.result ||
+      left.unavailable ||
+      right.unavailable
+        ? "缺少两次有效预算检查"
+        : null);
+    const budgetComponents =
+      budgetCause !== null ||
+      !left.result ||
+      !right.result ||
+      !left.prior ||
+      !right.prior ||
+      left.prior.available === null ||
+      right.prior.available === null
+        ? null
+        : {
+            available: right.result.availableBytes - left.result.availableBytes,
+            reserved: right.prior.reserved - left.prior.reserved,
+            occupied: right.prior.allocated - left.prior.allocated,
+            pressure:
+              right.prior.available -
+              right.result.availableBytes -
+              (left.prior.available - left.result.availableBytes),
+          };
     const canMeasureCrossRule =
       !reason &&
       a.settings.model === b.settings.model &&
@@ -278,8 +327,26 @@ export function compareDiagnosis(a: Diagnosis, b: Diagnosis) {
       left.result !== undefined &&
       right.result !== undefined &&
       (a.frameworkEvidence !== null || b.frameworkEvidence !== null);
+    const cacheDelta =
+      left.pool === "gpu" &&
+      !reason &&
+      !left.unavailable &&
+      !right.unavailable &&
+      a.modelEvidence.architecture !== null &&
+      b.modelEvidence.architecture !== null &&
+      a.settings.precision === b.settings.precision &&
+      a.settings.context === b.settings.context &&
+      a.settings.parallel === b.settings.parallel &&
+      a.settings.gpuLayers === b.settings.gpuLayers &&
+      a.layout === b.layout &&
+      a.rule === b.rule &&
+      left.kv != null &&
+      right.kv != null
+        ? right.kv - left.kv
+        : null;
     return {
       pool: left.pool,
+      cacheDelta,
       demandDelta:
         canMeasureCrossRule && left.result && right.result
           ? right.result.requiredBytes - left.result.requiredBytes
@@ -290,6 +357,8 @@ export function compareDiagnosis(a: Diagnosis, b: Diagnosis) {
           : null,
       committedDelta: canMeasureCrossRule ? right.added - left.added : null,
       capacityReason,
+      budgetCause,
+      budgetComponents,
       deltaReason,
       capacity:
         capacityReason === null &&

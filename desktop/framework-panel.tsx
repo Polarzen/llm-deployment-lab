@@ -6,13 +6,14 @@ import type { WorkspaceSnapshot } from "../src/workspace.ts";
 const number = (value: number | null) => value === null ? "Unknown" : value.toLocaleString("en-US");
 const bytes = (value: number | null) => value === null ? "Unknown" : number(value) + " B";
 const fields: Record<string,string> = { gpuLayers:"GPU 层", precision:"权重精度", kvLayout:"K/V 布局", context:"上下文", parallel:"并发", model:"模型", deployment:"部署配置" };
-export function FrameworkPanel({ state, draft, locked, repair, locate, cancel }:{
+export function FrameworkPanel({ state, draft, locked, repair, locate, cancel, result, locateField }:{
   state:WorkspaceSnapshot; draft:FrameworkDraft; locked:boolean;
+  result: ReturnType<typeof previewFramework>;
+  locateField: (field:string)=>void;
   repair:(field:string,value:string)=>void; locate:(id:string,software:string)=>void; cancel:()=>void;
 }) {
   const [sample,setSample]=useState<ReferenceSelection>("current");
   const candidate=framework(draft.engine);
-  const result=previewFramework(state,draft);
   const baseline=state.deployment;
   const applied=baseline?.engine;
   const differences=baseline?Object.entries(draft).filter(([field,value])=>String(baseline[field as keyof FrameworkDraft]??"")!==value):[];
@@ -38,6 +39,7 @@ export function FrameworkPanel({ state, draft, locked, repair, locate, cancel }:
     {result.issues.length>0&&<ul>{result.issues.map(i=><li key={i.field} data-conflict={i.field}>
       {fields[i.field]??i.field}：{i.actual===""?"空":i.actual} → {i.expected}（超出范围）
       {["precision","gpuLayers","kvLayout"].includes(i.field)&&<button type="button" disabled={locked} onClick={()=>repair(i.field,String(i.expected))}>{i.field==="gpuLayers"?"使用全部 "+i.expected+" 层":i.field==="precision"?"改用 FP16":"恢复 FP16 KV"}</button>}
+      {["engine","model","context","parallel"].includes(i.field)&&<button type="button" onClick={()=>locateField(i.field)}>定位输入</button>}
     </li>)}</ul>}
     {issue&&<div>{issue.hint}{issue.device&&<button type="button" onClick={()=>locate(issue.device!.id,os?candidate.id:"")}>{os?"定位登记操作系统":"定位相关设备"}</button>}</div>}
     {differences.length>0&&<details><summary>待应用的字段（{differences.length}）</summary><ul>{differences.map(([field,value])=><li key={field}>{fields[field]??field}：{field.endsWith("DeviceId")?"当前设备 → 草稿设备":String(baseline?.[field as keyof FrameworkDraft]??"无")+" → "+value}</li>)}</ul></details>}

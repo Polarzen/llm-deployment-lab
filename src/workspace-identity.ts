@@ -79,6 +79,8 @@ const synthetic = new Map([
   ["dense", "Dense"],
   ["gqa", "GQA"],
   ["synthetic-mqa", "MQA"],
+  ["lab:moe-gqa-4b", "MoE GQA"],
+  ["lab:moe-mla-4b", "MoE MLA"],
 ]);
 export function modelOptions(models: readonly Pick<ModelProfile, "id" | "parameters">[]) {
   const entries = models.map(({ id, parameters }) => {

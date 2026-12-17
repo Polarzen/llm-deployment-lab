@@ -41,3 +41,7 @@ fault remove pressure
 ## Phase 16
 
 JSON and Shell accept vllm/sglang plus the original IDs. JSON optionally pins the exact current engine version; this remains distinct from the cache rule ID. The selected engine version is passed to existing version-conflict faults. Missing software is resolved at the linked OS before run, not by mutating the topology.
+
+## Phase 17 扩展
+
+受限虚拟 JSON 按已登记 ID 应用。缺少 kvLatentDim / ropeKeyDim 只可在含相应几何的模型触发；切换时保留但注明不适用的故障。 详见[模型架构与部署内存](MODEL_ARCHITECTURES.md)。

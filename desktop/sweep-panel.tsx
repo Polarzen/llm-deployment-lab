@@ -1,6 +1,7 @@
+import { architectureRules } from "../src/architecture-evidence.ts";
 import { useEffect, useRef, useState } from "react";
 import type { Experiment, ScenarioId } from "../src/experiment.ts";
-import { axes, parseSweepValues, planRules, readSweepPlan, sourceProjectSchema, sweepPlanText, type SweepAxis } from "../src/sweep-plan.ts";
+import { axes, parseSweepValues, planRules, projectWriteSchema, readSweepPlan, sourceProjectSchema, sweepPlanText, type SweepAxis } from "../src/sweep-plan.ts";
 import { readSweepReport, sweepReportJson, sweepReportMarkdown, type ReportFormat } from "../src/sweep-report.ts";
 import { bindSweep, canApplySweepPoint, type SweepPoint, type SweepResults } from "../src/sweep-run.ts";
 
@@ -25,7 +26,7 @@ import planB from "../examples/phase4-b-context.llmplan";
 import planParallel from "../examples/phase4-b-parallel.llmplan";
 import planLayers from "../examples/phase4-a-offload.llmplan";
 
-export function SweepPanel({project,session,visible}:{project:Experiment;session:number;visible:boolean}){
+export function SweepPanel({project,session,visible,includeTrace}:{project:Experiment;session:number;visible:boolean;includeTrace:boolean}){
   const [scene,setScene]=useState<ScenarioId>(project.active);
   const [axis,setAxis]=useState<SweepAxis>("context");
   const [values,setValues]=useState("8192, 8472, 8473");
@@ -47,6 +48,9 @@ export function SweepPanel({project,session,visible}:{project:Experiment;session
   useEffect(()=>()=>busy.current?.abort(),[]);
   useEffect(()=>{ if(!visible)busy.current?.abort(); },[visible]);
   const stale=preview ? !preview.isCurrent(project,session) : false;
+  const writable = projectWriteSchema(project, includeTrace);
+  const boundSchema = sourceProjectSchema(project);
+  const requiresSave = project.sourceSchema !== undefined && writable >= 3 && writable > boundSchema;
   const current=scene==="A"?project.a:project.b;
   const switchDraft=(text:string)=>{ preview?.discardPreview();setPreview(undefined);setApply(undefined);setDraft(text);setMessage(""); };
   const loadDraft=(text:string)=>{
@@ -57,8 +61,10 @@ export function SweepPanel({project,session,visible}:{project:Experiment;session
   const buildDraft=()=>{
     if(!current){setMessage("选定场景不存在");return;}
     try{
+      if(requiresSave) throw new Error("请先保存 / 另存为新版项目，再绑定批量计划");
       const parsed=parseSweepValues(values);
-      const plan=readSweepPlan(JSON.stringify({kind:"llmlab-sweep",version:sourceProjectSchema(project)===4?2:1,projectSchema:sourceProjectSchema(project),scene,
+      const plan=readSweepPlan(JSON.stringify({kind:"llmlab-sweep",version:boundSchema===5?3:boundSchema===4?2:1,projectSchema:boundSchema,scene,
+        ...(boundSchema===5?{architectureRules}:{}),
         ...planRules(current.workspace.snapshot),axis,values:parsed,budget:{maxPoints:Number(max)}}));
       switchDraft(sweepPlanText(plan));
     }catch(e){setMessage(err(e))}
@@ -114,7 +120,7 @@ export function SweepPanel({project,session,visible}:{project:Experiment;session
   const applyError=preview?.mayApply(project,session);
   return <section className="sweep-layout" data-testid="sweep-panel" hidden={!visible} aria-label="批量实验">
     <h2>批量实验 · Simulation</h2>
-    <p>只运行离线资源模拟，不改变源场景。当前项目格式：v{sourceProjectSchema(project)}。</p>
+    <p>只运行离线资源模拟，不改变源场景。{project.sourceSchema === undefined ? "未保存的新项目" : `来源 v${project.sourceSchema}`}，拟写出 v{writable}。{requiresSave && "请先保存 / 另存为新版项目，再绑定批量计划。"}</p>
     <fieldset disabled={Boolean(progress)||filePending}>
       <legend>生成或导入单变量计划</legend>
       <div className="row">

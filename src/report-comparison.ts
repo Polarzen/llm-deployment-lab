@@ -17,9 +17,13 @@ const fields = [
 ] as const;
 const rootFields = ["weightsBytes", "kBytes", "vBytes", "kvBytes", "fileBytes"] as const;
 const done = (p: ReportRow | undefined): p is Done => !!p && p.status !== "not-run";
-function delta(left: number | null, right: number | null, comparable = true) {
-  if (!comparable)
-    return { left, right, difference: null, reason: "different-framework-rules" as const };
+type Incompatibility = "different-framework-rules" | "different-architecture-rules";
+function delta(
+  left: number | null,
+  right: number | null,
+  incompatible: Incompatibility | null = null,
+) {
+  if (incompatible) return { left, right, difference: null, reason: incompatible };
   if (left === null || right === null)
     return { left, right, difference: null, reason: "unknown" as const };
   const d = right - left;
@@ -72,8 +76,10 @@ function shapeRow(
   r: ReportRow | undefined,
   leftRole: (id: string) => string,
   rightRole: (id: string) => string,
-  comparable: boolean,
+  incompatible: Incompatibility | null,
+  expanded: boolean,
 ) {
+  const comparable = incompatible === null;
   const state = !l
     ? "right-only"
     : !r
@@ -87,15 +93,30 @@ function shapeRow(
             : "both-executed";
   const pair = done(l) && done(r) ? ([l, r] as const) : null;
   const measured = pair
-    ? rootFields.map((name) => ({ name, ...delta(pair[0][name], pair[1][name], comparable) }))
+    ? [
+        ...rootFields.map((name) => ({
+          name,
+          ...delta(pair[0][name], pair[1][name], incompatible),
+        })),
+        ...(expanded
+          ? (["latentBytes", "ropeKeyBytes", "bytesPerSlot"] as const).map((name) => ({
+              name,
+              ...delta(
+                pair[0].modelEvidence?.cache?.[name] ?? null,
+                pair[1].modelEvidence?.cache?.[name] ?? null,
+                incompatible,
+              ),
+            }))
+          : []),
+      ]
     : [];
   const resources = pair
     ? pools.map((name) => {
         const left = pair[0].resources[name],
           right = pair[1].resources[name];
-        const budget = delta(left.budgetBytes, right.budgetBytes, comparable);
-        const required = delta(left.requiredBytes, right.requiredBytes, comparable);
-        const margin = delta(left.differenceBytes, right.differenceBytes, comparable);
+        const budget = delta(left.budgetBytes, right.budgetBytes, incompatible);
+        const required = delta(left.requiredBytes, right.requiredBytes, incompatible);
+        const margin = delta(left.differenceBytes, right.differenceBytes, incompatible);
         const cause =
           budget.difference === null || required.difference === null
             ? "insufficient-evidence"
@@ -111,7 +132,7 @@ function shapeRow(
           cause,
           fields: fields.map((field) => ({
             field,
-            ...delta(left[field], right[field], comparable),
+            ...delta(left[field], right[field], incompatible),
           })),
           deltaConserved:
             budget.difference === null || required.difference === null || margin.difference === null
@@ -204,7 +225,10 @@ function conditions(report: ReadableReport) {
             "headDim",
             "maxContext",
           ] as const
-        ).every((key) => entry[key] === geometry[key]),
+        ).every((key) => entry[key] === geometry[key]) &&
+        entry.kvLatentDim === geometry.kvLatentDim &&
+        entry.ropeKeyDim === geometry.ropeKeyDim &&
+        JSON.stringify(entry.moe) === JSON.stringify(geometry.moe),
     );
   // Aliases are not cross-report identity. Do not preserve foreign text (names, basis, IDs).
   return {
@@ -224,6 +248,14 @@ function conditions(report: ReadableReport) {
           heads: geometry.heads,
           kvHeads: geometry.kvHeads,
           headDim: geometry.headDim,
+          ...(report.version === 3
+            ? {
+                ...(geometry.architecture === "mla"
+                  ? { kvLatentDim: geometry.kvLatentDim, ropeKeyDim: geometry.ropeKeyDim }
+                  : {}),
+                ...(geometry.moe ? { moe: geometry.moe } : {}),
+              }
+            : {}),
           maxContext: geometry.maxContext,
           source: b.model?.source ?? null,
           revision: catalog?.revision ?? null,
@@ -308,7 +340,24 @@ export function compareReports(left: ReadableReport, right: ReadableReport) {
   const l = overview(left),
     r = overview(right);
   const newRule = (rule: string) => rule === inferenceRules.vllm || rule === inferenceRules.sglang;
-  const mismatch = l.rule !== r.rule && (newRule(l.rule) || newRule(r.rule));
+  const expanded = left.version === 3 || right.version === 3;
+  const lg = left.baseline.model?.geometry;
+  const rg = right.baseline.model?.geometry;
+  const incompatibility: Incompatibility | null =
+    l.rule !== r.rule && (newRule(l.rule) || newRule(r.rule))
+      ? "different-framework-rules"
+      : expanded &&
+          lg &&
+          rg &&
+          ((lg.architecture === "mla") !== (rg.architecture === "mla") || !!lg.moe !== !!rg.moe)
+        ? "different-architecture-rules"
+        : null;
+  const incompatible =
+    incompatibility === "different-framework-rules"
+      ? "Different framework resource rules: source evidence is shown separately."
+      : incompatibility === "different-architecture-rules"
+        ? "Different model architecture rules: source evidence is shown separately."
+        : null;
   const lmap = new Map(left.points.map((p) => [p.value, p]));
   const rmap = new Map(right.points.map((p) => [p.value, p]));
   const values = [...new Set([...l.values, ...r.values])].sort((x, y) => x - y);
@@ -317,19 +366,25 @@ export function compareReports(left: ReadableReport, right: ReadableReport) {
   const rows =
     l.axis === r.axis
       ? values.map((value) =>
-          shapeRow(value, lmap.get(value), rmap.get(value), lRole, rRole, !mismatch),
+          shapeRow(
+            value,
+            lmap.get(value),
+            rmap.get(value),
+            lRole,
+            rRole,
+            incompatibility,
+            expanded,
+          ),
         )
       : [];
   const common = rows.filter((row) => lmap.has(row.value) && rmap.has(row.value));
   const completed = common.filter((row) => row.state === "both-executed");
   return {
     kind: "llmlab-report-comparison",
-    version: 1,
+    version: expanded || incompatible ? 2 : 1,
     mode: "Simulation",
     direction: "right-minus-left",
-    ...(mismatch
-      ? { incompatible: "Different framework resource rules: source evidence is shown separately." }
-      : {}),
+    ...(incompatible ? { incompatible } : {}),
     left: l,
     right: r,
     alignment:
@@ -366,6 +421,9 @@ export function reviewSummaryText(summary: ReportComparison, format: "json" | "m
       ".",
     "",
   ];
+  if (summary.incompatible) lines.push(`Comparability: ${summary.incompatible}`, "");
+  const difference = (value: number | null) =>
+    summary.incompatible ? "Not comparable" : byte(value);
   for (const [label, report] of [
     ["Left", summary.left],
     ["Right", summary.right],
@@ -388,9 +446,9 @@ export function reviewSummaryText(summary: ReportComparison, format: "json" | "m
     );
   }
   lines.push(
-    `First numeric difference: ${summary.firstNumericDifference ?? "none in compared subset"}`,
-    `First conclusion change: ${summary.firstConclusionChange ?? "none in compared subset"}`,
-    `First event change: ${summary.firstEventDifference ?? "none in compared subset"}`,
+    `First numeric difference: ${summary.firstNumericDifference ?? (summary.incompatible ? "not comparable" : "none in compared subset")}`,
+    `First conclusion change: ${summary.firstConclusionChange ?? (summary.incompatible ? "not comparable" : "none in compared subset")}`,
+    `First event change: ${summary.firstEventDifference ?? (summary.incompatible ? "not comparable" : "none in compared subset")}`,
     "",
   );
   lines.push(
@@ -408,11 +466,13 @@ export function reviewSummaryText(summary: ReportComparison, format: "json" | "m
         (row.right?.conclusion ?? row.right?.status ?? "not sampled"),
     );
     for (const m of row.measured)
-      lines.push(`- ${m.name}: ${byte(m.left)} / ${byte(m.right)}; 铻?${byte(m.difference)}`);
+      lines.push(`- ${m.name}: ${byte(m.left)} / ${byte(m.right)}; 铻?${difference(m.difference)}`);
     for (const pool of row.resources) {
       lines.push(`- ${pool.name} (${pool.cause})`);
       for (const m of pool.fields)
-        lines.push(`  - ${m.field}: ${byte(m.left)} / ${byte(m.right)}; 铻?${byte(m.difference)}`);
+        lines.push(
+          `  - ${m.field}: ${byte(m.left)} / ${byte(m.right)}; 铻?${difference(m.difference)}`,
+        );
     }
     lines.push("");
   }

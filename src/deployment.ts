@@ -1,6 +1,13 @@
 import { queryContextCapacity } from "./context-capacity.ts";
 import { resolveDeployment } from "./deployment-binding.ts";
-import { allocate, type Config, type ModelProfile, validate, weightBytes } from "./domain.ts";
+import {
+  allocate,
+  type Config,
+  hasExpandedArchitecture,
+  type ModelProfile,
+  validate,
+  weightBytes,
+} from "./domain.ts";
 import type { FaultRun } from "./faults.ts";
 import {
   frameworkKv,
@@ -75,7 +82,11 @@ export function assertSettings(
   const model = validate(config, [...workspaceModels, ...custom]);
   if (isNewEngine(settings.engine))
     assertFrameworkConfig(settings.engine, config, model, resourceProfile);
-  else toKvProfile(resourceProfile, config, model);
+  else {
+    if (hasExpandedArchitecture(model))
+      throw new Error("model / framework: Lab MoE or MLA simulation requires vLLM or SGLang");
+    toKvProfile(resourceProfile, config, model);
+  }
 }
 
 function assertFrameworkConfig(
@@ -129,6 +140,8 @@ export function prepareDeployment(state: WorkspaceSnapshot, plan: DeploymentSett
   const catalog = [...workspaceModels, ...state.customModels];
   const model = validate(config, catalog);
   if (frameworkEngine) assertFrameworkConfig(frameworkEngine, config, model, state.resourceProfile);
+  else if (hasExpandedArchitecture(model))
+    throw new Error("model / framework: Lab MoE or MLA simulation requires vLLM or SGLang");
   const fileEvidence = virtualStorageEvidence(model.id, model.parameters, config.precision);
   const faultRun: FaultRun | undefined = state.faults?.some((fault) => fault.enabled)
     ? {

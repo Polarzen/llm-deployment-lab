@@ -1,3 +1,8 @@
+import {
+  architectureRules,
+  architectureSchemaNeeded,
+  isLatentFault,
+} from "./architecture-evidence.ts";
 import { configRule } from "./config-draft.ts";
 import { engineVersions } from "./engine-versions.ts";
 import { type Fault, faultLimit, faultRule } from "./faults.ts";
@@ -43,6 +48,12 @@ const versions3 = {
   engines: simulationEngineVersions,
   inference: inferenceRules,
 };
+const versions4 = {
+  ...versions3,
+  schemaVersion: 4 as const,
+  simulator: "offline-trace/4",
+  architecture: architectureRules,
+};
 const maxEvents = 64;
 const engineKeys = [
   "engineDeviceId",
@@ -68,7 +79,7 @@ export type StoredTrace = Trace &
   (
     | { versions: typeof versions; resourceProfile?: never }
     | { versions: typeof versions2; resourceProfile: ResourceProfile }
-    | { versions: typeof versions3; resourceProfile: ResourceProfile | null }
+    | { versions: typeof versions3 | typeof versions4; resourceProfile: ResourceProfile | null }
   );
 function object(input: unknown, keys: readonly string[]): Dict {
   if (
@@ -128,6 +139,22 @@ function plain<T>(x: T): T {
   return JSON.parse(JSON.stringify(x)) as T;
 }
 
+export function runTraceVersion(run: RunRecord): 1 | 2 | 3 | 4 {
+  const { deployment, resourceProfile } = run.input;
+  const settings = run.actions.flatMap(({ command }) =>
+    command.type === "RUN_ENGINE_COMMAND" ? [command.settings] : [],
+  );
+  if (
+    architectureSchemaNeeded(
+      run.input,
+      settings.map((s) => s.model),
+    )
+  )
+    return 4;
+  if (isNewEngine(deployment?.engine) || settings.some((s) => isNewEngine(s.engine))) return 3;
+  return resourceProfile ? 2 : 1;
+}
+
 export function makeTrace(run: RunRecord): StoredTrace {
   if (run.overflow) throw new Error("Trace action or reservation limit exceeded");
   const { faults, resourceProfile, ...snapshot } = run.input;
@@ -138,15 +165,13 @@ export function makeTrace(run: RunRecord): StoredTrace {
     new Map(),
     "2000-01-01T00:00:00.000Z",
   );
-  const modern =
-    isNewEngine(snapshot.deployment?.engine) ||
-    run.actions.some(
-      ({ command }) =>
-        command.type === "RUN_ENGINE_COMMAND" && isNewEngine(command.settings.engine),
-    );
+  const version = runTraceVersion(run);
   return plain({
-    ...(modern
-      ? { versions: versions3, resourceProfile: resourceProfile ?? null }
+    ...(version >= 3
+      ? {
+          versions: version === 4 ? versions4 : versions3,
+          resourceProfile: resourceProfile ?? null,
+        }
       : resourceProfile
         ? { versions: versions2, resourceProfile }
         : { versions }),
@@ -157,11 +182,11 @@ export function makeTrace(run: RunRecord): StoredTrace {
     expected: run.result,
   });
 }
-function workspaceFromTrace(root: Dict, contemporary: boolean) {
-  const restored = decodeProject(JSON.stringify(root.workspace), contemporary);
+function workspaceFromTrace(root: Dict, version: number) {
+  const restored = decodeProject(JSON.stringify(root.workspace), version >= 3, version === 4);
   if (restored.workspace.snapshot.files.length || restored.positions.size)
     throw new Error("Trace input contains unrelated project content");
-  if (Object.hasOwn(root, "resourceProfile") && (!contemporary || root.resourceProfile !== null)) {
+  if (Object.hasOwn(root, "resourceProfile") && (version < 3 || root.resourceProfile !== null)) {
     const configured = restored.workspace.dispatch({
       type: "SET_RESOURCE_PROFILE",
       profile: root.resourceProfile,
@@ -171,6 +196,8 @@ function workspaceFromTrace(root: Dict, contemporary: boolean) {
     if (!configured.ok) throw new Error(configured.message);
   }
   for (const fault of array(root.faults, faultLimit)) {
+    if (version < 4 && isLatentFault(fault))
+      throw new Error("Legacy trace cannot contain an MLA geometry fault");
     const result = restored.workspace.dispatch({
       type: "PUT_FAULT",
       fault: fault as Fault,
@@ -217,7 +244,7 @@ function runAction(input: unknown): RecordedStep {
 export function validateTrace(input: unknown): StoredTrace {
   const versionRef = (input as Dict | null)?.versions;
   const version = (versionRef as Dict | null)?.schemaVersion;
-  if (version !== 1 && version !== 2 && version !== 3)
+  if (version !== 1 && version !== 2 && version !== 3 && version !== 4)
     throw new Error("Unsupported trace rule or version");
   const root = object(input, [
     "versions",
@@ -231,12 +258,12 @@ export function validateTrace(input: unknown): StoredTrace {
   if (
     firstDifference(
       root.versions,
-      version === 3 ? versions3 : version === 2 ? versions2 : versions,
+      version === 4 ? versions4 : version === 3 ? versions3 : version === 2 ? versions2 : versions,
       "versions",
     )
   )
     throw new Error("Unsupported trace rule or version");
-  const workspace = workspaceFromTrace(root, version === 3);
+  const workspace = workspaceFromTrace(root, version);
   const actions = array(root.actions, runLimit).map(runAction);
   const modern =
     isNewEngine(workspace.snapshot.deployment?.engine) ||
@@ -244,7 +271,16 @@ export function validateTrace(input: unknown): StoredTrace {
       ({ command }) =>
         command.type === "RUN_ENGINE_COMMAND" && isNewEngine(command.settings.engine),
     );
-  if (modern !== (version === 3)) throw new Error("Trace framework does not match the schema");
+  const expanded = architectureSchemaNeeded(
+    workspace.snapshot,
+    actions.flatMap(({ command }) =>
+      command.type === "RUN_ENGINE_COMMAND" ? [command.settings.model] : [],
+    ),
+  );
+  if (expanded !== (version === 4))
+    throw new Error("Trace model architecture does not match the schema");
+  if (version < 4 && modern !== (version === 3))
+    throw new Error("Trace framework does not match the schema");
   if (
     !actions.length ||
     !["START_SIMULATION", "STEP_SIMULATION", "RUN_SIMULATION", "RUN_ENGINE_COMMAND"].includes(
@@ -304,10 +340,7 @@ export type TraceResult =
   | { ok: false; at: string; reason: string };
 export function replayTrace(input: StoredTrace): TraceResult {
   const trace = validateTrace(input);
-  const workspace = workspaceFromTrace(
-    trace as unknown as Dict,
-    trace.versions.schemaVersion === 3,
-  );
+  const workspace = workspaceFromTrace(trace as unknown as Dict, trace.versions.schemaVersion);
   for (const [index, entry] of trace.actions.entries()) {
     const at = `actions[${index + 1}]`;
     const prior = workspace.snapshot.revision;

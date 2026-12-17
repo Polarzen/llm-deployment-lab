@@ -1,3 +1,4 @@
+import { ModelArchitecturePanel } from "./model-architecture-panel.tsx";
 import { FrameworkPanel } from "./framework-panel.tsx";
 import { previewFramework, type FrameworkDraft } from "../src/framework-preflight.ts";
 import { frameworkCatalog, isFrameworkId, isSimulationEngine } from "../src/inference-frameworks.ts";
@@ -322,7 +323,7 @@ function App(){
       const text=encodeExperiment(project,includeTrace);
       const result=await window.projectFiles.save(text);
       if(result){
-        const sourceSchema=JSON.parse(text).schemaVersion as 2|3|4;
+        const sourceSchema=JSON.parse(text).schemaVersion as 2|3|4|5;
         setProject(old=>activeScene(old).workspace===workspace?{...old,sourceSchema}:old);
       }
       if(result)setMessage(`已保存 ${result}`);
@@ -382,7 +383,7 @@ function App(){
       <button data-testid="toggle-sweep" aria-expanded={sweepOpen} onClick={()=>setSweepOpen(v=>!v)}>{sweepOpen?"返回工作区":"批量实验 · Simulation"}</button>
       <span data-testid="simulation-status" className={deployment?.status==="failed"?"warn":"pill"}>{deployment?.status??"unconfigured"}</span><small className="message" role="status">{message}</small>
     </section>
-    <SweepPanel project={project} session={configSession} visible={sweepOpen}/>
+    <SweepPanel project={project} session={configSession} visible={sweepOpen} includeTrace={includeTrace}/>
     <div className="layout" hidden={sweepOpen}>
       <aside className="panel"><h2>设备库</h2><div className="palette">{Object.entries(names).map(([kind,label])=><button key={kind} draggable disabled={editBlocked} onDragStart={e=>e.dataTransfer.setData("application/x-llmlab-device",kind)} onClick={()=>add(kind as DeviceKind)}>{label}</button>)}</div>
         <form className="fields divider" onSubmit={e=>{e.preventDefault();const values=new FormData(e.currentTarget);dispatch({type:"CONNECT_DEVICES",connection:{id:crypto.randomUUID(),kind:edgeType,from:String(values.get("sourceNode")),to:String(values.get("targetNode"))}});}}>
@@ -433,11 +434,12 @@ function App(){
           <Target snapshot={snapshot} candidates={engineDevices} name="engineDeviceId" title="引擎设备" initial={selectedEngine}/>
           <Target snapshot={snapshot} candidates={modelDevices} name="modelDeviceId" title="模型设备" initial={selectedModel}/>
           <label>推理框架<select name="engine" aria-label="推理框架" disabled={editBlocked} defaultValue={deployment?.engine??"llama.cpp"}>{frameworkCatalog.map(row=><option key={row.id} value={row.id}>{row.label}</option>)}</select></label>
-          {candidateDraft&&<FrameworkPanel key={configSession+":"+candidateDraft.engine} state={snapshot} draft={candidateDraft} locked={editBlocked} cancel={()=>setFormField("engine",deployment?.engine??"llama.cpp")} repair={(field,value)=>{
+          {candidateDraft&&currentPreview&&<FrameworkPanel result={currentPreview} key={configSession+":"+candidateDraft.engine} state={snapshot} draft={candidateDraft} locked={editBlocked} locateField={field=>focusControl("[name="+JSON.stringify(field)+"]")} cancel={()=>setFormField("engine",deployment?.engine??"llama.cpp")} repair={(field,value)=>{
             if(field==="kvLayout"){const panel=document.querySelector<HTMLDetailsElement>("[data-testid=phase3-resources]");if(panel)panel.open=true;focusControl("[aria-label="+JSON.stringify("K/V 布局")+"]");}
             else setFormField(field,value);
           }} locate={(id,software)=>{registration.current={id,software};if(selected===id){registration.current=null;focusControl(software?"[data-register="+JSON.stringify(software)+"]":"#edit-target");}else setSelected(id);}}/>}
           <Metadata initial={deployment?.model??"gqa"} models={[...models,...snapshot.customModels]}/>
+          <ModelArchitecturePanel state={snapshot} draft={candidateDraft} preview={currentPreview}/>
           <label>上下文<input name="context" type="text" inputMode="numeric" defaultValue={deployment?.context??4096}/></label>
           <label>并发<input name="parallel" type="text" inputMode="numeric" defaultValue={deployment?.parallel??1}/></label>
           <label>GPU 层<input name="gpuLayers" type="text" inputMode="numeric" defaultValue={deployment?.gpuLayers??32}/></label>

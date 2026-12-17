@@ -1,6 +1,8 @@
 import { readStrictJson } from "./config-draft.ts";
 import type { DeploymentSettings } from "./deployment.ts";
+import { hasExpandedArchitecture, parseModel } from "./domain.ts";
 import { isNewEngine } from "./inference-frameworks.ts";
+import { isArchitectureModelId } from "./model-registry.ts";
 import {
   type Action,
   type Connection,
@@ -123,7 +125,7 @@ export function encodeProject(
   );
 }
 
-export function decodeProject(text: string, allowFrameworks = false) {
+export function decodeProject(text: string, allowFrameworks = false, allowArchitectures = false) {
   if (typeof text !== "string" || new TextEncoder().encode(text).length > projectLimit)
     throw new Error("Project exceeds the 1 MiB limit");
   const parsed = readStrictJson(text, projectLimit, 16);
@@ -263,8 +265,16 @@ export function decodeProject(text: string, allowFrameworks = false) {
       text: body,
     });
   }
-  for (const metadata of array(root.customModels ?? [], 48))
+  for (const metadata of array(root.customModels ?? [], 48)) {
+    if (!allowArchitectures && hasExpandedArchitecture(parseModel(metadata)))
+      throw new Error("Legacy project cannot contain MoE or MLA model metadata");
     send({ type: "REGISTER_MODEL", metadata });
+  }
+  if (
+    !allowArchitectures &&
+    isArchitectureModelId((root.deployment as { model?: unknown } | null)?.model)
+  )
+    throw new Error("Legacy project cannot reference a Phase 17 built-in model");
   if (
     root.deployment !== null &&
     !allowFrameworks &&
