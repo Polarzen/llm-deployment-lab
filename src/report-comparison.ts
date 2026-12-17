@@ -324,7 +324,7 @@ export function compareReports(left: ReadableReport, right: ReadableReport) {
   const completed = common.filter((row) => row.state === "both-executed");
   return {
     kind: "llmlab-report-comparison",
-    version: 1,
+    version: mismatch ? 2 : 1,
     mode: "Simulation",
     direction: "right-minus-left",
     ...(mismatch
@@ -366,6 +366,9 @@ export function reviewSummaryText(summary: ReportComparison, format: "json" | "m
       ".",
     "",
   ];
+  if (summary.incompatible) lines.push(`Comparability: ${summary.incompatible}`, "");
+  const difference = (value: number | null) =>
+    summary.incompatible ? "Not comparable" : byte(value);
   for (const [label, report] of [
     ["Left", summary.left],
     ["Right", summary.right],
@@ -388,9 +391,9 @@ export function reviewSummaryText(summary: ReportComparison, format: "json" | "m
     );
   }
   lines.push(
-    `First numeric difference: ${summary.firstNumericDifference ?? "none in compared subset"}`,
-    `First conclusion change: ${summary.firstConclusionChange ?? "none in compared subset"}`,
-    `First event change: ${summary.firstEventDifference ?? "none in compared subset"}`,
+    `First numeric difference: ${summary.firstNumericDifference ?? (summary.incompatible ? "not comparable" : "none in compared subset")}`,
+    `First conclusion change: ${summary.firstConclusionChange ?? (summary.incompatible ? "not comparable" : "none in compared subset")}`,
+    `First event change: ${summary.firstEventDifference ?? (summary.incompatible ? "not comparable" : "none in compared subset")}`,
     "",
   );
   lines.push(
@@ -408,11 +411,13 @@ export function reviewSummaryText(summary: ReportComparison, format: "json" | "m
         (row.right?.conclusion ?? row.right?.status ?? "not sampled"),
     );
     for (const m of row.measured)
-      lines.push(`- ${m.name}: ${byte(m.left)} / ${byte(m.right)}; 铻?${byte(m.difference)}`);
+      lines.push(`- ${m.name}: ${byte(m.left)} / ${byte(m.right)}; 铻?${difference(m.difference)}`);
     for (const pool of row.resources) {
       lines.push(`- ${pool.name} (${pool.cause})`);
       for (const m of pool.fields)
-        lines.push(`  - ${m.field}: ${byte(m.left)} / ${byte(m.right)}; 铻?${byte(m.difference)}`);
+        lines.push(
+          `  - ${m.field}: ${byte(m.left)} / ${byte(m.right)}; 铻?${difference(m.difference)}`,
+        );
     }
     lines.push("");
   }

@@ -382,7 +382,7 @@ function App(){
       <button data-testid="toggle-sweep" aria-expanded={sweepOpen} onClick={()=>setSweepOpen(v=>!v)}>{sweepOpen?"返回工作区":"批量实验 · Simulation"}</button>
       <span data-testid="simulation-status" className={deployment?.status==="failed"?"warn":"pill"}>{deployment?.status??"unconfigured"}</span><small className="message" role="status">{message}</small>
     </section>
-    <SweepPanel project={project} session={configSession} visible={sweepOpen}/>
+    <SweepPanel project={project} session={configSession} visible={sweepOpen} includeTrace={includeTrace}/>
     <div className="layout" hidden={sweepOpen}>
       <aside className="panel"><h2>设备库</h2><div className="palette">{Object.entries(names).map(([kind,label])=><button key={kind} draggable disabled={editBlocked} onDragStart={e=>e.dataTransfer.setData("application/x-llmlab-device",kind)} onClick={()=>add(kind as DeviceKind)}>{label}</button>)}</div>
         <form className="fields divider" onSubmit={e=>{e.preventDefault();const values=new FormData(e.currentTarget);dispatch({type:"CONNECT_DEVICES",connection:{id:crypto.randomUUID(),kind:edgeType,from:String(values.get("sourceNode")),to:String(values.get("targetNode"))}});}}>

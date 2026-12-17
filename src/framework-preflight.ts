@@ -16,7 +16,7 @@ export type ReferenceSelection = "current" | "gpu" | "npu";
 export function referencePreflight(
   state: WorkspaceSnapshot,
   id: "deepinfer" | "tensorrt-llm",
-  draft: { model: string; engineDeviceId: string },
+  draft: { model: string; engineDeviceId: string; precision?: string },
   reference: ReferenceSelection = "current",
 ) {
   const host = state.devices.find((d) => d.kind === "host" && d.enabled);
@@ -107,13 +107,15 @@ export function referencePreflight(
             {
               title: "模型",
               required: "按模型架构、版本及具体后端核实",
-              evidence: model?.id ?? "无已登记模型",
+              evidence: model
+                ? `${model.id} · ${model.architecture.toUpperCase()}`
+                : "无已登记模型",
               verdict: "当前证据未知",
             },
             {
               title: "后端 / 精度",
               required: "按实际后端核实相应能力和产物",
-              evidence: "项目不探测运行时、不生成引擎产物",
+              evidence: `当前草稿：${draft.precision === "fp16" || draft.precision === "int8" ? draft.precision.toUpperCase() : "精度未知"}；未核实真实后端、版本及引擎产物`,
               verdict: "本项目未实现",
             },
           ],

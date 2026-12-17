@@ -400,6 +400,7 @@ export function DiagnosisPanel({
                       </div>
                       <div>
                         预算差变化 {signed(d.delta)} {d.deltaReason}
+                        {d.budgetComponents ? <div>可用预算 {signed(d.budgetComponents.available)} · 系统预留 {signed(d.budgetComponents.reserved)} · 其他占用 {signed(d.budgetComponents.occupied)} · 生效故障压力 {signed(d.budgetComponents.pressure)}</div> : <div>预算来源不可比：{d.budgetCause}</div>}
                         {d.demandDelta!==null&&<div>同池字节观察（含模拟规则变化）：需求 {signed(d.demandDelta)} · 预算差 {signed(d.budgetDelta)} · 新增 {signed(d.committedDelta)}</div>}
                       </div>
                       {(() => {const evidence=history.map((r, j) => (

@@ -131,28 +131,39 @@ export function planRules(state: WorkspaceSnapshot): Pick<SweepPlan, "resourceRu
   };
 }
 
-export function sourceProjectSchema(project: Experiment): SweepPlan["projectSchema"] {
+export function projectWriteSchema(project: Experiment, includeTrace?: boolean): 2 | 3 | 4 {
+  const scenes = [project.a, project.b];
+  const trace = (scene: Experiment["a"] | undefined) =>
+    includeTrace === false
+      ? undefined
+      : includeTrace && scene?.workspace.lastRun
+        ? isNewEngine(scene.workspace.lastRun.input.deployment?.engine) ||
+          scene.workspace.lastRun.actions.some(
+            ({ command }) =>
+              command.type === "RUN_ENGINE_COMMAND" && isNewEngine(command.settings.engine),
+          )
+          ? 3
+          : scene.workspace.lastRun.input.resourceProfile
+            ? 2
+            : 1
+        : scene?.importedTrace?.versions.schemaVersion;
   if (
     [project.a, project.b].some(
-      (scene) =>
-        isNewEngine(scene?.workspace.snapshot.deployment?.engine) ||
-        scene?.importedTrace?.versions.schemaVersion === 3,
+      (scene) => isNewEngine(scene?.workspace.snapshot.deployment?.engine) || trace(scene) === 3,
     )
   )
     return 4;
-  // An opened project's outer version is known; unsaved projects use their current format.
-  return (
-    project.sourceSchema ??
-    ([project.a, project.b].some(
-      (scene) =>
-        scene &&
-        (scene.workspace.snapshot.resourceProfile ||
-          scene.teachingManifest ||
-          scene.importedTrace?.versions.schemaVersion === 2),
-    )
-      ? 3
-      : 2)
-  );
+  return scenes.some(
+    (scene) =>
+      scene &&
+      (scene.workspace.snapshot.resourceProfile || scene.teachingManifest || trace(scene) === 2),
+  )
+    ? 3
+    : 2;
+}
+
+export function sourceProjectSchema(project: Experiment): SweepPlan["projectSchema"] {
+  return project.sourceSchema ?? projectWriteSchema(project);
 }
 
 export function parseSweepValues(raw: string): number[] {

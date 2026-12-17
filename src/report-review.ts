@@ -433,12 +433,15 @@ function verifyProjectedEvidence(
   const w = BigInt(m.parameters) * (s.precision === "fp16" ? 2n : 1n);
   if (p.weightsBytes !== null && BigInt(p.weightsBytes) !== w)
     fail(`${label}.weightsBytes`, "Weight bytes disagree with geometry and precision");
+  let kv: Pick<ReturnType<typeof estimateKv>, "kBytes" | "vBytes" | "kvBytes"> | undefined;
   if (
-    p.kBytes !== null &&
-    p.vBytes !== null &&
+    (p.kBytes !== null ||
+      p.vBytes !== null ||
+      p.kvBytes !== null ||
+      rsrc.gpu.requiredBytes !== null ||
+      rsrc.ram.requiredBytes !== null) &&
     (b.kvLayout === "f16-f16" || b.model.source === "synthetic-catalog")
   ) {
-    let kv: ReturnType<typeof estimateKv> | undefined;
     try {
       kv = isNewEngine(s.engine)
         ? frameworkKv(s.engine, s, m)
@@ -452,15 +455,27 @@ function verifyProjectedEvidence(
     } catch {
       fail(`${label}.kvBytes`, "Layout cannot be evaluated for this geometry");
     }
-    if (kv && (p.kBytes !== kv.kBytes || p.vBytes !== kv.vBytes))
-      fail(`${label}.kvBytes`, "Cache components disagree with supported full-window rule");
+    for (const field of ["kBytes", "vBytes", "kvBytes"] as const)
+      if (kv && p[field] !== null && p[field] !== kv[field])
+        fail(`${label}.${field}`, "Cache bytes disagree with supported full-window rule");
   }
-  if (p.weightsBytes !== null && p.kvBytes !== null && rsrc.gpu.requiredBytes !== null) {
+  const knownKv = kv?.kvBytes ?? p.kvBytes;
+  if (knownKv !== null && p.conclusion !== "device-unavailable") {
     const g = BigInt(s.gpuLayers),
       layers = BigInt(m.layers);
-    const expected = (BigInt(p.weightsBytes) * g) / layers + (BigInt(p.kvBytes) * g) / layers;
-    if (BigInt(rsrc.gpu.requiredBytes) !== expected)
-      fail(`${label}.resources.gpu.requiredBytes`, "GPU allocation disagrees with layer split");
+    const gpu = (w * g) / layers + (BigInt(knownKv) * g) / layers;
+    const ram = w + BigInt(knownKv) - gpu;
+    for (const [pool, expected] of [
+      ["gpu", gpu],
+      ["ram", ram],
+    ] as const) {
+      const actual = rsrc[pool].requiredBytes;
+      if (actual !== null && BigInt(actual) !== expected)
+        fail(
+          `${label}.resources.${pool}.requiredBytes`,
+          "Memory demand disagrees with layer split",
+        );
+    }
   }
   const host = b.devices.find((d) => d.kind === "host" && d.enabled);
   for (const pool of pools) {
@@ -483,7 +498,11 @@ function verifyProjectedEvidence(
       BigInt(row.otherBytes) !== other
     )
       fail(`${label}.resources.${pool}`, "Pool metadata disagrees with topology and reservations");
-    if (row.effectivePressureBytes !== null && row.capacityBytes !== null) {
+    if (
+      row.capacityBytes !== null &&
+      (row.effectivePressureBytes !== null ||
+        (row.budgetBytes !== null && p.conclusion !== "device-unavailable"))
+    ) {
       const pressure = b.faults
         .filter(
           (f) =>
@@ -494,10 +513,20 @@ function verifyProjectedEvidence(
         )
         .reduce((v, f) => v + BigInt(f.bytes ?? 0), 0n);
       const available = BigInt(row.capacityBytes) - BigInt(dev.reservedBytes) - other;
-      if (BigInt(row.effectivePressureBytes) !== (pressure > available ? available : pressure))
+      const effective = pressure > available ? available : pressure;
+      if (row.effectivePressureBytes !== null && BigInt(row.effectivePressureBytes) !== effective)
         fail(
           `${label}.resources.${pool}.effectivePressureBytes`,
           "Pressure does not match capped active reservations",
+        );
+      if (
+        row.budgetBytes !== null &&
+        p.conclusion !== "device-unavailable" &&
+        BigInt(row.budgetBytes) !== available - effective
+      )
+        fail(
+          `${label}.resources.${pool}.budgetBytes`,
+          "Budget does not match active pool evidence",
         );
     }
   }

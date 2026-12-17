@@ -268,6 +268,38 @@ export function compareDiagnosis(a: Diagnosis, b: Diagnosis) {
                 : !a.checkRule
                   ? "检查依据缺失"
                   : null);
+    const budgetCause =
+      reason ??
+      (!left.device ||
+      !right.device ||
+      !left.prior ||
+      !right.prior ||
+      left.prior.available === null ||
+      right.prior.available === null ||
+      !left.result ||
+      !right.result ||
+      left.unavailable ||
+      right.unavailable
+        ? "缺少两次有效预算检查"
+        : null);
+    const budgetComponents =
+      budgetCause !== null ||
+      !left.result ||
+      !right.result ||
+      !left.prior ||
+      !right.prior ||
+      left.prior.available === null ||
+      right.prior.available === null
+        ? null
+        : {
+            available: right.result.availableBytes - left.result.availableBytes,
+            reserved: right.prior.reserved - left.prior.reserved,
+            occupied: right.prior.allocated - left.prior.allocated,
+            pressure:
+              right.prior.available -
+              right.result.availableBytes -
+              (left.prior.available - left.result.availableBytes),
+          };
     const canMeasureCrossRule =
       !reason &&
       a.settings.model === b.settings.model &&
@@ -290,6 +322,8 @@ export function compareDiagnosis(a: Diagnosis, b: Diagnosis) {
           : null,
       committedDelta: canMeasureCrossRule ? right.added - left.added : null,
       capacityReason,
+      budgetCause,
+      budgetComponents,
       deltaReason,
       capacity:
         capacityReason === null &&
