@@ -53,6 +53,9 @@
     "desktop:smoke:frameworks": "electron desktop/diagnosis-smoke.cjs --frameworks",
     "desktop:smoke:frameworks-restart": "electron desktop/diagnosis-smoke.cjs --frameworks --diagnosis-restart",
     "example:phase17": "node examples/phase17.ts",
+    "example:phase18": "node examples/phase18.ts",
+    "desktop:smoke:prefix": "electron desktop/diagnosis-smoke.cjs --shared-prefix",
+    "desktop:smoke:prefix-restart": "electron desktop/diagnosis-smoke.cjs --shared-prefix --diagnosis-restart",
     "desktop:smoke:architectures": "electron desktop/diagnosis-smoke.cjs --architectures",
     "desktop:smoke:architectures-restart": "electron desktop/diagnosis-smoke.cjs --architectures --diagnosis-restart"
   },

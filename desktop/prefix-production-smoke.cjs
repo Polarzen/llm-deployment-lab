@@ -1,0 +1,140 @@
+// Explicit Windows production-entry fixture run. The native file pickers are not mocked.
+const assert = require("node:assert/strict");
+const fs = require("node:fs/promises");
+const os = require("node:os");
+const path = require("node:path");
+const net = require("node:net");
+const { spawn, execFile } = require("node:child_process");
+const { promisify } = require("node:util");
+const exec = promisify(execFile);
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function main() {
+  assert.equal(process.platform, "win32");
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "llmlab-p18-production-"));
+  const out = path.join("dist", "desktop-smoke");
+  await fs.mkdir(out, { recursive: true });
+  const file = path.join(dir, "prefix-production.llmlab");
+  const server = net.createServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const port = server.address().port;
+  await new Promise((resolve) => server.close(resolve));
+  const launch = spawn("cmd.exe", ["/d", "/c", 'npm.cmd run desktop -- --user-data-dir="'+dir+'" --remote-debugging-port='+port], { stdio:"ignore", windowsHide:true });
+  const deadline=setTimeout(()=>{console.error('Production validation timed out');process.exitCode=1;launch.kill();socket?.close();},65000);
+  let socket, pid;
+  try {
+    async function wait(test, label) {
+      for (let i=0;i<120;i++) {
+        const value = await test();
+        if(value) return value;
+        await delay(100);
+      }
+      throw new Error("Production window did not reach "+label);
+    }
+    const url = await wait(async()=> {
+      try { const targets=await (await fetch("http://127.0.0.1:"+port+"/json/list")).json();return targets.find(x=>x.type==="page"&&x.url.startsWith("file:"))?.webSocketDebuggerUrl; }catch{return null;}
+    },"local production page");
+    console.log('Production target connected');
+    const {stdout}=await exec("powershell.exe",["-NoProfile","-Command","(Get-NetTCPConnection -LocalPort "+port+" -State Listen | Select-Object -First 1).OwningProcess"]);
+    pid=Number(stdout.trim());assert(pid>0);
+    socket=new WebSocket(url);
+    await new Promise((resolve,reject)=>{socket.addEventListener("open",resolve,{once:true});socket.addEventListener("error",reject,{once:true});});
+    let seq=0;
+    const calls=new Map(), confirmations=[];
+    socket.addEventListener("message",({data})=>{
+      const m=JSON.parse(data), cb=calls.get(m.id);
+      if(m.method==='Page.javascriptDialogOpening'){
+        const accepted=m.params.type==='confirm'&&m.params.message==='加载参考实验并替换当前工作区？';
+        confirmations.push({message:m.params.message,accepted});
+        void cdp('Page.handleJavaScriptDialog',{accept:accepted}).catch(()=>{});
+      }
+      if(cb){calls.delete(m.id);m.error?cb[1](new Error(m.error.message)):cb[0](m.result);}
+    });
+    socket.addEventListener('close',()=>{for(const [,reject] of calls.values())reject(new Error('Production DevTools connection closed'));calls.clear();});
+    function cdp(method,params={}){return new Promise((resolve,reject)=>{const id=++seq;const timeout=setTimeout(()=>{calls.delete(id);reject(new Error('Timed out: '+method));},6000);calls.set(id,[(r)=>{clearTimeout(timeout);resolve(r)},(e)=>{clearTimeout(timeout);reject(e)}]);socket.send(JSON.stringify({id,method,params}));});}
+    async function js(expression){const r=await cdp("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception?.description??expression);return r.result.value;}
+    async function button(label) {
+      const node='Array.from(document.querySelectorAll("button")).find(e=>!e.disabled&&e.getClientRects().length&&e.innerText.trim()==='+JSON.stringify(label)+')';
+      await wait(()=>js('Boolean('+node+')'),label);
+      await js('void ('+node+').click()');
+    }
+    async function input(name,value) {
+      const q=JSON.stringify("[name="+name+"]"), v=JSON.stringify(String(value));
+      await js('(()=>{const e=document.querySelector('+q+');const C=e instanceof HTMLSelectElement?HTMLSelectElement:HTMLInputElement;Object.getOwnPropertyDescriptor(C.prototype,"value").set.call(e,'+v+');e.dispatchEvent(new Event(C===HTMLSelectElement?"change":"input",{bubbles:true}));})()');
+      await wait(()=>js('document.querySelector('+q+').value==='+v),name+":"+value);
+    }
+    const summary='document.querySelector("[data-testid=shared-prefix-summary]")';
+    const status='document.querySelector("#outcome")';
+    async function row(s,n,margin,label){
+      await wait(()=>js(summary+'?.dataset.prefix==='+JSON.stringify(String(s))+' && '+summary+'.dataset.slots==='+JSON.stringify(String(n))),"physical slots");
+      assert.equal(await js(summary+'.dataset.margin'),String(margin));
+      await button("应用部署");await button("Run");
+      return await wait(()=>js('(()=>{const x='+status+'?.innerText;return x&&x.includes('+JSON.stringify(label)+')?x:null})()'),label);
+    }
+    async function shot(label, selector){
+      if(selector)await js('document.querySelector('+JSON.stringify(selector)+')?.scrollIntoView({block:"center"})');
+      const image=await cdp("Page.captureScreenshot",{format:"png"});
+      await fs.writeFile(path.join(out,"p18-production-"+label+".png"),Buffer.from(image.data,"base64"));
+    }
+    async function dialog(label){
+      // A native modal may stop the renderer while the browser remains responsive.
+      const activation=button(label);
+      const script=await fs.readFile(path.resolve("desktop/prefix-production-dialog.ps1"),"utf8");
+      const command="& {\n"+script+"\n} -Owner "+pid+" -File '"+file.replaceAll("'","''")+"'";
+      try {
+        await Promise.all([activation,exec("powershell.exe",["-NoProfile","-EncodedCommand",Buffer.from(command,"utf16le").toString("base64")],{timeout:16000})]);
+      } catch(e) {
+        console.log(JSON.stringify({label,pid,nativeError:[e.stdout,e.stderr,e.signal,e.code].filter(Boolean).join(' ').slice(0,3500),renderer:await js('document.querySelector(".message")?.innerText').catch(()=>null)}));
+        throw new Error(label+' native dialog failed');
+      }
+    }
+    await cdp('Page.enable');
+    console.log('Production input path started');
+    await button("参考实验");
+    await input("engine","sglang");
+    await button("定位登记操作系统"); await button("登记 sglang"); await button("返回推理框架");
+    await input("model","lab:moe-mla-4b");await input("context",8192);await input("parallel",2);
+    const rows=[await row(0,16384,-14045184,"本次未新增分配")];
+    await shot("no-prefix","#outcome");await button("Reset");
+    await button("查最小前缀");
+    const min=await js('document.querySelector("[data-testid=minimum-prefix]").innerText');
+    assert.match(min,/381 Token[\s\S]*380/);
+    await input("sharedPrefixTokens",381);
+    rows.push(await row(381,16003,0,"实际新增分配"));
+    await button("Stop");
+    await input("engine","vllm");await button("定位登记操作系统");await button("登记 vllm");await button("返回推理框架");
+    await button("查最小前缀");
+    assert.match(await js('document.querySelector("[data-testid=minimum-prefix]").innerText'),/384 Token[\s\S]*383/);
+    await input("sharedPrefixTokens",384);
+    rows.push(await row(384,16000,110592,"实际新增分配"));
+    await button("Stop");await input("sharedPrefixTokens",4096);
+    await button("查最大上下文");
+    const reverse=await js('document.querySelector("[data-testid=maximum-prefix-context]").innerText');
+    assert.match(reverse,/10048 Token[\s\S]*10049/);
+    await shot("capacity","[data-testid=maximum-prefix-context]");
+    rows.push(await row(4096,12288,136949760,"实际新增分配"));
+    await js('document.querySelector("[aria-label=\'保存时附带轨迹\']").click()');
+    console.log('Production native save');
+    await dialog("保存 / 另存为");
+    const project=await wait(async()=>{try{return JSON.parse(await fs.readFile(file,"utf8"));}catch{return null;}},"native save");
+    assert.equal(project.schemaVersion,6);
+    const trace=project.a.trace;
+    assert.equal(trace.expected.events.find(e=>e.type==="KV_CACHE_ESTIMATED").diagnostic.inputs.slots,12288);
+    assert.equal(trace.expected.events.find(e=>e.type==="RESOURCE_CHECK_COMPLETED").after.capacity.gpu.requiredBytes,8452984832);
+    await button("Stop");await dialog("打开");
+    await wait(()=>js('document.querySelector("[data-testid=timeline]")?.innerText.includes("已导入")'),"native open");
+    assert.equal(await js('document.querySelector("[name=sharedPrefixTokens]").value'),"4096");
+    await button("隔离重放轨迹");
+    const replay=await wait(()=>js('document.querySelector("[data-testid=trace-verdict]")?.innerText.includes("重放一致")&&document.querySelector("[data-testid=trace-verdict]").innerText'),"isolated replay");
+    await shot("replay","[data-testid=trace-verdict]");
+    const evidence={entry:"npm.cmd run desktop",pid,rows,min,reverse,project:project.schemaVersion,replay,confirmations,nativeDialogs:true};
+    await fs.writeFile(path.join(out,"phase18-production.json"),JSON.stringify(evidence,null,2));
+    console.log("Phase 18 Windows production PASS",pid);
+  } finally {
+    clearTimeout(deadline);
+    socket?.close();
+    if(pid)await exec("taskkill.exe",["/PID",String(pid),"/T","/F"]).catch(()=>{});
+    else if(launch.pid)await exec("taskkill.exe",["/PID",String(launch.pid),"/T","/F"]).catch(()=>{});
+  }
+}
+main().catch((error)=>{console.error(error);process.exitCode=1;});

@@ -16,3 +16,7 @@ v2 binds to project schema 4, including a legacy scene inside a mixed project. F
 ## Phase 17 扩展
 
 计划 3 绑定 schema 5 项目；已打开旧来源出现新语义时必须另存后再绑定。计划不新增专家扫描轴，原三轴不变。 详见[模型架构与部署内存](MODEL_ARCHITECTURES.md)。
+
+## Phase 18：计划版本 4
+
+正 S 作为固定的方案输入，不增加扫描轴。原 context、parallel、gpuLayers 轴保留。C<S 或其他非法点逐行记录，不缩短 S、不终止整批。应用前复核候选和版本。

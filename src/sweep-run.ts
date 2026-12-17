@@ -6,6 +6,7 @@ import { simulationEngineVersions } from "./inference-frameworks.ts";
 import type { SimulationEvent } from "./lab.ts";
 import { referenceModels, workspaceModels } from "./model-registry.ts";
 import type { PoolCheck } from "./resource-check.ts";
+import type { prefixEvidence } from "./shared-prefix.ts";
 import {
   planRules,
   projectWriteSchema,
@@ -71,7 +72,7 @@ function modelData(state: WorkspaceSnapshot, settings: DeploymentSettings) {
   };
 }
 
-function summarize(state: WorkspaceSnapshot, settings: DeploymentSettings) {
+function summarize(state: WorkspaceSnapshot, settings: DeploymentSettings, prefixFormat: boolean) {
   const ordinal = new Map<string, string>();
   const counts = new Map<string, number>();
   const devices = state.devices.map((device) => {
@@ -96,6 +97,7 @@ function summarize(state: WorkspaceSnapshot, settings: DeploymentSettings) {
       modelDevice: rename(settings.modelDeviceId),
       context: settings.context,
       parallel: settings.parallel,
+      ...(prefixFormat ? { sharedPrefixTokens: settings.sharedPrefixTokens ?? 0 } : {}),
       gpuLayers: settings.gpuLayers,
       precision: settings.precision,
     },
@@ -181,6 +183,7 @@ export type SweepPoint = PointInput & {
       ropeKeyBytesPerSlot: number | null;
       latentBytes: number | null;
       ropeKeyBytes: number | null;
+      prefix?: ReturnType<typeof prefixEvidence> | null;
     } | null;
   };
   resources: Record<Pool, PoolObservation>;
@@ -285,7 +288,42 @@ function execute(
     type: "CONFIGURE_DEPLOYMENT",
     settings: { ...settings, [plan.axis]: input.value },
   });
-  if (!configured.ok) throw new Error("Isolated configuration rejected after successful preflight");
+  if (!configured.ok) {
+    if (plan.version !== 4)
+      throw new Error("Isolated configuration rejected after successful preflight");
+    const before = ws.snapshot;
+    const attached = selectedPools(before);
+    const resources = Object.fromEntries(
+      pools.map((pool) => [
+        pool,
+        observation(
+          pool,
+          attached[pool],
+          before,
+          before,
+          undefined,
+          settings.engineDeviceId,
+          false,
+          null,
+        ),
+      ]),
+    ) as Record<Pool, PoolObservation>;
+    return {
+      ...input,
+      status: "rejected",
+      scope: "not-checked",
+      conclusion: "precondition-failed",
+      diagnosis: ["INVALID_SETTINGS"],
+      weightsBytes: null,
+      kBytes: null,
+      vBytes: null,
+      kvBytes: null,
+      fileBytes: null,
+      resources,
+      events: [],
+      modelEvidence: { experts: null, cache: null },
+    };
+  }
   const before = ws.snapshot;
   const binding = resolveDeployment(before);
   const result = ws.dispatch({ ...action, type: "RUN_SIMULATION" });
@@ -322,6 +360,7 @@ function execute(
         ropeKeyBytesPerSlot?: number;
         latentBytes?: number;
         ropeKeyBytes?: number;
+        prefix?: ReturnType<typeof prefixEvidence>;
       }
     | undefined;
   const metadata = [...workspaceModels, ...before.customModels].find(
@@ -384,7 +423,7 @@ function execute(
     vBytes: latent ? null : (kvInputs?.vBytes ?? (kvBytes === null ? null : kvBytes / 2)),
     kvBytes,
     fileBytes,
-    ...(plan.version === 3
+    ...(plan.version >= 3
       ? {
           modelEvidence: {
             experts: metadata && terminal?.weightBytes != null ? expertParameters(metadata) : null,
@@ -400,6 +439,7 @@ function execute(
                     ropeKeyBytesPerSlot: kvInputs.ropeKeyBytesPerSlot ?? null,
                     latentBytes: kvInputs.latentBytes ?? null,
                     ropeKeyBytes: kvInputs.ropeKeyBytes ?? null,
+                    ...(plan.version === 4 ? { prefix: kvInputs.prefix ?? null } : {}),
                   }
                 : null,
           },
@@ -463,7 +503,9 @@ export function bindSweep(project: Experiment, text: string, session: number) {
         plan.kvLayout,
     );
   const settings = getSettings(state);
-  for (const [index, value] of plan.values.entries()) {
+  if (plan.version === 4 && plan.sharedPrefixTokens !== (settings.sharedPrefixTokens ?? 0))
+    throw new Error("sharedPrefixTokens: plan must match the fixed scene setting");
+  for (const [index, value] of (plan.version === 4 ? [] : plan.values).entries()) {
     try {
       assertSettings(
         { ...settings, [plan.axis]: value },
@@ -477,7 +519,7 @@ export function bindSweep(project: Experiment, text: string, session: number) {
     }
   }
   const base = source.forkIdle();
-  const summary = summarize(state, settings);
+  const summary = summarize(state, settings, plan.version === 4);
   const ordered = plan.values
     .map((value, inputIndex) => ({ value, inputIndex }))
     .sort((a, b) => a.value - b.value);

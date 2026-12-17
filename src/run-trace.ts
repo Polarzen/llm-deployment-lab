@@ -26,6 +26,7 @@ import {
   reservationLimit,
   runLimit,
 } from "./run-record.ts";
+import { sharedPrefixRule } from "./shared-prefix.ts";
 
 const versions = {
   schemaVersion: 1 as const,
@@ -54,6 +55,7 @@ const versions4 = {
   simulator: "offline-trace/4",
   architecture: architectureRules,
 };
+const versions5 = { ...versions4, schemaVersion: 5 as const, sharedPrefix: sharedPrefixRule };
 const maxEvents = 64;
 const engineKeys = [
   "engineDeviceId",
@@ -79,7 +81,10 @@ export type StoredTrace = Trace &
   (
     | { versions: typeof versions; resourceProfile?: never }
     | { versions: typeof versions2; resourceProfile: ResourceProfile }
-    | { versions: typeof versions3 | typeof versions4; resourceProfile: ResourceProfile | null }
+    | {
+        versions: typeof versions3 | typeof versions4 | typeof versions5;
+        resourceProfile: ResourceProfile | null;
+      }
   );
 function object(input: unknown, keys: readonly string[]): Dict {
   if (
@@ -139,11 +144,16 @@ function plain<T>(x: T): T {
   return JSON.parse(JSON.stringify(x)) as T;
 }
 
-export function runTraceVersion(run: RunRecord): 1 | 2 | 3 | 4 {
+export function runTraceVersion(run: RunRecord): 1 | 2 | 3 | 4 | 5 {
   const { deployment, resourceProfile } = run.input;
   const settings = run.actions.flatMap(({ command }) =>
     command.type === "RUN_ENGINE_COMMAND" ? [command.settings] : [],
   );
+  if (
+    (deployment?.sharedPrefixTokens ?? 0) > 0 ||
+    settings.some((s) => (s.sharedPrefixTokens ?? 0) > 0)
+  )
+    return 5;
   if (
     architectureSchemaNeeded(
       run.input,
@@ -169,7 +179,7 @@ export function makeTrace(run: RunRecord): StoredTrace {
   return plain({
     ...(version >= 3
       ? {
-          versions: version === 4 ? versions4 : versions3,
+          versions: version === 5 ? versions5 : version === 4 ? versions4 : versions3,
           resourceProfile: resourceProfile ?? null,
         }
       : resourceProfile
@@ -183,7 +193,12 @@ export function makeTrace(run: RunRecord): StoredTrace {
   });
 }
 function workspaceFromTrace(root: Dict, version: number) {
-  const restored = decodeProject(JSON.stringify(root.workspace), version >= 3, version === 4);
+  const restored = decodeProject(
+    JSON.stringify(root.workspace),
+    version >= 3,
+    version >= 4,
+    version === 5,
+  );
   if (restored.workspace.snapshot.files.length || restored.positions.size)
     throw new Error("Trace input contains unrelated project content");
   if (Object.hasOwn(root, "resourceProfile") && (version < 3 || root.resourceProfile !== null)) {
@@ -221,7 +236,7 @@ function workspaceFromTrace(root: Dict, version: number) {
   if (!seeded.ok) throw new Error(seeded.message);
   return restored.workspace;
 }
-function runAction(input: unknown): RecordedStep {
+function runAction(input: unknown, version: number): RecordedStep {
   const row = object(input, ["command", "status", "steps"]);
   const type = (row.command as Dict | null)?.type;
   const command = object(
@@ -229,7 +244,13 @@ function runAction(input: unknown): RecordedStep {
     type === "RUN_ENGINE_COMMAND" ? ["type", "settings"] : ["type"],
   );
   if (type === "RUN_ENGINE_COMMAND") {
-    const settings = object(command.settings, engineKeys);
+    const hasPrefix =
+      version === 5 && Object.hasOwn(command.settings as object, "sharedPrefixTokens");
+    const settings = object(
+      command.settings,
+      hasPrefix ? [...engineKeys, "sharedPrefixTokens"] : engineKeys,
+    );
+    if (hasPrefix) integer(settings.sharedPrefixTokens, 1, Number.MAX_SAFE_INTEGER);
     for (const key of ["engineDeviceId", "modelDeviceId", "engine", "model", "precision"])
       text(settings[key], 128);
     if (!isSimulationEngine(settings.engine)) throw new Error("Unsupported trace engine");
@@ -244,7 +265,7 @@ function runAction(input: unknown): RecordedStep {
 export function validateTrace(input: unknown): StoredTrace {
   const versionRef = (input as Dict | null)?.versions;
   const version = (versionRef as Dict | null)?.schemaVersion;
-  if (version !== 1 && version !== 2 && version !== 3 && version !== 4)
+  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5)
     throw new Error("Unsupported trace rule or version");
   const root = object(input, [
     "versions",
@@ -258,13 +279,28 @@ export function validateTrace(input: unknown): StoredTrace {
   if (
     firstDifference(
       root.versions,
-      version === 4 ? versions4 : version === 3 ? versions3 : version === 2 ? versions2 : versions,
+      version === 5
+        ? versions5
+        : version === 4
+          ? versions4
+          : version === 3
+            ? versions3
+            : version === 2
+              ? versions2
+              : versions,
       "versions",
     )
   )
     throw new Error("Unsupported trace rule or version");
   const workspace = workspaceFromTrace(root, version);
-  const actions = array(root.actions, runLimit).map(runAction);
+  const actions = array(root.actions, runLimit).map((value) => runAction(value, version));
+  const sharing =
+    (workspace.snapshot.deployment?.sharedPrefixTokens ?? 0) > 0 ||
+    actions.some(
+      ({ command }) =>
+        command.type === "RUN_ENGINE_COMMAND" && (command.settings.sharedPrefixTokens ?? 0) > 0,
+    );
+  if (sharing !== (version === 5)) throw new Error("Trace prefix input does not match the schema");
   const modern =
     isNewEngine(workspace.snapshot.deployment?.engine) ||
     actions.some(
@@ -277,7 +313,7 @@ export function validateTrace(input: unknown): StoredTrace {
       command.type === "RUN_ENGINE_COMMAND" ? [command.settings.model] : [],
     ),
   );
-  if (expanded !== (version === 4))
+  if (version < 5 && expanded !== (version === 4))
     throw new Error("Trace model architecture does not match the schema");
   if (version < 4 && modern !== (version === 3))
     throw new Error("Trace framework does not match the schema");

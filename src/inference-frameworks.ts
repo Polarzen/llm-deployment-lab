@@ -1,6 +1,7 @@
 import type { Config, ModelProfile } from "./domain.ts";
 import { engineVersions } from "./engine-versions.ts";
 import { estimateKv, estimateLatentCache, type KvLayout } from "./kv-layout.ts";
+import { prefixEvidence, prefixReservation } from "./shared-prefix.ts";
 
 export const frameworkCatalog = Object.freeze([
   {
@@ -115,45 +116,50 @@ function integer(n: bigint) {
 /** One byte calculation for previews, simulation/replay and the read-only inverse. */
 export function frameworkKv(
   engine: NewEngine,
-  config: Pick<Config, "context" | "parallel">,
+  config: Pick<Config, "context" | "parallel" | "sharedPrefixTokens">,
   model: ModelProfile,
 ) {
-  const context = positive(config.context),
-    parallel = positive(config.parallel);
-  const blocks = engine === "vllm" ? (context + 15n) / 16n : null;
-  const reserved = blocks === null ? context : blocks * 16n;
-  const logical = context * parallel;
-  const slots = reserved * parallel;
+  const parallel = positive(config.parallel);
+  const declared = config.sharedPrefixTokens ?? 0;
+  const block = engine === "vllm" ? 16 : 1;
+  const geometry = prefixReservation(config.context, config.parallel, declared, block);
+  const blocks = engine === "vllm" ? BigInt(geometry.perSequence) / 16n : null;
+  const withPrefix = (bytesPerSlot: number) =>
+    declared > 0
+      ? { prefix: prefixEvidence(geometry, declared, block, bytesPerSlot, model.parameters * 2) }
+      : {};
   const reservation = {
     rule: inferenceRules[engine],
     engine,
-    logicalTokens: integer(logical),
-    slots: integer(slots),
+    logicalTokens: geometry.logical,
+    slots: geometry.physical,
     blocksPerSequence: blocks === null ? null : integer(blocks),
     totalBlocks: blocks === null ? null : integer(blocks * parallel),
-    paddingSlots: integer(slots - logical),
+    paddingSlots: geometry.padding,
   };
   if (model.architecture === "mla") {
     const payload = estimateLatentCache(model, reservation.slots);
     return {
       ...payload,
       ...reservation,
-      paddingBytes: integer((slots - logical) * BigInt(payload.bytesPerTokenPerSequence)),
+      paddingBytes: integer(BigInt(geometry.padding) * BigInt(payload.bytesPerTokenPerSequence)),
+      ...withPrefix(payload.bytesPerTokenPerSequence),
     };
   }
   const payload = estimateKv({
     layers: model.layers,
     kvHeads: model.kvHeads,
     headDim: model.headDim,
-    context: integer(reserved),
-    parallel: config.parallel,
+    context: geometry.physical,
+    parallel: 1,
     layout: "f16-f16",
     basis: "unverified",
   });
   return {
     ...payload,
     ...reservation,
-    paddingBytes: integer((slots - logical) * BigInt(payload.bytesPerTokenPerSequence)),
+    paddingBytes: integer(BigInt(geometry.padding) * BigInt(payload.bytesPerTokenPerSequence)),
+    ...withPrefix(payload.bytesPerTokenPerSequence),
   };
 }
 export function tokenBudget(available: number | null, weight: number, bytesPerSlot: number) {

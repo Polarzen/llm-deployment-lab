@@ -90,7 +90,7 @@ export function ReportReviewPanel({onClose}: {onClose:()=>void}){
       return <article className="panel" key={side} data-testid={"review-"+side}><h2>{sideName[side]}</h2>
         <button disabled={pending} onClick={()=>open(side)} data-testid={"open-"+side}>选择 JSON 报告</button>{" "}
         <button disabled={pending||!r} onClick={()=>clear(side)}>清除此侧</button>
-        {r?<><p>v1 结构与已检查项一致 · {r.plan.axis} · {r.plan.resourceRule} · {r.plan.kvLayout}</p>
+        {r?<><p>v{r.version} 结构与已检查项一致 · {r.plan.axis} · {r.plan.resourceRule} · {r.plan.kvLayout}</p>
           <p>{r.incomplete?"不完整":"完整"} · {r.status} · {r.completedPoints}/{r.pointCount} · 原场景 {r.plan.scene}</p>
           <p>采样最大值：{r.sampledMaximum??"Unknown"}；报告上限：{r.provenContextMaximum??"原报告未证明"}；
             模型允许上限：{r.baseline.model?.geometry.maxContext??"Unknown"}。</p>
@@ -112,9 +112,9 @@ export function ReportReviewPanel({onClose}: {onClose:()=>void}){
       <p data-testid="review-alignment">右减左 · {comparison.alignment==="axis-mismatch"?"轴不同，不能对齐":
         comparison.alignment==="no-common-values"?"没有共同取值":"同轴按取值对齐"} · 共同 {comparison.commonValues} ·
         两侧完成 {comparison.comparedValues} · 显示 {rows.length}/{comparison.rows.length}</p>
-      {comparison.incompatible&&<p data-testid="review-incompatible">框架资源规则不同，仅并列原始证据，不计算跨规则差值。</p>}
-      <p>首次数值差异：{comparison.firstNumericDifference??"可比子集内无"}；首次结论变化：{comparison.firstConclusionChange??"可比子集内无"}；
-        首次事件差异：{comparison.firstEventDifference??"可比子集内无"}。</p>
+      {comparison.incompatible&&<p data-testid="review-incompatible">{comparison.incompatible.startsWith("Different model")?"模型架构规则不同":"框架资源规则不同"}，仅并列原始证据，不计算跨规则差值。</p>}
+      <p>首次数值差异：{comparison.firstNumericDifference??(comparison.incompatible?"不可比":comparison.comparedValues?"可比子集内无":"未计算")}；首次结论变化：{comparison.firstConclusionChange??(comparison.incompatible?"不可比":comparison.comparedValues?"可比子集内无":"未计算")}；
+        首次事件差异：{comparison.firstEventDifference??(comparison.incompatible?"不可比":comparison.comparedValues?"可比子集内无":"未计算")}。</p>
       <details data-testid="review-conditions"><summary>固定条件与比较口径</summary>
         <p>变化分组：{comparison.conditions.changed.join("、")||"未观察到"}。</p>
         <p>{comparison.conditions.uniqueAttributionNotGuaranteed?"别名或元数据不足以确认唯一身份或唯一原因。":"别名仅在单份报告内有效；两侧条件仍只是报告声明。"}</p>
@@ -152,7 +152,11 @@ export function ReportReviewPanel({onClose}: {onClose:()=>void}){
           </section>;
         })}
         {active.state!=="both-executed"&&<p>另一侧未采样或未运行，跨侧差值不可计算。</p>}
-        {active.measured.map(x=><p key={x.name}>{x.name}：{show(x.left)} / {show(x.right)}；右减左 {show(x.difference)}</p>)}
+        {active.measured.map(x=>{
+          const countUnit = x.name==='declared'||x.name==='eligible'?'Token':x.name==='physicalSlots'||x.name==='savedSlots'?'槽':null;
+          const display=(v:number|null)=>countUnit?(v===null?'Unknown':v.toLocaleString('en-US')+' '+countUnit):show(v);
+          return <p key={x.name}>{x.name}：{display(x.left)} / {display(x.right)}；右减左 {display(x.difference)}</p>;
+        })}
         {active.resources.map(p=><details key={p.name} open={p.name==="gpu"}><summary>{p.name} · {p.cause}</summary>
           {p.fields.map(f=><p key={f.field}>{f.field}：{show(f.left)} / {show(f.right)}；右减左 {show(f.difference)}</p>)}
         </details>)}

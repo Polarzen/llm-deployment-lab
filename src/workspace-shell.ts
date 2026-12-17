@@ -5,7 +5,7 @@ import {
   previewConfig,
   readStrictJson,
 } from "./config-draft.ts";
-import type { DeploymentSettings } from "./deployment.ts";
+import { type DeploymentSettings, workspacePrefixCapacity } from "./deployment.ts";
 import { expertParameters, GiB } from "./domain.ts";
 import { previewFaultDisable } from "./fault-repair.ts";
 import { makeFault } from "./faults.ts";
@@ -38,10 +38,10 @@ const commands = [
   "config show | config validate <path> | config diff <path> | config apply <path> | config cancel",
   "engine set llama.cpp|ollama|vllm|sglang",
   "model list | model show <id> | model select <id> | model register <virtual-path>",
-  "config set context|parallel|gpuLayers <integer>",
+  "config set context|parallel|gpuLayers|sharedPrefixTokens <integer>",
   "config set precision fp16|int8",
   "config set kvLayout f16-f16|q8_0-f16|q8_0-q8_0 (preview); config kv confirm|cancel",
-  "resource explain | capacity context | capacity apply | capacity cancel",
+  "resource explain | capacity context | capacity prefix | capacity apply | capacity cancel",
   "fault list | fault add <kind> <id> <target> [parameter] | fault enable|disable|remove <id>",
   "fault preview-disable <id> | fault apply-disable <id> | fault cancel",
   "gpu set --vram <integer>GiB",
@@ -92,6 +92,7 @@ export class WorkspaceShell {
         model: plan.model,
         context: plan.context,
         parallel: plan.parallel,
+        ...(plan.sharedPrefixTokens ? { sharedPrefixTokens: plan.sharedPrefixTokens } : {}),
         gpuLayers: plan.gpuLayers,
         precision: plan.precision,
         ...patch,
@@ -251,6 +252,10 @@ export class WorkspaceShell {
       return "Simulation\nK/V layout applied; simulation not started";
     }
     if (command === "capacity" && argc === 2) {
+      if (action === "prefix") {
+        this.#capacityPreview = undefined;
+        return `Simulation\n${JSON.stringify(workspacePrefixCapacity(snapshot), null, 2)}`;
+      }
       if (action === "context") {
         this.#capacityPreview = undefined;
         const pending = previewContext(this.#workspace);
@@ -280,6 +285,7 @@ export class WorkspaceShell {
               ...settings({}),
               context: String(plan.context),
               parallel: String(plan.parallel),
+              sharedPrefixTokens: String(plan.sharedPrefixTokens ?? 0),
               gpuLayers: String(plan.gpuLayers),
             })
           : undefined;
@@ -406,7 +412,12 @@ export class WorkspaceShell {
         this.#layoutPreview = pending;
         return `Simulation\n${JSON.stringify({ before: pending.before, after: pending.after, profile: pending.profile, confirmWith: "config kv confirm" }, null, 2)}`;
       }
-      if (key === "context" || key === "parallel" || key === "gpuLayers")
+      if (
+        key === "context" ||
+        key === "parallel" ||
+        key === "gpuLayers" ||
+        key === "sharedPrefixTokens"
+      )
         configure({ [key]: integer(value) }, { [key]: value });
       else if (key === "precision" && (value === "fp16" || value === "int8"))
         configure({ precision: value });

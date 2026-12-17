@@ -45,3 +45,7 @@ JSON and Shell accept vllm/sglang plus the original IDs. JSON optionally pins th
 ## Phase 17 扩展
 
 受限虚拟 JSON 按已登记 ID 应用。缺少 kvLatentDim / ropeKeyDim 只可在含相应几何的模型触发；切换时保留但注明不适用的故障。 详见[模型架构与部署内存](MODEL_ARCHITECTURES.md)。
+
+## Phase 18：配置与故障
+
+`sharedPrefixTokens` 可省略或显式写 0；增量 JSON 省略表示保留。GUI、虚拟 JSON、Shell 共用同一约束，冲突不截短，待应用回代与当前 revision/场景绑定。故障、外部占用和预留只计一次；设备不可用时 GPU 的有效预算为 0，已可独立推导的 RAM 需求仍核对。

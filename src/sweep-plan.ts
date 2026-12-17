@@ -1,6 +1,7 @@
 import { architectureRules } from "./architecture-evidence.ts";
 import { readStrictJson } from "./config-draft.ts";
 import { type Experiment, projectWriteSchema, type ScenarioId } from "./experiment.ts";
+import { sharedPrefixRule } from "./shared-prefix.ts";
 
 export { projectWriteSchema } from "./experiment.ts";
 
@@ -15,8 +16,10 @@ export const axes = ["context", "parallel", "gpuLayers"] as const;
 export type SweepAxis = (typeof axes)[number];
 export type SweepPlan = {
   kind: "llmlab-sweep";
-  version: 1 | 2 | 3;
-  projectSchema: 1 | 2 | 3 | 4 | 5;
+  version: 1 | 2 | 3 | 4;
+  projectSchema: 1 | 2 | 3 | 4 | 5 | 6;
+  sharedPrefixRule?: typeof sharedPrefixRule;
+  sharedPrefixTokens?: number;
   architectureRules?: typeof architectureRules;
   scene: ScenarioId;
   resourceRule:
@@ -63,7 +66,15 @@ function whole(raw: unknown, min: number, max: number, at: string): number {
 }
 export function readSweepPlan(text: string): SweepPlan {
   const input = readStrictJson(text, planLimit, 8) as { version?: unknown } | null;
-  const row = exact(input, input?.version === 3 ? [...keys, "architectureRules"] : keys, "plan");
+  const row = exact(
+    input,
+    input?.version === 4
+      ? [...keys, "architectureRules", "sharedPrefixRule", "sharedPrefixTokens"]
+      : input?.version === 3
+        ? [...keys, "architectureRules"]
+        : keys,
+    "plan",
+  );
   // readStrictJson establishes valid JSON first. Skip complete string tokens
   // while checking the grammar of numeric literals (no rounding or exponents).
   const tokens = /"(?:\\[\s\S]|[^"\\])*"|-?\d+(?:\.\d+)?(?:[Ee][+-]?\d+)?/g;
@@ -73,27 +84,34 @@ export function readSweepPlan(text: string): SweepPlan {
   }
   const { kind, version, projectSchema, scene, resourceRule, kvLayout, axis } = row;
   if (kind !== "llmlab-sweep") throw new Error("kind: expected llmlab-sweep");
-  if (version !== 1 && version !== 2 && version !== 3)
+  if (version !== 1 && version !== 2 && version !== 3 && version !== 4)
     throw new Error("version: expected 1, 2 or 3");
   if (
     projectSchema !== 1 &&
     projectSchema !== 2 &&
     projectSchema !== 3 &&
     projectSchema !== 4 &&
-    projectSchema !== 5
+    projectSchema !== 5 &&
+    projectSchema !== 6
   )
     throw new Error("projectSchema: expected 1, 2, 3, 4 or 5");
-  if (version !== (projectSchema === 5 ? 3 : projectSchema === 4 ? 2 : 1))
+  if (version !== (projectSchema === 6 ? 4 : projectSchema === 5 ? 3 : projectSchema === 4 ? 2 : 1))
     throw new Error(
       "version: Phase 16 plans require projectSchema 4; Phase 17 plans require projectSchema 5",
     );
-  if (version === 3) {
+  if (version >= 3) {
     const rules = exact(row.architectureRules, Object.keys(architectureRules), "architectureRules");
     if (rules.weights !== architectureRules.weights || rules.cache !== architectureRules.cache)
       throw new Error("architectureRules: unsupported rule reference");
   }
   if (scene !== "A" && scene !== "B") throw new Error("scene: expected A or B");
   const modernRule = resourceRule === inferenceRules.vllm || resourceRule === inferenceRules.sglang;
+  const prefix =
+    version === 4
+      ? whole(row.sharedPrefixTokens, 0, Number.MAX_SAFE_INTEGER, "sharedPrefixTokens")
+      : 0;
+  if (version === 4 && (row.sharedPrefixRule !== sharedPrefixRule || (prefix > 0 && !modernRule)))
+    throw new Error("sharedPrefixRule: unsupported rule or framework");
   if (
     resourceRule !== resourceRules &&
     resourceRule !== phase3ResourceRules &&
@@ -129,7 +147,8 @@ export function readSweepPlan(text: string): SweepPlan {
     kind,
     version,
     projectSchema,
-    ...(version === 3 ? { architectureRules } : {}),
+    ...(version >= 3 ? { architectureRules } : {}),
+    ...(version === 4 ? { sharedPrefixRule, sharedPrefixTokens: prefix } : {}),
     scene,
     resourceRule,
     kvLayout,

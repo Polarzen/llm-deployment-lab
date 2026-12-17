@@ -5,6 +5,7 @@ import type { Fault } from "./faults.ts";
 import { framework, isNewEngine } from "./inference-frameworks.ts";
 import type { SimulationEvent } from "./lab.ts";
 import type { RunRecord } from "./run-record.ts";
+import type { prefixEvidence } from "./shared-prefix.ts";
 import type { Device, WorkspaceSnapshot } from "./workspace.ts";
 import { deviceLabels } from "./workspace-identity.ts";
 
@@ -100,6 +101,8 @@ function capture(
         paddingBytes?: number;
         latentBytes?: number;
         ropeKeyBytes?: number;
+        bytesPerTokenPerSequence?: number;
+        prefix?: ReturnType<typeof prefixEvidence>;
       }
     | undefined;
   const check = steps.find((e) => e.type === "RESOURCE_CHECK_COMPLETED");
@@ -153,6 +156,8 @@ function capture(
           slots: kvEvidence?.slots ?? null,
           logicalTokens: kvEvidence?.logicalTokens ?? null,
           paddingBytes: kvEvidence?.paddingBytes ?? null,
+          bytesPerSlot: kvEvidence?.bytesPerTokenPerSequence ?? null,
+          prefix: kvEvidence?.prefix ?? null,
         }
       : null,
     modelEvidence: {
@@ -259,9 +264,11 @@ function discontinuity(a: Diagnosis, b: Diagnosis, left: Account, right: Account
 }
 
 export function compareDiagnosis(a: Diagnosis, b: Diagnosis) {
-  const changes = Object.entries(a.settings)
-    .filter(([k, v]) => b.settings[k as keyof typeof b.settings] !== v)
-    .map(([k, v]) => [k, v, b.settings[k as keyof typeof b.settings]]);
+  const aa = { ...a.settings, sharedPrefixTokens: a.settings.sharedPrefixTokens ?? 0 };
+  const bb = { ...b.settings, sharedPrefixTokens: b.settings.sharedPrefixTokens ?? 0 };
+  const changes = Object.entries(aa)
+    .filter(([k, v]) => bb[k as keyof typeof bb] !== v)
+    .map(([k, v]) => [k, v, bb[k as keyof typeof bb]]);
   const differences = a.accounts.map((left, i) => {
     const right = b.accounts[i];
     const reason = discontinuity(a, b, left, right);
@@ -372,5 +379,17 @@ export function compareDiagnosis(a: Diagnosis, b: Diagnosis) {
           : null,
     };
   });
-  return { changes, differences };
+  const gpu = differences.find((d) => d.pool === "gpu");
+  const prefixOnly =
+    changes.length === 1 &&
+    changes[0][0] === "sharedPrefixTokens" &&
+    gpu?.budgetComponents !== null &&
+    gpu?.budgetComponents !== undefined &&
+    Object.values(gpu.budgetComponents).every((v) => v === 0) &&
+    gpu.cacheDelta !== null &&
+    a.rule === b.rule &&
+    a.binding.gpu?.id === b.binding.gpu?.id &&
+    JSON.stringify(a.events.flatMap((e) => (e.fault ? [e.fault] : []))) ===
+      JSON.stringify(b.events.flatMap((e) => (e.fault ? [e.fault] : [])));
+  return { changes, differences, prefixOnly };
 }

@@ -84,6 +84,7 @@ export interface Config {
   model: string;
   context: number;
   parallel: number;
+  sharedPrefixTokens?: number;
   gpuLayers: number;
   precision: "fp16" | "int8";
 }
@@ -175,13 +176,22 @@ export function parseModel(raw: unknown): ModelProfile {
     };
     expertParameters(base);
   }
-  if (architecture === "mla")
+  if (architecture === "mla") {
+    const kvLatentDim = integer(data.kvLatentDim, "kvLatentDim", code);
+    const ropeKeyDim = integer(data.ropeKeyDim, "ropeKeyDim", code);
+    const limit = BigInt(Number.MAX_SAFE_INTEGER);
+    if (
+      2n * BigInt(layers) * (BigInt(kvLatentDim) + BigInt(ropeKeyDim)) > limit ||
+      2n * BigInt(parameters) > limit
+    )
+      fail(code, "Fixed MLA cache or FP16 weight bytes exceed the safe integer range.");
     return {
       ...base,
       architecture,
-      kvLatentDim: integer(data.kvLatentDim, "kvLatentDim", code),
-      ropeKeyDim: integer(data.ropeKeyDim, "ropeKeyDim", code),
+      kvLatentDim,
+      ropeKeyDim,
     };
+  }
   const kvHeads = integer(data.kvHeads, "kvHeads", code);
   const headDim = integer(data.headDim, "headDim", code);
   if (BigInt(hidden) !== BigInt(heads) * BigInt(headDim)) {
@@ -257,7 +267,15 @@ export function validate(c: Config, catalog: readonly ModelProfile[] = models): 
   const code = "INVALID_ENGINE_ARGUMENT";
   const config = fields(
     c,
-    ["hardware", "model", "context", "parallel", "gpuLayers", "precision"],
+    [
+      "hardware",
+      "model",
+      "context",
+      "parallel",
+      "gpuLayers",
+      "precision",
+      ...(Object.hasOwn(c, "sharedPrefixTokens") ? ["sharedPrefixTokens"] : []),
+    ],
     code,
   );
   const hardware = fields(config.hardware, ["cpu", "gpu", "vram", "ram", "storage", "os"], code);
@@ -275,6 +293,11 @@ export function validate(c: Config, catalog: readonly ModelProfile[] = models): 
     fail("MODEL_METADATA_MISSING", `Unknown model: ${id}.`);
   }
   const context = integer(config.context, "context", code);
+  if (
+    Object.hasOwn(config, "sharedPrefixTokens") &&
+    integer(config.sharedPrefixTokens, "sharedPrefixTokens", code, 0) > context
+  )
+    fail(code, "sharedPrefixTokens exceeds context.");
   if (context > model.maxContext) {
     fail("CONTEXT_LIMIT_EXCEEDED", `context exceeds the model limit of ${model.maxContext}.`);
   }

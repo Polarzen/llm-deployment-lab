@@ -20,6 +20,7 @@ import {
   type StoredTrace,
   validateTrace,
 } from "./run-trace.ts";
+import { sharedPrefixRule } from "./shared-prefix.ts";
 import { readTeachingManifest } from "./teaching-manifest.ts";
 import type { Workspace } from "./workspace.ts";
 
@@ -35,7 +36,7 @@ export type Experiment = {
   name: string;
   createdAt: string;
   active: ScenarioId;
-  sourceSchema?: 1 | 2 | 3 | 4 | 5;
+  sourceSchema?: 1 | 2 | 3 | 4 | 5 | 6;
   a: Scenario;
   b?: Scenario;
 };
@@ -54,6 +55,7 @@ const rules4 = {
   inference: inferenceRules,
 };
 const rules5 = { ...rules4, experiment: "offline-experiment/4", architecture: architectureRules };
+const rules6 = { ...rules5, experiment: "offline-experiment/5", sharedPrefix: sharedPrefixRule };
 type Dict = Record<string, unknown>;
 function record(input: unknown, required: string[], extra: string[] = []): Dict {
   if (
@@ -66,11 +68,22 @@ function record(input: unknown, required: string[], extra: string[] = []): Dict 
     throw new Error("Invalid experiment fields");
   return input as Dict;
 }
-function parseRules(input: unknown, version: 2 | 3 | 4 | 5): void {
-  const expected = version === 5 ? rules5 : version === 4 ? rules4 : version === 3 ? rules3 : rules;
+function parseRules(input: unknown, version: 2 | 3 | 4 | 5 | 6): void {
+  const expected =
+    version === 6
+      ? rules6
+      : version === 5
+        ? rules5
+        : version === 4
+          ? rules4
+          : version === 3
+            ? rules3
+            : rules;
   const saved = record(input, Object.keys(expected));
   const engines = record(saved.engines, Object.keys(expected.engines));
-  if (version === 5) {
+  if (version === 6 && saved.sharedPrefix !== sharedPrefixRule)
+    throw new Error("Unsupported shared prefix rule reference");
+  if (version >= 5) {
     const rules = record(saved.architecture, Object.keys(architectureRules));
     if (rules.weights !== architectureRules.weights || rules.cache !== architectureRules.cache)
       throw new Error("Unsupported model architecture rule reference");
@@ -120,7 +133,7 @@ function scenarioInput(project: Experiment, scene: Scenario, includeTrace?: bool
 }
 function restoreScenario(
   input: unknown,
-  version: 2 | 3 | 4 | 5,
+  version: 2 | 3 | 4 | 5 | 6,
 ): ReturnType<typeof decodeProject> & Pick<Scenario, "importedTrace" | "teachingManifest"> {
   const root = record(
     input,
@@ -129,7 +142,12 @@ function restoreScenario(
   );
   if (!Array.isArray(root.faults) || root.faults.length > faultLimit)
     throw new Error("Invalid experiment fault count");
-  const restored = decodeProject(JSON.stringify(root.workspace), version >= 4, version === 5);
+  const restored = decodeProject(
+    JSON.stringify(root.workspace),
+    version >= 4,
+    version >= 5,
+    version === 6,
+  );
   if (Object.hasOwn(root, "configOrigin"))
     restored.workspace.restoreConfigOrigin(root.configOrigin);
   if (Object.hasOwn(root, "resourceProfile")) {
@@ -163,6 +181,8 @@ function restoreScenario(
     throw new Error("Legacy experiment cannot contain a Phase 16 trace");
   if (version < 5 && importedTrace.versions.schemaVersion === 4)
     throw new Error("Legacy experiment cannot contain a Phase 17 trace");
+  if (version < 6 && importedTrace.versions.schemaVersion === 5)
+    throw new Error("Legacy experiment cannot contain a shared prefix trace");
   if (importedTrace.versions.schemaVersion >= 3) {
     const replay = replayTrace(importedTrace);
     if (!replay.ok) throw new Error(`Invalid versioned trace at ${replay.at}: ${replay.reason}`);
@@ -185,13 +205,22 @@ export function decodeExperiment(text: string): Experiment {
     };
   }
   const version = (parsed as Dict).schemaVersion;
-  if (version !== 2 && version !== 3 && version !== 4 && version !== 5)
+  if (version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6)
     throw new Error("Unsupported experiment schema version");
   const root = record(parsed, ["schemaVersion", "rules", "active", "a"], ["b"]);
   parseRules(root.rules, version);
   if (root.active !== "A" && root.active !== "B") throw new Error("Invalid active scene");
   const a = restoreScenario(root.a, version);
   const b = Object.hasOwn(root, "b") ? restoreScenario(root.b, version) : undefined;
+  if (
+    version === 6 &&
+    ![a, b].some(
+      (scene) =>
+        (scene?.workspace.snapshot.deployment?.sharedPrefixTokens ?? 0) > 0 ||
+        scene?.importedTrace?.versions.schemaVersion === 5,
+    )
+  )
+    throw new Error("Experiment schema v6 requires shared prefix input or trace");
   if (
     version === 4 &&
     ![a, b].some(
@@ -227,7 +256,7 @@ export function decodeExperiment(text: string): Experiment {
     b,
   };
 }
-export function projectWriteSchema(project: Experiment, includeTrace?: boolean): 2 | 3 | 4 | 5 {
+export function projectWriteSchema(project: Experiment, includeTrace?: boolean): 2 | 3 | 4 | 5 | 6 {
   const scenes = [project.a, project.b];
   const trace = (scene: Scenario | undefined) =>
     includeTrace === false
@@ -235,6 +264,13 @@ export function projectWriteSchema(project: Experiment, includeTrace?: boolean):
       : includeTrace === true && scene?.workspace.lastRun
         ? runTraceVersion(scene.workspace.lastRun)
         : scene?.importedTrace?.versions.schemaVersion;
+  if (
+    scenes.some(
+      (scene) =>
+        (scene?.workspace.snapshot.deployment?.sharedPrefixTokens ?? 0) > 0 || trace(scene) === 5,
+    )
+  )
+    return 6;
   if (
     scenes.some(
       (scene) =>
@@ -265,13 +301,15 @@ export function encodeExperiment(project: Experiment, includeTrace?: boolean): s
     {
       schemaVersion,
       rules:
-        schemaVersion === 5
-          ? rules5
-          : schemaVersion === 4
-            ? rules4
-            : schemaVersion === 3
-              ? rules3
-              : rules,
+        schemaVersion === 6
+          ? rules6
+          : schemaVersion === 5
+            ? rules5
+            : schemaVersion === 4
+              ? rules4
+              : schemaVersion === 3
+                ? rules3
+                : rules,
       active: project.active,
       a,
       ...(b ? { b } : {}),

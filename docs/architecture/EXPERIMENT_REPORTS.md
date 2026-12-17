@@ -20,3 +20,7 @@ Reports v2 are written only with plan v2. Their baseline pins the four-engine ve
 ## Phase 17 扩展
 
 报告 3 对专家参数及 MLA 两分量各自复算；传统 K/V 维持原有意思。缺项和未运行不会补造数值。 详见[模型架构与部署内存](MODEL_ARCHITECTURES.md)。
+
+## Phase 18：报告版本 4
+
+报告固定 S、规则和证据；复核重新运行有证据的虚拟候选并核对单点各分量、池预算和差额，不把缺失或单侧结果补 0。JSON 与 Markdown 共享判定和统计口径。

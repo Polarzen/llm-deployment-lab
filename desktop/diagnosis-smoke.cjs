@@ -8,10 +8,11 @@ const { app, dialog } = require("electron");
 const { start } = require("./main.cjs");
 
 const identity = process.argv.includes("--identity");
+const sharedPrefix = process.argv.includes("--shared-prefix");
 const architectures = process.argv.includes("--architectures");
 const frameworks = process.argv.includes("--frameworks");
 const restart = process.argv.includes("--diagnosis-restart");
-const phase = architectures ? "phase17" : frameworks ? "phase16" : identity ? "phase14" : "phase13";
+const phase = sharedPrefix ? "phase18" : architectures ? "phase17" : frameworks ? "phase16" : identity ? "phase14" : "phase13";
 const folder = path.resolve("dist/desktop-smoke");
 const file = path.join(folder, restart ? phase + "-restart.json" : phase + "-results.json");
 const checkout = createHash("sha256")
@@ -156,7 +157,7 @@ async function run() {
     const image = await content.capturePage();
     assert(!image.isEmpty());
     await fs.writeFile(
-      path.join(folder, (architectures ? "p17-" : frameworks ? "p16-" : identity ? "p14-" : "p13-") + (restart ? "restart-" : "") + name + ".png"),
+      path.join(folder, (sharedPrefix ? "p18-" : architectures ? "p17-" : frameworks ? "p16-" : identity ? "p14-" : "p13-") + (restart ? "restart-" : "") + name + ".png"),
       image.toPNG(),
     );
   }
@@ -181,8 +182,8 @@ async function run() {
     "empty session",
   );
   await js("void (window.confirm=()=>true)");
-  if (frameworks || architectures) {
-    const {business,raw}=await (architectures ? require("./architectures-smoke.cjs") : require("./frameworks-smoke.cjs"))({win,content,profile,folder,restart,js,el,all,until,get,val,text,key,focus,focusIs,press,named,edit,change,choose,visibleFocus,tabTo,shot,revision,state,waitAttr,save});
+  if (frameworks || architectures || sharedPrefix) {
+    const {business,raw}=await (sharedPrefix ? require("./prefix-smoke.cjs") : architectures ? require("./architectures-smoke.cjs") : require("./frameworks-smoke.cjs"))({win,content,profile,folder,restart,js,el,all,until,get,val,text,key,focus,focusIs,press,named,edit,change,choose,visibleFocus,tabTo,shot,revision,state,waitAttr,save});
     await fs.writeFile(file,JSON.stringify(business,null,2)+"\n");
     await fs.writeFile(path.join(folder,phase+(restart?"-restart-process.json":"-normal-process.json")),JSON.stringify(raw,null,2)+"\n");
     if(restart)assert.deepEqual(await fs.readFile(file),await fs.readFile(path.join(folder,phase+"-results.json")));

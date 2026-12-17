@@ -1,3 +1,4 @@
+import { sharedPrefixRule } from "../src/shared-prefix.ts";
 import { architectureRules } from "../src/architecture-evidence.ts";
 import { useEffect, useRef, useState } from "react";
 import type { Experiment, ScenarioId } from "../src/experiment.ts";
@@ -63,8 +64,9 @@ export function SweepPanel({project,session,visible,includeTrace}:{project:Exper
     try{
       if(requiresSave) throw new Error("请先保存 / 另存为新版项目，再绑定批量计划");
       const parsed=parseSweepValues(values);
-      const plan=readSweepPlan(JSON.stringify({kind:"llmlab-sweep",version:boundSchema===5?3:boundSchema===4?2:1,projectSchema:boundSchema,scene,
-        ...(boundSchema===5?{architectureRules}:{}),
+      const plan=readSweepPlan(JSON.stringify({kind:"llmlab-sweep",version:boundSchema===6?4:boundSchema===5?3:boundSchema===4?2:1,projectSchema:boundSchema,scene,
+        ...(boundSchema>=5?{architectureRules}:{}),
+        ...(boundSchema===6?{sharedPrefixRule,sharedPrefixTokens:current.workspace.snapshot.deployment?.sharedPrefixTokens??0}:{}),
         ...planRules(current.workspace.snapshot),axis,values:parsed,budget:{maxPoints:Number(max)}}));
       switchDraft(sweepPlanText(plan));
     }catch(e){setMessage(err(e))}
