@@ -152,7 +152,11 @@ export function ReportReviewPanel({onClose}: {onClose:()=>void}){
           </section>;
         })}
         {active.state!=="both-executed"&&<p>另一侧未采样或未运行，跨侧差值不可计算。</p>}
-        {active.measured.map(x=><p key={x.name}>{x.name}：{show(x.left)} / {show(x.right)}；右减左 {show(x.difference)}</p>)}
+        {active.measured.map(x=>{
+          const countUnit = x.name==='declared'||x.name==='eligible'?'Token':x.name==='physicalSlots'||x.name==='savedSlots'?'槽':null;
+          const display=(v:number|null)=>countUnit?(v===null?'Unknown':v.toLocaleString('en-US')+' '+countUnit):show(v);
+          return <p key={x.name}>{x.name}：{display(x.left)} / {display(x.right)}；右减左 {display(x.difference)}</p>;
+        })}
         {active.resources.map(p=><details key={p.name} open={p.name==="gpu"}><summary>{p.name} · {p.cause}</summary>
           {p.fields.map(f=><p key={f.field}>{f.field}：{show(f.left)} / {show(f.right)}；右减左 {show(f.difference)}</p>)}
         </details>)}

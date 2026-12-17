@@ -1,5 +1,6 @@
 import { ModelArchitecturePanel } from "./model-architecture-panel.tsx";
 import { FrameworkPanel } from "./framework-panel.tsx";
+import { SharedPrefixPanel } from "./shared-prefix-panel.tsx";
 import { previewFramework, type FrameworkDraft } from "../src/framework-preflight.ts";
 import { frameworkCatalog, isFrameworkId, isSimulationEngine } from "../src/inference-frameworks.ts";
 import {deviceLabels} from "../src/workspace-identity.ts";
@@ -48,6 +49,8 @@ function Console({workspace}:{workspace:Workspace}) {
   const holder=useRef<HTMLDivElement>(null);
   useEffect(()=>{
     const term=new Terminal({cursorBlink:true,fontSize:12,rows:10,cols:70,theme:{background:"#0c1826",foreground:"#d6eaf4"}});
+    // The restricted shell has no Tab completion; let Tab and Shift+Tab traverse the workspace.
+    term.attachCustomKeyEventHandler(event=>event.key!=="Tab");
     const element=holder.current;
     if (!element) return;
     term.open(element);
@@ -263,7 +266,7 @@ function App(){
   const deploymentForm=useRef<HTMLFormElement>(null);
   const registration=useRef<{id:string;software:string}|null>(null);
   const [candidateDraft,setCandidateDraft]=useState<FrameworkDraft>();
-  const formKey="deployment-"+configSession+JSON.stringify([selectedEngine,selectedModel,deployment?.engine,deployment?.model,deployment?.context,deployment?.precision,deployment?.gpuLayers,deployment?.parallel]);
+  const formKey="deployment-"+configSession+JSON.stringify([selectedEngine,selectedModel,deployment?.engine,deployment?.model,deployment?.context,deployment?.precision,deployment?.gpuLayers,deployment?.parallel,deployment?.sharedPrefixTokens]);
   const busy=["running","paused","ready"].includes(deployment?.status??"");
   const editBlocked=busy||workspace.inputsFrozen;
   const dispatch=(action:Input, expectedRevision=workspace.snapshot.revision)=>{
@@ -335,7 +338,7 @@ function App(){
   function readDraft(form:FormData):FrameworkDraft|undefined{
     const engine=form.get("engine");
     if(!isFrameworkId(engine))return;
-    return {engine,engineDeviceId:String(form.get("engineDeviceId")??""),modelDeviceId:String(form.get("modelDeviceId")??""),model:String(form.get("model")??""),context:String(form.get("context")??""),parallel:String(form.get("parallel")??""),gpuLayers:String(form.get("gpuLayers")??""),precision:String(form.get("precision")??"")};
+    return {engine,engineDeviceId:String(form.get("engineDeviceId")??""),modelDeviceId:String(form.get("modelDeviceId")??""),model:String(form.get("model")??""),context:String(form.get("context")??""),parallel:String(form.get("parallel")??""),sharedPrefixTokens:String(form.get("sharedPrefixTokens")??"0"),gpuLayers:String(form.get("gpuLayers")??""),precision:String(form.get("precision")??"")};
   }
   React.useLayoutEffect(()=>{const node=deploymentForm.current;setCandidateDraft(node?readDraft(new FormData(node)):undefined);},[formKey,sweepOpen]);
   React.useLayoutEffect(()=>{if(registration.current?.id!==selected)return;const item=registration.current; registration.current=null;focusControl(item.software ? "[data-register="+JSON.stringify(item.software)+"]" : "#edit-target");},[selected]);
@@ -348,13 +351,13 @@ function App(){
     focusControl("[name="+field+"]");
   }
   const currentPreview=candidateDraft?previewFramework(snapshot,candidateDraft):undefined;
-  const blockedCandidate=currentPreview?.kind==="reference" || Boolean(candidateDraft && deployment && candidateDraft.engine!==deployment.engine && isSimulationEngine(candidateDraft.engine));
+  const blockedCandidate=currentPreview?.kind==="reference" || Boolean(candidateDraft && deployment && ((candidateDraft.engine!==deployment.engine && isSimulationEngine(candidateDraft.engine)) || Number(candidateDraft.sharedPrefixTokens??0)!==(deployment.sharedPrefixTokens??0) || currentPreview?.issues.some(i=>i.field==="sharedPrefixTokens")));
   function configure(form:FormData){
     const engineDeviceId=String(form.get("engineDeviceId")??"");
     const modelDeviceId=String(form.get("modelDeviceId")??"");
     if (!engineDeviceId || !modelDeviceId) {setMessage("请选择引擎和模型设备");return;}
     const raw={engine:String(form.get("engine")),model:String(form.get("model")),context:String(form.get("context")),
-      parallel:String(form.get("parallel")),gpuLayers:String(form.get("gpuLayers")),precision:String(form.get("precision"))};
+      parallel:String(form.get("parallel")),sharedPrefixTokens:String(form.get("sharedPrefixTokens")??"0"),gpuLayers:String(form.get("gpuLayers")),precision:String(form.get("precision"))};
     const draft=readDraft(form);
     if(!draft){setMessage("未知推理框架");return;}
     const checked=previewFramework(workspace.snapshot,draft);
@@ -442,6 +445,11 @@ function App(){
           <ModelArchitecturePanel state={snapshot} draft={candidateDraft} preview={currentPreview}/>
           <label>上下文<input name="context" type="text" inputMode="numeric" defaultValue={deployment?.context??4096}/></label>
           <label>并发<input name="parallel" type="text" inputMode="numeric" defaultValue={deployment?.parallel??1}/></label>
+          <label>公共前缀 Token 数<input name="sharedPrefixTokens" type="text" inputMode="numeric" defaultValue={deployment?.sharedPrefixTokens??0}/></label>
+          <small role="status" aria-live="polite">公共前缀草稿 {candidateDraft?.sharedPrefixTokens||"空"}</small>
+          {currentPreview?.kind==="reference"&&candidateDraft?.sharedPrefixTokens!=="0"&&<p role="status">当前框架仅预检，不接受公共前缀；正式设置未变。</p>}
+          {(currentPreview?.kind==="simulation"&&currentPreview.issues.some(i=>i.field==="sharedPrefixTokens")||currentPreview?.kind==="reference"&&candidateDraft?.sharedPrefixTokens!=="0")&&<div className="row"><button type="button" disabled={editBlocked} onClick={()=>setFormField("sharedPrefixTokens","0")}>关闭共享</button>{candidateDraft && /^(vllm|sglang)$/.test(candidateDraft.engine) && /^\d+$/.test(candidateDraft.context) && <button type="button" disabled={editBlocked} onClick={()=>setFormField("sharedPrefixTokens",candidateDraft.context)}>将前缀改为当前上下文</button>}</div>}
+          {currentPreview?.kind==="simulation"&&<SharedPrefixPanel key={JSON.stringify([configSession,snapshot.revision,candidateDraft])} state={snapshot} result={currentPreview} locked={editBlocked} applyDraft={setFormField} inspectLedger={()=>focusControl("#deployment-ledger")}/>}
           <label>GPU 层<input name="gpuLayers" type="text" inputMode="numeric" defaultValue={deployment?.gpuLayers??32}/></label>
           <label>精度<select name="precision" defaultValue={deployment?.precision}><option>fp16</option><option>int8</option></select></label><button disabled={editBlocked||currentPreview?.kind==="reference"||Boolean(currentPreview?.kind==="simulation"&&currentPreview.issues.length)||!snapshot.devices.some(d=>d.kind==="engine")||!snapshot.devices.some(d=>d.kind==="model")}>应用部署</button>
         </form>
@@ -454,7 +462,7 @@ function App(){
         <ResourcePanel key={"resource-"+configSession} snapshot={snapshot}/>
         <Phase3ResourcePanel key={"phase3-"+configSession} workspace={workspace} snapshot={snapshot} busy={editBlocked}/>
         <TeachingManifest key={"manifest-"+configSession} value={scene.teachingManifest} freeze={editBlocked} onSave={saveExercise}/>
-        <div className="resources divider"><h2>资源账本</h2>{snapshot.devices.filter(d=>d.capacityBytes!==undefined).map(d=><div key={d.id}>{label(d)}: {bytes(snapshot.allocations.filter(a=>a.deviceId===d.id).reduce((n,a)=>n+a.allocatedBytes,0))} / {bytes(d.capacityBytes??0)}</div>)}{deployment?.status === "ready" && !deployment.events.at(-1)?.after.capacity?.storage && <small>已建模内存项通过，存储未验证</small>}<small>理论估算；吞吐和真实运行时开销未知</small></div>
+        <div className="resources divider" id="deployment-ledger" tabIndex={-1} data-gpu-allocated={snapshot.allocations.filter(a=>snapshot.devices.some(d=>d.id===a.deviceId&&d.kind==="gpu")).reduce((n,a)=>n+a.allocatedBytes,0)}><h2>资源账本</h2>{snapshot.devices.filter(d=>d.capacityBytes!==undefined).map(d=><div key={d.id}>{label(d)}: {bytes(snapshot.allocations.filter(a=>a.deviceId===d.id).reduce((n,a)=>n+a.allocatedBytes,0))} / {bytes(d.capacityBytes??0)}</div>)}{deployment?.status === "ready" && !deployment.events.at(-1)?.after.capacity?.storage && <small>已建模内存项通过，存储未验证</small>}<small>理论估算；吞吐和真实运行时开销未知</small></div>
       </aside>
     </div>
     <div className="foot"><section className="panel"><h2>Deployment Shell</h2><Console workspace={workspace}/></section>
