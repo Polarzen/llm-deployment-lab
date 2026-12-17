@@ -52,7 +52,7 @@ export function queryContextCapacity(input: ContextCapacityInput): ContextCapaci
 }
 
 type Blocked = Extract<ContextCapacity, { status: "indeterminate" }>;
-function capacityBlocker(input: ContextCapacityInput): Blocked | undefined {
+export function capacityBlocker(input: ContextCapacityInput): Blocked | undefined {
   const { config, model, faultRun, storageFileBytes } = input;
   const faults = faultRun ? targetFaults(faultRun) : [];
   const conflict = faults.find(
