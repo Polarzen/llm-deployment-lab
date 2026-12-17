@@ -81,6 +81,7 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     await check(result,"data-step",1);
     await check(fixed,"data-active","A");
     await check(continuous,"data-active","A,C");
+    await check("[data-testid=schedule-step-delta]","data-remaining-delta",-287834112);
     const controls=all(continuous+" tr button")+".find(x=>x.textContent==='C')";
     await until(controls);
     await js("void "+controls+".setAttribute('data-p19-request','C')");
@@ -100,6 +101,7 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     await edit(prefix,0);
     await until("!"+el(result),"invalidated by prefix");
     await compare(8,8,12);
+    assert.match(await text("[data-testid=schedule-step-delta]"),/各请求准入、完成或拒绝均一致/);
     assert.match(await text(continuous),/14,045,184 B/);
     await edit(prefix,381);
     await compare(6,4,5);

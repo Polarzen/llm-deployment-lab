@@ -95,6 +95,12 @@ export function RequestSchedulingPanel({snapshot,scene,returnToDeployment}:{snap
     }catch(e){setError(e instanceof Error?e.message:String(e));}
   }
   const source=origin.source;
+  const currentDelta=comparison===null?null:scheduleAt(comparison.continuous,step).bill.remaining-scheduleAt(comparison.fixed,step).bill.remaining;
+  const sameAdmission=comparison!==null&&comparison.fixed.requests.every((row,i)=>{
+    const other=comparison.continuous.requests[i];
+    return other?.id===row.id&&(row.kind==="rejected"?other.kind==="rejected":
+      other.kind==="completed"&&other.start===row.start&&other.end===row.end);
+  });
   function toggle(){
     if(!open&&!visited.current){visited.current=true;refresh();}
     setOpen(!open);
@@ -103,7 +109,7 @@ export function RequestSchedulingPanel({snapshot,scene,returnToDeployment}:{snap
     <summary ref={entry} onClick={e=>{e.preventDefault();toggle();}} onKeyDown={e=>{
       if(e.key==="Enter"||e.key===" "){e.preventDefault();if(!e.repeat)toggle();}
     }}>请求调度 · Simulation</summary>
-    <p>场景 {scene} · {schedulingRule} · 已应用设置；部署草稿不参与。完整预留输入与计划输出，预填充不计时。逻辑步不代表真实延迟或吞吐。</p>
+    <p>场景 {scene} · {schedulingRule} · 已应用设置；部署草稿不参与。完整预留输入与计划输出，预填充不计时。示例按当前已应用配置计算；参考值仅对应任务书的 4B、8 GiB 基准。逻辑步不代表真实延迟或吞吐。</p>
     {source&&<p data-testid="schedule-source">模型 {source.model.id==="lab:moe-mla-4b"?"合成 MoE MLA · 4B":source.model.id+" · "+(source.model.parameters/1e9).toLocaleString("en-US",{maximumFractionDigits:6})+"B"} · {source.engine==="vllm"?"vLLM":"SGLang"} ·
       {source.rule} · 有效显存 {n(source.budget)} B · 上限 {source.context} Token / {source.parallel} 并发 · 部署前缀 {source.prefix} Token · {source.scope==="memory-only"?"仅核对内存，存储未知":"存储条件已核对"}</p>}
     {source&&<details><summary>来源账单</summary>GPU {source.device??"未知"} · 总容量 {n(source.gpuCapacity)} B · 预留 {n(source.gpuReserved)} B · 其他占用 {n(source.gpuOther)} B · 生效压力 {n(source.gpuPressure)} B</details>}
@@ -138,6 +144,7 @@ export function RequestSchedulingPanel({snapshot,scene,returnToDeployment}:{snap
           <input aria-label="逻辑步 t" inputMode="numeric" value={goto} onChange={e=>setGoto(e.target.value)}/><button>跳转</button>
         </form>
       </div>
+      <p data-testid="schedule-step-delta" data-remaining-delta={currentDelta}>本步显存余量差（连续减固定）：{n(currentDelta)} B{sameAdmission&&" · 相同：两侧的各请求准入、完成或拒绝均一致。"}</p>
       <div className="schedule-pair"><Side run={comparison.fixed} step={step} end={comparison.end} selected={selected} select={setSelected}/><Side run={comparison.continuous} step={step} end={comparison.end} selected={selected} select={setSelected}/></div>
     </section>}
   </details>;
