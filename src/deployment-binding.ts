@@ -1,4 +1,5 @@
 import type { DeploymentSettings } from "./deployment.ts";
+import { isNewEngine } from "./inference-frameworks.ts";
 import type { Connection, Device, WorkspaceSnapshot } from "./workspace.ts";
 
 type Reason =
@@ -53,6 +54,13 @@ export function resolveDeployment(
       "请创建或启用虚拟主机",
       unique(candidates("host")),
     );
+  if (isNewEngine(plan.engine) && candidates("host").filter((d) => d.enabled).length !== 1)
+    return reject(
+      "host",
+      "New framework requires exactly one enabled host",
+      "仅支持单虚拟主机",
+      host,
+    );
   const contains = state.connections.filter((e) => e.kind === "CONTAINS" && e.from === host.id);
   const attached = (kind: Device["kind"]) =>
     contains.map((e) => active(e.to, kind)).filter((d) => d !== undefined);
@@ -90,6 +98,8 @@ export function resolveDeployment(
   if (rams.length !== 1) return need("ram", required);
   const [cpu] = cpus,
     [ram] = rams;
+  if (isNewEngine(plan.engine) && attached("gpu").length !== 1)
+    return need("gpu", "New framework requires exactly one attached enabled GPU");
   if (plan.gpuLayers > 0 && !gpu) return need("gpu", "GPU layers require an enabled attached GPU");
   const engine = active(plan.engineDeviceId, "engine"),
     modelDevice = active(plan.modelDeviceId, "model");

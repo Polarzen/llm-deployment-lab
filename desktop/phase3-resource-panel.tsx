@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { framework, isNewEngine } from "../src/inference-frameworks.ts";
 import type { CapacityPoint } from "../src/context-capacity.ts";
 import { isKvLayout, type KvLayout, kvLayouts } from "../src/kv-layout.ts";
 import { applyContext, applyLayout, previewContext, previewLayout } from "../src/resource-actions.ts";
@@ -23,6 +24,8 @@ export function Phase3ResourcePanel({ workspace, snapshot, busy }: { workspace: 
   const [message, setMessage] = useState("");
   const idle = snapshot.deployment?.status === "idle";
   const current = snapshot.resourceProfile;
+  const engine = snapshot.deployment?.engine;
+  const frameworkRule = isNewEngine(engine)?framework(engine).rule:null;
   const estimate = snapshot.deployment?.events.find(e=>e.type === "KV_CACHE_ESTIMATED");
   const check = snapshot.deployment?.events.find(e=>e.type === "RESOURCE_CHECK_COMPLETED");
   const input = estimate?.diagnostic.inputs as { kBytes?: unknown; vBytes?: unknown } | undefined;
@@ -36,7 +39,7 @@ export function Phase3ResourcePanel({ workspace, snapshot, busy }: { workspace: 
   const stale = (p: {revision:number}) => p.revision !== snapshot.revision;
   return <details className="fields divider" data-testid="phase3-resources">
     <summary>Phase 3 · K/V Cache 与上下文容量</summary>
-    <small data-testid="phase3-profile">{current ? current.rule + " · " + current.kvLayout + " · " + current.source + " · " + current.location : resourceRules + " · f16-f16 · 历史规则（未切换）"}</small>
+    <small data-testid="phase3-profile">{current ? (frameworkRule??current.rule) + " · " + current.kvLayout + " · " + current.source + " · " + current.location : frameworkRule ? frameworkRule+" · f16-f16 · 隐式布局" : resourceRules + " · f16-f16 · 历史规则（未切换）"}</small>
     <p>数值来自离线模拟公式。真实运行时、驱动与兼容性：Unknown。切换规则不会启动模拟。</p>
     <p data-testid="phase3-kv-result">K: {size(input?.kBytes ?? legacyHalf)} · V: {size(input?.vBytes ?? legacyHalf)} · 合计: {size(cache)}</p>
     <Pools value={check?.after.capacity}/>

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { framework, isNewEngine } from "../src/inference-frameworks.ts";
 import { referenceModels } from "../src/model-registry.ts";
 import { type ByteEvidence, manifestExercise, type ManifestExercise, manifestExerciseOptions, resourceRules, virtualModelFileEvidence } from "../src/resource-evidence.ts";
 import type { WorkspaceSnapshot } from "../src/workspace.ts";
@@ -24,7 +25,7 @@ export function ResourcePanel({snapshot}:{snapshot:WorkspaceSnapshot}){
   const synthetic=Boolean(model && ["dense","gqa","synthetic-mqa"].includes(model.id));
   return <details className="fields divider" data-testid="resource-evidence">
     <summary>资源估算与依据 · Simulation</summary>
-    <small>{resourceRules} · 本地解析与公式推导，无实测标定</small>
+    <small>{isNewEngine(plan?.engine)?framework(plan.engine).rule:resourceRules} · 本地解析与公式推导，无实测标定</small>
     {!model&&<p>模型结构和资源：Unknown。等待本次模拟解析元数据。</p>}
     {model&&<ul>
       <li><strong>模型元数据</strong>：{model.id} · {synthetic?"Exact Metadata · Synthetic":"已登记元数据"}<br/>

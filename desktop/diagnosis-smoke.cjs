@@ -8,8 +8,9 @@ const { app, dialog } = require("electron");
 const { start } = require("./main.cjs");
 
 const identity = process.argv.includes("--identity");
+const frameworks = process.argv.includes("--frameworks");
 const restart = process.argv.includes("--diagnosis-restart");
-const phase = identity ? "phase14" : "phase13";
+const phase = frameworks ? "phase16" : identity ? "phase14" : "phase13";
 const folder = path.resolve("dist/desktop-smoke");
 const file = path.join(folder, restart ? phase + "-restart.json" : phase + "-results.json");
 const checkout = createHash("sha256")
@@ -154,7 +155,7 @@ async function run() {
     const image = await content.capturePage();
     assert(!image.isEmpty());
     await fs.writeFile(
-      path.join(folder, (identity ? "p14-" : "p13-") + (restart ? "restart-" : "") + name + ".png"),
+      path.join(folder, (frameworks ? "p16-" : identity ? "p14-" : "p13-") + (restart ? "restart-" : "") + name + ".png"),
       image.toPNG(),
     );
   }
@@ -179,6 +180,17 @@ async function run() {
     "empty session",
   );
   await js("void (window.confirm=()=>true)");
+  if (frameworks) {
+    const {business,raw}=await require("./frameworks-smoke.cjs")({win,content,profile,folder,restart,js,el,all,until,get,val,text,key,focus,focusIs,press,named,edit,change,choose,visibleFocus,tabTo,shot,revision,state,waitAttr,save});
+    await fs.writeFile(file,JSON.stringify(business,null,2)+"\n");
+    await fs.writeFile(path.join(folder,restart?"phase16-restart-process.json":"phase16-normal-process.json"),JSON.stringify(raw,null,2)+"\n");
+    if(restart)assert.deepEqual(await fs.readFile(file),await fs.readFile(path.join(folder,"phase16-results.json")));
+    else {
+      await fs.writeFile(path.join(profile,phase+"-marker.json"),JSON.stringify({checkout,pid:process.pid}));
+      await fs.writeFile(pointer,JSON.stringify({profile,pid:process.pid}));
+    }
+    win.destroy();console.log(phase+" PASS",process.pid);return;
+  }
   const extra = identity
     ? await require("./identity-smoke.cjs")({
         win,
@@ -530,7 +542,7 @@ const watchdog = setTimeout(
     console.error("Phase 13 desktop timeout");
     app.exit(1);
   },
-  identity ? 300000 : 120000,
+  identity || frameworks ? 300000 : 120000,
 );
 run().then(
   () => {

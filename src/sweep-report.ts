@@ -43,7 +43,7 @@ function difference(point: SweepPoint, baseline: SweepPoint | null) {
 export function reportObject(result: SweepResults) {
   return {
     kind: reportKind,
-    version: 1,
+    version: result.plan.version,
     mode: "Simulation",
     status: result.status,
     incomplete: result.status !== "complete",
@@ -144,7 +144,7 @@ export function readSweepReport(text: string): Report {
     !input ||
     typeof input !== "object" ||
     input.kind !== reportKind ||
-    input.version !== 1 ||
+    (input.version !== 1 && input.version !== 2) ||
     input.mode !== "Simulation" ||
     !Array.isArray(input.points) ||
     !input.plan ||
@@ -154,7 +154,7 @@ export function readSweepReport(text: string): Report {
     !["complete", "cancelled", "invalidated", "interrupted"].includes(input.status ?? "") ||
     input.incomplete !== (input.status !== "complete")
   )
-    throw new Error("Invalid Simulation report v1");
+    throw new Error("Invalid Simulation report version or fields");
   shape(
     input,
     "kind version mode status incomplete reason plan baseline baselinePoint extraBaseline pointCount completedPoints ruleSources points sampledMaximum provenContextMaximum limits",
@@ -162,6 +162,7 @@ export function readSweepReport(text: string): Report {
   baselineShape(input.baseline);
   if (input.baselinePoint !== null) pointShape(input.baselinePoint, false);
   const plan = readSweepPlan(JSON.stringify(input.plan));
+  if (plan.version !== input.version) throw new Error("Report and plan formats differ");
   const ordered = plan.values
     .map((value, inputIndex) => ({ value, inputIndex }))
     .sort((a, b) => a.value - b.value);

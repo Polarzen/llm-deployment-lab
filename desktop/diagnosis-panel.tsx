@@ -156,7 +156,7 @@ function RecordView({ run: r }: { run: Diagnosis }) {
   return (
     <article data-history={r.serial}>
       <b>
-        运行 {r.serial} · {r.status}
+        运行 {r.serial} · {r.status} · {r.framework}
       </b>
       {r.stale && <p>绑定已失效，仅展示历史快照</p>}
       {r.limited && <p>轨迹超限或缺失，仅展示已确认数据</p>}
@@ -287,7 +287,7 @@ export function DiagnosisPanel({
             {account?.margin != null && account.margin < 0 && "，还差 " + bytes(-account.margin)}
           </strong>
           <div>
-            {run.check ? "检查 #" + run.check : "未执行资源检查"} · 终态 #{end.id}
+            {run.check ? "检查 #" + run.check : "未执行资源检查"} · 终态 #{end.id}{run.frameworkEvidence&&" · "+run.framework}
           </div>
           {run.status === "failed" ? (
             <div>本次未新增分配（0 B）</div>
@@ -334,6 +334,7 @@ export function DiagnosisPanel({
           <details id="check-bill">
             <summary>全部资源与提交依据</summary>
             终态 {end.type} · {run.checkRule}
+            {run.frameworkEvidence&&<div>{run.framework} · {run.engineVersion} · {run.rule} · 逻辑 Token {run.frameworkEvidence.logicalTokens??"Unknown"} · 槽位 {run.frameworkEvidence.slots??"Unknown"} · 填充 {bytes(run.frameworkEvidence.paddingBytes)}</div>}
             {run.accounts.map((a) => (
               <Bill key={a.pool} run={run} account={a} />
             ))}
@@ -373,7 +374,7 @@ export function DiagnosisPanel({
                 {history.map((r, i) => (
                   <div key={r.serial}>
                     {i ? "本次" : "上次"}运行 {r.serial} · {r.layout ?? "默认布局"} ·{" "}
-                    {r.rule ?? "默认规则"} · 命中故障{" "}
+                    {r.framework} · {r.engineVersion} · {r.rule ?? "默认规则"} · 命中故障{" "}
                     {r.events
                       .flatMap((e) => (e.fault ? [e.fault.id + " / " + e.fault.kind] : []))
                       .join("、") || "无"}
@@ -399,6 +400,7 @@ export function DiagnosisPanel({
                       </div>
                       <div>
                         预算差变化 {signed(d.delta)} {d.deltaReason}
+                        {d.demandDelta!==null&&<div>同池字节观察（含模拟规则变化）：需求 {signed(d.demandDelta)} · 预算差 {signed(d.budgetDelta)} · 新增 {signed(d.committedDelta)}</div>}
                       </div>
                       {(() => {const evidence=history.map((r, j) => (
                         <div key={r.serial} data-side={d.pool + j}>

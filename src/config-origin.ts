@@ -1,6 +1,6 @@
 import { type ConfigField, configFields, configRule } from "./config-draft.ts";
 import type { DeploymentSettings } from "./deployment.ts";
-import { engineVersions } from "./engine-versions.ts";
+import { simulationEngineVersions } from "./inference-frameworks.ts";
 import { virtualPath } from "./workspace-files.ts";
 
 export type DirectInput = Partial<Record<ConfigField, string | number>>;
@@ -79,7 +79,7 @@ function checkLocation(kind: OriginKind, field: ConfigField, location: unknown):
 }
 export function checkConfigOrigin(value: unknown, settings: DeploymentSettings): ConfigOrigin {
   const root = exact(value, ["rule", "engineVersion", "fields"]);
-  const engineVersion = engineVersions[settings.engine];
+  const engineVersion = simulationEngineVersions[settings.engine];
   if (
     root.rule !== configRule ||
     root.engineVersion !== engineVersion ||
@@ -125,7 +125,7 @@ export function directConfigOrigin(
   return checkConfigOrigin(
     {
       rule: configRule,
-      engineVersion: engineVersions[settings.engine],
+      engineVersion: simulationEngineVersions[settings.engine],
       fields: configFields.map((field, index) => {
         const retained = previous?.fields[index];
         if (raw && !Object.hasOwn(raw, field) && retained?.normalized === settings[field])
@@ -151,7 +151,7 @@ export function draftConfigOrigin(
   return checkConfigOrigin(
     {
       rule: configRule,
-      engineVersion: engineVersions[settings.engine],
+      engineVersion: simulationEngineVersions[settings.engine],
       fields: fields.map(({ field, input, source }, index) =>
         source === "current deployment"
           ? (previous?.fields[index] ?? {

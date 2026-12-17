@@ -112,6 +112,7 @@ export function ReportReviewPanel({onClose}: {onClose:()=>void}){
       <p data-testid="review-alignment">右减左 · {comparison.alignment==="axis-mismatch"?"轴不同，不能对齐":
         comparison.alignment==="no-common-values"?"没有共同取值":"同轴按取值对齐"} · 共同 {comparison.commonValues} ·
         两侧完成 {comparison.comparedValues} · 显示 {rows.length}/{comparison.rows.length}</p>
+      {comparison.incompatible&&<p data-testid="review-incompatible">框架资源规则不同，仅并列原始证据，不计算跨规则差值。</p>}
       <p>首次数值差异：{comparison.firstNumericDifference??"可比子集内无"}；首次结论变化：{comparison.firstConclusionChange??"可比子集内无"}；
         首次事件差异：{comparison.firstEventDifference??"可比子集内无"}。</p>
       <details data-testid="review-conditions"><summary>固定条件与比较口径</summary>

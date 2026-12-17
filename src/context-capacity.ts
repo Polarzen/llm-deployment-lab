@@ -1,5 +1,6 @@
 import { type Config, kvBytes, type ModelProfile, weightBytes } from "./domain.ts";
 import { type FaultRun, targetFaults } from "./faults.ts";
+import { frameworkKv, type NewEngine } from "./inference-frameworks.ts";
 import { estimateKv } from "./kv-layout.ts";
 import type { Phase3KvProfile } from "./lab.ts";
 import { type CapacityCheck, checkResources } from "./resource-check.ts";
@@ -10,6 +11,7 @@ export interface ContextCapacityInput {
   storageFileBytes: number | null;
   faultRun?: FaultRun;
   kvProfile?: Phase3KvProfile;
+  frameworkEngine?: NewEngine;
 }
 type Reason = "gpu" | "ram";
 export interface CapacityPoint {
@@ -41,7 +43,7 @@ export type ContextCapacity =
 
 /** Bounded, read-only inverse of the same arithmetic and pool checks used by the Lab. */
 export function queryContextCapacity(input: ContextCapacityInput): ContextCapacity {
-  const { config, model, faultRun, kvProfile, storageFileBytes } = input;
+  const { config, model, faultRun, kvProfile, storageFileBytes, frameworkEngine } = input;
   const faults = faultRun ? targetFaults(faultRun) : [];
   const conflict = faults.find(
     (f) => f.kind === "engine-conflict" && f.version !== faultRun?.engineVersion,
@@ -87,16 +89,18 @@ export function queryContextCapacity(input: ContextCapacityInput): ContextCapaci
     const weights = weightBytes(config, model);
     const probe = (context: number): CapacityPoint => {
       const candidate = { ...config, context };
-      const cache = kvProfile
-        ? estimateKv({
-            layers: model.layers,
-            kvHeads: model.kvHeads,
-            headDim: model.headDim,
-            context,
-            parallel: config.parallel,
-            ...kvProfile,
-          }).kvBytes
-        : kvBytes(candidate, model);
+      const cache = frameworkEngine
+        ? frameworkKv(frameworkEngine, candidate, model).kvBytes
+        : kvProfile
+          ? estimateKv({
+              layers: model.layers,
+              kvHeads: model.kvHeads,
+              headDim: model.headDim,
+              context,
+              parallel: config.parallel,
+              ...kvProfile,
+            }).kvBytes
+          : kvBytes(candidate, model);
       const { capacity } = checkResources(
         candidate,
         model,

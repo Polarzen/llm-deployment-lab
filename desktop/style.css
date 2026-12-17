@@ -131,3 +131,4 @@ button:enabled:hover,#adapter-panel button:enabled:hover,button[aria-pressed=tru
 .layout select{width:100%;min-width:0}
 .layout button{overflow-wrap:anywhere}
 [data-current-event] button{max-width:100%;overflow-wrap:anywhere}
+.framework-preview{min-width:0;border:1px solid #415770;border-radius:8px;padding:8px;overflow-wrap:anywhere;font-size:.9rem}.framework-preview p{margin:.35rem 0}.framework-preview ul{margin:.3rem 0;padding-left:1.15rem}.framework-preview ul button{display:block;margin:.3rem 0}.framework-preview details{max-height:13rem;overflow:auto}

@@ -1,5 +1,6 @@
 import { readStrictJson } from "./config-draft.ts";
 import type { Experiment, ScenarioId } from "./experiment.ts";
+import { inferenceRules, isNewEngine } from "./inference-frameworks.ts";
 import { isKvLayout, type KvLayout } from "./kv-layout.ts";
 import { phase3ResourceRules, resourceRules } from "./resource-evidence.ts";
 import type { WorkspaceSnapshot } from "./workspace.ts";
@@ -10,10 +11,13 @@ export const axes = ["context", "parallel", "gpuLayers"] as const;
 export type SweepAxis = (typeof axes)[number];
 export type SweepPlan = {
   kind: "llmlab-sweep";
-  version: 1;
-  projectSchema: 1 | 2 | 3;
+  version: 1 | 2;
+  projectSchema: 1 | 2 | 3 | 4;
   scene: ScenarioId;
-  resourceRule: typeof resourceRules | typeof phase3ResourceRules;
+  resourceRule:
+    | typeof resourceRules
+    | typeof phase3ResourceRules
+    | (typeof inferenceRules)[keyof typeof inferenceRules];
   kvLayout: KvLayout;
   axis: SweepAxis;
   values: number[];
@@ -63,13 +67,23 @@ export function readSweepPlan(text: string): SweepPlan {
   }
   const { kind, version, projectSchema, scene, resourceRule, kvLayout, axis } = row;
   if (kind !== "llmlab-sweep") throw new Error("kind: expected llmlab-sweep");
-  if (version !== 1) throw new Error("version: expected 1");
-  if (projectSchema !== 1 && projectSchema !== 2 && projectSchema !== 3)
-    throw new Error("projectSchema: expected 1, 2 or 3");
+  if (version !== 1 && version !== 2) throw new Error("version: expected 1 or 2");
+  if (projectSchema !== 1 && projectSchema !== 2 && projectSchema !== 3 && projectSchema !== 4)
+    throw new Error("projectSchema: expected 1, 2, 3 or 4");
+  if ((version === 2) !== (projectSchema === 4))
+    throw new Error("version: Phase 16 plans require projectSchema 4");
   if (scene !== "A" && scene !== "B") throw new Error("scene: expected A or B");
-  if (resourceRule !== resourceRules && resourceRule !== phase3ResourceRules)
+  const modernRule = resourceRule === inferenceRules.vllm || resourceRule === inferenceRules.sglang;
+  if (
+    resourceRule !== resourceRules &&
+    resourceRule !== phase3ResourceRules &&
+    !(version === 2 && modernRule)
+  )
     throw new Error("resourceRule: unsupported rule");
-  if (!isKvLayout(kvLayout) || (resourceRule === resourceRules && kvLayout !== "f16-f16"))
+  if (
+    !isKvLayout(kvLayout) ||
+    ((resourceRule === resourceRules || modernRule) && kvLayout !== "f16-f16")
+  )
     throw new Error("kvLayout: unsupported layout for resourceRule");
   if (axis !== "context" && axis !== "parallel" && axis !== "gpuLayers")
     throw new Error("axis: expected context, parallel or gpuLayers");
@@ -110,12 +124,22 @@ export function sweepPlanText(plan: SweepPlan) {
 
 export function planRules(state: WorkspaceSnapshot): Pick<SweepPlan, "resourceRule" | "kvLayout"> {
   return {
-    resourceRule: state.resourceProfile?.rule ?? resourceRules,
+    resourceRule: isNewEngine(state.deployment?.engine)
+      ? inferenceRules[state.deployment.engine]
+      : (state.resourceProfile?.rule ?? resourceRules),
     kvLayout: state.resourceProfile?.kvLayout ?? ("f16-f16" as const),
   };
 }
 
 export function sourceProjectSchema(project: Experiment): SweepPlan["projectSchema"] {
+  if (
+    [project.a, project.b].some(
+      (scene) =>
+        isNewEngine(scene?.workspace.snapshot.deployment?.engine) ||
+        scene?.importedTrace?.versions.schemaVersion === 3,
+    )
+  )
+    return 4;
   // An opened project's outer version is known; unsaved projects use their current format.
   return (
     project.sourceSchema ??

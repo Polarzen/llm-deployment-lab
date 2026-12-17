@@ -58,7 +58,7 @@ export function SweepPanel({project,session,visible}:{project:Experiment;session
     if(!current){setMessage("选定场景不存在");return;}
     try{
       const parsed=parseSweepValues(values);
-      const plan=readSweepPlan(JSON.stringify({kind:"llmlab-sweep",version:1,projectSchema:sourceProjectSchema(project),scene,
+      const plan=readSweepPlan(JSON.stringify({kind:"llmlab-sweep",version:sourceProjectSchema(project)===4?2:1,projectSchema:sourceProjectSchema(project),scene,
         ...planRules(current.workspace.snapshot),axis,values:parsed,budget:{maxPoints:Number(max)}}));
       switchDraft(sweepPlanText(plan));
     }catch(e){setMessage(err(e))}
