@@ -29,7 +29,8 @@ export function ResourcePanel({snapshot}:{snapshot:WorkspaceSnapshot}){
     {!model&&<p>模型结构和资源：Unknown。等待本次模拟解析元数据。</p>}
     {model&&<ul>
       <li><strong>模型元数据</strong>：{model.id} · {synthetic?"Exact Metadata · Synthetic":"已登记元数据"}<br/>
-        {model.parameters} 参数；{model.layers} 层，{model.kvHeads} 个 KV 头，头维 {model.headDim}<br/>
+        {model.parameters} 参数；{model.layers} 层，{model.architecture === "mla" ? "不适用" : model.kvHeads} 个 KV 头，头维 {model.architecture === "mla" ? "不适用" : model.headDim}<br/>
+        {model.architecture === "mla" && <span>MLA：潜在向量 {model.kvLatentDim} 维 · 位置键 {model.ropeKeyDim} 维<br/></span>}
         <small>{catalog?`${catalog.source} · ${catalog.parameterBasis}`:synthetic?"内置合成目录；不代表真实检查点":"用户提供的项目元数据；未验证外部来源"}</small></li>
       {file&&<><Evidence label="编码张量载荷" record={file.encodedTensors}/><Evidence label="容器文件大小" record={file.containerFile}/></>}
       <li><strong>常驻权重估算</strong>：{size(weights?.after.weightBytes)} · {weights?.diagnostic.category??"Unknown"}<br/>

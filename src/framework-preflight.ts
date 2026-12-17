@@ -1,5 +1,6 @@
 import { assertSettings, type DeploymentSettings, simulateDeployment } from "./deployment.ts";
 import { resolveDeployment } from "./deployment-binding.ts";
+import { hasExpandedArchitecture } from "./domain.ts";
 import {
   type FrameworkId,
   framework,
@@ -160,6 +161,8 @@ export function previewFramework(state: WorkspaceSnapshot, draft: FrameworkDraft
     issues.push({ field: "precision", actual: draft.precision, expected: "fp16 / int8" });
   if (!model) issues.push({ field: "model", actual: draft.model, expected: "登记模型元数据" });
   if (model) {
+    if (hasExpandedArchitecture(model) && !isNewEngine(engine))
+      issues.push({ field: "engine", actual: engine, expected: "vLLM / SGLang（单卡全层 FP16）" });
     for (const issue of frameworkLimits(
       { engine, gpuLayers: gpuLayers ?? model.layers, precision: precision ?? "fp16" },
       model,
@@ -184,6 +187,7 @@ export function previewFramework(state: WorkspaceSnapshot, draft: FrameworkDraft
     required: null,
     margin: null,
     tokenBudget: null,
+    cacheDetail: null,
   };
   let evidence: {
     slots: number | null;
@@ -196,6 +200,7 @@ export function previewFramework(state: WorkspaceSnapshot, draft: FrameworkDraft
     required: number | null;
     margin: number | null;
     tokenBudget: ReturnType<typeof tokenBudget> | null;
+    cacheDetail: ReturnType<typeof frameworkKv> | null;
   } = kvUnknown;
   let note = "";
   if (!issues.length && settings) {
@@ -210,6 +215,23 @@ export function previewFramework(state: WorkspaceSnapshot, draft: FrameworkDraft
     }
   }
   if (!issues.length && settings && isNewEngine(engine) && model) {
+    const obscured = (state.faults ?? []).some(
+      (fault) =>
+        fault.enabled &&
+        fault.kind === "metadata-missing" &&
+        fault.target === settings.modelDeviceId &&
+        Object.hasOwn(model, fault.field),
+    );
+    if (obscured)
+      return {
+        kind: "simulation",
+        engine,
+        settings,
+        issues,
+        binding,
+        evidence,
+        note: "适用的虚拟故障隐藏了模型元数据；权重、缓存及预算未知。可运行以定位故障。",
+      } as const;
     const kv = frameworkKv(engine, settings, model);
     const weights = 2 * model.parameters;
     const active = state.deployment?.status;
@@ -217,6 +239,7 @@ export function previewFramework(state: WorkspaceSnapshot, draft: FrameworkDraft
     evidence = {
       ...kvUnknown,
       slots: kv.slots,
+      cacheDetail: kv,
       logicalTokens: kv.logicalTokens,
       blocksPerSequence: kv.blocksPerSequence,
       paddingBytes: kv.paddingBytes,

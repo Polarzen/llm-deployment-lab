@@ -51,7 +51,10 @@
     "example:phase15": "node examples/phase15.ts",
     "example:phase16": "node examples/phase16.ts",
     "desktop:smoke:frameworks": "electron desktop/diagnosis-smoke.cjs --frameworks",
-    "desktop:smoke:frameworks-restart": "electron desktop/diagnosis-smoke.cjs --frameworks --diagnosis-restart"
+    "desktop:smoke:frameworks-restart": "electron desktop/diagnosis-smoke.cjs --frameworks --diagnosis-restart",
+    "example:phase17": "node examples/phase17.ts",
+    "desktop:smoke:architectures": "electron desktop/diagnosis-smoke.cjs --architectures",
+    "desktop:smoke:architectures-restart": "electron desktop/diagnosis-smoke.cjs --architectures --diagnosis-restart"
   },
   "devDependencies": {
     "@biomejs/biome": "2.3.11",

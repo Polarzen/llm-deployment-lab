@@ -43,7 +43,7 @@ export function FaultPanel({workspace,snapshot,busy}: {
       <label>故障类型<select name="faultKind" value={kind} onChange={event=>setKind(event.target.value as typeof kind)}>{faultKinds.map(value=><option key={value} value={value}>{names[value]}</option>)}</select></label>
       <label>故障 ID<input name="faultId" required maxLength={80} placeholder="fault-1"/></label>
       <Target key={kind} snapshot={snapshot} candidates={candidates} name="faultTarget" title="虚拟设备"/>
-      {kind!=="gpu-unavailable"&&<label>{kind==="engine-conflict"?"冲突版本":kind==="metadata-missing"?"隐藏字段":"压力字节 (B)"}<input name="faultParameter" key={kind} required maxLength={32} placeholder={kind==="engine-conflict"?"v0.0.1":kind==="metadata-missing"?"kvHeads":"67108864"}/></label>}
+      {kind!=="gpu-unavailable"&&<label>{kind==="engine-conflict"?"冲突版本":kind==="metadata-missing"?"隐藏字段":"压力字节 (B)"}<input name="faultParameter" key={kind} required maxLength={32} placeholder={kind==="engine-conflict"?"v0.0.1":kind==="metadata-missing"?"kvHeads / kvLatentDim / ropeKeyDim":"67108864"}/></label>}
       <button disabled={busy||!candidates.length}>添加虚拟故障</button>
     </form>
     <small role="status">{message}</small>

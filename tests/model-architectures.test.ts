@@ -151,3 +151,170 @@ test("P17-15: incompatible scope is rejected atomically; explicit and default FP
   assert.equal(ws.snapshot.resourceProfile?.kvLayout, "f16-f16");
   assert.equal(workspaceContextCapacity(ws.snapshot).status, "bounded");
 });
+
+test("P17-16: virtual registration and JSON converge with direct and shell configuration", () => {
+  const v = setup("sglang");
+  const path = "/model-config.json";
+  const custom = { ...model, id: "local-mla-example" };
+  const write = (path: string, value: object) =>
+    assert(
+      v.ws.dispatch({
+        ...action,
+        type: "EDIT_VIRTUAL_FILE",
+        mode: "write",
+        path,
+        text: JSON.stringify(value),
+      }).ok,
+    );
+  write("/metadata.json", custom);
+  v.shell.execute("model register /metadata.json");
+  assert.throws(() => v.shell.execute("model register /metadata.json"), /already exists/);
+  const data = {
+    engine: "sglang",
+    model: custom.id,
+    context: 8192,
+    parallel: 1,
+    gpuLayers: 32,
+    precision: "fp16",
+    kvLayout: "f16-f16",
+  };
+  for (const invalid of [
+    { ...data, model: "/metadata.json" },
+    { ...data, engineVersion: "next" },
+    { ...data, hostCommand: "ignored" },
+  ]) {
+    write(path, invalid);
+    const before = v.ws.snapshot;
+    assert.throws(() => v.shell.execute(`config apply ${path}`));
+    assert.deepEqual(v.ws.snapshot, before);
+  }
+  write(path, data);
+  v.shell.execute(`config diff ${path}`);
+  v.shell.execute(`config apply ${path}`);
+  const check = (workspace: typeof v.ws) => {
+    const settings = workspace.snapshot.deployment;
+    assert(settings);
+    const result = simulateDeployment(workspace.snapshot, settings);
+    return [
+      settings.model,
+      settings.engine,
+      result.status,
+      ...result.events
+        .filter((e) => e.type === "KV_CACHE_ESTIMATED" || e.type === "RESOURCE_CHECK_COMPLETED")
+        .map((e) => [e.after.kvBytes, e.after.capacity?.gpu]),
+    ];
+  };
+  const direct = setup("sglang");
+  assert(direct.ws.dispatch({ ...action, type: "REGISTER_MODEL", metadata: custom }).ok);
+  const config = direct.ws.snapshot.deployment;
+  assert(config);
+  assert(
+    direct.ws.dispatch({
+      ...action,
+      type: "CONFIGURE_DEPLOYMENT",
+      settings: {
+        engineDeviceId: config.engineDeviceId,
+        modelDeviceId: config.modelDeviceId,
+        model: custom.id,
+        engine: "sglang",
+        context: 8192,
+        parallel: 1,
+        gpuLayers: 32,
+        precision: "fp16",
+      },
+    }).ok,
+  );
+  assert.deepEqual(check(direct.ws), check(v.ws));
+  direct.shell.execute(`model select ${custom.id}`);
+  direct.shell.execute("config set context 8192");
+  assert.deepEqual(check(direct.ws), check(v.ws));
+});
+
+test("P17-18/19: faults respect architecture, unknown is not zero, and historical evidence survives edits", () => {
+  const { ws, shell } = setup("sglang");
+  shell.execute("config set context 8192");
+  const affected = "lab:moe-mla-4b";
+  const current = ws.snapshot.deployment;
+  assert(current);
+  const put = (field: "ropeKeyDim" | "kvLatentDim" | "kvHeads") =>
+    assert(
+      ws.dispatch({
+        ...action,
+        type: "PUT_FAULT",
+        fault: {
+          id: "mask",
+          target: current.modelDeviceId,
+          kind: "metadata-missing",
+          enabled: true,
+          duration: "run",
+          field,
+        },
+      }).ok,
+    );
+  put("ropeKeyDim");
+  shell.execute("simulate");
+  assert.equal(
+    ws.snapshot.deployment?.events.some((e) => e.type === "FAULT_APPLIED"),
+    false,
+  );
+  shell.execute("service stop");
+  shell.execute(`model select ${affected}`);
+  for (const field of ["ropeKeyDim", "kvLatentDim"] as const) {
+    assert(ws.dispatch({ ...action, type: "REMOVE_FAULT", target: "mask" }).ok);
+    put(field);
+    shell.execute("simulate");
+    assert.equal(ws.snapshot.deployment?.events.at(-1)?.type, "MODEL_METADATA_MISSING");
+    assert.equal(ws.snapshot.allocations.length, 0);
+    assert.equal(ws.diagnoses.at(-1)?.modelEvidence.architecture, null);
+    shell.execute("service stop");
+  }
+  assert(ws.dispatch({ ...action, type: "REMOVE_FAULT", target: "mask" }).ok);
+  put("kvHeads");
+  assert(
+    ws.dispatch({
+      ...action,
+      type: "CREATE_DEVICE",
+      device: { id: "peer", kind: "engine", name: "Other service", enabled: true },
+    }).ok,
+  );
+  assert(
+    ws.dispatch({
+      ...action,
+      type: "ALLOCATE",
+      allocations: [
+        {
+          id: "external-budget",
+          deviceId: "gpu",
+          ownerId: "peer",
+          kind: "MODEL_WEIGHTS",
+          method: "analytical",
+          requestedBytes: 287_944_705,
+        },
+      ],
+    }).ok,
+  );
+  shell.execute("simulate");
+  assert.equal(ws.snapshot.deployment?.status, "failed");
+  assert.equal(ws.snapshot.allocations.length, 1);
+  shell.execute("service stop");
+  assert.equal(
+    ws.snapshot.allocations.find((a) => a.id === "external-budget")?.allocatedBytes,
+    287_944_705,
+  );
+  assert(ws.dispatch({ ...action, type: "RELEASE", target: "peer" }).ok);
+  assert.equal(ws.snapshot.allocations.length, 0);
+  shell.execute("simulate");
+  assert.equal(ws.snapshot.deployment?.status, "ready");
+  const history = ws.diagnoses;
+  assert.equal(history.length, 2);
+  assert.deepEqual(
+    history.map((row) => [row.status, row.modelEvidence.architecture]),
+    [
+      ["failed", "mla"],
+      ["ready", "mla"],
+    ],
+  );
+  shell.execute("service stop");
+  shell.execute("model select gqa");
+  assert.deepEqual(ws.diagnoses, history);
+});

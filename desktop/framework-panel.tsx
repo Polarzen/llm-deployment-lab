@@ -6,13 +6,13 @@ import type { WorkspaceSnapshot } from "../src/workspace.ts";
 const number = (value: number | null) => value === null ? "Unknown" : value.toLocaleString("en-US");
 const bytes = (value: number | null) => value === null ? "Unknown" : number(value) + " B";
 const fields: Record<string,string> = { gpuLayers:"GPU 层", precision:"权重精度", kvLayout:"K/V 布局", context:"上下文", parallel:"并发", model:"模型", deployment:"部署配置" };
-export function FrameworkPanel({ state, draft, locked, repair, locate, cancel }:{
+export function FrameworkPanel({ state, draft, locked, repair, locate, cancel, result }:{
   state:WorkspaceSnapshot; draft:FrameworkDraft; locked:boolean;
+  result: ReturnType<typeof previewFramework>;
   repair:(field:string,value:string)=>void; locate:(id:string,software:string)=>void; cancel:()=>void;
 }) {
   const [sample,setSample]=useState<ReferenceSelection>("current");
   const candidate=framework(draft.engine);
-  const result=previewFramework(state,draft);
   const baseline=state.deployment;
   const applied=baseline?.engine;
   const differences=baseline?Object.entries(draft).filter(([field,value])=>String(baseline[field as keyof FrameworkDraft]??"")!==value):[];

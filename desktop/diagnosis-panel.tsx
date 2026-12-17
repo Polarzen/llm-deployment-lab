@@ -335,6 +335,7 @@ export function DiagnosisPanel({
             <summary>全部资源与提交依据</summary>
             终态 {end.type} · {run.checkRule}
             {run.frameworkEvidence&&<div>{run.framework} · {run.engineVersion} · {run.rule} · 逻辑 Token {run.frameworkEvidence.logicalTokens??"Unknown"} · 槽位 {run.frameworkEvidence.slots??"Unknown"} · 填充 {bytes(run.frameworkEvidence.paddingBytes)}</div>}
+              {run.modelEvidence.architecture && <div data-testid="diagnosis-architecture">{run.modelEvidence.id} · {run.modelEvidence.architecture.toUpperCase()}{run.modelEvidence.experts && <> · 活跃参数 {run.modelEvidence.experts.active.toLocaleString("en-US")} / {run.modelEvidence.experts.total.toLocaleString("en-US")}</>}{run.modelEvidence.architecture === "mla" && <> · 潜在向量 {bytes(run.modelEvidence.latentBytes)} · 位置键 {bytes(run.modelEvidence.ropeKeyBytes)}</>}</div>}
             {run.accounts.map((a) => (
               <Bill key={a.pool} run={run} account={a} />
             ))}
@@ -401,6 +402,7 @@ export function DiagnosisPanel({
                       <div>
                         预算差变化 {signed(d.delta)} {d.deltaReason}
                         {d.budgetComponents ? <div>可用预算 {signed(d.budgetComponents.available)} · 系统预留 {signed(d.budgetComponents.reserved)} · 其他占用 {signed(d.budgetComponents.occupied)} · 生效故障压力 {signed(d.budgetComponents.pressure)}</div> : <div>预算来源不可比：{d.budgetCause}</div>}
+                          {d.cacheDelta!==null&&<div data-testid="diagnosis-cache-delta" data-bytes={d.cacheDelta}>同规则同输入的缓存需求变化 {signed(d.cacheDelta)}</div>}
                         {d.demandDelta!==null&&<div>同池字节观察（含模拟规则变化）：需求 {signed(d.demandDelta)} · 预算差 {signed(d.budgetDelta)} · 新增 {signed(d.committedDelta)}</div>}
                       </div>
                       {(() => {const evidence=history.map((r, j) => (

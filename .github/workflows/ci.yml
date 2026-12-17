@@ -35,6 +35,7 @@ jobs:
       - run: npm run example:phase14
       - run: npm run example:phase15
       - run: npm run example:phase16
+      - run: npm run example:phase17
 
       - name: Install checksum-verified desktop runtime
         if: runner.os == 'Windows'
@@ -108,6 +109,12 @@ jobs:
       - name: Verify framework comparison after independent restart
         if: runner.os == 'Windows'
         run: npm run desktop:smoke:frameworks-restart
+      - name: Verify architecture UI at three viewport sizes on Windows
+        if: runner.os == 'Windows'
+        run: npm run desktop:smoke:architectures
+      - name: Verify architecture UI in an independent Electron process
+        if: runner.os == 'Windows'
+        run: npm run desktop:smoke:architectures-restart
       - name: Preserve Windows GUI evidence
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -140,6 +147,9 @@ jobs:
             docs/evidence/phase14/
             dist/desktop-smoke/phase15-*.json
             dist/desktop-smoke/phase16-*.json
+            dist/desktop-smoke/phase17-*.json
+            docs/PHASE_17_EXPERIMENTS.md
+            docs/PHASE_17_TEST_REPORT.md
             dist/desktop-smoke/phase16-*-example.llmlab
             examples/phase1-reference-v1.llmlab
             examples/phase2-migration/traced-ab-v2.llmlab
