@@ -290,6 +290,8 @@ function checkBaseline(report: ReadableReport) {
           "Catalog revision is unsupported",
           "unsupported",
         );
+      if (Object.keys(m.geometry).length !== 8)
+        fail("baseline.model.geometry", "Unexpected fields in pinned catalog geometry");
       for (const key of [
         "architecture",
         "parameters",
@@ -546,7 +548,7 @@ function verifyProjectedEvidence(
         fail(`${label}.${field}`, "Cache bytes disagree with supported full-window rule");
   }
   const knownKv = kv?.kvBytes ?? p.kvBytes;
-  if (knownKv !== null && p.conclusion !== "device-unavailable") {
+  if (knownKv !== null) {
     const g = BigInt(s.gpuLayers),
       layers = BigInt(m.layers);
     const gpu = (w * g) / layers + (BigInt(knownKv) * g) / layers;
@@ -586,8 +588,7 @@ function verifyProjectedEvidence(
       fail(`${label}.resources.${pool}`, "Pool metadata disagrees with topology and reservations");
     if (
       row.capacityBytes !== null &&
-      (row.effectivePressureBytes !== null ||
-        (row.budgetBytes !== null && p.conclusion !== "device-unavailable"))
+      (row.effectivePressureBytes !== null || row.budgetBytes !== null)
     ) {
       const pressure = b.faults
         .filter(
@@ -605,10 +606,10 @@ function verifyProjectedEvidence(
           `${label}.resources.${pool}.effectivePressureBytes`,
           "Pressure does not match capped active reservations",
         );
+      const unavailable = pool === "gpu" && p.conclusion === "device-unavailable";
       if (
         row.budgetBytes !== null &&
-        p.conclusion !== "device-unavailable" &&
-        BigInt(row.budgetBytes) !== available - effective
+        BigInt(row.budgetBytes) !== (unavailable ? 0n : available - effective)
       )
         fail(
           `${label}.resources.${pool}.budgetBytes`,

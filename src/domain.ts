@@ -175,13 +175,22 @@ export function parseModel(raw: unknown): ModelProfile {
     };
     expertParameters(base);
   }
-  if (architecture === "mla")
+  if (architecture === "mla") {
+    const kvLatentDim = integer(data.kvLatentDim, "kvLatentDim", code);
+    const ropeKeyDim = integer(data.ropeKeyDim, "ropeKeyDim", code);
+    const limit = BigInt(Number.MAX_SAFE_INTEGER);
+    if (
+      2n * BigInt(layers) * (BigInt(kvLatentDim) + BigInt(ropeKeyDim)) > limit ||
+      2n * BigInt(parameters) > limit
+    )
+      fail(code, "Fixed MLA cache or FP16 weight bytes exceed the safe integer range.");
     return {
       ...base,
       architecture,
-      kvLatentDim: integer(data.kvLatentDim, "kvLatentDim", code),
-      ropeKeyDim: integer(data.ropeKeyDim, "ropeKeyDim", code),
+      kvLatentDim,
+      ropeKeyDim,
     };
+  }
   const kvHeads = integer(data.kvHeads, "kvHeads", code);
   const headDim = integer(data.headDim, "headDim", code);
   if (BigInt(hidden) !== BigInt(heads) * BigInt(headDim)) {

@@ -92,56 +92,70 @@ function shapeRow(
             ? "right-not-run"
             : "both-executed";
   const pair = done(l) && done(r) ? ([l, r] as const) : null;
-  const measured = pair
-    ? [
-        ...rootFields.map((name) => ({
-          name,
-          ...delta(pair[0][name], pair[1][name], incompatible),
-        })),
-        ...(expanded
-          ? (["latentBytes", "ropeKeyBytes", "bytesPerSlot"] as const).map((name) => ({
-              name,
-              ...delta(
-                pair[0].modelEvidence?.cache?.[name] ?? null,
-                pair[1].modelEvidence?.cache?.[name] ?? null,
-                incompatible,
-              ),
-            }))
-          : []),
-      ]
-    : [];
-  const resources = pair
-    ? pools.map((name) => {
-        const left = pair[0].resources[name],
-          right = pair[1].resources[name];
-        const budget = delta(left.budgetBytes, right.budgetBytes, incompatible);
-        const required = delta(left.requiredBytes, right.requiredBytes, incompatible);
-        const margin = delta(left.differenceBytes, right.differenceBytes, incompatible);
-        const cause =
-          budget.difference === null || required.difference === null
-            ? "insufficient-evidence"
-            : budget.difference === 0
-              ? required.difference === 0
-                ? "unchanged"
-                : "demand-only"
-              : required.difference === 0
-                ? "budget-only"
-                : "budget-and-demand";
-        return {
-          name,
-          cause,
-          fields: fields.map((field) => ({
-            field,
-            ...delta(left[field], right[field], incompatible),
+  const leftSample = done(l) ? l : null;
+  const rightSample = done(r) ? r : null;
+  const measured =
+    leftSample || rightSample
+      ? [
+          ...rootFields.map((name) => ({
+            name,
+            ...delta(leftSample?.[name] ?? null, rightSample?.[name] ?? null, incompatible),
           })),
-          deltaConserved:
-            budget.difference === null || required.difference === null || margin.difference === null
-              ? null
-              : BigInt(margin.difference) ===
-                BigInt(budget.difference) - BigInt(required.difference),
-        };
-      })
-    : [];
+          ...(expanded
+            ? (["latentBytes", "ropeKeyBytes", "bytesPerSlot"] as const).map((name) => ({
+                name,
+                ...delta(
+                  leftSample?.modelEvidence?.cache?.[name] ?? null,
+                  rightSample?.modelEvidence?.cache?.[name] ?? null,
+                  incompatible,
+                ),
+              }))
+            : []),
+        ]
+      : [];
+  const resources =
+    leftSample || rightSample
+      ? pools.map((name) => {
+          const left = leftSample?.resources[name],
+            right = rightSample?.resources[name];
+          const budget = delta(left?.budgetBytes ?? null, right?.budgetBytes ?? null, incompatible);
+          const required = delta(
+            left?.requiredBytes ?? null,
+            right?.requiredBytes ?? null,
+            incompatible,
+          );
+          const margin = delta(
+            left?.differenceBytes ?? null,
+            right?.differenceBytes ?? null,
+            incompatible,
+          );
+          const cause =
+            budget.difference === null || required.difference === null
+              ? "insufficient-evidence"
+              : budget.difference === 0
+                ? required.difference === 0
+                  ? "unchanged"
+                  : "demand-only"
+                : required.difference === 0
+                  ? "budget-only"
+                  : "budget-and-demand";
+          return {
+            name,
+            cause,
+            fields: fields.map((field) => ({
+              field,
+              ...delta(left?.[field] ?? null, right?.[field] ?? null, incompatible),
+            })),
+            deltaConserved:
+              budget.difference === null ||
+              required.difference === null ||
+              margin.difference === null
+                ? null
+                : BigInt(margin.difference) ===
+                  BigInt(budget.difference) - BigInt(required.difference),
+          };
+        })
+      : [];
   const stageDifference = pair
     ? pair[0].events.findIndex(
         (e, i) =>
