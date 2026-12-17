@@ -45,6 +45,8 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     await until(el("[name=engine]")+"?.value==='llama.cpp'");
     await apply("sglang");
     const rev=await revision();
+    const layout=await js("(()=>{const q=s=>document.querySelector(s).getBoundingClientRect();return [q('.layout').bottom,q('.scheduling-slot').top,q('.scheduling-slot').bottom,q('.foot').top,q('.foot').height]})()");
+    assert(layout[0]<=layout[1]+1&&layout[2]<=layout[3]+1&&layout[4]>=125,JSON.stringify(layout));
     await show();
     await named("载入四请求示例");
     await compare(6,4,5);

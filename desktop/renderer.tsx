@@ -466,7 +466,9 @@ function App(){
         <div className="resources divider" id="deployment-ledger" tabIndex={-1} data-gpu-allocated={snapshot.allocations.filter(a=>snapshot.devices.some(d=>d.id===a.deviceId&&d.kind==="gpu")).reduce((n,a)=>n+a.allocatedBytes,0)}><h2>资源账本</h2>{snapshot.devices.filter(d=>d.capacityBytes!==undefined).map(d=><div key={d.id}>{label(d)}: {bytes(snapshot.allocations.filter(a=>a.deviceId===d.id).reduce((n,a)=>n+a.allocatedBytes,0))} / {bytes(d.capacityBytes??0)}</div>)}{deployment?.status === "ready" && !deployment.events.at(-1)?.after.capacity?.storage && <small>已建模内存项通过，存储未验证</small>}<small>理论估算；吞吐和真实运行时开销未知</small></div>
       </aside>
     </div>
-<RequestSchedulingPanel key={"scheduling-"+configSession+":"+project.active} snapshot={snapshot} scene={project.active} returnToDeployment={()=>focusControl("[name=engine]")}/>
+    <div className="scheduling-slot" hidden={sweepOpen}>
+      <RequestSchedulingPanel key={"scheduling-"+configSession+":"+project.active} snapshot={snapshot} scene={project.active} returnToDeployment={()=>focusControl("[name=engine]")}/>
+    </div>
     <div className="foot"><section className="panel"><h2>Deployment Shell</h2><Console workspace={workspace}/></section>
       <TimelinePanel request={request?.epoch===epoch?request:undefined} locate={locate} back={()=>back(eventOrigin)} key={"timeline-"+configSession+"-"+epoch} scene={scene} snapshot={snapshot}/>
     </div>
