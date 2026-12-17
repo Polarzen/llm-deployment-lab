@@ -22,7 +22,7 @@ export function ResourcePanel({snapshot}:{snapshot:WorkspaceSnapshot}){
   const check=events.find(e=>e.type==="RESOURCE_CHECK_COMPLETED");
   const file=model&&plan?virtualModelFileEvidence(model.id,model.parameters,plan.precision):null;
   const catalog=referenceModels.find(item=>item.id===model?.id);
-  const synthetic=Boolean(model && ["dense","gqa","synthetic-mqa"].includes(model.id));
+  const synthetic=Boolean(model && ["dense","gqa","synthetic-mqa","lab:moe-gqa-4b","lab:moe-mla-4b"].includes(model.id));
   return <details className="fields divider" data-testid="resource-evidence">
     <summary>资源估算与依据 · Simulation</summary>
     <small>{isNewEngine(plan?.engine)?framework(plan.engine).rule:resourceRules} · 本地解析与公式推导，无实测标定</small>

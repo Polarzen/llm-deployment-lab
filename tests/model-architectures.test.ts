@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { type ContextCapacity, queryContextCapacity } from "../src/context-capacity.ts";
 import { simulateDeployment, workspaceContextCapacity } from "../src/deployment.ts";
 import { defaultConfig, expertParameters, parseModel, weightBytes } from "../src/domain.ts";
-import { frameworkKv } from "../src/inference-frameworks.ts";
+import { frameworkKv, tokenBudget } from "../src/inference-frameworks.ts";
 import { workspaceModels } from "../src/model-registry.ts";
 import { createReferenceWorkspace } from "../src/reference-workspace.ts";
 import { WorkspaceShell } from "../src/workspace-shell.ts";
@@ -131,6 +132,49 @@ test("P17-10..14: exact MLA components, per-sequence blocks, bounds, and ±1 B",
     );
   }
 });
+test("P17-14: explicit sub-slot limits on both engines and unknown budgets", () => {
+  const weights = 8_000_000_000;
+  for (const frameworkEngine of ["vllm", "sglang"] as const) {
+    const neededAtOne: number =
+      weights + frameworkKv(frameworkEngine, { context: 1, parallel: 1 }, model).kvBytes;
+    const lookup: (vram: number, maxContext?: number) => ContextCapacity = (
+      vram: number,
+      maxContext: number = model.maxContext,
+    ): ContextCapacity =>
+      queryContextCapacity({
+        config: {
+          ...defaultConfig,
+          hardware: { ...defaultConfig.hardware, vram },
+          model: model.id,
+          context: 1,
+          parallel: 1,
+          gpuLayers: 32,
+          precision: "fp16",
+        },
+        model: { ...model, maxContext },
+        frameworkEngine,
+        storageFileBytes: null,
+      });
+    for (const vram of [weights - 1, weights, neededAtOne - 1]) {
+      assert.equal(lookup(vram).status, "no-feasible-context");
+    }
+    for (const vram of [neededAtOne, neededAtOne + 1]) {
+      const cap = lookup(vram);
+      assert.equal(cap.status, "bounded");
+      assert.equal(cap.max.capacity.gpu.requiredBytes, neededAtOne);
+      assert.equal(cap.max.capacity.gpu.availableBytes, vram);
+    }
+    const cap: ContextCapacity = lookup(8_589_934_592, 256);
+    assert.equal(cap.status, "bounded");
+    assert.equal(cap.max.context, 256);
+    assert.equal(cap.next, null);
+    assert.deepEqual(cap.limitedBy, ["model-limit"]);
+  }
+  assert.deepEqual(tokenBudget(null, weights, 36_864), { status: "unknown", slots: null });
+  assert.equal(tokenBudget(weights, weights, 36_864).slots, 0);
+  assert.equal(tokenBudget(weights - 1, weights, 36_864).status, "weights-exceed");
+});
+
 test("P17-15: incompatible scope is rejected atomically; explicit and default FP16 agree", () => {
   const { ws, shell } = setup("sglang");
   shell.execute("model select lab:moe-mla-4b");

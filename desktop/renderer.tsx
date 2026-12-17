@@ -434,7 +434,7 @@ function App(){
           <Target snapshot={snapshot} candidates={engineDevices} name="engineDeviceId" title="引擎设备" initial={selectedEngine}/>
           <Target snapshot={snapshot} candidates={modelDevices} name="modelDeviceId" title="模型设备" initial={selectedModel}/>
           <label>推理框架<select name="engine" aria-label="推理框架" disabled={editBlocked} defaultValue={deployment?.engine??"llama.cpp"}>{frameworkCatalog.map(row=><option key={row.id} value={row.id}>{row.label}</option>)}</select></label>
-          {candidateDraft&&currentPreview&&<FrameworkPanel result={currentPreview} key={configSession+":"+candidateDraft.engine} state={snapshot} draft={candidateDraft} locked={editBlocked} cancel={()=>setFormField("engine",deployment?.engine??"llama.cpp")} repair={(field,value)=>{
+          {candidateDraft&&currentPreview&&<FrameworkPanel result={currentPreview} key={configSession+":"+candidateDraft.engine} state={snapshot} draft={candidateDraft} locked={editBlocked} locateField={field=>focusControl("[name="+JSON.stringify(field)+"]")} cancel={()=>setFormField("engine",deployment?.engine??"llama.cpp")} repair={(field,value)=>{
             if(field==="kvLayout"){const panel=document.querySelector<HTMLDetailsElement>("[data-testid=phase3-resources]");if(panel)panel.open=true;focusControl("[aria-label="+JSON.stringify("K/V 布局")+"]");}
             else setFormField(field,value);
           }} locate={(id,software)=>{registration.current={id,software};if(selected===id){registration.current=null;focusControl(software?"[data-register="+JSON.stringify(software)+"]":"#edit-target");}else setSelected(id);}}/>}

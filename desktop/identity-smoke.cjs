@@ -449,6 +449,8 @@ module.exports = async function identityWindow({
     ["qwen3-32b", "Qwen3-32B"],
     ["qwen2.5-72b", "Qwen2.5-72B"],
     ["synthetic-mqa", "合成 MQA · 4B"],
+    ["lab:moe-gqa-4b", "合成 MoE GQA · 4B"],
+    ["lab:moe-mla-4b", "合成 MoE MLA · 4B"],
   ];
   for (const list of Object.values(raw.catalog))
     assert.deepEqual(
