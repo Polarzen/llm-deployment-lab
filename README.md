@@ -1,5 +1,13 @@
 # llm-deployment-lab
 
+## Phase 18 · 共享前缀与 KV 容量 · Simulation
+
+打开「参考实验」，在虚拟 OS 登记 SGLang 与 vLLM。选择「合成 MoE MLA · 4B」、8 GiB、全 32 层 FP16、上下文 8192、并发 2。前缀填 0，应用并运行：缺 14,045,184 B，账本新增 0 B。Reset 后点「查最小前缀」，SGLang 填入 381 Token 恰满；Stop 后换 vLLM，381 仅共享 368 槽，改为 384 才通过。固定公共前缀 4096 Token 后，最大上下文分别为 SGLang 10049、vLLM 10048。
+
+「缓存布局」区分公共槽、私有前缀尾部、私有后缀和末块填充。「查看账单」核对实际分配，不把需求减少当作已释放显存。保存可附属轨迹；重开处于停止状态，支持隔离重放。模型规格 B 表示十亿参数，账本 B 为字节。所有数值均为离线合成结果，不代表真实缓存命中、延迟或吞吐。
+
+[任务书](docs/roadmap/PHASE_18_GOAL.zh-CN.md) · [验收索引](docs/PHASE_18_EXPERIMENTS.md) · [测试报告](docs/PHASE_18_TEST_REPORT.md) · [交付](docs/PHASE_18_FINAL_REPORT.md)
+
 ## Phase 17 · MoE 与 MLA 部署预算 · Simulation
 
 打开「参考实验」，保留 8 GiB 虚拟 GPU，定位操作系统登记 SGLang。用全 32 层 FP16、上下文 8192、并发 1，按顺序运行「合成 GQA · 4B」「合成 MoE GQA · 4B」「合成 MoE MLA · 4B」，每次先 Reset 或 Stop 再改模型。

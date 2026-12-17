@@ -28,3 +28,7 @@ Use engine set vllm or engine set sglang on a valid idle configuration after vir
 ## Phase 17 扩展
 
 model list、model show、model select 识别两个完整合成 ID；resource explain、capacity context 与 simulate 使用与桌面相同的 Workspace 核心。参考条目不可启动。 详见[模型架构与部署内存](MODEL_ARCHITECTURES.md)。
+
+## Phase 18：虚拟 Shell
+
+`config set sharedPrefixTokens 381` 修改合法的正式部署配置；`capacity prefix` 只读求最小前缀，并清除上次上下文待应用预览；`capacity context` 保持 S 固定。均为受限虚拟 Shell，不解释宿主命令或读取实际缓存。

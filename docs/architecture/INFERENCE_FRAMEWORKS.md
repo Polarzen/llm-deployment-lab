@@ -28,3 +28,9 @@ vLLM 的 block-size、max-model-len、max-num-seqs 分别涉及块粒度、逻�
 ## Phase 17 扩展
 
 vLLM 与 SGLang 的同一槽位规则用于合成 MoE/MLA，但每槽按模型几何选择公式。MLA 不支持旧引擎、部分 GPU 层或混合精度。只读 DeepSeek-V3 参考不改变 DeepInfer 的模型身份检查。 详见[模型架构与部署内存](MODEL_ARCHITECTURES.md)。
+
+## Phase 18：共享前缀规则
+
+`shared-prefix-v1` 只用于同一合成部署、单 GPU 全层 FP16 的 vLLM 与 SGLang。vLLM 粒度 16，SGLang 粒度 1；不改变原有框架标识或其余能力。C 为上下文、P 为并发、S 为声明公共前缀、B 为分配粒度。D=B×ceil(C/B)，E=B×floor(S/B)，N₀=P×D，N=N₀−(P−1)×E，U=P×(D−C)，R=S−E。R 已含在私有槽，填充不是 N−P×C。
+
+2026-12-17 核对 [vLLM 前缀缓存设计](https://docs.vllm.ai/en/stable/design/prefix_caching/)、[SGLang HiCache](https://docs.sglang.io/docs/advanced_features/hicache_design) 和任务书固定版本实现。这些来源说明块与前缀组织；Lab 的粒度、预算及结果是明确的合成假设，不保证任何真实版本的行为、缓存命中或性能。

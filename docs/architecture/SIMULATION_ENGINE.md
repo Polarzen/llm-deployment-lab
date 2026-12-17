@@ -48,3 +48,7 @@ New frameworks use the same stage numbers, fault and transactional reservation b
 ## Phase 17 扩展
 
 新增架构复用既有阶段顺序。权重事件、缓存事件扩展专有证据；失败不提交资源。最近两次历史保存独立模型快照，不用新草稿替换历史。 详见[模型架构与部署内存](MODEL_ARCHITECTURES.md)。
+
+## Phase 18：事件与账本
+
+正 S 在既有 KV 估算事件中补充固定规则和槽位证据，资源检查使用实际物理槽。成功只提交一次权重与物理 KV，失败不提交，停止仅释放该运行所有者。不为预检或试算单独开启运行；最近两次运行各自保留快照，只有其他输入、预算和已命中故障相同才能仅归因于 S。
