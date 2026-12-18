@@ -109,6 +109,8 @@ textarea{border:1px solid var(--border)}
 button:enabled:hover,#adapter-panel button:enabled:hover,button[aria-pressed=true],#adapter-panel button[aria-pressed=true]{background:var(--selected);border-color:var(--accent)}
 :disabled,#adapter-panel :disabled,button:disabled,#adapter-panel button:disabled,input[readonly]{opacity:1;color:var(--muted);background:var(--panel);border-style:dashed}
 :focus-visible,#adapter-panel :focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+/* The topology inspector receives focus programmatically after either input modality. */
+#located:focus{outline:3px solid var(--focus);outline-offset:-3px}
 [aria-invalid=true],#adapter-panel [aria-invalid=true]{border-color:var(--error)}
 #adapter-panel .ad-layout{grid-column:1/-1}
 #adapter-panel .ad-layout select{max-width:32rem}

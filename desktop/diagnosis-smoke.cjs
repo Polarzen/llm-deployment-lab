@@ -81,7 +81,7 @@ async function run() {
     }
     console.log(
       await js(
-        "JSON.stringify([document.activeElement.outerHTML.slice(0,120),...['.canvas','.react-flow__viewport','.react-flow__node.located.selected'].map(s=>document.querySelector(s)?.getBoundingClientRect())])",
+        "JSON.stringify([document.activeElement.outerHTML.slice(0,120),document.activeElement.matches(':focus-visible'),getComputedStyle(document.activeElement).outline,document.activeElement.getBoundingClientRect(),[innerWidth,innerHeight],...['.canvas','.react-flow__viewport','.react-flow__node.located.selected'].map(s=>document.querySelector(s)?.getBoundingClientRect())])",
       ),
     );
     await shot("debug", ".canvas");
@@ -154,7 +154,9 @@ async function run() {
     const condition =
       "document.activeElement===" +
       el(s) +
-      " && (()=>{const e=document.activeElement,r=e.getBoundingClientRect();return e.matches(':focus-visible')&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth})()";
+      " && (()=>{const e=document.activeElement,r=e.getBoundingClientRect(),c=getComputedStyle(e);" +
+      "const ring=e.id==='located'?c.outlineStyle==='solid'&&parseFloat(c.outlineWidth)>=2:e.matches(':focus-visible');" +
+      "return ring&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth})()";
     await until(condition, "visible keyboard focus: " + s);
     return js(condition);
   }

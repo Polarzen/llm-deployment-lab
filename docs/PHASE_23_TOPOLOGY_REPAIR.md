@@ -13,4 +13,5 @@
 
 - npm run check：包含 GPU、RAM、存储目标映射，未知/不可用/过期证据拒绝，以及 GPU 阈值差 1 B 仍失败、精确达标才就绪。
 - npm run desktop:build
+- 拓扑定位面板获得程序化焦点时提供明确边框；冒烟测试同时检查真实焦点、可见边框和视口位置。
 - npm run desktop:smoke:diagnosis 和 npm run desktop:smoke:diagnosis-restart：Windows Electron 从空白工作区组装拓扑，在 1040 × 760 窗口与 125% 缩放下通过键盘定位 GPU；核对虚拟容量 8,589,934,592 B、需求 9,073,741,824 B、检查缺口 483,807,232 B；相同容量和未应用部署草稿不得触发重试。最终改为 12 GiB 后从同一界面重新部署，检查 ready 与资源账本，比较独立进程的标准化结果。
