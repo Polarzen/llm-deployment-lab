@@ -451,8 +451,19 @@ async function run() {
     await expectAttr(panel+" [data-sensitivity-scope]","data-sensitivity-scope",kind);
   };
   const startSequence = async () => {
-    await click(action("example"));
-    await until(el(row(7)));
+    try {
+      await click(action("example"));
+      await until(el(row(7)));
+    } catch (error) {
+      const stem=path.join(dir,"p21-sensitivity-failure-"+process.pid);
+      const state=await js(`(()=>{const action=${el(action("example"))},focus=document.activeElement;
+        const r=action?.getBoundingClientRect(),hit=r&&document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+        return {viewport:[innerWidth,innerHeight],scroll:[scrollX,scrollY],rows:Array.from(document.querySelectorAll("[data-sequence-row]"),n=>n.dataset.sequenceRow),button:{label:action?.innerText,disabled:action?.disabled,bounds:r?.toJSON(),hit:hit?.outerHTML.slice(0,180)},focus:focus?.outerHTML.slice(0,180)};})()`).catch(()=>null);
+      console.error("P21 sensitivity failure",JSON.stringify({restart,state}));
+      await fs.writeFile(stem+".json",JSON.stringify({restart,pid:process.pid,state,error:String(error)},null,2)).catch(()=>{});
+      await view.capturePage().then(image=>fs.writeFile(stem+".png",image.toPNG())).catch(()=>{});
+      throw error;
+    }
     assert.equal(await tally(),7);
     await expectAttr(tx("toggle"),"aria-expanded",false);
     assert(!await shown(panel), "No analysis from a previous sequence/process may open automatically");

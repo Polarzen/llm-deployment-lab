@@ -39,6 +39,7 @@ jobs:
       - run: npm run example:phase18
       - run: npm run example:phase19
       - run: npm run example:phase20
+      - run: npm run example:phase21
 
       - name: Install checksum-verified desktop runtime
         if: runner.os == 'Windows'
@@ -125,7 +126,7 @@ jobs:
         if: runner.os == 'Windows'
         run: npm run desktop:smoke:prefix-restart
       - name: Preserve Windows GUI evidence
-        if: runner.os == 'Windows'
+        if: ${{ always() && runner.os == 'Windows' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: windows-desktop-evidence
@@ -143,6 +144,7 @@ jobs:
             dist/desktop-smoke/phase10-results.json
             dist/desktop-smoke/phase10-restart.json
             docs/PHASE_10_EXPERIMENTS.md
+            dist/desktop-smoke/p21-sensitivity-failure-*.json
             dist/desktop-smoke/phase11-results.json
             dist/desktop-smoke/phase11-restart.json
             dist/desktop-smoke/phase10-visible*.json
@@ -205,6 +207,10 @@ jobs:
           path: |
             dist/desktop-smoke/phase19-*.json
             dist/desktop-smoke/p19-*.png
+            dist/desktop-smoke/phase21-*.json
+            dist/desktop-smoke/p21-*.png
+            docs/PHASE_21_EXPERIMENTS.md
+            docs/PHASE_21_TEST_REPORT.md
             dist/desktop-smoke/phase20-*.json
             dist/desktop-smoke/p20-*.png
             docs/PHASE_20_EXPERIMENTS.md

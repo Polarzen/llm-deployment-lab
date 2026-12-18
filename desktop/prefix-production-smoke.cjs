@@ -81,11 +81,11 @@ async function main() {
       const image=await cdp("Page.captureScreenshot",{format:"png"});
       await fs.writeFile(path.join(out,(prefix??(scheduling?"p19-production-":"p18-production-"))+label+".png"),Buffer.from(image.data,"base64"));
     }
-    async function dialog(label){
+    async function dialog(label,target=file){
       // A native modal may stop the renderer while the browser remains responsive.
       const activation=button(label);
       const script=await fs.readFile(path.resolve("desktop/prefix-production-dialog.ps1"),"utf8");
-      const command="& {\n"+script+"\n} -Owner "+pid+" -File '"+file.replaceAll("'","''")+"'"+(label==="保存 / 另存为"?" -Saving":"");
+      const command="& {\n"+script+"\n} -Owner "+pid+" -File '"+target.replaceAll("'","''")+"'"+(label==="保存 / 另存为"?" -Saving":"");
       try {
         const [, status] = await Promise.all([activation,exec("powershell.exe",["-NoProfile","-EncodedCommand",Buffer.from(command,"utf16le").toString("base64")],{timeout:16000})]);
         console.log(label, status.stdout.trim());
@@ -131,14 +131,14 @@ async function main() {
         return await js('['+fixed+','+continuous+'].map(n=>({last:n.dataset.last,wait:n.dataset.wait,active:n.dataset.active,remaining:n.dataset.remaining}))');
       }
       const p20 = 'document.querySelector("[data-testid=prefill-result]")';
+      const set = async (label,val) => {
+        const sel='document.querySelector('+JSON.stringify('[aria-label="'+label+'"]')+')';
+        await js(`(()=>{const e=${sel};
+          const proto=e instanceof HTMLSelectElement?HTMLSelectElement.prototype:HTMLInputElement.prototype;
+          Object.getOwnPropertyDescriptor(proto,"value").set.call(e,${JSON.stringify(String(val))});
+          e.dispatchEvent(new Event(e instanceof HTMLSelectElement?"change":"input",{bubbles:true}));})()`);
+      };
       async function runPrefill() {
-        const set = async (label,val) => {
-          const sel='document.querySelector('+JSON.stringify('[aria-label="'+label+'"]')+')';
-          await js(`(()=>{const e=${sel};
-            const proto=e instanceof HTMLSelectElement?HTMLSelectElement.prototype:HTMLInputElement.prototype;
-            Object.getOwnPropertyDescriptor(proto,"value").set.call(e,${JSON.stringify(String(val))});
-            e.dispatchEvent(new Event(e instanceof HTMLSelectElement?"change":"input",{bubbles:true}));})()`);
-        };
         await set("对照视角","prefill");
         await button("载入三请求示例");
         await set("实验公共前缀",0);
@@ -161,6 +161,28 @@ async function main() {
       const beforePrefill=await runPrefill();
       await shot("before-close","[data-testid=prefill-chunked]","p20-production-");
       assert(!JSON.stringify(project).includes("prefill-budget-v1"));
+      const activeFile=path.join(dir,"phase21-active.llmlab");
+      const coverageRoot='document.querySelector("[data-testid=kv-coverage]")';
+      const inspectCoverage=async()=>{
+        await set("每步预算 T",5);
+        await set("实验公共前缀",1);
+        await set("C 输入 Token",2);
+        await button("比较调度");
+        await button("下一步");
+        await button("下一步");
+        await wait(()=>js(p20+'?.dataset.step==="2"'),"distinct active experiment");
+        await js('void '+coverageRoot+'.querySelector("summary").click()');
+        await button("写入后、释放前");
+        const data=await js('Array.from('+coverageRoot+'.querySelectorAll("[data-phase]"),e=>[e.dataset.reserved,e.dataset.written,e.dataset.phase])');
+        assert.deepEqual(data,[["16","11","write"],["16","11","write"]]);
+        return data;
+      };
+      const coverageBefore=await inspectCoverage();
+      await shot("active-save","[data-testid=kv-chunked]","p21-production-");
+      await dialog("保存 / 另存为",activeFile);
+      const liveBytes=await wait(async()=>{try {return await fs.readFile(activeFile,"utf8");}catch(e){if(e.code==="ENOENT")return null;throw e;}},"active experiment file");
+      const liveProject=JSON.parse(liveBytes);
+      assert.deepEqual(liveProject,project);
       const firstPid=pid;
       // Close the real production window and wait for the owning process to exit.
       await cdp("Browser.close").catch(error=>{
@@ -173,16 +195,26 @@ async function main() {
       assert.notEqual(pid,firstPid);
       assert.equal(await js('Boolean('+result+')'),false);
       console.log("Phase 19 production native open");
-      await dialog("打开");
+      await dialog("打开",activeFile);
       await wait(()=>js('document.querySelector("[name=sharedPrefixTokens]")?.value==="384"'),"native open");
       assert.equal(await js('Boolean('+result+')'),false);
       assert.equal(await js('Boolean('+p20+')'),false);
+      assert.equal(await js('Boolean('+coverageRoot+')'),false);
+      assert.equal(await fs.readFile(activeFile,"utf8"),liveBytes);
       const after=await compare();
       assert.deepEqual(after,before);
       await shot("reopened","[data-testid=scheduling-result]");
       const afterPrefill=await runPrefill();
       assert.deepEqual(afterPrefill,beforePrefill);
       await shot("reopened","[data-testid=prefill-chunked]","p20-production-");
+      const coverageAfter=await inspectCoverage();
+      assert.deepEqual(coverageAfter,coverageBefore);
+      await shot("same-file-reopened","[data-testid=kv-chunked]","p21-production-");
+      await fs.writeFile(path.join(out,"phase21-production.json"),JSON.stringify({
+        file:path.basename(activeFile),pids:[firstPid,pid],bytes:Buffer.byteLength(liveBytes),
+        schema:liveProject.schemaVersion,probe:{budget:5,prefix:1,step:2,requests:[["A",4,5],["B",4,2],["C",2,1]]},
+        coverageBefore,coverageAfter,formalStateUnchanged:true,temporaryStateNotRestored:true,nativeDialogs:true,
+      },null,2));
       await fs.writeFile(path.join(out,"phase20-production.json"),JSON.stringify({
         entry:"npm.cmd run desktop",pids:[firstPid,pid],before:beforePrefill,after:afterPrefill,
         applied:{engine:"sglang",parallel:3,prefix:384},probe:{budget:4,prefix:0},project:project.schemaVersion,
