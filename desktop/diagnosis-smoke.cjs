@@ -161,6 +161,14 @@ async function run() {
   async function tabTo(s) {
     for (let i = 0; i < 250; i++) {
       if (await js("document.activeElement===" + el(s))) {
+        if (sharedPrefix && !(await js("document.activeElement.matches(':focus-visible')"))) {
+          // A prior action can leave this button focused in pointer modality.
+          // Re-enter with actual keyboard events before verifying its focus ring.
+          key("Tab", ["shift"]);
+          await until("document.activeElement!==" + el(s), "keyboard leaves pre-focused control");
+          key("Tab");
+          await focusIs(s);
+        }
         assert(await visibleFocus(s), s);
         return;
       }
