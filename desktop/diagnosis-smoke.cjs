@@ -81,7 +81,7 @@ async function run() {
     }
     console.log(
       await js(
-        "JSON.stringify([document.activeElement.outerHTML.slice(0,120),...['.canvas','.react-flow__viewport','.react-flow__node.located.selected'].map(s=>document.querySelector(s)?.getBoundingClientRect())])",
+        "JSON.stringify([document.activeElement.outerHTML.slice(0,120),document.activeElement.matches(':focus-visible'),getComputedStyle(document.activeElement).outline,document.activeElement.getBoundingClientRect(),[innerWidth,innerHeight],...['.canvas','.react-flow__viewport','.react-flow__node.located.selected'].map(s=>document.querySelector(s)?.getBoundingClientRect())])",
       ),
     );
     await shot("debug", ".canvas");
@@ -154,7 +154,9 @@ async function run() {
     const condition =
       "document.activeElement===" +
       el(s) +
-      " && (()=>{const e=document.activeElement,r=e.getBoundingClientRect();return e.matches(':focus-visible')&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth})()";
+      " && (()=>{const e=document.activeElement,r=e.getBoundingClientRect(),c=getComputedStyle(e);" +
+      "const ring=e.id==='located'?c.outlineStyle==='solid'&&parseFloat(c.outlineWidth)>=2:e.matches(':focus-visible');" +
+      "return ring&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth})()";
     await until(condition, "visible keyboard focus: " + s);
     return js(condition);
   }
@@ -475,12 +477,39 @@ async function run() {
   await tabTo("#edit-target");
   key("Space");
   await visibleFocus("[name=size]");
-  await typeNumber("[name=size]", 12);
-  await change("应用设备");
-  await state("idle");
-  assert.match(await text("#prior"), /上次运行.*待验证/);
-  await named("Run");
+  await press("#repair-capacity");
+  await visibleFocus("#device-config [name=size]");
+  assert.equal(await get("#located", "data-selected"), ids.gpu);
+  assert.equal(await get(".react-flow__node.located.selected", "data-id"), ids.gpu);
+  const repairEvidence = await text("#capacity-repair-evidence");
+  for (const part of ["当前虚拟容量 8,589,934,592 B", "模拟需求 9,073,741,824 B",
+    "检查时可用 8,589,934,592 B", "检查时缺口 483,807,232 B"])
+    assert(repairEvidence.includes(part), part);
+  await shot("topology-repair", "#capacity-repair-evidence");
+  const repairRevision = await revision();
+  await press("#apply-capacity-retry");
+  await until(el(".toolbar [role=status]") + '?.textContent.includes("容量未变更")');
+  assert.equal(await revision(), repairRevision);
+  const context = await val("[name=context]");
+  await edit("[name=context]", Number(context) + 1);
+  await until(el("#apply-capacity-retry") + ".disabled", "pending deployment edit blocks retry");
+  assert.equal(await revision(), repairRevision);
+  await edit("[name=context]", context);
+  const modelSelect = "select[name=model]";
+  const originalModel = await val(modelSelect);
+  const alternateModel = await js(
+    "Array.from(" + el(modelSelect) + ".options).find(o=>o.value!==" + JSON.stringify(originalModel) + ")?.value",
+  );
+  assert(alternateModel, "a second model metadata option is available");
+  await choose(modelSelect, alternateModel);
+  await until(el("#apply-capacity-retry") + ".disabled", "model-only deployment draft blocks retry");
+  assert.equal(await revision(), repairRevision);
+  await choose(modelSelect, originalModel);
+  await until("!" + el("#apply-capacity-retry") + ".disabled", "restoring the applied model allows retry");
+  await typeNumber("#device-config [name=size]", 12);
+  await press("#apply-capacity-retry");
   await state("ready");
+  assert.equal(await js("!" + el("#apply-capacity-retry")), true);
   await js("void " + el("#check-bill summary") + ".click()");
   await until(el("#check-bill") + ".open");
   const success = await text("#outcome");
@@ -543,6 +572,7 @@ async function run() {
     rejected,
     failure,
     ledger,
+    repairEvidence,
     success,
     diff,
     pair,

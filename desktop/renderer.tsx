@@ -1,3 +1,4 @@
+import { capacityRepairTarget } from "../src/deployment-diagnosis.ts";
 import { WorkspaceSplitter } from "./workspace-splitter.tsx";
 import { RequestSchedulingPanel } from "./request-scheduling-panel.tsx";
 import { ModelArchitecturePanel } from "./model-architecture-panel.tsx";
@@ -41,6 +42,7 @@ declare global { interface Window { projectFiles: {open():Promise<string|null>;s
 type Input<T = Action> = T extends Action ? Omit<T,"id"|"source"|"expectedRevision"> : never;
 const names: Record<DeviceKind,string> = {host:"虚拟主机",cpu:"CPU",gpu:"GPU",ram:"RAM",storage:"存储",os:"操作系统",backend:"后端",engine:"引擎",model:"模型",endpoint:"虚拟端点",client:"客户端","request-generator":"请求发生器"};
 const edges: ConnectionKind[] = ["CONTAINS","ATTACHED_TO","RUNS_ON","USES","LOADS","EXPOSES","CONNECTS_TO"];
+const exactBytes = (n:number) => n.toLocaleString("en-US")+" B";
 const bytes = (n:number) => `${(n/GiB).toFixed(2)} GiB`;
 const errorText = (e:unknown) => e instanceof Error ? e.message : "未知错误";
 function initial(reference:boolean): Experiment {
@@ -168,6 +170,9 @@ function App(){
   const [request,setRequest]=useState<{event?:number;device?:string;epoch:number}>();
   const [endpoints,setEndpoints]=useState({from:"",to:""});
   const [repairing,setRepairing]=useState(false);
+  const [capacityEdit,setCapacityEdit]=useState<{
+    workspace: Workspace; revision: number; serial: number; deviceId: string;
+  }>();
   const drafts=useRef(new Map<string,{label:string;size?:string}>());
   const [selected,setSelected]=useState("");
   const [edgeType,setEdgeType]=useState<ConnectionKind>("CONTAINS");
@@ -192,6 +197,12 @@ function App(){
   const current=snapshot.devices.find(d=>d.id===selected);
   const deployment=snapshot.deployment;
   const history=workspace.diagnoses;
+  const repairTarget=capacityRepairTarget(snapshot, history.at(-1));
+  const activeCapacityRepair=repairTarget &&
+    capacityEdit?.workspace===workspace && capacityEdit.revision===snapshot.revision &&
+    capacityEdit.serial===repairTarget.serial && capacityEdit.deviceId===repairTarget.deviceId &&
+    capacityEdit.deviceId===selected &&
+    highlight?.ids[0]===selected ? repairTarget : null;
   const tags=deviceLabels(snapshot.devices);
   const label=(d:(typeof snapshot.devices)[number])=>caption(tags,d.id);
   const epoch=workspace.runEpoch;
@@ -199,7 +210,7 @@ function App(){
     const node=source.current;
     source.current=null;
     if(source===targetOrigin){
-      setHighlight(undefined);setRepairing(false);
+      setHighlight(undefined);setRepairing(false);setCapacityEdit(undefined);
       if(viewport.current)flow.current?.setViewport(viewport.current);
       viewport.current=undefined;
       if(node===canvasOrigin.current?.node)canvasOrigin.current=undefined;
@@ -225,6 +236,7 @@ function App(){
     setRequest({...query,epoch});
   }
   function locate(link:Link & {software?:string},origin:HTMLElement){
+    setCapacityEdit(undefined);
     if(!origin.closest("[data-testid=timeline]"))canvasOrigin.current=undefined;
     targetOrigin.current=origin;
     viewport.current=flow.current?.getViewport();
@@ -239,7 +251,7 @@ function App(){
   React.useLayoutEffect(()=>{
     if(!highlight)return;
     const control='[data-register="'+highlight.software+'"]:enabled';
-    focusControl(highlight.software&&document.querySelector(control)?control:"#located");
+    focusControl(activeCapacityRepair?"#device-config [name=size]":highlight.software&&document.querySelector(control)?control:"#located");
   },[highlight]);
   React.useLayoutEffect(()=>{
     if(targetOrigin.current||eventOrigin.current){
@@ -249,7 +261,7 @@ function App(){
         focusControl('.toolbar button[aria-pressed="true"]');
       }
     }
-    setHighlight(undefined);setRequest(undefined);setRepairing(false);
+    setHighlight(undefined);setRequest(undefined);setRepairing(false);setCapacityEdit(undefined);
     targetOrigin.current=eventOrigin.current=null;
     viewport.current=undefined;canvasOrigin.current=undefined;
   },[workspace,epoch,configSession]);
@@ -353,6 +365,35 @@ function App(){
     focusControl("[name="+field+"]");
   }
   const currentPreview=candidateDraft?previewFramework(snapshot,candidateDraft):undefined;
+  const draftPending=Boolean(candidateDraft&&deployment&&(
+    candidateDraft.engineDeviceId!==deployment.engineDeviceId || candidateDraft.modelDeviceId!==deployment.modelDeviceId ||
+    candidateDraft.engine!==deployment.engine || candidateDraft.model!==deployment.model || candidateDraft.precision!==deployment.precision ||
+    Number(candidateDraft.context)!==deployment.context || Number(candidateDraft.parallel)!==deployment.parallel ||
+    Number(candidateDraft.gpuLayers)!==deployment.gpuLayers ||
+    Number(candidateDraft.sharedPrefixTokens??0)!==(deployment.sharedPrefixTokens??0)
+  ));
+  function retryWithCapacity(form: HTMLFormElement | null) {
+    if (!form || !activeCapacityRepair || editBlocked || draftPending || blockedCandidate) return;
+    const size=form.elements.namedItem("size");
+    if (!(size instanceof HTMLInputElement) || !size.reportValidity()) return;
+    const capacityBytes=Math.round(size.valueAsNumber*GiB);
+    if (!Number.isSafeInteger(capacityBytes) || capacityBytes < 0) {
+      size.focus();
+      setMessage("请输入可表示的非负虚拟容量");
+      return;
+    }
+    if (capacityBytes===activeCapacityRepair.capacityBytes) {
+      size.focus();
+      setMessage("容量未变更，请修改后再重新部署");
+      return;
+    }
+    if (!dispatch({type:"UPDATE_DEVICE",target:activeCapacityRepair.deviceId,patch:{capacityBytes}},snapshot.revision)) return;
+    const draft=drafts.current.get(activeCapacityRepair.deviceId);
+    if (draft) delete draft.size;
+    setCapacityEdit(undefined);
+    targetOrigin.current=null;
+    dispatch({type:"START_SIMULATION"});
+  }
   const blockedCandidate=currentPreview?.kind==="reference" || Boolean(candidateDraft && deployment && ((candidateDraft.engine!==deployment.engine && isSimulationEngine(candidateDraft.engine)) || Number(candidateDraft.sharedPrefixTokens??0)!==(deployment.sharedPrefixTokens??0) || currentPreview?.issues.some(i=>i.field==="sharedPrefixTokens")));
   function configure(form:FormData){
     const engineDeviceId=String(form.get("engineDeviceId")??"");
@@ -407,12 +448,15 @@ function App(){
         <ReactFlow onInit={instance=>{flow.current=instance}} key={configSession} nodes={nodes} edges={labels} minZoom={0.25} maxZoom={2} fitView nodesDraggable={!editBlocked}
           onNodeClick={(e,n)=>{const node=(e.target as HTMLElement).closest<HTMLElement>(".react-flow__node");
           targetOrigin.current=node;viewport.current=flow.current?.getViewport();
-          canvasOrigin.current=node?{node,id:n.id,view:viewport.current}:undefined;setSelected(n.id);setRepairing(false);setHighlight({ids:[n.id],edges:[]});}} onNodesChange={changes=>{for(const change of changes){if(change.type==="position"&&change.position){move(change.id,change.position);}}}}
+          canvasOrigin.current=node?{node,id:n.id,view:viewport.current}:undefined;setSelected(n.id);setRepairing(false);setCapacityEdit(undefined);setHighlight({ids:[n.id],edges:[]});}} onNodesChange={changes=>{for(const change of changes){if(change.type==="position"&&change.position){move(change.id,change.position);}}}}
           onConnect={e=>{if(e.source&&e.target)dispatch({type:"CONNECT_DEVICES",connection:{id:crypto.randomUUID(),from:e.source,to:e.target,kind:edgeType}});}}
           onEdgesDelete={list=>{for(const edge of list)dispatch({type:"DISCONNECT_DEVICES",target:edge.id});}} nodesConnectable={!editBlocked} deleteKeyCode={null}><Background/><Controls/></ReactFlow>
       </div>
       <aside className="panel" id="inspector">
-        <DiagnosisPanel key={configSession} snapshot={snapshot} history={history} locate={locate} inspect={(event,origin)=>{canvasOrigin.current=undefined;inspect({event},origin)}} connect={m=>{
+        <DiagnosisPanel key={configSession} snapshot={snapshot} history={history} locate={locate} repairCapacity={repairTarget&&!editBlocked ? origin=>{
+          locate(repairTarget.link,origin);
+          setCapacityEdit({workspace,revision:snapshot.revision,serial:repairTarget.serial,deviceId:repairTarget.deviceId});
+        } : undefined} inspect={(event,origin)=>{canvasOrigin.current=undefined;inspect({event},origin)}} connect={m=>{
           const from=document.querySelector<HTMLSelectElement>("[name=sourceNode]")!,to=document.querySelector<HTMLSelectElement>("[name=targetNode]")!;
           if((from.selectedIndex>0||to.selectedIndex>0||edgeType!=="CONTAINS")&&!window.confirm("用启动检查的端点替换当前连线选择？"))return;
           targetOrigin.current=document.activeElement as HTMLElement;viewport.current=undefined;setHighlight(undefined);setRepairing(true);
@@ -427,10 +471,18 @@ function App(){
           <button id="related" onClick={e=>{if(canvasOrigin.current?.id!==current.id)canvasOrigin.current=undefined;inspect({device:current.id},e.currentTarget)}}>关联事件 · {label(current)}</button>
           {current.capacityBytes!==undefined&&<CurrentLedger snapshot={snapshot} device={current}/>}
         </section>}
-        {current&&<form className="fields" key={configSession+":"+current.id+":"+current.capacityBytes+":"+current.name} onChange={e=>{const f=new FormData(e.currentTarget);drafts.current.set(current.id,{label:String(f.get("label")),size:f.has("size")?String(f.get("size")):undefined})}} onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget); const size=data.get("size");if(dispatch({type:"UPDATE_DEVICE",target:current.id,patch:{name:String(data.get("label")), ...(size!==null?{capacityBytes:Math.round(Number(size)*GiB)}:{})}}))drafts.current.delete(current.id);}}>
+        {activeCapacityRepair&&<section className="diagnosis divider" id="capacity-repair-evidence" aria-label="容量修复依据">
+          <strong>运行 {activeCapacityRepair.serial} · 容量修复依据</strong>
+          <div>当前虚拟容量 {exactBytes(activeCapacityRepair.capacityBytes)}</div>
+          <div>模拟需求 {exactBytes(activeCapacityRepair.requiredBytes)} · 检查时可用 {exactBytes(activeCapacityRepair.checkedAvailableBytes)}</div>
+          <div>检查时缺口 {exactBytes(activeCapacityRepair.shortfallBytes)}。修改容量后以重新部署结果为准。</div>
+          {(draftPending||blockedCandidate)&&<small>部署表单有未应用的变更。请先处理草稿，再运行模拟。</small>}
+        </section>}
+        {current&&<form id="device-config" className="fields" key={configSession+":"+current.id+":"+current.capacityBytes+":"+current.name} onChange={e=>{const f=new FormData(e.currentTarget);drafts.current.set(current.id,{label:String(f.get("label")),size:f.has("size")?String(f.get("size")):undefined})}} onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget); const size=data.get("size");if(dispatch({type:"UPDATE_DEVICE",target:current.id,patch:{name:String(data.get("label")), ...(size!==null?{capacityBytes:Math.round(Number(size)*GiB)}:{})}}))drafts.current.delete(current.id);}}>
           <label>名称<input name="label" defaultValue={drafts.current.get(current.id)?.label??current.name} required maxLength={120}/></label>
-          {current.capacityBytes!==undefined&&<label>容量 (GiB)<input name="size" type="number" min="0" step="any" defaultValue={drafts.current.get(current.id)?.size??current.capacityBytes/GiB}/></label>}
+          {current.capacityBytes!==undefined&&<label>容量 (GiB)<input name="size" type="number" min="0" step="any" required aria-describedby={activeCapacityRepair?"capacity-repair-evidence":undefined} defaultValue={drafts.current.get(current.id)?.size??current.capacityBytes/GiB}/></label>}
           <div className="row"><button disabled={editBlocked}>应用设备</button><button type="button" disabled={editBlocked} onClick={()=>dispatch({type:"UPDATE_DEVICE",target:current.id,patch:{enabled:!current.enabled}})}>{current.enabled?"禁用":"启用"}</button><button type="button" disabled={editBlocked} onClick={()=>dispatch({type:"DELETE_DEVICE",target:current.id})}>删除</button></div>
+          {activeCapacityRepair&&<button id="apply-capacity-retry" type="button" disabled={editBlocked||draftPending||blockedCandidate} onClick={e=>retryWithCapacity(e.currentTarget.form)}>应用容量并重新部署</button>}
           {current.kind==="os"&&<div className="row">{(["windows","linux"] as const).map(platform=><button key={platform} type="button" disabled={editBlocked} onClick={()=>dispatch({type:"CONFIGURE_VIRTUAL_OS",target:current.id,platform,hostname:"lab",version:null})}>{platform}</button>)}
           {(["llama.cpp","ollama","vllm","sglang"] as const).map(software=><button key={software} data-register={software} type="button" disabled={editBlocked} onClick={()=>dispatch({type:"INSTALL_VIRTUAL_SOFTWARE",target:current.id,software})}>登记 {software}</button>)}{candidateDraft&&<button type="button" onClick={()=>focusControl("[name=engine]")}>返回推理框架</button>}</div>}
         </form>}
@@ -471,13 +523,7 @@ function App(){
     </div>
     <div className="scheduling-slot" id="scheduling-slot" hidden={sweepOpen}>
       <WorkspaceSplitter axis="y" className="split-scheduling" label="调整调度面板高度" controls="scheduling-slot" variable="--scheduling-user" direction={-1} outer min={112} max={size=>size*.63}/>
-      <RequestSchedulingPanel key={"scheduling-"+configSession+":"+project.active} snapshot={snapshot} draftPending={Boolean(candidateDraft&&deployment&&(
-        candidateDraft.engineDeviceId!==deployment.engineDeviceId || candidateDraft.modelDeviceId!==deployment.modelDeviceId ||
-        candidateDraft.engine!==deployment.engine || Number(candidateDraft.context)!==deployment.context ||
-        Number(candidateDraft.parallel)!==deployment.parallel || Number(candidateDraft.sharedPrefixTokens??0)!==(deployment.sharedPrefixTokens??0) ||
-        candidateDraft.model!==deployment.model || candidateDraft.precision!==deployment.precision ||
-        Number(candidateDraft.gpuLayers)!==deployment.gpuLayers
-      ))} workspace={project.projectId} scene={project.active} returnToDeployment={()=>focusControl("[name=engine]")}/>
+      <RequestSchedulingPanel key={"scheduling-"+configSession+":"+project.active} snapshot={snapshot} draftPending={draftPending} workspace={project.projectId} scene={project.active} returnToDeployment={()=>focusControl("[name=engine]")}/>
     </div>
     <div className="foot" id="workspace-foot"><section className="panel" id="workspace-shell"><h2>Deployment Shell</h2><Console workspace={workspace}/></section>
       <TimelinePanel request={request?.epoch===epoch?request:undefined} locate={locate} back={()=>back(eventOrigin)} key={"timeline-"+configSession+"-"+epoch} scene={scene} snapshot={snapshot}/>

@@ -230,12 +230,14 @@ export function DiagnosisPanel({
   locate,
   inspect,
   connect,
+  repairCapacity,
 }: {
   snapshot: WorkspaceSnapshot;
   history: Diagnosis[];
   locate: (l: Link, origin:HTMLElement) => void;
   inspect: (id: number, origin:HTMLElement) => void;
   connect: (m: NonNullable<StartIssue["missing"]>) => void;
+  repairCapacity?: (origin: HTMLElement) => void;
 }) {
   const [expanded, toggle] = React.useState(false);
   const plan = snapshot.deployment,
@@ -314,6 +316,11 @@ export function DiagnosisPanel({
           ) : (
             <button id="locate-failure" onClick={e => locate(end,e.currentTarget)}>
               定位 {account?.pool.toUpperCase() ?? "设备"}
+            </button>
+          )}
+          {repairCapacity && (
+            <button id="repair-capacity" onClick={e => repairCapacity(e.currentTarget)}>
+              定位并修改容量
             </button>
           )}
           <button id="inspect-event" onClick={e => inspect(run.check ?? end.id,e.currentTarget)}>
