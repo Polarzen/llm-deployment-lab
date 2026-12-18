@@ -4,6 +4,7 @@ import {
   canRestoreRepair,
   commitRepair,
   compareRepairEvidence,
+  minimumRepairCapacity,
   openRepairComparison,
   previewRepair,
   repairBound,
@@ -151,6 +152,31 @@ test("P24-16 through 22 session guard, one real run, byte comparison, Stop and r
   const actual = repairRunEvidence(applied.receipt, w);
   assert(actual);
   assert.equal(compareRepairEvidence(p.expected, actual), null);
+  const gpu = actual.rows.find((entry) => entry.pool === "gpu");
+  assert(gpu);
+  assert.deepEqual(gpu.addedByKind, { MODEL_WEIGHTS: 7500000000, KV_CACHE: 1006632960 });
+  const shifted = structuredClone(actual);
+  const shiftedGpu = shifted.rows.find((entry) => entry.pool === "gpu");
+  assert(shiftedGpu);
+  shiftedGpu.addedByKind.MODEL_WEIGHTS = 7499999999;
+  shiftedGpu.addedByKind.KV_CACHE = 1006632961;
+  assert.equal(shiftedGpu.added, gpu.added);
+  assert.deepEqual(compareRepairEvidence(p.expected, shifted), {
+    field: "gpu.addedByKind.MODEL_WEIGHTS",
+    expected: 7500000000,
+    actual: 7499999999,
+  });
+  const cacheOnly = structuredClone(actual);
+  const cacheGpu = cacheOnly.rows.find((entry) => entry.pool === "gpu");
+  assert(cacheGpu);
+  cacheGpu.addedByKind.KV_CACHE = 1006632961;
+  cacheGpu.added++;
+  assert.deepEqual(compareRepairEvidence(p.expected, cacheOnly), {
+    field: "gpu.addedByKind.KV_CACHE",
+    expected: 1006632960,
+    actual: 1006632961,
+  });
+  assert.deepEqual(repairRunEvidence(applied.receipt, w), actual);
   const wrong = structuredClone(actual);
   wrong.rows[0].required = (wrong.rows[0].required ?? 0) + 1;
   assert.equal(compareRepairEvidence(p.expected, wrong)?.field, "gpu.required");
@@ -256,6 +282,11 @@ test("P24-13/14 storage evidence, retained pressure and exact boundaries", () =>
   f.run();
   const s = f.compare();
   assert.equal(s.original.rows[2].margin, -3705032768);
+  const storage = minimumRepairCapacity(s, "disk");
+  assert.deepEqual(storage, { total: 8000000064, increase: 3705032768 });
+  assert.equal(minimumRepairCapacity(s, "gpu"), null);
+  const threshold = previewRepair(s, { kind: "capacity", deviceId: "disk", value: storage.total });
+  assert.equal(row(threshold, "storage").margin, 0);
   const a = previewRepair(s, { kind: "capacity", deviceId: "disk", value: 8589934592 });
   const p = previewRepair(s, { kind: "precision", value: "int8" });
   assert.deepEqual(
@@ -266,6 +297,33 @@ test("P24-13/14 storage evidence, retained pressure and exact boundaries", () =>
     row(previewRepair(s, { kind: "kvLayout", value: "q8_0-q8_0" }), "storage").margin,
     -3705032768,
   );
+  assert(threshold.kind === "preview");
+  const { receipt } = commitRepair(s, f.w, threshold, false);
+  assert(receipt);
+  f.run();
+  const actual = repairRunEvidence(receipt, f.w);
+  assert(actual);
+  assert.deepEqual(actual.rows[2].addedByKind, { VIRTUAL_STORAGE: 8000000064 });
+  assert.equal(compareRepairEvidence(threshold.expected, actual), null);
+  const shortStorage = structuredClone(actual);
+  shortStorage.rows[2].addedByKind.VIRTUAL_STORAGE = 8000000063;
+  shortStorage.rows[2].added--;
+  assert.deepEqual(compareRepairEvidence(threshold.expected, shortStorage), {
+    field: "storage.addedByKind.VIRTUAL_STORAGE",
+    expected: 8000000064,
+    actual: 8000000063,
+  });
+
+  const both = fixture();
+  disk(both.w);
+  both.run();
+  const bs = both.compare();
+  assert.deepEqual(minimumRepairCapacity(bs, "disk"), storage);
+  const diskOnly = previewRepair(bs, { kind: "capacity", deviceId: "disk", value: storage.total });
+  assert(diskOnly.kind === "preview");
+  assert.equal(row(diskOnly, "storage").margin, 0);
+  assert.equal(diskOnly.expected.status, "failed");
+
   const u = fixture("config set gpuLayers 28"),
     sh = new WorkspaceShell(u.w);
   disk(u.w);
@@ -278,6 +336,8 @@ test("P24-13/14 storage evidence, retained pressure and exact boundaries", () =>
   assert.equal(ur.expected.status, "ready");
   assert.equal(ur.expected.scope, "memory-only");
   assert.deepEqual([row(ur, "storage").required, row(ur, "storage").range], [null, "unknown"]);
+  assert.equal(minimumRepairCapacity(us, "disk"), null);
+  assert.equal(minimumRepairCapacity(us, "missing"), null);
   const pressure = fixture("fault add vram-pressure one gpu 67108864");
   pressure.run();
   const ps = pressure.compare();
@@ -312,6 +372,10 @@ test("P24-13/14 storage evidence, retained pressure and exact boundaries", () =>
   });
   exact.run();
   assert.equal(exact.compare().original.rows[0].margin, -1);
+  assert.deepEqual(minimumRepairCapacity(exact.compare(), "gpu"), {
+    total: 8536871035,
+    increase: 1,
+  });
   assert.equal(
     row(
       previewRepair(exact.compare(), { kind: "capacity", deviceId: "gpu", value: 8536871035 }),
@@ -320,6 +384,62 @@ test("P24-13/14 storage evidence, retained pressure and exact boundaries", () =>
     0,
   );
   assert.equal(exact.w.snapshot.allocations[0].allocatedBytes, 23);
+});
+test("P24-05/14 minimum capacity includes effective pressure beyond the original capacity", () => {
+  function pressured() {
+    const f = fixture("config set context 4096");
+    const shell = new WorkspaceShell(f.w);
+    shell.execute("fault add vram-pressure first gpu 4294967296");
+    shell.execute("fault add vram-pressure second gpu 5368709120");
+    shell.execute("fault add vram-pressure disabled gpu 1073741824");
+    shell.execute("fault disable disabled");
+    return f;
+  }
+  const f = pressured();
+  f.run();
+  const s = f.compare();
+  assert.deepEqual(
+    [s.original.rows[0].capacity, s.original.rows[0].available, s.original.rows[0].required],
+    [8589934592, 0, 8536870912],
+  );
+  const minimum = minimumRepairCapacity(s, "gpu");
+  assert.deepEqual(minimum, { total: 18200547328, increase: 9610612736 });
+  const exact = previewRepair(s, { kind: "capacity", deviceId: "gpu", value: minimum.total });
+  assert(exact.kind === "preview");
+  assert.equal(row(exact, "gpu").margin, 0);
+  const { receipt } = commitRepair(s, f.w, exact, false);
+  assert(receipt);
+  f.run();
+  const actual = repairRunEvidence(receipt, f.w);
+  assert(actual);
+  assert.equal(compareRepairEvidence(exact.expected, actual), null);
+  assert.equal(actual.rows[0].margin, 0);
+
+  const short = pressured();
+  apply(short.w, {
+    type: "UPDATE_DEVICE",
+    target: "gpu",
+    patch: { capacityBytes: minimum.total - 1 },
+  });
+  short.run();
+  assert.equal(short.compare().original.rows[0].margin, -1);
+  assert.deepEqual(minimumRepairCapacity(short.compare(), "gpu"), {
+    total: minimum.total,
+    increase: 1,
+  });
+
+  const maxPressure = Number.MAX_SAFE_INTEGER - 8536870912;
+  const max = fixture(`fault add vram-pressure max gpu ${maxPressure}`);
+  max.run();
+  assert.deepEqual(minimumRepairCapacity(max.compare(), "gpu"), {
+    total: Number.MAX_SAFE_INTEGER,
+    increase: Number.MAX_SAFE_INTEGER - 8589934592,
+  });
+  const overflow = fixture(`fault add vram-pressure max gpu ${maxPressure + 1}`);
+  overflow.run();
+  const os = overflow.compare();
+  assert.equal(os.original.rows[0].available, 0);
+  assert.equal(minimumRepairCapacity(os, "gpu"), null);
 });
 test("P24-15/16 unavailable device and recreated binding cannot reuse old confirmation", () => {
   const f = fixture("fault add gpu-unavailable gone gpu");
@@ -388,6 +508,7 @@ test("P24-05/22 RAM capacity and explicit KV restore preserve unrelated inputs",
   apply(f.w, { type: "UPDATE_DEVICE", target: "ram", patch: { capacityBytes: 4294967296 } });
   f.run();
   const s = f.compare();
+  assert.deepEqual(minimumRepairCapacity(s, "ram"), { total: 8536870912, increase: 4241903616 });
   const p = previewRepair(s, { kind: "capacity", deviceId: "ram", value: 12884901888 });
   assert(p.kind === "preview");
   assert.deepEqual([row(p, "ram").required, row(p, "ram").margin], [8536870912, 4348030976]);

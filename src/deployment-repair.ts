@@ -12,7 +12,7 @@ import { type KvLayout, kvLayouts } from "./kv-layout.ts";
 import { phase3ResourceRules, resourceRules } from "./resource-evidence.ts";
 import { readResourceProfile } from "./resource-profile.ts";
 import { normalizedEvent } from "./run-record.ts";
-import type { Action, Result, Workspace, WorkspaceSnapshot } from "./workspace.ts";
+import type { Action, ResourceKind, Result, Workspace, WorkspaceSnapshot } from "./workspace.ts";
 
 export type RepairChange =
   | { kind: "capacity"; deviceId: string; value: number }
@@ -70,6 +70,14 @@ function evaluate(
             ? "checked"
             : "unchecked";
     const before = device ? ledger(state, device) : undefined;
+    const addedByKind: Partial<Record<ResourceKind, number>> = {};
+    let added = 0;
+    for (const allocation of allocations) {
+      if (allocation.deviceId !== device?.id) continue;
+      const { kind, allocatedBytes } = allocation;
+      added += allocatedBytes;
+      addedByKind[kind] = (addedByKind[kind] ?? 0) + allocatedBytes;
+    }
     return {
       pool,
       deviceId: device?.id ?? null,
@@ -82,9 +90,8 @@ function evaluate(
       margin: check ? check.availableBytes - check.requiredBytes : null,
       weights: pool === "storage" ? null : (splitWeight?.[pool] ?? null),
       cache: pool === "storage" ? null : (splitKv?.[pool] ?? null),
-      added: allocations
-        .filter((a) => a.deviceId === device?.id)
-        .reduce((n, a) => n + a.allocatedBytes, 0),
+      added,
+      addedByKind,
     };
   });
   return {
@@ -168,12 +175,38 @@ export function repairCurrent(session: RepairSession, workspace: Workspace) {
   );
 }
 
+function capacityRow(s: RepairSession, deviceId: string) {
+  return s.original.rows.find(
+    (row) => row.deviceId === deviceId && row.range === "checked" && (row.margin ?? 0) < 0,
+  );
+}
+
+/** Capacity that exactly fills this pool under the original run's inputs. */
+export function minimumRepairCapacity(
+  session: RepairSession,
+  deviceId: string,
+): { total: number; increase: number } | null {
+  const row = capacityRow(session, deviceId);
+  if (!row || row.capacity === null || row.required === null || row.previous === null) return null;
+  let total = row.required + (row.reserved ?? 0) + row.previous;
+  for (const { fault } of session.diagnosis.events) {
+    if (
+      fault?.target === deviceId &&
+      (fault.kind === "vram-pressure" || fault.kind === "ram-pressure")
+    )
+      total += fault.bytes;
+  }
+  return validBytes(total) && total > row.capacity
+    ? { total, increase: total - row.capacity }
+    : null;
+}
+
 function variant(s: RepairSession, change: RepairChange) {
   const state = s.state;
   const plan = s.plan;
   const model = prepareDeployment(state, plan).model;
   if (change.kind === "capacity") {
-    const row = s.original.rows.find((r) => r.deviceId === change.deviceId && (r.margin ?? 0) < 0);
+    const row = capacityRow(s, change.deviceId);
     const device = state.devices.find((d) => d.id === change.deviceId);
     if (!row || !device || device.capacityBytes === undefined)
       throw Error("设备不是本轮已确认的容量故障目标");
@@ -396,13 +429,28 @@ export function compareRepairEvidence(expected: RepairEvidence, actual: RepairEv
       "required",
       "available",
       "margin",
-      "added",
       "weights",
       "cache",
     ] as const) {
       if (row[key] !== observed?.[key])
         return { field: row.pool + "." + key, expected: row[key], actual: observed?.[key] ?? null };
     }
+    const kinds = new Set([
+      ...Object.keys(row.addedByKind),
+      ...Object.keys(observed?.addedByKind ?? {}),
+    ] as ResourceKind[]);
+    for (const kind of kinds) {
+      const expectedBytes = row.addedByKind[kind] ?? 0;
+      const actualBytes = observed?.addedByKind[kind] ?? 0;
+      if (expectedBytes !== actualBytes)
+        return {
+          field: `${row.pool}.addedByKind.${kind}`,
+          expected: expectedBytes,
+          actual: actualBytes,
+        };
+    }
+    if (row.added !== observed?.added)
+      return { field: `${row.pool}.added`, expected: row.added, actual: observed?.added ?? null };
   }
   return null;
 }
