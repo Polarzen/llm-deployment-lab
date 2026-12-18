@@ -412,6 +412,102 @@ function checkBaseline(report: ReadableReport) {
   return devices;
 }
 
+// v4 projects fault applications as target aliases, not IDs. Match the
+// multiplicity at the exact reachable stage, even for multiple same-target faults.
+function verifyExecutionTrace(
+  b: ReadableReport["baseline"],
+  p: SweepPoint,
+  label: string,
+  devices: ReturnType<typeof checkBaseline>,
+  unavailable: boolean,
+  axis: ReadableReport["plan"]["axis"],
+) {
+  const bad = (reason: string) => fail(`${label}.events`, reason);
+  if (p.status === "rejected") {
+    if (p.events.length) bad("Rejected precondition cannot yield execution evidence");
+    return;
+  }
+  const host = b.devices.find((d) => d.kind === "host" && d.enabled);
+  const attached = (kind: string) =>
+    b.topology.find(
+      (link) =>
+        link.kind === "CONTAINS" &&
+        link.from === host?.alias &&
+        devices.get(link.to)?.kind === kind &&
+        devices.get(link.to)?.enabled,
+    )?.to;
+  const { engineDevice, modelDevice, engineVersion } = b.settings;
+  const gpu = attached("gpu"),
+    ram = attached("ram");
+  const faults = b.faults.filter((f) => f.enabled);
+  const engineFaults = faults.filter(
+    (f) => f.kind === "engine-conflict" && f.target === engineDevice,
+  );
+  const modelFaults = faults.filter(
+    (f) =>
+      f.kind === "metadata-missing" &&
+      f.target === modelDevice &&
+      f.missingField !== null &&
+      b.model &&
+      Object.hasOwn(b.model.geometry, f.missingField),
+  );
+  const poolFaults = faults.filter(
+    (f) =>
+      f.target === (f.kind === "ram-pressure" ? ram : gpu) &&
+      ["ram-pressure", "vram-pressure", "gpu-unavailable"].includes(f.kind),
+  );
+  let cursor = 0;
+  const group = (targets: string[]) => {
+    const pending = [...targets];
+    while (p.events[cursor]?.stage === "FAULT_APPLIED") {
+      const event = p.events[cursor++];
+      const i = pending.indexOf(event.target);
+      if (i < 0 || event.category !== "Exact Metadata")
+        bad("Unexpected fault evidence for this execution stage");
+      pending.splice(i, 1);
+    }
+    if (pending.length) bad("Missing required fault application evidence");
+  };
+  const consume = (stage: string, target = "virtual-deployment") => {
+    const event = p.events[cursor++];
+    if (event?.stage !== stage || event.target !== target)
+      bad("Required execution or terminal evidence is missing or out of order");
+  };
+  const shortfall = (pool: keyof SweepPoint["resources"]) => {
+    const row = p.resources[pool];
+    return (
+      row.requiredBytes !== null && row.budgetBytes !== null && row.requiredBytes > row.budgetBytes
+    );
+  };
+  group(engineFaults.map((f) => f.target));
+  if (engineFaults.some((f) => f.conflictingVersion !== engineVersion))
+    consume("ENGINE_PROFILE_CONFLICT", engineDevice);
+  else {
+    consume("CONFIG_VALIDATED");
+    group(modelFaults.map((f) => f.target));
+    if (modelFaults.length) consume("MODEL_METADATA_MISSING", modelDevice);
+    else {
+      consume("MODEL_METADATA_RESOLVED");
+      consume("WEIGHTS_MEMORY_ESTIMATED");
+      consume("KV_CACHE_ESTIMATED");
+      group(poolFaults.map((f) => f.target));
+      consume("RESOURCE_CHECK_COMPLETED");
+      const modeledUnavailable =
+        poolFaults.some((f) => f.kind === "gpu-unavailable") &&
+        (axis === "gpuLayers" ? p.value : b.settings.gpuLayers) > 0;
+      if (unavailable !== modeledUnavailable)
+        bad("GPU unavailable terminal and fault evidence disagree");
+      if (modeledUnavailable) consume("GPU_DEVICE_UNAVAILABLE", gpu);
+      else if (shortfall("gpu")) consume("GPU_MEMORY_EXCEEDED");
+      if (shortfall("ram")) consume("SYSTEM_MEMORY_EXCEEDED");
+      if (shortfall("storage")) consume("STORAGE_CAPACITY_EXCEEDED");
+      if (!modeledUnavailable && !shortfall("gpu") && !shortfall("ram") && !shortfall("storage"))
+        consume("SIMULATED_SERVICE_READY");
+    }
+  }
+  if (cursor !== p.events.length) bad("Unexpected or duplicate terminal evidence");
+}
+
 function verifyProjectedEvidence(
   r: ReadableReport,
   p: SweepPoint,
@@ -464,6 +560,7 @@ function verifyProjectedEvidence(
       (f) => f.enabled && f.kind === "gpu-unavailable" && f.target === gpuFailure?.target,
     );
   if (r.version === 4) {
+    verifyExecutionTrace(b, p, label, devices, unavailableGpu, r.plan.axis);
     const executionStages = stages.slice(0, 5);
     const seen = p.events.filter((e) => executionStages.includes(e.stage)).map((e) => e.stage);
     if (

@@ -2,6 +2,7 @@ import React,{useRef,useState} from "react";
 import {compareScheduling,referenceRequests,scheduleAt,waitingIntervals,schedulingRule,schedulingSource,SchedulingInputError,sameArrivalNeighbor,
   type RequestRow,type Schedule,type ScheduleBill,type SchedulingComparison,type SchedulingSource} from "../src/request-scheduling.ts";
 import {comparePrefill,prefillAt,prefillReference,prefillRule,prefillWaits,type PrefillRun,type PrefillComparison} from "../src/prefill-scheduling.ts";
+import {KvCoveragePanel} from "./kv-coverage-panel.tsx";
 import type {WorkspaceSnapshot} from "../src/workspace.ts";
 
 type Draft = {id:string;arrivalStep:string;inputTokens:string;outputTokens:string};
@@ -76,7 +77,7 @@ function PrefillSide({run,step,end,selected,select,jump}:{run:PrefillRun;step:nu
   const describe=(item:NonNullable<typeof wait>)=><>{prefillReasons[item.reason]} {item.ahead??""}{item.neededTokens!==undefined&&
     <> · 需要 {item.neededTokens}，本步还剩 {item.remainingTokens}，差 {item.missingTokens} Token</>}{item.attempt&&<> · 缺 {n(-item.attempt.remaining)} B</>}</>;
   const segment=(from:number,to:number,className:string)=><span className={className}
-    style={{left:(100*from/Math.max(1,end))+"%",width:(100*(to-from)/Math.max(1,end))+"%"}}/>;
+    style={{left:from===to&&from===end?"calc(100% - 4px)":(100*from/Math.max(1,end))+"%",width:(100*(to-from)/Math.max(1,end))+"%"}}/>;
   return <section className="schedule-side" data-testid={"prefill-"+run.strategy} data-end={run.end} data-last={stats.last??undefined}
     data-peak={stats.peak?.bill.required??undefined} data-unused={at.unused??undefined} data-allocations={JSON.stringify(at.allocations)}>
     <h3>{run.strategy==="whole"?"整段预填充":"分块预填充"}</h3>
@@ -95,8 +96,7 @@ function PrefillSide({run,step,end,selected,select,jump}:{run:PrefillRun;step:nu
           <td>{state}<div aria-hidden="true" className="schedule-track prefill-track">
             {segment(item.arrivalStep,item.arrivalStep,"arrival-mark")}
             {ok?<>{segment(item.arrivalStep,item.start,"wait-span")}{segment(item.start,item.first,"prefill-span")}
-              {segment(item.first,item.end,"decode-span")}{segment(item.first,item.first,"first-mark")}
-              {segment(item.end,item.end,"end-mark")}</>:segment(item.arrivalStep,item.arrivalStep,"reject-mark")}
+              {segment(item.first,item.end,"decode-span")}{item.first===item.end?segment(item.first,item.first,"first-end-mark"):<>{segment(item.first,item.first,"first-mark")}{segment(item.end,item.end,"end-mark")}</>}</>:segment(item.arrivalStep,item.arrivalStep,"reject-mark")}
           </div></td><td>{item.arrivalStep}</td><td>{ok?item.start:"—"}</td><td>{ok?item.first:"—"}</td><td>{ok?item.end:"—"}</td></tr>;
       })}</tbody>
     </table></div>
@@ -223,6 +223,7 @@ export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,re
       <p>计算来源：{timeline.origin.identity?.scene} · 修订 {timeline.origin.revision} · {timeline.origin.engine} · {timeline.origin.model.id} · 实验 S = {timeline.origin.experimentalPrefix}{prefill&&" · T = "+prefill.budget}</p>
       {comparison&&<><p data-testid="schedule-step-delta" data-remaining-delta={currentDelta}>本步显存余量差（连续减固定）：{n(currentDelta)} B{sameAdmission&&" · 相同：两侧的各请求准入、完成或拒绝均一致。"}</p>
       <div className="schedule-pair"><Side run={comparison.fixed} step={step} end={comparison.end} selected={selected} select={setSelected} jump={jump}/><Side run={comparison.continuous} step={step} end={comparison.end} selected={selected} select={setSelected} jump={jump}/></div></>}
+      {prefill&&<KvCoveragePanel comparison={prefill} step={step} selected={selected} select={setSelected} jump={jump}/>}
       {prefill&&<div className="schedule-pair">
         {prefill.whole?<PrefillSide run={prefill.whole} step={step} end={timeline.end} selected={selected} select={setSelected} jump={jump}/>:
           <section className="schedule-side" data-testid="prefill-whole-unavailable"><h3>本预算下无法整段运行</h3>

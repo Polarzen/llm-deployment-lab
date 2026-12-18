@@ -161,3 +161,45 @@ main:not(.sweep-mode):has(.request-scheduling[open]){grid-template-rows:auto aut
 .prefill-track .first-mark{background:#fff;min-width:2px;z-index:1}
 .prefill-track .arrival-mark,.prefill-track .end-mark{background:#c0d2e9}
 .prefill-track .reject-mark{background:#ff918b;min-width:3px}
+
+.prefill-track .first-end-mark{min-width:4px;background:linear-gradient(to bottom,#fff 0 50%,#82aaff 50%);z-index:2}
+.kv-coverage{margin-block:.5rem;padding:.5rem;border:1px solid #526a8b;border-radius:.5rem}
+.kv-coverage summary{cursor:pointer}
+.kv-graph{display:block;width:100%;max-height:8rem;background:#111a28;border-radius:.35rem}
+.kv-graph path{fill:none;stroke-width:1.5;vector-effect:non-scaling-stroke}
+.kv-axis{stroke:#798797}.kv-cursor{stroke:#fff;stroke-dasharray:1 2}
+.kv-line-reserved{stroke:#83bfff}.kv-line-touched{stroke:#ffdf8b;stroke-dasharray:5 3}.kv-line-written{stroke:#9ee9b8;stroke-dasharray:1 2}
+.kv-counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.4rem}
+.kv-counts div{padding:.3rem;background:#151f30;border-radius:.25rem}
+.kv-counts dd{margin:0;font-variant-numeric:tabular-nums}
+.kv-segments{display:flex;min-width:5rem;min-height:.55rem;background:#25364b;border-radius:.2rem;overflow:hidden}
+.kv-fill-0{background:#9ee9b8}.kv-fill-1{background:repeating-linear-gradient(135deg,#ffdf8b 0 2px,#594b32 2px 4px)}.kv-fill-2{background:#4b6384}
+.kv-controls [aria-pressed=true]{outline:2px solid #83bfff}
+
+/* Workbench splitters change only view geometry; the experiment is untouched. */
+.layout,.foot,.scheduling-slot{position:relative}
+.layout{--palette-default:166px;--inspector-default:clamp(290px,24vw,340px);
+  grid-template-columns:clamp(min(100px,32%),var(--palette-user,var(--palette-default)),32%) minmax(0,1fr)
+    clamp(min(200px,45%),var(--inspector-user,var(--inspector-default)),45%)}
+.foot{grid-template-columns:clamp(min(190px,50%),var(--shell-user,var(--shell-default,60%)),max(50%,calc(100% - 190px))) minmax(0,1fr)}
+.foot #workspace-shell{display:flex;flex-direction:column;gap:3px}
+.foot .terminal{flex:1;min-height:0;height:auto}
+main:not(.sweep-mode){--foot-default:clamp(154px,27vh,260px);
+  grid-template-rows:auto auto minmax(120px,1fr) auto clamp(90px,var(--foot-user,var(--foot-default)),44vh)}
+main:not(.sweep-mode):has(.request-scheduling[open]){--foot-default:clamp(88px,16vh,154px);--scheduling-default:min(60vh,44rem)}
+/* Reserve room for both lower panes at short heights even after either pane is enlarged. */
+main:not(.sweep-mode):has(.request-scheduling[open]){grid-template-rows:auto auto minmax(7rem,1fr) minmax(0,clamp(88px,var(--scheduling-user,var(--scheduling-default)),max(88px,calc(76vh - clamp(88px,var(--foot-user,var(--foot-default)),44vh))))) clamp(88px,var(--foot-user,var(--foot-default)),44vh)}
+.pane-splitter{position:absolute;z-index:5;touch-action:none;user-select:none;outline-offset:-2px}
+.pane-splitter::after{content:"";position:absolute;background:var(--border);border-radius:2px;pointer-events:none}
+.pane-splitter:is(:hover,:focus-visible)::after{background:var(--accent)}
+.pane-splitter[aria-orientation=vertical]{top:0;bottom:0;width:9px;cursor:col-resize}
+.pane-splitter[aria-orientation=vertical]::after{top:40%;bottom:40%;left:4px;width:2px}
+.pane-splitter[aria-orientation=horizontal]{left:0;right:0;top:-4px;height:9px;cursor:row-resize}
+.pane-splitter[aria-orientation=horizontal]::after{left:44%;right:44%;top:3px;height:2px}
+.split-palette,.split-shell{grid-column:1/2;right:-4px}
+.split-inspector{grid-column:3/4;left:-4px}
+.split-foot{grid-column:1/-1}
+.split-scheduling{display:none}
+.scheduling-slot:has(.request-scheduling[open]) .split-scheduling{display:block}
+@media(max-width:960px){.layout{--palette-default:120px;--inspector-default:max(250px,34vw)}.foot{--shell-default:50%}}
+@media(max-width:1050px),(max-height:740px){main:not(.sweep-mode):not(:has(.request-scheduling[open])){--foot-default:min(28vh,190px)}}

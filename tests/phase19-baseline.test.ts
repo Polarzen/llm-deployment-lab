@@ -17,6 +17,7 @@ async function prefixReport(
   values: number[],
   axis: "parallel" | "context" = "parallel",
   unavailable = false,
+  multiple = false,
 ) {
   const workspace = createReferenceWorkspace();
   assert(
@@ -44,6 +45,10 @@ async function prefixReport(
       }).ok,
     );
   const shell = new WorkspaceShell(workspace);
+  if (multiple) {
+    shell.execute("fault add vram-pressure same-gpu-a gpu 123");
+    shell.execute("fault add vram-pressure same-gpu-b gpu 456");
+  }
   for (const line of [
     "engine set vllm",
     "model select lab:moe-mla-4b",
@@ -273,4 +278,54 @@ test("P20-02: deleting the stage does not make missing weights optional", async 
   row.comparedWithSource.weightsBytes = null;
   row.modelEvidence.experts = null;
   assert.throws(() => readReviewReport(JSON.stringify(input)), /evidence/i);
+});
+
+test("P21-01: authentic v4 terminal order is required", async () => {
+  const original = await prefixReport([1]);
+  assert.equal(readReviewReport(original).points[0]?.status, "ready");
+  for (const kind of ["early", "duplicate", "missing"]) {
+    const report = JSON.parse(original);
+    const row = report.points[0];
+    const terminal = row.events.pop();
+    assert.equal(terminal.stage, "SIMULATED_SERVICE_READY");
+    if (kind === "early") row.events.splice(row.events.length - 1, 0, terminal);
+    if (kind === "duplicate") row.events.push(terminal, terminal);
+    assert.throws(() => readReviewReport(JSON.stringify(report)), /terminal|evidence/i, kind);
+  }
+});
+
+test("P21-02: a projected GPU failure needs matching application events in both rows", async () => {
+  const original = await prefixReport([1], "parallel", true);
+  assert.equal(
+    readReviewReport(original).baselinePoint?.resources.gpu.effectivePressureBytes,
+    null,
+  );
+  for (const indexes of [[0], [1], [0, 1]]) {
+    const report = JSON.parse(original);
+    const rows = [report.baselinePoint, report.points[0]];
+    for (const index of indexes) {
+      const row = rows[index];
+      assert(row.events.some((e: { stage: string }) => e.stage === "FAULT_APPLIED"));
+      row.events = row.events.filter((e: { stage: string }) => e.stage !== "FAULT_APPLIED");
+    }
+    assert.throws(
+      () => readReviewReport(JSON.stringify(report)),
+      /fault|evidence/i,
+      indexes.join(","),
+    );
+  }
+});
+
+test("P21-02: legal evidence retains separate applications on one GPU", async () => {
+  const original = await prefixReport([1], "parallel", false, true);
+  const decoded = readReviewReport(original);
+  assert.equal(decoded.baselinePoint?.resources.gpu.effectivePressureBytes, 579);
+  const raw = JSON.parse(original);
+  for (const row of [raw.baselinePoint, raw.points[0]]) {
+    const apps = row.events.filter((event: { stage: string }) => event.stage === "FAULT_APPLIED");
+    assert.deepEqual(
+      apps.map((event: { target: string }) => event.target),
+      ["gpu-1", "gpu-1"],
+    );
+  }
 });

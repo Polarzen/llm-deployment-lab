@@ -26,6 +26,55 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     assert.equal(layout.insideShell,true,JSON.stringify(layout));
     return layout;
   }
+  const coverage="[data-testid=kv-coverage]", kvChunk="[data-testid=kv-chunked]";
+  const phase21={business:[],raw:{pid:process.pid,viewports:[]}};
+  const kvValues=async(selector=kvChunk)=>js(el(selector)+"&&Array.from(['reserved','written','touched','phase','done'],k=>"+el(selector)+".dataset[k])");
+  async function kvKey(selector,value) {
+    const target=selector+(value===1?":nth-of-type(2)":value===2?":nth-of-type(3)":"");
+    await tabTo(target);
+    key("Space");
+  }
+  async function coverageEvidence(index) {
+    const current="[aria-label='逻辑步 t']";
+    await edit(current,2);
+    key("Return");
+    await check(newResult,"data-step",2);
+    const fold=coverage+" > summary", stage=coverage+" .kv-controls > button";
+    await tabTo(fold);
+    key("Space");
+    await check(kvChunk,"data-phase","start");
+    const enter=await kvValues();
+    assert.deepEqual(enter,["17","8","8","start","C"]);
+    await kvKey(stage,1);
+    await check(kvChunk,"data-phase","write");
+    const write=await kvValues();
+    assert.deepEqual(write,["17","11","11","write","C"]);
+    await kvKey(stage,2);
+    await check(kvChunk,"data-phase","release");
+    await check(kvChunk+" .kv-cursor","data-kv-boundary",3);
+    const release=await kvValues();
+    assert.deepEqual(release,["15","10","10","release","C"]);
+    await shot("coverage-"+index,kvChunk+" .kv-counts","p21-");
+    await kvKey(kvChunk+" .kv-peaks > button",2);
+    await check(newResult,"data-step",3);
+    await check(kvChunk,"data-written",12);
+    const peak=await kvValues();
+    await tabTo(coverage+" .kv-controls > button:last-child");
+    key("Space");
+    await focusIs(fold);
+    await tabTo(current);
+    key("End");
+    await edit(current,7);
+    key("Return");
+    await check(newResult,"data-step",7);
+    const endpoint=await js(`(()=>{const row=[...${el(whole)}.querySelectorAll("tbody tr")].find(x=>x.cells[0].textContent==="C");
+      const m=row.querySelector(".first-end-mark"),p=m.parentElement.getBoundingClientRect(),r=m.getBoundingClientRect(),style=getComputedStyle(m);
+      return {first:row.cells[4].textContent,end:row.cells[5].textContent,inside:r.left>=p.left&&r.right<=p.right+1&&r.width>0,visible:style.visibility==="visible"&&style.display!=="none"};})()`);
+    assert.deepEqual(endpoint,{first:"7",end:"7",inside:true,visible:true});
+    await shot("endpoint-"+index,whole+" .first-end-mark","p21-");
+    phase21.business.push({enter,write,release,peak,endpoint});
+    phase21.raw.viewports.push({pid:process.pid,content:win.getContentBounds(),zoom:content.getZoomFactor(),layout:await assertPanelLayout(chunk)});
+  }
   async function prefillEvidence(index) {
     await choose("[name=engine]","sglang");
     await edit("[name=parallel]",3);
@@ -114,6 +163,7 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     assert.equal(await revision(),rev);
     assert.equal(await val("[name=parallel]"),"2");
     assert.equal(await get("#deployment-ledger","data-gpu-allocated"),"0");
+    await coverageEvidence(index);
     const saved=await save("prefill-"+index);
     assert(!saved.includes("prefill-budget-v1"));
     await named("退出并清空实验");
@@ -178,6 +228,25 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     assert(steps[6].fixed.events.some(x=>x.includes("局部占用 0 B")));
     return steps;
   }
+  async function dragPane(handle, pane, axis, delta) {
+    const rect=()=>js(`document.querySelector(${JSON.stringify(pane)}).getBoundingClientRect()[${JSON.stringify(axis==="x"?"width":"height")}]`);
+    const before=await rect();
+    const point=await js(`(()=>{const node=document.querySelector(${JSON.stringify(handle)});
+      const r=node.getBoundingClientRect(),x=Math.round(r.left+r.width/2),y=Math.round(r.top+r.height/2);
+      return {x,y,hit:document.elementFromPoint(x,y)===node};})()`);
+    assert(point.hit,handle+": drag grip must receive native pointer input");
+    const {x,y}=point, endX=x+(axis==="x"?delta:0),endY=y+(axis==="y"?delta:0);
+    const mouse=(type,x,y,clickCount=1)=>content.sendInputEvent({type,x,y,button:"left",clickCount,modifiers:type==="mouseMove"?["leftButtonDown"]:[]});
+    mouse("mouseDown",x,y);
+    mouse("mouseMove",endX,endY);
+    mouse("mouseUp",endX,endY);
+    await until(`Math.abs(document.querySelector(${JSON.stringify(pane)}).getBoundingClientRect()[${JSON.stringify(axis==="x"?"width":"height")}]-${before})>=10`,handle+" native drag");
+    const after=await rect();
+    assert(after>before,handle+" should grow the selected panel");
+    await focus(handle);
+    key(axis==="x"?(delta>0?"Right":"Left"):(delta>0?"Down":"Up"));
+    await until(`document.querySelector(${JSON.stringify(pane)}).getBoundingClientRect()[${JSON.stringify(axis==="x"?"width":"height")} ]>${after}`,handle+" keyboard drag");
+  }
   const startWidths=[[1380,900,1],[1040,760,1],[1040,760,1.25]];
   for(const [i,[width,height,zoom]] of startWidths.entries()){
     win.setSize(width,height);
@@ -186,9 +255,24 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     await until(el("[name=engine]")+"?.value==='llama.cpp'");
     await apply("sglang");
     const rev=await revision();
+    if(i===0) {
+      await dragPane(".split-palette","#device-palette","x",32);
+      await dragPane(".split-inspector","#inspector","x",-32);
+      await dragPane(".split-shell","#workspace-shell","x",32);
+      await dragPane(".split-foot","#workspace-foot","y",-32);
+      assert.equal(await revision(),rev);
+      await js(`void ["--palette-user","--inspector-user","--shell-user","--foot-user"].forEach(v=>document.querySelectorAll(".layout,.foot,main").forEach(n=>n.style.removeProperty(v)))`);
+    }
     const layout=await js("(()=>{const q=s=>document.querySelector(s).getBoundingClientRect();return [q('.layout').bottom,q('.scheduling-slot').top,q('.scheduling-slot').bottom,q('.foot').top,q('.foot').height]})()");
     assert(layout[0]<=layout[1]+1&&layout[2]<=layout[3]+1&&layout[4]>=125,JSON.stringify(layout));
     await show();
+    if(i===0) {
+      // Shrink first, since the responsive default may already be at its upper bound.
+      await js(`document.querySelector("main").style.setProperty("--scheduling-user","190px")`);
+      await dragPane(".split-scheduling","#scheduling-slot","y",-32);
+      assert.equal(await revision(),rev);
+      await js(`void document.querySelector("main").style.removeProperty("--scheduling-user")`);
+    }
     await named("载入四请求示例");
     await compare(6,4,5);
     await check(continuous,"data-remaining",110592);
@@ -327,5 +411,117 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
   assert.equal(await get(chunk,"data-allocations"),early);
   await shot("long-interval",chunk+" [data-testid=prefill-step-budget]","p20-");
   phase20.business.push({long:{rows:identities.length,firstJump:20481,lastFirst:282049,end:282560,early,late}});
-  return {business,raw,phase20};
+  await tabTo(coverage+" > summary");
+  key("Space");
+  await check(kvChunk,"data-phase","start");
+  await kvKey(kvChunk+" .kv-peaks > button",2);
+  await check(newResult,"data-step",12797);
+  await check(kvChunk,"data-written",8702);
+  const peakLong=await kvValues();
+  await to(282049);
+  await check(kvChunk,"data-written",8192);
+  await to(282560);
+  await check(kvChunk,"data-written",0);
+  await to(12797);
+  assert.deepEqual(await kvValues(),peakLong);
+  await shot("long-peak",kvChunk+" .kv-counts","p21-");
+  phase21.business.push({long:{at:12798,peak:peakLong,final:282560}});
+  const virtual=async(command)=>{
+    const before=await revision();
+    await focus("textarea.xterm-helper-textarea");
+    for(const char of command) content.sendInputEvent({type:"char",keyCode:char});
+    content.sendInputEvent({type:"keyDown",keyCode:"Enter"});
+    content.sendInputEvent({type:"char",keyCode:"\r"});
+    content.sendInputEvent({type:"keyUp",keyCode:"Enter"});
+    await until(el(".diagnosis")+".dataset.revision!=="+JSON.stringify(before),"virtual fixture command");
+  };
+  await named("参考实验");
+  await until(el("[name=engine]")+"?.value==='llama.cpp'","reference experiment applied");
+  await apply("vllm");
+  await edit("[name=sharedPrefixTokens]",0);
+  await change("应用部署");
+  await show();
+  await choose(mode,"prefill");
+  await named("载入三请求示例");
+  for (const id of ["B","C"]) {
+    await tabTo('[aria-label="删除 '+id+'"]');
+    key("Space");
+    await until("!"+el('[aria-label="删除 '+id+'"]'));
+  }
+  await edit("[aria-label='A 输入 Token']",16);
+  await edit("[aria-label='A 输出 Token']",3);
+  await edit(tokenBudget,16);
+  await named("比较调度");
+  await tabTo(coverage+" > summary");
+  key("Space");
+  await kvKey(coverage+" .kv-controls > button",1);
+  await check(kvChunk,"data-touched",16);
+  await check(kvChunk+" .kv-cursor","data-kv-boundary",1);
+  const firstPage=await kvValues();
+  const pageNext=kvChunk+' button[data-kv-jump="next-page"]';
+  await tabTo(pageNext);
+  key("Space");
+  await check(newResult,"data-step",1);
+  await check(kvChunk,"data-touched",32);
+  await check(kvChunk,"data-written",17);
+  await check(kvChunk+" .kv-cursor","data-kv-boundary",2);
+  const graph=await get(kvChunk+" .kv-line-touched","d");
+  assert(!graph.includes(" L "), "A discrete KV page cannot be interpolated");
+  const graphX=6+2/3*308;
+  assert(graph.includes("H "+graphX+" V 10"),graph);
+  assert.equal(await get(kvChunk+" .kv-cursor","d"),"M "+graphX+" 4 V 72");
+  const secondPage=await kvValues();
+  await shot("page-16-to-17",kvChunk+" .kv-counts","p21-");
+  await named("参考实验");
+  await until(el("[name=engine]")+"?.value==='llama.cpp'","reference experiment applied");
+  await apply("sglang");
+  await edit("[name=parallel]",3);
+  await edit("[name=sharedPrefixTokens]",0);
+  await change("应用部署");
+  await virtual("fault add vram-pressure p21-budget gpu 589381632");
+  await show();
+  await choose(mode,"prefill");
+  await named("载入三请求示例");
+  await named("比较调度");
+  await to(2);
+  await tabTo(coverage+" > summary");
+  key("Space");
+  assert.match(await text(panel+" [data-testid=schedule-source]"),/8,000,552,960 B/);
+  assert.match(await text(kvChunk+" [data-testid=kv-shortage]"),/C.*8 槽.*15 槽.*2 槽.*73,728 B/);
+  const exactBudget=await kvValues();
+  await virtual("fault disable p21-budget");
+  await virtual("fault add vram-pressure p21-minus gpu 589381633");
+  await named("重新读取部署");
+  await named("比较调度");
+  await to(1);
+  await tabTo(coverage+" > summary");
+  key("Space");
+  assert.match(await text(panel+" [data-testid=schedule-source]"),/8,000,552,959 B/);
+  assert.match(await text(kvChunk+" [data-testid=kv-shortage]"),/B.*差 1 B/);
+  phase21.business.push({firstPage,secondPage,exactBudget,minusOne:await kvValues()});
+  await named("参考实验");
+  await until(el("[name=engine]")+"?.value==='llama.cpp'","reference experiment applied");
+  await apply("sglang");
+  await change("引擎");
+  await change("模型");
+  await show();
+  const bindings=[];
+  for(const field of ["engineDeviceId","modelDeviceId"]) {
+    const selector="[name="+field+"]";
+    const previous=await val(selector), rev=await revision();
+    const values=await js("Array.from("+el(selector)+".options,o=>o.value)");
+    const alternative=values.find(value=>value&&value!==previous);
+    assert(alternative,"second real virtual device for "+field);
+    await choose(selector,alternative);
+    await until(el(panel+" [data-testid=schedule-draft]"));
+    await named("重新读取部署");
+    assert.equal(await val(selector),alternative);
+    assert.equal(await revision(),rev);
+    assert.match(await text(panel+" [data-testid=schedule-source]"),/SGLang.*2 并发/);
+    await choose(selector,previous);
+    await until("!"+el(panel+" [data-testid=schedule-draft]"));
+    bindings.push(field);
+  }
+  phase21.business.push({bindings});
+  return {business,raw,phase20,phase21};
 };
