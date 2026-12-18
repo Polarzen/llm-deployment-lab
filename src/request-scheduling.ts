@@ -133,7 +133,7 @@ export function schedulingCalculator(
       return [row.id, r] as const;
     }),
   );
-  return (ids: readonly string[], resident: boolean): ScheduleBill => {
+  return (ids: readonly string[], resident: boolean, idlePrefix = 0): ScheduleBill => {
     let logical = 0n,
       independent = 0n,
       padding = 0n,
@@ -147,7 +147,8 @@ export function schedulingCalculator(
       eligible = BigInt(r.eligible);
     }
     const saved = ids.length ? BigInt(ids.length - 1) * eligible : 0n;
-    const slots = independent - saved;
+    if (!ids.length) eligible = BigInt(idlePrefix);
+    const slots = ids.length ? independent - saved : eligible;
     const cache = safe(slots * BigInt(unit), "KV bytes");
     const weights = resident ? source.weights : 0;
     const required = safe(BigInt(weights) + BigInt(cache), "required bytes");

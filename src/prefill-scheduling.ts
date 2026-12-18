@@ -1,3 +1,4 @@
+import { frameworkKv } from "./inference-frameworks.ts";
 import {
   type RequestRow,
   type ScheduleBill,
@@ -14,8 +15,29 @@ export const prefillReference: readonly RequestRow[] = Object.freeze([
   Object.freeze({ id: "B", arrivalStep: 1, inputTokens: 4, outputTokens: 2 }),
   Object.freeze({ id: "C", arrivalStep: 1, inputTokens: 1, outputTokens: 1 }),
 ]);
+export const prefixReuseRule = "prefix-reuse-v1";
+export const prefixReuseReference: readonly RequestRow[] = Object.freeze([
+  Object.freeze({ id: "A", arrivalStep: 0, inputTokens: 6, outputTokens: 2 }),
+  Object.freeze({ id: "B", arrivalStep: 5, inputTokens: 6, outputTokens: 2 }),
+  Object.freeze({ id: "C", arrivalStep: 5, inputTokens: 6, outputTokens: 2 }),
+]);
+type ReusePolicy = { eligible: number; granularity: number };
+export type PrefixLookup = {
+  step: number;
+  hit: number;
+  work: number;
+  reason: "hit" | "cold" | "no-full-page" | "last-input";
+  source: { id: string; step: number } | null;
+};
 type Strategy = "whole" | "chunked";
-type Progress = { id: string; input: number; output: number; start: number; first?: number };
+type Progress = {
+  id: string;
+  input: number;
+  output: number;
+  start: number;
+  first?: number;
+  hit?: number;
+};
 type Allocation = { id: string; input: number; decode: number };
 type Wait = {
   id: string;
@@ -28,6 +50,9 @@ type Wait = {
   attempt?: ScheduleBill;
 };
 type Event =
+  | { kind: "publish"; id: string; slots: number }
+  | { kind: "lookup"; id: string; lookup: PrefixLookup }
+  | { kind: "clear-prefix"; before: ScheduleBill; after: ScheduleBill }
   | { kind: "arrival" | "first"; id: string }
   | { kind: "reject" | "admit"; id: string; bill: ScheduleBill }
   | {
@@ -59,6 +84,7 @@ type Boundary = {
   bill: ScheduleBill;
   completed: number;
   rejected: number;
+  retained?: number;
 };
 type Bills = ReturnType<typeof schedulingCalculator>;
 const difference = (a: number | null, b: number | null) =>
@@ -71,6 +97,7 @@ function simulate(
   parallel: number,
   bills: Bills,
   singles: ReadonlyMap<string, ScheduleBill>,
+  reuse?: ReusePolicy,
 ) {
   const sorted = [...rows].sort((a, b) => a.arrivalStep - b.arrivalStep);
   const byId = new Map(rows.map((row) => [row.id, row]));
@@ -89,10 +116,16 @@ function simulate(
   const queue: RequestRow[] = [];
   const outcomes = new Map<string, Outcome>();
   let active: Progress[] = [];
+  let retained = 0;
+  let publication: { id: string; step: number } | null = null;
+  let idleSteps = 0;
+  let idleBytes = 0;
+  const lookups = new Map<string, PrefixLookup>();
   const actual = () =>
     bills(
       active.map((item) => item.id),
       resident,
+      retained,
     );
   const boundaries: Boundary[] = [];
   let peak: { step: number; bill: ScheduleBill } | null = null;
@@ -114,10 +147,18 @@ function simulate(
         if (!allocation) throw new Error("Resident request without work");
         progress.input += allocation.input * elapsed;
         progress.output += allocation.decode * elapsed;
-        if (progress.first === undefined && progress.input === rowFor(progress.id).inputTokens) {
+        if (
+          progress.first === undefined &&
+          progress.input + (progress.hit ?? 0) === rowFor(progress.id).inputTokens
+        ) {
           progress.first = step;
           progress.output = 1;
           events.push({ kind: "first", id: progress.id });
+          if (reuse?.eligible && publication === null) {
+            publication = { id: progress.id, step };
+            retained = reuse.eligible;
+            events.push({ kind: "publish", id: progress.id, slots: retained });
+          }
         }
       }
       const finished = active.filter((item) => item.output === rowFor(item.id).outputTokens);
@@ -156,6 +197,11 @@ function simulate(
     }
     if (!active.length && !queue.length && next === sorted.length) {
       const bill = bills([], false);
+      if (retained) {
+        const before = actual();
+        retained = 0;
+        events.push({ kind: "clear-prefix", before, after: actual() });
+      }
       if (resident)
         events.push({ kind: "release-weights", ids: [], before: actual(), after: bill });
       boundaries.push({
@@ -185,7 +231,7 @@ function simulate(
     if (remaining < 0 || (partial && remaining === 0)) throw new Error("Decode budget invariant");
 
     const prefill = (item: Progress) => {
-      const left = rowFor(item.id).inputTokens - item.input;
+      const left = rowFor(item.id).inputTokens - item.input - (item.hit ?? 0);
       const assigned = Math.min(left, remaining);
       if (assigned <= 0) throw new Error("Zero-work admission");
       allocation.push({ id: item.id, input: assigned, decode: 0 });
@@ -220,6 +266,27 @@ function simulate(
       const item: Progress = { id: row.id, input: 0, output: 0, start: step };
       active.push(item);
       events.push({ kind: "admit", id: row.id, bill: attempt });
+      if (reuse) {
+        const permitted = Math.floor((row.inputTokens - 1) / reuse.granularity) * reuse.granularity;
+        const hit = publication ? Math.min(retained, permitted) : 0;
+        const reason = hit
+          ? "hit"
+          : !reuse.eligible
+            ? "no-full-page"
+            : !publication
+              ? "cold"
+              : "last-input";
+        const lookup: PrefixLookup = {
+          step,
+          hit,
+          work: row.inputTokens - hit,
+          reason,
+          source: hit ? publication : null,
+        };
+        item.hit = hit;
+        lookups.set(row.id, lookup);
+        events.push({ kind: "lookup", id: row.id, lookup });
+      }
       prefill(item);
     }
     const bill = actual();
@@ -237,6 +304,7 @@ function simulate(
       allocations: allocation,
       waiting,
       unused: remaining,
+      ...(retained ? { retained } : {}),
       bill,
       completed,
       rejected,
@@ -244,6 +312,10 @@ function simulate(
 
     if (!(until > step && until <= limit)) throw new Error("Prefill event horizon invariant");
     const elapsed = until - step;
+    if (retained && !active.length) {
+      idleSteps += elapsed;
+      idleBytes = bill.cache;
+    }
     input += allocation.reduce((sum, item) => sum + item.input, 0) * elapsed;
     decode += allocation.reduce((sum, item) => sum + item.decode, 0) * elapsed;
     unusedTotal += remaining * elapsed;
@@ -256,9 +328,12 @@ function simulate(
   });
   const successful = requests.filter((row) => row.kind === "completed");
   const output = successful.reduce((sum, row) => sum + row.outputTokens, 0);
+  const planned = successful.reduce((sum, row) => sum + row.inputTokens, 0);
+  const hits = [...lookups.values()].reduce((sum, lookup) => sum + lookup.hit, 0);
+  const hitRequests = [...lookups.values()].filter((lookup) => lookup.hit > 0).length;
   const firstTotal = successful.reduce((sum, row) => sum + row.firstWait, 0);
   if (
-    input !== successful.reduce((sum, row) => sum + row.inputTokens, 0) ||
+    input + hits !== planned ||
     decode !== output - completed ||
     input + decode + unusedTotal !== budget * step
   )
@@ -270,6 +345,20 @@ function simulate(
     requests,
     end: step,
     reservations: Object.fromEntries(singles),
+    ...(reuse
+      ? {
+          reuse: {
+            ...reuse,
+            lookups: Object.fromEntries(lookups),
+            publication,
+            idleSteps,
+            idleBytes,
+            planned,
+            hits,
+            hitRequests,
+          },
+        }
+      : {}),
     summary: {
       completed,
       rejected,
@@ -293,23 +382,39 @@ export function comparePrefill(
   budget: number,
   prefix = source.prefix,
   identity?: { workspace: string; scene: string },
+  view: "whole-vs-chunked" | "prefix-reuse" = "whole-vs-chunked",
 ) {
   validateSchedulingRows(source, rows, prefix);
   schedulingInteger(budget, 1, 32768, "每步预算 T");
   const bills = schedulingCalculator(source, rows, prefix);
   const singles = new Map(rows.map((row) => [row.id, bills([row.id], true)]));
-  const tooLong = rows
-    .filter((row) => (singles.get(row.id)?.remaining ?? -1) >= 0 && row.inputTokens > budget)
-    .map((row) => ({ id: row.id, needed: row.inputTokens }));
+  const reuse = view === "prefix-reuse";
+  const granularity = reuse
+    ? frameworkKv(source.engine, { context: 1, parallel: 1 }, source.model).slots
+    : 1;
+  const eligible = Math.floor(prefix / granularity) * granularity;
+  const tooLong = reuse
+    ? []
+    : rows
+        .filter((row) => (singles.get(row.id)?.remaining ?? -1) >= 0 && row.inputTokens > budget)
+        .map((row) => ({ id: row.id, needed: row.inputTokens }));
   const whole = tooLong.length
     ? null
-    : simulate("whole", rows, budget, source.parallel, bills, singles);
-  const chunked = simulate("chunked", rows, budget, source.parallel, bills, singles);
+    : simulate(reuse ? "chunked" : "whole", rows, budget, source.parallel, bills, singles);
+  const chunked = simulate(
+    "chunked",
+    rows,
+    budget,
+    source.parallel,
+    bills,
+    singles,
+    reuse ? { eligible, granularity } : undefined,
+  );
   const a = whole?.summary,
     b = chunked.summary;
   const comparable = a && a.completed > 0 && a.completed === b.completed;
   return {
-    rule: prefillRule,
+    rule: reuse ? prefixReuseRule : prefillRule,
     origin: schedulingOrigin(source, prefix, identity),
     budget,
     prefix,
@@ -334,6 +439,27 @@ export function comparePrefill(
   };
 }
 export type PrefillComparison = ReturnType<typeof comparePrefill>;
+
+export function comparePrefixReuse(
+  source: SchedulingSource,
+  rows: readonly RequestRow[],
+  budget: number,
+  prefix = source.prefix,
+  identity?: { workspace: string; scene: string },
+) {
+  const result = comparePrefill(source, rows, budget, prefix, identity, "prefix-reuse");
+  const cold = result.whole;
+  const warm = result.chunked;
+  if (!cold || !warm.reuse) throw new Error("Missing the prefix comparison sides");
+  if (
+    cold.requests.some((row, index) => row.kind !== warm.requests[index]?.kind) ||
+    cold.summary.input - warm.summary.input !== warm.reuse.hits ||
+    cold.summary.decode !== warm.summary.decode ||
+    cold.summary.output !== warm.summary.output
+  )
+    throw new Error("Prefix comparison conservation invariant");
+  return { ...result, cold, warm };
+}
 
 export function prefillAt(run: PrefillRun, step: number) {
   schedulingInteger(step, 0, Number.MAX_SAFE_INTEGER, "逻辑步");
