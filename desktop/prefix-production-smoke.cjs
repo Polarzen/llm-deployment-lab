@@ -76,10 +76,10 @@ async function main() {
       await button("应用部署");await button("Run");
       return await wait(()=>js('(()=>{const x='+status+'?.innerText;return x&&x.includes('+JSON.stringify(label)+')?x:null})()'),label);
     }
-    async function shot(label, selector){
+    async function shot(label, selector, prefix){
       if(selector)await js('document.querySelector('+JSON.stringify(selector)+')?.scrollIntoView({block:"center"})');
       const image=await cdp("Page.captureScreenshot",{format:"png"});
-      await fs.writeFile(path.join(out,(scheduling?"p19-production-":"p18-production-")+label+".png"),Buffer.from(image.data,"base64"));
+      await fs.writeFile(path.join(out,(prefix??(scheduling?"p19-production-":"p18-production-"))+label+".png"),Buffer.from(image.data,"base64"));
     }
     async function dialog(label){
       // A native modal may stop the renderer while the browser remains responsive.
@@ -99,7 +99,7 @@ async function main() {
     await button("参考实验");
     await input("engine","sglang");
     await button("定位登记操作系统"); await button("登记 sglang"); await button("返回推理框架");
-    await input("model","lab:moe-mla-4b");await input("context",8192);await input("parallel",2);
+    await input("model","lab:moe-mla-4b");await input("context",8192);await input("parallel",scheduling?3:2);
     if (scheduling) {
       const panel = 'document.querySelector("[data-testid=request-scheduling]")';
       const result = 'document.querySelector("[data-testid=scheduling-result]")';
@@ -130,9 +130,37 @@ async function main() {
         await wait(()=>js(result+'?.dataset.step==="1"'),"step one");
         return await js('['+fixed+','+continuous+'].map(n=>({last:n.dataset.last,wait:n.dataset.wait,active:n.dataset.active,remaining:n.dataset.remaining}))');
       }
+      const p20 = 'document.querySelector("[data-testid=prefill-result]")';
+      async function runPrefill() {
+        const set = async (label,val) => {
+          const sel='document.querySelector('+JSON.stringify('[aria-label="'+label+'"]')+')';
+          await js(`(()=>{const e=${sel};
+            const proto=e instanceof HTMLSelectElement?HTMLSelectElement.prototype:HTMLInputElement.prototype;
+            Object.getOwnPropertyDescriptor(proto,"value").set.call(e,${JSON.stringify(String(val))});
+            e.dispatchEvent(new Event(e instanceof HTMLSelectElement?"change":"input",{bubbles:true}));})()`);
+        };
+        await set("对照视角","prefill");
+        await button("载入三请求示例");
+        await set("实验公共前缀",0);
+        await button("比较调度");
+        await wait(()=>js(p20+'?.dataset.end==="7"'),"prefill budget comparison");
+        await button("下一步");
+        await wait(()=>js(p20+'?.dataset.step==="1"'),"prefill step one");
+        const read = ()=>js(p20+'.querySelectorAll("[data-allocations]").length===2&&Array.from('+p20+'.querySelectorAll("[data-allocations]"),e=>({last:e.dataset.last,peak:e.dataset.peak,unused:e.dataset.unused,allocations:JSON.parse(e.dataset.allocations)}))');
+        const first=await read();
+        await button("下一步");
+        await wait(()=>js(p20+'?.dataset.step==="2"'),"prefill step two");
+        const second=await read();
+        assert.deepEqual(first.map(e=>[e.last,e.peak,e.unused]),[["7","8000331776","3"],["5","8000626688","0"]]);
+        assert.deepEqual(second[1].allocations,[{id:"A",input:0,decode:1},{id:"B",input:1,decode:0},{id:"C",input:1,decode:0}]);
+        return {first,second};
+      }
       const before = await compare();
       assert.deepEqual(before,[{last:"6",wait:"5",active:"A",remaining:"287944704"},{last:"4",wait:"0",active:"A,C",remaining:"110592"}]);
       await shot("before-close","[data-testid=scheduling-result]");
+      const beforePrefill=await runPrefill();
+      await shot("before-close","[data-testid=prefill-chunked]","p20-production-");
+      assert(!JSON.stringify(project).includes("prefill-budget-v1"));
       const firstPid=pid;
       // Close the real production window and wait for the owning process to exit.
       await cdp("Browser.close").catch(error=>{
@@ -148,9 +176,18 @@ async function main() {
       await dialog("打开");
       await wait(()=>js('document.querySelector("[name=sharedPrefixTokens]")?.value==="384"'),"native open");
       assert.equal(await js('Boolean('+result+')'),false);
+      assert.equal(await js('Boolean('+p20+')'),false);
       const after=await compare();
       assert.deepEqual(after,before);
       await shot("reopened","[data-testid=scheduling-result]");
+      const afterPrefill=await runPrefill();
+      assert.deepEqual(afterPrefill,beforePrefill);
+      await shot("reopened","[data-testid=prefill-chunked]","p20-production-");
+      await fs.writeFile(path.join(out,"phase20-production.json"),JSON.stringify({
+        entry:"npm.cmd run desktop",pids:[firstPid,pid],before:beforePrefill,after:afterPrefill,
+        applied:{engine:"sglang",parallel:3,prefix:384},probe:{budget:4,prefix:0},project:project.schemaVersion,
+        confirmations,nativeDialogs:true,
+      },null,2));
       await fs.writeFile(path.join(out,"phase19-production.json"),JSON.stringify({
         entry:"npm.cmd run desktop",pids:[firstPid,pid],before,after,project:project.schemaVersion,confirmations,nativeDialogs:true,
       },null,2));

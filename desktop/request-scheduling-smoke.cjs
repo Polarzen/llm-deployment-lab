@@ -3,9 +3,116 @@ const { dialog, screen } = require("electron");
 const path = require("node:path");
 const { readFile } = require("node:fs/promises");
 
-module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,focus,focusIs,named,edit,change,choose,visibleFocus,shot,revision,save})=>{
+module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,focus,focusIs,named,edit,change,choose,visibleFocus,tabTo,shot,revision,save})=>{
   const raw={pid:process.pid,electron:process.versions.electron,platform:process.platform,viewports:[],focus:[]};
   const business=[];
+  const phase20={business:[],raw:{pid:process.pid,electron:process.versions.electron,platform:process.platform,viewports:[],keyboard:[]}};
+  const mode="[aria-label='对照视角']", tokenBudget="[aria-label='每步预算 T']";
+  const newResult="[data-testid=prefill-result]", whole="[data-testid=prefill-whole]", chunk="[data-testid=prefill-chunked]";
+  async function assertPanelLayout(selector) {
+    const layout = await js(`(()=>{
+      const panel=document.querySelector('${"[data-testid=request-scheduling]"}');
+      const head=document.querySelector(${JSON.stringify(selector+" h3")});
+      const clip=panel.getBoundingClientRect(), hr=head.getBoundingClientRect(), foot=document.querySelector('.foot').getBoundingClientRect();
+      const view=document.querySelector('.layout').getBoundingClientRect(), css=[innerWidth,innerHeight];
+      const point=Math.max(foot.top+3,Math.min(foot.bottom-3,(foot.top+foot.bottom)/2));
+      const shellOwner=document.elementFromPoint(Math.min(innerWidth-4,foot.left+10),point);
+      return {css,section:clip.toJSON(),header:hr.toJSON(),foot:foot.toJSON(),main:view.toJSON(),
+        titlePosition:getComputedStyle(head).position,
+        insideShell:!!shellOwner?.closest('.foot'),overlap:clip.bottom>foot.top+1||view.bottom>clip.top+1};
+    })()`);
+    assert.equal(layout.titlePosition,"static");
+    assert.equal(layout.overlap,false,JSON.stringify(layout));
+    assert.equal(layout.insideShell,true,JSON.stringify(layout));
+    return layout;
+  }
+  async function prefillEvidence(index) {
+    await choose("[name=engine]","sglang");
+    await edit("[name=parallel]",3);
+    await edit("[name=sharedPrefixTokens]",0);
+    await change("应用部署");
+    const rev=await revision();
+    await edit("[name=parallel]",2);
+    await show();
+    await until(el(panel+" [data-testid=schedule-draft]")+"?.textContent.includes('未应用')");
+    await focus(panel+" > summary");
+    await tabTo(mode);
+    key("Tab",["shift"]);
+    await until("document.activeElement?.textContent.trim()==='退出并清空实验'","reverse tab from mode");
+    key("Tab");
+    await focusIs(mode);
+    key("Down");
+    await until(el(mode)+".value==='prefill'","native arrow to prefill");
+    await tabTo(tokenBudget);
+    await named("载入三请求示例");
+    assert.equal(await val(tokenBudget),"4");
+    await named("比较调度");
+    await check(whole,"data-last",7);
+    await check(chunk,"data-last",5);
+    assert.match(await text(panel+" [data-testid=schedule-source]"),/3 并发/);
+    const steps=[];
+    for (let t=0;t<=7;t++) {
+      if(t>0)await named("下一步");
+      await check(newResult,"data-step",t);
+      const pair=await js("["+el(whole)+","+el(chunk)+"].map(node=>({"+
+        "last:Number(node.dataset.last),peak:Number(node.dataset.peak),"+
+        "allocation:JSON.parse(node.dataset.allocations),unused:node.dataset.unused??null,"+
+        "rows:Array.from(node.querySelectorAll('tbody tr'),r=>[r.cells[0].textContent,...Array.from(r.cells).slice(2).map(c=>c.textContent)]),"+
+        "events:Array.from(node.querySelectorAll('details[open] li'),e=>e.textContent)}))");
+      steps.push(pair);
+      if(t===1) {
+        assert.match(await text(whole),/需要 4，本步还剩 3，差 1 Token/);
+        assert.equal(pair[1].unused,"0");
+        assert.deepEqual(pair[1].allocation,[{id:"A",input:0,decode:1},{id:"B",input:3,decode:0}]);
+        await focus(chunk+" tbody tr:nth-child(2) button");
+        key("Space");
+        await until(el(whole+" [data-testid=prefill-selected]")+"?.textContent.includes('B ·')");
+        await shot("view-"+index+"-t1",whole+" [data-testid=prefill-step-budget]","p20-");
+      }
+      if(t===2) {
+        assert.equal(pair[1].unused,"1");
+        assert.deepEqual(pair[1].allocation,[{id:"A",input:0,decode:1},{id:"B",input:1,decode:0},{id:"C",input:1,decode:0}]);
+        await shot("view-"+index+"-t2",chunk+" [data-testid=prefill-step-budget]","p20-");
+      }
+    }
+    assert.deepEqual(steps[2][1].rows,[["A","0","0","1","5"],["B","1","1","3","4"],["C","1","2","3","3"]]);
+    assert.deepEqual(steps[2].map(row=>row.peak),[8000331776,8000626688]);
+    const layout=await assertPanelLayout(chunk);
+    const focusInfo=await js("(()=>{const el=document.activeElement,r=el.getBoundingClientRect();return {label:el.textContent||el.getAttribute('aria-label'),visible:el.matches(':focus-visible'),hit:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===el,rect:r.toJSON()}})()");
+    phase20.raw.keyboard.push(focusInfo);
+    phase20.raw.viewports.push({outer:win.getBounds(),content:win.getContentBounds(),osScale:screen.getDisplayMatching(win.getBounds()).scaleFactor,pageZoom:content.getZoomFactor(),layout});
+    await edit("[aria-label='逻辑步 t']",2);
+    key("Return");
+    await check(newResult,"data-step",2);
+    await named("上个变化");
+    await check(newResult,"data-step",1);
+    await named("下个变化");
+    await check(newResult,"data-step",2);
+    await edit(tokenBudget,5);
+    await until("!"+el(newResult));
+    await named("比较调度");
+    await check(whole,"data-last",5);
+    await check(chunk,"data-last",5);
+    await edit(tokenBudget,3);
+    await named("比较调度");
+    await check(chunk,"data-last",6);
+    const unsupported=await text("[data-testid=prefill-whole-unavailable]");
+    assert.match(unsupported,/最小可行 T = 4.*A 需要 4 Token.*B 需要 4 Token/s);
+    if(index===2)await shot("whole-unavailable","[data-testid=prefill-whole-unavailable]","p20-");
+    await edit(tokenBudget,4);
+    await named("比较调度");
+    await check(whole,"data-last",7);
+    await check(chunk,"data-last",5);
+    assert.equal(await revision(),rev);
+    assert.equal(await val("[name=parallel]"),"2");
+    assert.equal(await get("#deployment-ledger","data-gpu-allocated"),"0");
+    const saved=await save("prefill-"+index);
+    assert(!saved.includes("prefill-budget-v1"));
+    await named("退出并清空实验");
+    await focusIs(panel+" > summary");
+    phase20.business.push({steps,budget5:[5,5],budget3:{end:6,unsupported}});
+  }
+
   const panel="[data-testid=request-scheduling]", result="[data-testid=scheduling-result]";
   const fixed="[data-testid=schedule-fixed]", continuous="[data-testid=schedule-continuous]";
   const prefix="[aria-label='实验公共前缀']";
@@ -97,6 +204,7 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     const focusEvidence=await js("(()=>{const e=document.activeElement,r=e.getBoundingClientRect();return {control:e.name||e.getAttribute('aria-label')||e.innerText,focusVisible:e.matches(':focus-visible'),rect:r.toJSON(),viewport:[innerWidth,innerHeight],scroll:[scrollX,scrollY]}})()");
     raw.focus.push(focusEvidence);
     raw.viewports.push({outer:win.getBounds(),content:win.getContentBounds(),osScale:screen.getDisplayMatching(win.getBounds()).scaleFactor,pageZoom:content.getZoomFactor(),css:focusEvidence.viewport});
+    await assertPanelLayout(fixed);
     const baselineTimeline=await timeline();
     await edit(prefix,0);
     await until("!"+el(result),"invalidated by prefix");
@@ -141,6 +249,7 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     await named("退出并清空实验");
     await focusIs(panel+" > summary");
     await readFile(filePath);
+    await prefillEvidence(i);
     business.push({fixed:6,continuous:4,serial:8,vllm381Gap:479232,sharedRemaining:110592,gpuAllocated:0,timeline:baselineTimeline});
   }
   // Exercise the UI cap in the narrow, zoomed window with real input.
@@ -174,5 +283,5 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
   }
   await shot("maximum-workload", tail);
   business.push({maximumWorkload:cap,end:4608});
-  return {business,raw};
+  return {business,raw,phase20};
 };

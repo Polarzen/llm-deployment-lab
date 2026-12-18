@@ -170,14 +170,14 @@ async function run() {
     }
     throw Error("Keyboard tab order missed " + s);
   }
-  async function shot(name, s) {
+  async function shot(name, s, phasePrefix) {
     await until(el(s) + "?.getClientRects().length", name);
     await js("void " + el(s) + ".scrollIntoView({block:'center',inline:'nearest'})");
     await js("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))");
     const image = await content.capturePage();
     assert(!image.isEmpty());
     await fs.writeFile(
-      path.join(folder, (scheduling ? "p19-" : sharedPrefix ? "p18-" : architectures ? "p17-" : frameworks ? "p16-" : identity ? "p14-" : "p13-") + (restart ? "restart-" : "") + name + ".png"),
+      path.join(folder, (phasePrefix ?? (scheduling ? "p19-" : sharedPrefix ? "p18-" : architectures ? "p17-" : frameworks ? "p16-" : identity ? "p14-" : "p13-")) + (restart ? "restart-" : "") + name + ".png"),
       image.toPNG(),
     );
   }
@@ -203,9 +203,15 @@ async function run() {
   );
   await js("void (window.confirm=()=>true)");
   if (frameworks || architectures || sharedPrefix || scheduling) {
-    const {business,raw}=await (scheduling ? require("./request-scheduling-smoke.cjs") : sharedPrefix ? require("./prefix-smoke.cjs") : architectures ? require("./architectures-smoke.cjs") : require("./frameworks-smoke.cjs"))({win,content,profile,folder,restart,js,el,all,until,get,val,text,key,focus,focusIs,press,named,edit,change,choose,visibleFocus,tabTo,shot,revision,state,waitAttr,save});
+    const {business,raw,phase20}=await (scheduling ? require("./request-scheduling-smoke.cjs") : sharedPrefix ? require("./prefix-smoke.cjs") : architectures ? require("./architectures-smoke.cjs") : require("./frameworks-smoke.cjs"))({win,content,profile,folder,restart,js,el,all,until,get,val,text,key,focus,focusIs,press,named,edit,change,choose,visibleFocus,tabTo,shot,revision,state,waitAttr,save});
     await fs.writeFile(file,JSON.stringify(business,null,2)+"\n");
     await fs.writeFile(path.join(folder,phase+(restart?"-restart-process.json":"-normal-process.json")),JSON.stringify(raw,null,2)+"\n");
+    if(phase20) {
+      const extraFile=path.join(folder,restart?"phase20-restart.json":"phase20-results.json");
+      await fs.writeFile(extraFile,JSON.stringify(phase20.business,null,2)+"\n");
+      await fs.writeFile(path.join(folder,restart?"phase20-restart-process.json":"phase20-normal-process.json"),JSON.stringify(phase20.raw,null,2)+"\n");
+      if(restart)assert.deepEqual(await fs.readFile(extraFile),await fs.readFile(path.join(folder,"phase20-results.json")));
+    }
     if(restart)assert.deepEqual(await fs.readFile(file),await fs.readFile(path.join(folder,phase+"-results.json")));
     else {
       await fs.writeFile(path.join(profile,phase+"-marker.json"),JSON.stringify({checkout,pid:process.pid}));
