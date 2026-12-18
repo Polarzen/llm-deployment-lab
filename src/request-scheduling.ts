@@ -76,7 +76,13 @@ export class SchedulingInputError extends Error {
   }
 }
 
-function integer(value: number, minimum: number, maximum: number, field: string, row?: string) {
+export function schedulingInteger(
+  value: number,
+  minimum: number,
+  maximum: number,
+  field: string,
+  row?: string,
+) {
   if (!Number.isSafeInteger(value) || value < minimum || value > maximum)
     throw new SchedulingInputError(field, `须为 ${minimum}–${maximum} 的安全整数`, row);
 }
@@ -100,7 +106,11 @@ export interface ScheduleBill {
   remaining: number;
 }
 type Reservation = { logical: number; independent: number; padding: number; eligible: number };
-function calculator(source: SchedulingSource, rows: readonly RequestRow[], prefix: number) {
+export function schedulingCalculator(
+  source: SchedulingSource,
+  rows: readonly RequestRow[],
+  prefix: number,
+) {
   const unit = frameworkKv(
     source.engine,
     { context: 1, parallel: 1 },
@@ -157,7 +167,13 @@ function calculator(source: SchedulingSource, rows: readonly RequestRow[], prefi
   };
 }
 type Reason = "batch" | "parallel" | "memory" | "fifo";
-type Waiting = { id: string; reason: Reason; ahead?: string; attempt?: ScheduleBill };
+type Waiting = {
+  id: string;
+  reason: Reason;
+  ahead?: string;
+  attempt?: ScheduleBill;
+  before?: ScheduleBill;
+};
 type ScheduleEvent =
   | { kind: "arrival"; id: string }
   | { kind: "reject" | "admit"; id: string; bill: ScheduleBill }
@@ -236,7 +252,7 @@ function run(
       } else queue.push(row);
     }
     const batchBlocked = strategy === "fixed" && active.length !== 0;
-    let blocked: { reason: Reason; attempt?: ScheduleBill } | undefined;
+    let blocked: Omit<Waiting, "id"> | undefined;
     let opened = false;
     while (queue.length) {
       const row = queue[0];
@@ -250,7 +266,14 @@ function run(
       }
       const attempt = bill([...active.map((item) => item.id), row.id], resident);
       if (attempt.remaining < 0) {
-        blocked = { reason: "memory", attempt };
+        blocked = {
+          reason: "memory",
+          attempt,
+          before: bill(
+            active.map((item) => item.id),
+            resident,
+          ),
+        };
         break;
       }
       if (!opened) {
@@ -309,33 +332,56 @@ function run(
 }
 export type Schedule = ReturnType<typeof run>;
 
-export function compareScheduling(
+export function validateSchedulingRows(
   source: SchedulingSource,
   rows: readonly RequestRow[],
-  prefix = source.prefix,
+  prefix: number,
 ) {
-  integer(rows.length, 1, 32, "请求行");
-  integer(prefix, 0, source.context, "公共前缀");
+  schedulingInteger(rows.length, 1, 32, "请求行");
+  schedulingInteger(prefix, 0, source.context, "公共前缀");
   const ids = new Set<string>();
   for (const row of rows) {
     if (!/^[A-Z][A-Z0-9]{0,7}$/.test(row.id) || ids.has(row.id))
       throw new SchedulingInputError("ID", "身份格式无效或重复", row.id);
     ids.add(row.id);
-    integer(row.arrivalStep, 0, 4096, "到达步", row.id);
-    integer(row.inputTokens, 1, source.context, "输入 Token", row.id);
-    integer(row.outputTokens, 1, 512, "输出 Token", row.id);
+    schedulingInteger(row.arrivalStep, 0, 4096, "到达步", row.id);
+    schedulingInteger(row.inputTokens, 1, source.context, "输入 Token", row.id);
+    schedulingInteger(row.outputTokens, 1, 512, "输出 Token", row.id);
     const total = BigInt(row.inputTokens) + BigInt(row.outputTokens);
     if (total > BigInt(Math.min(source.model.maxContext, source.context)))
       throw new SchedulingInputError("总长度", "输入加输出超过已应用上下文或模型上限", row.id);
     if (row.inputTokens < prefix)
       throw new SchedulingInputError("公共前缀", "大于此请求输入长度", row.id);
   }
-  const bills = calculator(source, rows, prefix);
+}
+export function schedulingOrigin(
+  source: SchedulingSource,
+  experimentalPrefix: number,
+  identity?: { workspace: string; scene: string },
+) {
+  const { model, config: _, faults: __, ...rest } = source;
+  return {
+    ...structuredClone(rest),
+    model: structuredClone(model),
+    experimentalPrefix,
+    identity: identity ? { ...identity } : null,
+  };
+}
+
+export function compareScheduling(
+  source: SchedulingSource,
+  rows: readonly RequestRow[],
+  prefix = source.prefix,
+  identity?: { workspace: string; scene: string },
+) {
+  validateSchedulingRows(source, rows, prefix);
+  const bills = schedulingCalculator(source, rows, prefix);
   const fixed = run("fixed", rows, source.parallel, bills);
   const continuous = run("continuous", rows, source.parallel, bills);
   const compare = (a: number | null, b: number | null) => (a === null || b === null ? null : b - a);
   return {
     rule: schedulingRule,
+    origin: schedulingOrigin(source, prefix, identity),
     prefix,
     fixed,
     continuous,
@@ -356,7 +402,7 @@ export function compareScheduling(
 export type SchedulingComparison = ReturnType<typeof compareScheduling>;
 
 export function scheduleAt(schedule: Schedule, step: number) {
-  integer(step, 0, maxScheduleStep, "逻辑步");
+  schedulingInteger(step, 0, maxScheduleStep, "逻辑步");
   let low = 0,
     high = schedule.boundaries.length - 1;
   while (low < high) {
@@ -390,10 +436,29 @@ export function waitingIntervals(schedule: Schedule, id: string) {
       previous.end === boundary.step &&
       previous.reason === wait.reason &&
       previous.ahead === wait.ahead &&
-      previous.attempt?.required === wait.attempt?.required
+      previous.attempt?.required === wait.attempt?.required &&
+      previous.before?.required === wait.before?.required
     )
       previous.end = end;
     else intervals.push({ ...wait, start: boundary.step, end });
   }
   return intervals;
+}
+
+export function sameArrivalNeighbor<T extends { arrivalStep: string }>(
+  rows: readonly T[],
+  index: number,
+  direction: -1 | 1,
+) {
+  const toStep = (value: string | undefined) => {
+    const n = Number(value);
+    return value !== undefined && /^\d+$/.test(value) && Number.isSafeInteger(n) && n <= 4096
+      ? n
+      : null;
+  };
+  const arrival = toStep(rows[index]?.arrivalStep);
+  if (arrival === null) return -1;
+  for (let i = index + direction; i >= 0 && i < rows.length; i += direction)
+    if (toStep(rows[i].arrivalStep) === arrival) return i;
+  return -1;
 }
