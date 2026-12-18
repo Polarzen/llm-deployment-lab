@@ -76,6 +76,18 @@ function overview(r: ReadableReport) {
   };
 }
 
+type PrefixField = "declared" | "eligible" | "physicalSlots" | "savedSlots" | "savedKvBytes";
+
+function prefixMetric(p: Done | null, version: number, field: PrefixField) {
+  if (!p) return null;
+  const cache = p.modelEvidence?.cache;
+  if (cache?.prefix) return cache.prefix[field] ?? null;
+  if (version >= 4) return null;
+  if (field === "declared") return 0;
+  if (p.kvBytes === null || !p.events.some((e) => e.stage === "KV_CACHE_ESTIMATED")) return null;
+  return field === "physicalSlots" ? (cache?.slots ?? null) : 0;
+}
+
 function shapeRow(
   value: number,
   l: ReportRow | undefined,
@@ -84,7 +96,8 @@ function shapeRow(
   rightRole: (id: string) => string,
   incompatible: Incompatibility | null,
   expanded: boolean,
-  shared: boolean,
+  leftVersion: number,
+  rightVersion: number,
 ) {
   const comparable = incompatible === null;
   const state = !l
@@ -118,14 +131,14 @@ function shapeRow(
                 ),
               }))
             : []),
-          ...(shared
+          ...(leftVersion === 4 || rightVersion === 4
             ? (
                 ["declared", "eligible", "physicalSlots", "savedSlots", "savedKvBytes"] as const
               ).map((name) => ({
                 name,
                 ...delta(
-                  leftSample?.modelEvidence?.cache?.prefix?.[name] ?? null,
-                  rightSample?.modelEvidence?.cache?.prefix?.[name] ?? null,
+                  prefixMetric(leftSample, leftVersion, name),
+                  prefixMetric(rightSample, rightVersion, name),
                   incompatible,
                 ),
               }))
@@ -299,7 +312,7 @@ function conditions(report: ReadableReport) {
       context: axis === "context" ? null : b.settings.context,
       parallel: axis === "parallel" ? null : b.settings.parallel,
       gpuLayers: axis === "gpuLayers" ? null : b.settings.gpuLayers,
-      sharedPrefixTokens: b.settings.sharedPrefixTokens ?? 0,
+      ...(report.version === 4 ? { sharedPrefixTokens: b.settings.sharedPrefixTokens } : {}),
     },
     devices: ordered(
       b.devices.map((d) => ({
@@ -360,7 +373,20 @@ function compareConditions(l: ReadableReport, r: ReadableReport) {
   return {
     left,
     right,
-    changed: areas.filter((key) => JSON.stringify(left[key]) !== JSON.stringify(right[key])),
+    changed: areas.filter((key) => {
+      if (key === "fixed")
+        return (
+          JSON.stringify({
+            ...left.fixed,
+            sharedPrefixTokens: left.fixed.sharedPrefixTokens ?? 0,
+          }) !==
+          JSON.stringify({
+            ...right.fixed,
+            sharedPrefixTokens: right.fixed.sharedPrefixTokens ?? 0,
+          })
+        );
+      return JSON.stringify(left[key]) !== JSON.stringify(right[key]);
+    }),
     modelIdentityUnverified: !left.model?.identityComplete || !right.model?.identityComplete,
     uniqueAttributionNotGuaranteed:
       left.ambiguousRoles.length > 0 ||
@@ -408,7 +434,8 @@ export function compareReports(left: ReadableReport, right: ReadableReport) {
             rRole,
             incompatibility,
             expanded,
-            left.version === 4 || right.version === 4,
+            left.version,
+            right.version,
           ),
         )
       : [];
@@ -439,6 +466,15 @@ export function compareReports(left: ReadableReport, right: ReadableReport) {
 }
 
 export type ReportComparison = ReturnType<typeof compareReports>;
+export function hasComparableNumericEvidence(summary: ReportComparison) {
+  return summary.rows.some(
+    (row) =>
+      row.state === "both-executed" &&
+      (row.measured.some((x) => x.difference !== null) ||
+        row.resources.some((pool) => pool.fields.some((x) => x.difference !== null))),
+  );
+}
+
 export function reviewSummaryText(summary: ReportComparison, format: "json" | "md"): string {
   if (format === "json") return `${JSON.stringify(summary, null, 2)}\n`;
   const byte = (value: number | null) => (value === null ? "Unknown" : `${String(value)} B`);
@@ -481,9 +517,9 @@ export function reviewSummaryText(summary: ReportComparison, format: "json" | "m
     );
   }
   lines.push(
-    `First numeric difference: ${summary.firstNumericDifference ?? (summary.incompatible ? "not comparable" : summary.comparedValues ? "none in compared subset" : "not calculated")}`,
-    `First conclusion change: ${summary.firstConclusionChange ?? (summary.incompatible ? "not comparable" : "none in compared subset")}`,
-    `First event change: ${summary.firstEventDifference ?? (summary.incompatible ? "not comparable" : "none in compared subset")}`,
+    `First numeric difference: ${summary.firstNumericDifference ?? (summary.incompatible ? "not comparable" : hasComparableNumericEvidence(summary) ? "none in compared subset" : "not calculated")}`,
+    `First conclusion change: ${summary.firstConclusionChange ?? (summary.incompatible ? "not comparable" : summary.comparedValues ? "none in compared subset" : "not calculated")}`,
+    `First event change: ${summary.firstEventDifference ?? (summary.incompatible ? "not comparable" : summary.comparedValues ? "none in compared subset" : "not calculated")}`,
     "",
   );
   lines.push(

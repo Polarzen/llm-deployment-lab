@@ -37,6 +37,7 @@ jobs:
       - run: npm run example:phase16
       - run: npm run example:phase17
       - run: npm run example:phase18
+      - run: npm run example:phase19
 
       - name: Install checksum-verified desktop runtime
         if: runner.os == 'Windows'
@@ -169,4 +170,40 @@ jobs:
             docs/PHASE_15_EXPERIMENTS.md
             docs/PHASE_15_TEST_REPORT.md
             docs/PHASE_13_EXPERIMENTS.md
+          if-no-files-found: error
+
+
+  windows-scheduling:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 24.16.0
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install checksum-verified desktop runtime
+        run: node node_modules/electron/install.js
+      - name: Build local-only desktop
+        id: scheduling-build
+        run: npm run desktop:build
+      - name: Verify request scheduling in Windows Electron
+        run: npm run desktop:smoke:scheduling
+      - name: Compare independent scheduling process
+        run: npm run desktop:smoke:scheduling-restart
+      - name: Verify native save and reopen in the production scheduling entry point
+        if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
+        run: npm run desktop:smoke:scheduling-production
+      - name: Preserve scheduling desktop evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-scheduling-evidence
+          path: |
+            dist/desktop-smoke/phase19-*.json
+            dist/desktop-smoke/p19-*.png
+            docs/PHASE_19_EXPERIMENTS.md
+            docs/PHASE_19_TEST_REPORT.md
           if-no-files-found: error

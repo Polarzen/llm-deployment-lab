@@ -57,7 +57,11 @@
     "desktop:smoke:prefix": "electron desktop/diagnosis-smoke.cjs --shared-prefix",
     "desktop:smoke:prefix-restart": "electron desktop/diagnosis-smoke.cjs --shared-prefix --diagnosis-restart",
     "desktop:smoke:architectures": "electron desktop/diagnosis-smoke.cjs --architectures",
-    "desktop:smoke:architectures-restart": "electron desktop/diagnosis-smoke.cjs --architectures --diagnosis-restart"
+    "desktop:smoke:architectures-restart": "electron desktop/diagnosis-smoke.cjs --architectures --diagnosis-restart",
+    "example:phase19": "node examples/phase19.ts",
+    "desktop:smoke:scheduling": "electron desktop/diagnosis-smoke.cjs --scheduling",
+    "desktop:smoke:scheduling-restart": "electron desktop/diagnosis-smoke.cjs --scheduling --diagnosis-restart",
+    "desktop:smoke:scheduling-production": "node desktop/prefix-production-smoke.cjs --scheduling"
   },
   "devDependencies": {
     "@biomejs/biome": "2.3.11",

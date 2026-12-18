@@ -456,6 +456,25 @@ function verifyProjectedEvidence(
   )
     fail(`${label}.conclusion`, "Conclusion disagrees with the projected failure evidence");
   const rsrc = p.resources;
+  if (r.version === 4) {
+    if (hasStage("WEIGHTS_MEMORY_ESTIMATED"))
+      if (p.weightsBytes === null)
+        fail(`${label}.weightsBytes`, "Missing required weight evidence");
+    if (hasStage("KV_CACHE_ESTIMATED"))
+      if (p.kvBytes === null) fail(`${label}.kvBytes`, "Missing required cache evidence");
+    if (hasStage("RESOURCE_CHECK_COMPLETED")) {
+      const modeled = p.scope === "modeled-pools" ? pools : (["gpu", "ram"] as const);
+      for (const pool of modeled)
+        for (const key of [
+          "requiredBytes",
+          "budgetBytes",
+          "effectivePressureBytes",
+          "differenceBytes",
+        ] as const)
+          if (rsrc[pool][key] === null)
+            fail(`${label}.resources.${pool}.${key}`, "Missing required pool evidence");
+    }
+  }
   if (
     (rsrc.storage.requiredBytes !== null) !== (p.scope === "modeled-pools") ||
     (rsrc.storage.requiredBytes !== null && rsrc.storage.requiredBytes !== p.fileBytes)

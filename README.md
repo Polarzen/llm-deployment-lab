@@ -1,5 +1,13 @@
 # llm-deployment-lab
 
+## Phase 19 · 请求调度 · Simulation
+
+在参考实验的虚拟 OS 登记 SGLang，应用「合成 MoE MLA · 4B」、8 GiB、全 32 层 FP16、上下文 8192、并发 2、公共前缀 384。保持空闲，打开「请求调度 · Simulation」，载入四请求示例并比较。t = 1 时观察 C：固定批次仍在等待，连续批处理当步准入。两侧分别在 t = 6、t = 4 完成。实验前缀改为 0 后复算，两侧只能逐条准入，均到 t = 8 完成；空闲并发位仍无法填补，因为两条合计超显存 14,045,184 B。
+
+支持逐步回看、比较到达及释放账单，并从两侧定位同一请求。实验是只读离线模拟，不改部署方案、未提交草稿或项目文件，不代表真实性能。
+
+[任务书](docs/roadmap/PHASE_19_GOAL.zh-CN.md) · [调度规则](docs/architecture/REQUEST_SCHEDULING.md) · [验收索引](docs/PHASE_19_EXPERIMENTS.md)
+
 ## Phase 18 · 共享前缀与 KV 容量 · Simulation
 
 打开「参考实验」，在虚拟 OS 登记 SGLang 与 vLLM。选择「合成 MoE MLA · 4B」、8 GiB、全 32 层 FP16、上下文 8192、并发 2。前缀填 0，应用并运行：缺 14,045,184 B，账本新增 0 B。Reset 后点「查最小前缀」，SGLang 填入 381 Token 恰满；Stop 后换 vLLM，381 仅共享 368 槽，改为 384 才通过。固定公共前缀 4096 Token 后，最大上下文分别为 SGLang 10049、vLLM 10048。

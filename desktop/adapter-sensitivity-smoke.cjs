@@ -173,8 +173,13 @@ async function run() {
   async function activateExpression(expression) {
     await until(expression + "?.getClientRects().length && !" + expression + ".disabled");
     await js("void " + expression + ".scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})");
-    const point = await js("(()=>{const e=" + expression + ";const r=e.getBoundingClientRect();const x=Math.floor((Math.max(r.left,0)+Math.min(r.right,innerWidth))/2);const y=Math.floor((Math.max(r.top,0)+Math.min(r.bottom,innerHeight))/2);return e.contains(document.elementFromPoint(x,y))?[x,y]:null})()");
-    assert(point, "Control is not clickable in the visible window: " + expression);
+    // After opening the workbench or moving focus, the first layout can still
+    // be changing. Wait for a genuinely hittable control, then click once.
+    const geometry = "(()=>{const e=" + expression + ";if(!e||e.disabled)return null;const r=e.getBoundingClientRect();const x=Math.floor((Math.max(r.left,0)+Math.min(r.right,innerWidth))/2);const y=Math.floor((Math.max(r.top,0)+Math.min(r.bottom,innerHeight))/2);const hit=document.elementFromPoint(x,y);return {point:e.contains(hit)?[x,y]:null,rect:r.toJSON(),hit:hit&&[hit.tagName,hit.id,hit.getAttribute('data-action')],viewport:[innerWidth,innerHeight]}})()";
+    try { await until(geometry+"?.point","clickable "+expression); }
+    catch (error) { console.error("Pointer target diagnostics", expression, await js(geometry)); throw error; }
+    const point = (await js(geometry))?.point;
+    assert(point, "Control moved immediately before click: " + expression);
     const [x,y] = point;
     win.focus();
     view.focus();

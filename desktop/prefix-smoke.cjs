@@ -64,6 +64,15 @@ module.exports = async ({win,content,profile,restart,js,el,all,until,get,val,tex
     return {business,file,trace:t};
   }
   let last;
+  const forward=[];
+  async function forwardCheck(label, context, slots, terminal, prefix){
+    await edit("context",context);
+    await apply();await button("Run");
+    const record=await capture(label,terminal,slots,8_000_000_000+36_864*slots,prefix);
+    await button(terminal==="ready"?"Stop":"Reset");await state("idle");
+    assert.equal(await get("#deployment-ledger","data-gpu-allocated"),"0");
+    forward.push({label,context,...record.business,afterRelease:0});
+  }
   for(const [tag,w,h,z] of [["normal",1380,900,1],["narrow",1040,760,1],["scaled",1040,760,1.25]]){
     win.setContentSize(w,h);content.setZoomFactor(z);
     await button("参考实验");
@@ -119,10 +128,18 @@ module.exports = async ({win,content,profile,restart,js,el,all,until,get,val,tex
     last=await capture(tag,"ready",12288,8452984832,4096);records.push(last);
     await shot(tag+"-outcome","#outcome");
     await button("Stop");await state("idle");
+    if(tag==="normal"){
+      await forwardCheck("vllm-bound",10048,16000,"ready",4096);
+      await forwardCheck("vllm-next",10049,16032,"failed",4096);
+    }
     await choose("engine","sglang");
     await button("查最大上下文");
     assert.match(await text("[data-testid=maximum-prefix-context]"),/10049 Token[\s\S]*10050/);
     await shot(tag+"-boundary","[data-testid=maximum-prefix-context]");
+    if(tag==="normal"){
+      await forwardCheck("sglang-bound",10049,16002,"ready",4096);
+      await forwardCheck("sglang-next",10050,16004,"failed",4096);
+    }
     await choose("engine","vllm");await edit("context",4097);await edit("parallel",3);await edit("sharedPrefixTokens",31);
     await until(el(current)+"?.dataset.slots==='12304'");
     const layout=el("[data-testid=prefix-layout]");
@@ -146,5 +163,8 @@ module.exports = async ({win,content,profile,restart,js,el,all,until,get,val,tex
   await button("隔离重放轨迹");
   assert.match(await text("[data-testid=trace-verdict]"),/重放一致/);
   await shot("replay","[data-testid=trace-verdict]");
-  return {business:{runs:runs.map(({tag,rows})=>({tag,rows})),contextLimits:[10048,10049],replay:true},raw:{...raw,restart}};
+  await until(el("[aria-label=\'保存时附带轨迹\']")+".checked");
+  await edit("sharedPrefixTokens",0);
+  await forwardCheck("reopened-zero-prefix",8192,16384,"failed",0);
+  return {business:{forward,runs:runs.map(({tag,rows})=>({tag,rows})),contextLimits:[10048,10049],replay:true},raw:{...raw,restart}};
 };

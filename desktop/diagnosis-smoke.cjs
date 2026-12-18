@@ -8,11 +8,12 @@ const { app, dialog } = require("electron");
 const { start } = require("./main.cjs");
 
 const identity = process.argv.includes("--identity");
+const scheduling = process.argv.includes("--scheduling");
 const sharedPrefix = process.argv.includes("--shared-prefix");
 const architectures = process.argv.includes("--architectures");
 const frameworks = process.argv.includes("--frameworks");
 const restart = process.argv.includes("--diagnosis-restart");
-const phase = sharedPrefix ? "phase18" : architectures ? "phase17" : frameworks ? "phase16" : identity ? "phase14" : "phase13";
+const phase = scheduling ? "phase19" : sharedPrefix ? "phase18" : architectures ? "phase17" : frameworks ? "phase16" : identity ? "phase14" : "phase13";
 const folder = path.resolve("dist/desktop-smoke");
 const file = path.join(folder, restart ? phase + "-restart.json" : phase + "-results.json");
 const checkout = createHash("sha256")
@@ -49,7 +50,26 @@ async function run() {
   if (identity) require("electron").nativeTheme.themeSource = "light";
   const win = await start({ offline: true });
   const content = win.webContents;
-  const js = (code) => content.executeJavaScript(code);
+  const js = async (code) => {
+    try {
+      return await content.executeJavaScript(code);
+    } catch (error) {
+      let context;
+      try {
+        context = await content.executeJavaScript(`({
+          focus: document.activeElement?.outerHTML.slice(0, 180),
+          state: document.querySelector(".diagnosis")?.getAttribute("data-revision"),
+          controls: Array.from(document.querySelectorAll("button, select, input"))
+            .filter(el=>el.getClientRects().length)
+            .slice(0, 30).map(el=>[el.id || el.name || el.innerText, el.disabled])
+        })`);
+      } catch (captureError) {
+        context = String(captureError);
+      }
+      console.error("Renderer evaluation failed", { code, context, error });
+      throw error;
+    }
+  };
   const el = (s) => "document.querySelector(" + JSON.stringify(s) + ")";
   const all = (s) => "Array.from(document.querySelectorAll(" + JSON.stringify(s) + "))";
   const get = (s, key) => js(el(s) + "?.getAttribute(" + JSON.stringify(key) + ")??null");
@@ -157,7 +177,7 @@ async function run() {
     const image = await content.capturePage();
     assert(!image.isEmpty());
     await fs.writeFile(
-      path.join(folder, (sharedPrefix ? "p18-" : architectures ? "p17-" : frameworks ? "p16-" : identity ? "p14-" : "p13-") + (restart ? "restart-" : "") + name + ".png"),
+      path.join(folder, (scheduling ? "p19-" : sharedPrefix ? "p18-" : architectures ? "p17-" : frameworks ? "p16-" : identity ? "p14-" : "p13-") + (restart ? "restart-" : "") + name + ".png"),
       image.toPNG(),
     );
   }
@@ -182,8 +202,8 @@ async function run() {
     "empty session",
   );
   await js("void (window.confirm=()=>true)");
-  if (frameworks || architectures || sharedPrefix) {
-    const {business,raw}=await (sharedPrefix ? require("./prefix-smoke.cjs") : architectures ? require("./architectures-smoke.cjs") : require("./frameworks-smoke.cjs"))({win,content,profile,folder,restart,js,el,all,until,get,val,text,key,focus,focusIs,press,named,edit,change,choose,visibleFocus,tabTo,shot,revision,state,waitAttr,save});
+  if (frameworks || architectures || sharedPrefix || scheduling) {
+    const {business,raw}=await (scheduling ? require("./request-scheduling-smoke.cjs") : sharedPrefix ? require("./prefix-smoke.cjs") : architectures ? require("./architectures-smoke.cjs") : require("./frameworks-smoke.cjs"))({win,content,profile,folder,restart,js,el,all,until,get,val,text,key,focus,focusIs,press,named,edit,change,choose,visibleFocus,tabTo,shot,revision,state,waitAttr,save});
     await fs.writeFile(file,JSON.stringify(business,null,2)+"\n");
     await fs.writeFile(path.join(folder,phase+(restart?"-restart-process.json":"-normal-process.json")),JSON.stringify(raw,null,2)+"\n");
     if(restart)assert.deepEqual(await fs.readFile(file),await fs.readFile(path.join(folder,phase+"-results.json")));
@@ -544,7 +564,7 @@ const watchdog = setTimeout(
     console.error("Phase 13 desktop timeout");
     app.exit(1);
   },
-  identity || frameworks || architectures ? 300000 : 120000,
+  identity || frameworks || architectures || scheduling ? 300000 : 120000,
 );
 run().then(
   () => {

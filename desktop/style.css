@@ -63,7 +63,7 @@ main.sweep-mode {grid-template-rows:auto auto minmax(0,1fr)} .sweep-layout {over
 @media(max-width:580px){.sampling-pair{grid-template-columns:1fr}.sampling-dl{grid-template-columns:1fr}}
 
 /* Deployment workspace */
-main:not(.sweep-mode){grid-template-rows:auto auto minmax(190px,1fr) clamp(154px,27vh,260px)}
+main:not(.sweep-mode){grid-template-rows:auto auto minmax(190px,1fr) auto clamp(154px,27vh,260px)}
 .top,.toolbar{gap:5px;padding:6px 10px;flex-wrap:wrap}
 .toolbar input{width:9em}
 .toolbar button,.top button,.diagnosis button,#located button{padding:5px 8px}
@@ -83,7 +83,7 @@ main:not(.sweep-mode){grid-template-rows:auto auto minmax(190px,1fr) clamp(154px
 .events button[aria-pressed=true]{border-left:4px solid #ffc364}
 .timeline-controls select{max-width:11rem}
 @media(max-width:1050px),(max-height:740px){
- main:not(.sweep-mode){grid-template-rows:auto auto minmax(175px,1fr) min(28vh,190px)}
+ main:not(.sweep-mode){grid-template-rows:auto auto minmax(175px,1fr) auto min(28vh,190px)}
  .toolbar,.top{font-size:12px;gap:4px;padding:4px 7px}
  .toolbar button,.top button{padding:4px 6px}
  .top h1{font-size:16px}
@@ -132,3 +132,25 @@ button:enabled:hover,#adapter-panel button:enabled:hover,button[aria-pressed=tru
 .layout button{overflow-wrap:anywhere}
 [data-current-event] button{max-width:100%;overflow-wrap:anywhere}
 .framework-preview{min-width:0;border:1px solid #415770;border-radius:8px;padding:8px;overflow-wrap:anywhere;font-size:.9rem}.framework-preview p{margin:.35rem 0}.framework-preview ul{margin:.3rem 0;padding-left:1.15rem}.framework-preview ul button{display:block;margin:.3rem 0}.framework-preview details{max-height:13rem;overflow:auto}
+
+.scheduling-slot{min-width:0;min-height:0}
+.scheduling-slot[hidden]{display:none}
+.request-scheduling{container-type:inline-size;color:inherit;margin:0;padding:.3rem .65rem;max-height:min(40vh,36rem);overflow:auto}
+.request-scheduling:not([open]){overflow:hidden}
+main:not(.sweep-mode):has(.request-scheduling[open]){grid-template-rows:auto auto minmax(8rem,1fr) auto clamp(88px,16vh,154px)}
+.request-scheduling[open]{max-height:min(60vh,44rem)}
+.schedule-side>h3{position:sticky;top:3.35rem;z-index:1;background:#141e2b;margin:.4rem 0;padding:.2rem 0}
+.request-scheduling>summary{cursor:pointer;font-weight:700}
+.request-scheduling input{width:6rem;max-width:100%}
+.schedule-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+.schedule-side{min-width:0;background:#141e2b;border:1px solid #40526a;border-radius:6px;padding:.65rem;overflow-wrap:anywhere}
+.schedule-scroll{overflow:auto;max-height:22rem;margin-block:.45rem}
+.schedule-scroll table{border-collapse:collapse;width:100%}
+.schedule-scroll th,.schedule-scroll td{padding:.25rem;text-align:left;white-space:nowrap}
+.schedule-track{position:relative;display:block;width:5rem;height:.6rem;background-color:#28374a;border-radius:2px;overflow:hidden}
+.schedule-track i,.schedule-track b{position:absolute;display:block;height:100%;min-width:1px;background:#ffe69c}
+.schedule-track b{background:#5ed7fb}
+.schedule-side tr[data-status="拒绝"]{color:#ffc1be}
+.request-scheduling :focus-visible{outline:2px solid #ffe69c;outline-offset:2px}
+.schedule-nav{position:sticky;top:0;z-index:1;background:#141e2b;padding:.3rem}
+@container (max-width:50rem){.schedule-pair{grid-template-columns:minmax(0,1fr)}}

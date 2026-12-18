@@ -151,6 +151,20 @@ function modelShort(id:string) {
 function HistoricalModel({id}:{id:string}) {
   return <>{modelShort(id)}{modelShort(id)!==id&&<Identity title="历史模型">原始模型 ID {id}</Identity>}</>;
 }
+function HistoricalPrefix({run}:{run:Diagnosis}) {
+  if (!run.frameworkEvidence) return null;
+  const {prefix, slots, logicalTokens} = run.frameworkEvidence;
+  const gpu = run.accounts.find(account=>account.pool==="gpu");
+  const count = (n:number|null|undefined)=>n==null?"未知":n.toLocaleString("en-US");
+  return <p data-testid="historical-prefix">
+    公共前缀 {count(prefix?.declared ?? run.settings.sharedPrefixTokens ?? 0)} Token ·
+    有效共享 {count(prefix?.eligible ?? (prefix===null && slots!==null && !run.settings.sharedPrefixTokens?0:null))} 槽 ·
+    每槽 {bytes(run.frameworkEvidence.bytesPerSlot)} · 逻辑 {count(logicalTokens)} Token ·
+    物理 {count(prefix?.physicalSlots ?? slots)} 槽 ·
+    节省 {bytes(prefix?.savedKvBytes ?? (prefix===null && slots!==null && !run.settings.sharedPrefixTokens?0:null))} ·
+    GPU 需求 {bytes(gpu?.result?.requiredBytes)} · 实际新增 {bytes(gpu?.added)}
+  </p>;
+}
 function RecordView({ run: r }: { run: Diagnosis }) {
   const s = r.settings;
   return (
@@ -177,6 +191,7 @@ function RecordView({ run: r }: { run: Diagnosis }) {
         {s.engine} · <HistoricalModel id={s.model}/> · {s.precision} · 上下文 {s.context} · 并发 {s.parallel} · GPU 层{" "}
         {s.gpuLayers} · {r.layout ?? "默认布局"} · {r.rule ?? "默认规则"}
       </div>
+      <HistoricalPrefix run={r}/>
       {r.stale&&r.lostEdges.length===0&&<p>无法核实是哪一条关系失效，历史跳转不可用。</p>}
       {r.lostEdges.map(id=>{
         const edge=r.binding.edges.find(e=>e.id===id);
@@ -418,6 +433,7 @@ export function DiagnosisPanel({
                             r.accounts[i].device ? r.accounts[i].result?.availableBytes : null,
                           )}{" "}
                           · 差额 {signed(r.accounts[i].margin)} · 新增 {bytes(r.accounts[i].added)}
+                          {d.pool==="gpu"&&<HistoricalPrefix run={r}/>}
                         </div>
                       ));return changed?evidence:<details data-unchanged-pool={d.pool}><summary>展开相同且可比较的 {d.pool.toUpperCase()} 明细</summary>{evidence}</details>})()}
                     </section>

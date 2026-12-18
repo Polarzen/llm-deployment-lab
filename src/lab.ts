@@ -85,9 +85,17 @@ function initialState(): SimulationState {
   };
 }
 
-function validatedSnapshot(config: Config, catalog: readonly ModelProfile[]): Config {
+function validatedSnapshot(
+  config: Config,
+  catalog: readonly ModelProfile[],
+  engine: NewEngine | undefined,
+): Config {
   const snapshot = structuredClone(config);
   validate(snapshot, catalog);
+  invariant(
+    !snapshot.sharedPrefixTokens || engine === "sglang" || engine === "vllm",
+    "Nonzero sharedPrefixTokens requires vLLM or SGLang",
+  );
   return snapshot;
 }
 
@@ -122,7 +130,7 @@ export class Lab {
     const copy = faultRun ? structuredClone(faultRun) : undefined;
     this.#faults = copy ? targetFaults(copy) : [];
     this.#faultRun = this.#faults.length ? copy : undefined;
-    this.#initialConfig = validatedSnapshot(config, this.#catalog);
+    this.#initialConfig = validatedSnapshot(config, this.#catalog, this.#frameworkEngine);
     this.#config = this.#initialConfig;
     this.restart();
   }
@@ -148,7 +156,7 @@ export class Lab {
   }
 
   reset(snapshot: Config = this.#initialConfig): void {
-    this.#config = validatedSnapshot(snapshot, this.#catalog);
+    this.#config = validatedSnapshot(snapshot, this.#catalog, this.#frameworkEngine);
     this.restart();
   }
 
@@ -252,7 +260,7 @@ export class Lab {
     const state = this.#state;
     switch (stage) {
       case "CONFIG_VALIDATED": {
-        validate(config, this.#catalog);
+        validatedSnapshot(config, this.#catalog, this.#frameworkEngine);
         const conflicts = this.#faults.flatMap((fault) =>
           fault.kind === "engine-conflict" &&
           this.#applied.has(fault.id) &&
