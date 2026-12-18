@@ -44,6 +44,14 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     key("Down");
     await until(el(mode)+".value==='prefill'","native arrow to prefill");
     await tabTo(tokenBudget);
+    const keyboard=await js(`(()=>{
+      const e=document.activeElement,r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+      return {label:e.getAttribute("aria-label"),visible:e.matches(":focus-visible"),hit:hit===e,rect:r.toJSON()};
+    })()`);
+    assert.equal(keyboard.label,"每步预算 T");
+    assert.equal(keyboard.visible,true);
+    assert.equal(keyboard.hit,true,JSON.stringify(keyboard));
+    phase20.raw.keyboard.push(keyboard);
     await named("载入三请求示例");
     assert.equal(await val(tokenBudget),"4");
     await named("比较调度");
@@ -79,7 +87,7 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     assert.deepEqual(steps[2].map(row=>row.peak),[8000331776,8000626688]);
     const layout=await assertPanelLayout(chunk);
     const focusInfo=await js("(()=>{const el=document.activeElement,r=el.getBoundingClientRect();return {label:el.textContent||el.getAttribute('aria-label'),visible:el.matches(':focus-visible'),hit:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===el,rect:r.toJSON()}})()");
-    phase20.raw.keyboard.push(focusInfo);
+    phase20.raw.keyboard.push({...focusInfo,stage:"at-end"});
     phase20.raw.viewports.push({outer:win.getBounds(),content:win.getContentBounds(),osScale:screen.getDisplayMatching(win.getBounds()).scaleFactor,pageZoom:content.getZoomFactor(),layout});
     await edit("[aria-label='逻辑步 t']",2);
     key("Return");
@@ -283,5 +291,41 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
   }
   await shot("maximum-workload", tail);
   business.push({maximumWorkload:cap,end:4608});
+  // Reuse the legacy 32 rows; compare a much longer interval without storing a row for every Token.
+  await edit("[name=context]",16384);
+  await edit("[name=parallel]",1);
+  await change("应用部署");
+  await named("重新读取部署");
+  await choose(mode,"prefill");
+  await edit(tokenBudget,1);
+  const identities=await js(all(editor+" tbody th")+".map(x=>x.textContent)");
+  assert.equal(identities.length,32);
+  for(const id of identities){
+    await edit("[aria-label='"+id+" 到达步']",4096);
+    await edit("[aria-label='"+id+" 输入 Token']",8191);
+    await edit("[aria-label='"+id+" 输出 Token']",512);
+  }
+  await named("比较调度");
+  await check(chunk,"data-last",282560);
+  assert.match(await text("[data-testid=prefill-whole-unavailable]"),/最小可行 T = 8191/);
+  async function to(t){
+    await edit("[aria-label='逻辑步 t']",t);
+    key("Return");
+    await check(newResult,"data-step",t);
+  }
+  await to(20481);
+  const early=await get(chunk,"data-allocations");
+  assert.match(early,/"id":"B".*"input":1/);
+  await to(282049);
+  const late=await get(chunk,"data-allocations");
+  assert.match(late,/"id":"F1".*"decode":1/);
+  await named("到结束");
+  await check(newResult,"data-step",282560);
+  const final=await text(chunk+" [data-testid=prefill-step-budget]");
+  assert.match(final,/已结束/);
+  await to(20481);
+  assert.equal(await get(chunk,"data-allocations"),early);
+  await shot("long-interval",chunk+" [data-testid=prefill-step-budget]","p20-");
+  phase20.business.push({long:{rows:identities.length,firstJump:20481,lastFirst:282049,end:282560,early,late}});
   return {business,raw,phase20};
 };
