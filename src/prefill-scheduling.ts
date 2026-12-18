@@ -256,9 +256,11 @@ function simulate(
       if (!remaining || (strategy === "whole" && remaining < row.inputTokens)) {
         blocked = {
           reason: remaining ? "whole" : "budget",
-          neededTokens: row.inputTokens,
           remainingTokens: remaining,
-          missingTokens: row.inputTokens - remaining,
+          // A warm request has no fixed input workload until it actually enters.
+          ...(reuse
+            ? {}
+            : { neededTokens: row.inputTokens, missingTokens: row.inputTokens - remaining }),
         };
         break;
       }

@@ -631,6 +631,17 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
   await tabTo(coverage+" > summary"); key("Space");
   await check("[data-testid=kv-warm]","data-reserved",12);
   assert.match(await text(panel+" [data-testid=schedule-source]"),/8,000,442,368 B/);
+  await edit("[aria-label='每步预算 T']",2);
+  await named("比较调度");
+  await to(5);
+  const warmWait=await text(warmLong+" > ul");
+  assert.match(warmWait,/C.*本步预算用完.*尚未查找前缀/);
+  assert.doesNotMatch(warmWait,/需要|差.*Token/);
+  await tabTo(warmLong+" tbody tr:nth-child(3) th button"); key("Space");
+  await to(6);
+  assert.match(await text(warmLong+" [data-testid=reuse-lookup]"),/首次获配 t = 6.*复用 4 个位置.*仍需处理 2/);
+  phase22.business.push({budgetWaitAt:5,lookupAt:6,waitExcludesWork:true});
+  await edit("[aria-label='每步预算 T']",4);
   await virtual("fault disable p22-budget");
   await virtual("fault add vram-pressure p22-minus gpu 589492225");
   await named("重新读取部署"); await named("比较调度");

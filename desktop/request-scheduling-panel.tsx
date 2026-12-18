@@ -78,7 +78,7 @@ function PrefillSide({run,step,end,selected,select,jump,comparisonSide}:{run:Pre
   const firstHit=Object.entries(reuse?.lookups??{}).find(([,entry])=>entry.hit>0);
   const wait=at.waiting.find(item=>item.id===selected);
   const intervals=prefillWaits(run,selected);
-  const describe=(item:NonNullable<typeof wait>)=><>{prefillReasons[item.reason]} {item.ahead??""}{item.neededTokens!==undefined&&
+  const describe=(item:NonNullable<typeof wait>)=><>{prefillReasons[item.reason]} {item.ahead??""}{reuse&&item.reason==="budget"&&<> · 尚未查找前缀</>}{item.neededTokens!==undefined&&
     <> · 需要 {item.neededTokens}，本步还剩 {item.remainingTokens}，差 {item.missingTokens} Token</>}{item.attempt&&<> · 缺 {n(-item.attempt.remaining)} B</>}</>;
   const segment=(from:number,to:number,className:string)=><span className={className}
     style={{left:from===to&&from===end?"calc(100% - 4px)":(100*from/Math.max(1,end))+"%",width:(100*(to-from)/Math.max(1,end))+"%"}}/>;

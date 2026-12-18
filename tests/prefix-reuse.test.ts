@@ -14,6 +14,33 @@ test("P22-08 to P22-23: reference times, exact budgets, pages, and releases", ()
   verifyPrefixReuseExamples();
 });
 
+test("budget waits do not report input work before a prefix lookup", () => {
+  const result = comparePrefixReuse(
+    coverageSource("sglang", 8192, 2),
+    [request("A", 6, 1), request("B", 6, 1, 5), request("C", 6, 1, 5)],
+    2,
+    4,
+  );
+  const waiting = prefillAt(result.warm, 5);
+  assert.deepEqual(waiting.waiting, [{ id: "C", reason: "budget", remainingTokens: 0 }]);
+  assert.deepEqual(
+    waiting.events.flatMap((event) => (event.kind === "lookup" ? [event.id] : [])),
+    ["B"],
+  );
+  const admitted = prefillAt(result.warm, 6);
+  assert.deepEqual(admitted.allocations, [{ id: "C", input: 2, decode: 0 }]);
+  assert.deepEqual(result.warm.reuse?.lookups.C, {
+    step: 6,
+    hit: 4,
+    work: 2,
+    reason: "hit",
+    source: { id: "A", step: 3 },
+  });
+  assert.deepEqual(prefillAt(result.cold, 5).waiting, [
+    { id: "C", reason: "budget", neededTokens: 6, remainingTokens: 0, missingTokens: 6 },
+  ]);
+});
+
 test("P22-06/08/09/10/19/20/22: legacy equivalence, same-step causality and misses", () => {
   const source = coverageSource("sglang", 8192, 2);
   const original = comparePrefill(source, prefixReuseReference, 4, 4).chunked;
