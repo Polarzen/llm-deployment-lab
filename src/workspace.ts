@@ -130,6 +130,7 @@ type ActionBody =
     }
   | { type: "REGISTER_MODEL"; metadata: unknown }
   | { type: "SET_RESOURCE_PROFILE"; profile: unknown }
+  | { type: "CLEAR_RESOURCE_PROFILE" }
   | { type: "APPLY_CONFIG_FILE"; path: string }
   | { type: "PUT_FAULT"; fault: Fault }
   | { type: "SET_FAULT_ENABLED"; target: string; enabled: boolean }
@@ -675,14 +676,17 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
       };
       return true;
     }
+    case "CLEAR_RESOURCE_PROFILE":
     case "SET_RESOURCE_PROFILE": {
       const plan = state.deployment;
       requireValue(plan, "NOT_FOUND", "Configure a deployment first");
       try {
-        const profile = readResourceProfile(action.profile);
+        const profile =
+          action.type === "SET_RESOURCE_PROFILE" ? readResourceProfile(action.profile) : undefined;
         const { status: _status, events: _events, ...settings } = plan;
         assertSettings(settings, state.customModels, profile);
-        state.resourceProfile = profile;
+        if (profile) state.resourceProfile = profile;
+        else delete state.resourceProfile;
         plan.status = "idle";
         plan.events = [];
       } catch (error) {
