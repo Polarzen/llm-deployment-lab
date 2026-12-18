@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { resolveDeployment } from "../src/deployment-binding.ts";
-import { compareDiagnosis, eventLink } from "../src/deployment-diagnosis.ts";
+import { capacityRepairTarget, compareDiagnosis, eventLink } from "../src/deployment-diagnosis.ts";
 import {
   copyBaseline,
   decodeExperiment,
@@ -31,6 +31,43 @@ function setup() {
   };
   return { w, apply, submit, run, last };
 }
+test("P23 live capacity evidence excludes edited, stale and unattributable outcomes", () => {
+  const { w, run, last, apply } = setup();
+  run("config set context 8192");
+  run();
+  const failed = last();
+  const target = capacityRepairTarget(w.snapshot, failed);
+  assert.deepEqual(target, {
+    serial: failed.serial,
+    deviceId: "gpu",
+    capacityBytes: 8589934592,
+    requiredBytes: 9073741824,
+    checkedAvailableBytes: 8589934592,
+    shortfallBytes: 483807232,
+    link: failed.events.at(-1),
+  });
+  assert.equal(capacityRepairTarget(w.snapshot, { ...failed, stale: true }), null);
+  assert.equal(capacityRepairTarget(w.snapshot, { ...failed, limited: true }), null);
+  const changed = structuredClone(failed);
+  const outcome = changed.events.at(-1);
+  assert(outcome);
+  outcome.reason = "conflict";
+  assert.equal(capacityRepairTarget(w.snapshot, changed), null);
+  assert(target);
+  apply({
+    type: "UPDATE_DEVICE",
+    target: "gpu",
+    patch: { capacityBytes: target.requiredBytes - 1 },
+  });
+  assert.equal(capacityRepairTarget(w.snapshot, failed), null);
+  run();
+  assert.equal(capacityRepairTarget(w.snapshot, last())?.shortfallBytes, 1);
+  assert.deepEqual(w.snapshot.allocations, []);
+  apply({ type: "UPDATE_DEVICE", target: "gpu", patch: { capacityBytes: target.requiredBytes } });
+  run();
+  assert.equal(last().status, "ready");
+  assert.equal(capacityRepairTarget(w.snapshot, last()), null);
+});
 test("P13-03 refusal after a completed run preserves revision, trace, allocations and history", () => {
   const { w, run, apply } = setup();
   run();
@@ -196,7 +233,7 @@ test("P13-08 pressure applies once, remains distinct from allocation and fault t
   assert.equal(last().accounts[0].margin, 53063680);
 });
 test("P13-09 CPU placement and independent known/unknown virtual storage", () => {
-  const { run, last, apply } = setup();
+  const { w, run, last, apply } = setup();
   run("config set gpuLayers 0");
   apply({ type: "UPDATE_DEVICE", target: "ram", patch: { capacityBytes: 4294967296 } });
   run();
@@ -204,6 +241,7 @@ test("P13-09 CPU placement and independent known/unknown virtual storage", () =>
     [last().accounts[0].result?.requiredBytes, last().accounts[1].margin, last().events[5].ids],
     [0, -4241903616, ["ram", "host"]],
   );
+  assert.equal(capacityRepairTarget(w.snapshot, last())?.deviceId, "ram");
   for (const known of [true, false]) {
     const s = setup();
     s.apply({
@@ -223,9 +261,11 @@ test("P13-09 CPU placement and independent known/unknown virtual storage", () =>
     if (known) {
       assert.equal(d.events.at(-1)?.type, "STORAGE_CAPACITY_EXCEEDED");
       assert.equal(d.events.at(-1)?.edges[0].id, "disk-link");
+      assert.equal(capacityRepairTarget(s.w.snapshot, d)?.deviceId, "disk");
     } else {
       assert.equal(d.storageUnknown, true);
       assert.equal(d.accounts[2].result, undefined);
+      assert.equal(capacityRepairTarget(s.w.snapshot, d), null);
     }
   }
 });
@@ -235,9 +275,10 @@ test("P13-10 availability, metadata, profile and simultaneous faults retain orde
     ["metadata-missing a model kvHeads", "MODEL_METADATA_MISSING", "model"],
     ["engine-conflict a engine v0.0.1", "ENGINE_PROFILE_CONFLICT", "engine"],
   ]) {
-    const { run, last } = setup();
+    const { w, run, last } = setup();
     run("fault add " + input);
     run();
+    assert.equal(capacityRepairTarget(w.snapshot, last()), null);
     assert.deepEqual(
       [last().events.at(-1)?.type, last().events.at(-1)?.ids[0], last().accounts[0].margin],
       [type, id, null],

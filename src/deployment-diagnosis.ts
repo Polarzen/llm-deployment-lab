@@ -219,6 +219,54 @@ export function observeDiagnosis(
   });
 }
 
+// Historical or ambiguous failures must not lead to a live capacity edit.
+export function capacityRepairTarget(state: WorkspaceSnapshot, run: Diagnosis | undefined) {
+  const terminal = state.deployment?.events.at(-1);
+  const outcome = run?.events.at(-1);
+  if (
+    state.deployment?.status !== "failed" ||
+    run?.status !== "failed" ||
+    run.stale ||
+    run.limited ||
+    !outcome ||
+    outcome.reason ||
+    terminal?.id !== outcome.id ||
+    terminal.type !== outcome.type
+  )
+    return null;
+  const pool =
+    outcome.type === "GPU_MEMORY_EXCEEDED"
+      ? "gpu"
+      : outcome.type === "SYSTEM_MEMORY_EXCEEDED"
+        ? "ram"
+        : outcome.type === "STORAGE_CAPACITY_EXCEEDED"
+          ? "storage"
+          : null;
+  if (!pool || (pool === "storage" && run.storageUnknown)) return null;
+  const account = run.accounts.find((a) => a.pool === pool);
+  const device = state.devices.find((d) => d.id === outcome.ids[0] && d.kind === pool);
+  if (
+    !device?.enabled ||
+    device.id !== account?.device?.id ||
+    device.capacityBytes === undefined ||
+    device.capacityBytes !== account.device.capacityBytes ||
+    !account.result ||
+    account.unavailable ||
+    account.margin === null ||
+    account.margin >= 0
+  )
+    return null;
+  return {
+    serial: run.serial,
+    deviceId: device.id,
+    capacityBytes: device.capacityBytes,
+    requiredBytes: account.result.requiredBytes,
+    checkedAvailableBytes: account.result.availableBytes,
+    shortfallBytes: -account.margin,
+    link: outcome,
+  };
+}
+
 type Account = Diagnosis["accounts"][number];
 export function poolStatus(a: Account, storageUnknown: boolean) {
   if (!a.device) return "未挂载，预算不适用";
