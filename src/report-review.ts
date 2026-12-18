@@ -456,7 +456,23 @@ function verifyProjectedEvidence(
   )
     fail(`${label}.conclusion`, "Conclusion disagrees with the projected failure evidence");
   const rsrc = p.resources;
+  const gpuFailure = p.events.find((e) => e.stage === "GPU_DEVICE_UNAVAILABLE");
+  const unavailableGpu =
+    p.conclusion === "device-unavailable" &&
+    p.scope !== "not-checked" &&
+    b.faults.some(
+      (f) => f.enabled && f.kind === "gpu-unavailable" && f.target === gpuFailure?.target,
+    );
   if (r.version === 4) {
+    const executionStages = stages.slice(0, 5);
+    const seen = p.events.filter((e) => executionStages.includes(e.stage)).map((e) => e.stage);
+    if (
+      seen.some((stage, i) => stage !== executionStages[i]) ||
+      ((p.scope !== "not-checked" || p.status === "ready") &&
+        seen.length !== executionStages.length) ||
+      (p.conclusion === "device-unavailable" && !unavailableGpu)
+    )
+      fail(`${label}.events`, "Required execution evidence is missing or out of order");
     if (hasStage("WEIGHTS_MEMORY_ESTIMATED"))
       if (p.weightsBytes === null)
         fail(`${label}.weightsBytes`, "Missing required weight evidence");
@@ -471,7 +487,10 @@ function verifyProjectedEvidence(
           "effectivePressureBytes",
           "differenceBytes",
         ] as const)
-          if (rsrc[pool][key] === null)
+          if (pool === "gpu" && key === "effectivePressureBytes" && unavailableGpu) {
+            if (rsrc.gpu[key] !== null)
+              fail(`${label}.resources.gpu.${key}`, "Unavailable GPU pressure must be unknown");
+          } else if (rsrc[pool][key] === null)
             fail(`${label}.resources.${pool}.${key}`, "Missing required pool evidence");
     }
   }
