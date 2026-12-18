@@ -1,3 +1,4 @@
+import { WorkspaceSplitter } from "./workspace-splitter.tsx";
 import { RequestSchedulingPanel } from "./request-scheduling-panel.tsx";
 import { ModelArchitecturePanel } from "./model-architecture-panel.tsx";
 import { FrameworkPanel } from "./framework-panel.tsx";
@@ -389,7 +390,7 @@ function App(){
     </section>
     <SweepPanel project={project} session={configSession} visible={sweepOpen} includeTrace={includeTrace}/>
     <div className="layout" hidden={sweepOpen}>
-      <aside className="panel"><h2>设备库</h2><div className="palette">{Object.entries(names).map(([kind,label])=><button key={kind} draggable disabled={editBlocked} onDragStart={e=>e.dataTransfer.setData("application/x-llmlab-device",kind)} onClick={()=>add(kind as DeviceKind)}>{label}</button>)}</div>
+      <aside className="panel" id="device-palette"><h2>设备库</h2><div className="palette">{Object.entries(names).map(([kind,label])=><button key={kind} draggable disabled={editBlocked} onDragStart={e=>e.dataTransfer.setData("application/x-llmlab-device",kind)} onClick={()=>add(kind as DeviceKind)}>{label}</button>)}</div>
         <form className="fields divider" onSubmit={e=>{e.preventDefault();const values=new FormData(e.currentTarget);dispatch({type:"CONNECT_DEVICES",connection:{id:crypto.randomUUID(),kind:edgeType,from:String(values.get("sourceNode")),to:String(values.get("targetNode"))}});}}>
           <label>连线类型<select name="edgeType" value={edgeType} onChange={e=>setEdgeType(e.target.value as ConnectionKind)}>{edges.map(kind=><option key={kind}>{kind}</option>)}</select></label>
           <Target key={"from"+configSession} snapshot={snapshot} name="sourceNode" title="连线起点" selected={endpoints.from} onSelect={from=>setEndpoints({...endpoints,from})}/>
@@ -465,8 +466,11 @@ function App(){
         <TeachingManifest key={"manifest-"+configSession} value={scene.teachingManifest} freeze={editBlocked} onSave={saveExercise}/>
         <div className="resources divider" id="deployment-ledger" tabIndex={-1} data-gpu-allocated={snapshot.allocations.filter(a=>snapshot.devices.some(d=>d.id===a.deviceId&&d.kind==="gpu")).reduce((n,a)=>n+a.allocatedBytes,0)}><h2>资源账本</h2>{snapshot.devices.filter(d=>d.capacityBytes!==undefined).map(d=><div key={d.id}>{label(d)}: {bytes(snapshot.allocations.filter(a=>a.deviceId===d.id).reduce((n,a)=>n+a.allocatedBytes,0))} / {bytes(d.capacityBytes??0)}</div>)}{deployment?.status === "ready" && !deployment.events.at(-1)?.after.capacity?.storage && <small>已建模内存项通过，存储未验证</small>}<small>理论估算；吞吐和真实运行时开销未知</small></div>
       </aside>
+      <WorkspaceSplitter axis="x" className="split-palette" label="调整设备库宽度" controls="device-palette" variable="--palette-user" min={100} max={size=>size*.32}/>
+      <WorkspaceSplitter axis="x" className="split-inspector" label="调整配置面板宽度" controls="inspector" variable="--inspector-user" direction={-1} min={200} max={size=>size*.45}/>
     </div>
-    <div className="scheduling-slot" hidden={sweepOpen}>
+    <div className="scheduling-slot" id="scheduling-slot" hidden={sweepOpen}>
+      <WorkspaceSplitter axis="y" className="split-scheduling" label="调整调度面板高度" controls="scheduling-slot" variable="--scheduling-user" direction={-1} outer min={112} max={size=>size*.63}/>
       <RequestSchedulingPanel key={"scheduling-"+configSession+":"+project.active} snapshot={snapshot} draftPending={Boolean(candidateDraft&&deployment&&(
         candidateDraft.engineDeviceId!==deployment.engineDeviceId || candidateDraft.modelDeviceId!==deployment.modelDeviceId ||
         candidateDraft.engine!==deployment.engine || Number(candidateDraft.context)!==deployment.context ||
@@ -475,8 +479,10 @@ function App(){
         Number(candidateDraft.gpuLayers)!==deployment.gpuLayers
       ))} workspace={project.projectId} scene={project.active} returnToDeployment={()=>focusControl("[name=engine]")}/>
     </div>
-    <div className="foot"><section className="panel"><h2>Deployment Shell</h2><Console workspace={workspace}/></section>
+    <div className="foot" id="workspace-foot"><section className="panel" id="workspace-shell"><h2>Deployment Shell</h2><Console workspace={workspace}/></section>
       <TimelinePanel request={request?.epoch===epoch?request:undefined} locate={locate} back={()=>back(eventOrigin)} key={"timeline-"+configSession+"-"+epoch} scene={scene} snapshot={snapshot}/>
+      <WorkspaceSplitter axis="x" className="split-shell" label="调整 Shell 与事件区宽度" controls="workspace-shell" variable="--shell-user" min={190} max={size=>size-190}/>
+      <WorkspaceSplitter axis="y" className="split-foot" label="调整 Shell 与事件区高度" controls="workspace-foot" variable="--foot-user" direction={-1} outer min={105} max={size=>size*.44}/>
     </div>
   </main></>;
 }

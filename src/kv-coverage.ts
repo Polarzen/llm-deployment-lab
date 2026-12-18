@@ -160,11 +160,17 @@ export function bindKvCoverage(comparison: PrefillComparison) {
         phase,
         values: { reserved: values.reserved, written: values.written, touched: values.touched },
       });
+    // Exact at every boundary for short experiments; bound additional visual samples for long ones.
+    // Real scheduler boundaries (including the write/release extremes) are always retained.
+    const samples = Math.min(320, Math.max(1, 480 - run.boundaries.length * 3));
+    const stride = Math.max(1, Math.ceil(run.end / samples));
     for (const [i, a] of run.boundaries.entries()) {
       const start = at(a.step).start;
       add(a.step, 2, start);
       const end = run.boundaries[i + 1]?.step;
       if (end === undefined) continue;
+      for (let t = (Math.floor(a.step / stride) + 1) * stride; t < end; t += stride)
+        add(t, 2, at(t).start);
       const last = at(end - 1);
       if (start.reserved && (!peaks.reserved || start.reserved > peaks.reserved.slots))
         setPeak("reserved", start.reserved, a.step);

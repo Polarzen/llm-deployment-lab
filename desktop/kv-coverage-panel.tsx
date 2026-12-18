@@ -19,15 +19,18 @@ function Segments({written,touched,reserved}:{written:number;touched:number;rese
     <small>写入 {number(counts[0])} · 页内空位 {number(counts[1])} · 未触及 {number(counts[2])} 槽</small></>;
 }
 
-function Graph({side,step,end,maximum}:{side:Side;step:number;end:number;maximum:number}){
+function Graph({side,boundary,end,maximum,ledger}:{side:Side;boundary:number;end:number;maximum:number;ledger:Ledger}){
   const xx=(t:number)=>6+Math.min(t,Math.max(end,1))/Math.max(end,1)*308;
   const yy=(slots:number)=>68-slots/Math.max(maximum,1)*58;
-  // One SVG path per series. Keep both edges of every compressed interval, including same-boundary release.
+  // Insert the exact active boundary if it falls between display samples.
+  const index=side.series.findIndex(point=>point.x>=boundary);
+  const series=index!==-1&&side.series[index].x!==boundary
+    ?[...side.series.slice(0,index),{x:boundary,values:ledger},...side.series.slice(index)]:side.series;
   return <svg className="kv-graph" viewBox="0 0 320 76" aria-hidden="true">
     <path className="kv-axis" d="M 6 68 H 314" />
-    {measures.map(([key])=><path key={key} className={"kv-line-"+key} d={side.series.map((p,i)=>
-      (i?"L ":"M ")+xx(p.x)+" "+yy(p.values[key])).join(" ") + (side.series.at(-1)?.x !== end ? " H "+xx(end) : "")} />)}
-    <path className="kv-cursor" d={"M "+xx(step)+" 4 V 72"} />
+    {measures.map(([key])=><path key={key} className={"kv-line-"+key} d={series.map((p,i)=>
+      i?"H "+xx(p.x)+" V "+yy(p.values[key]):"M "+xx(p.x)+" "+yy(p.values[key])).join(" ") + (series.at(-1)?.x !== end ? " H "+xx(end) : "")} />)}
+    <path className="kv-cursor" data-kv-boundary={boundary} d={"M "+xx(boundary)+" 4 V 72"} />
   </svg>;
 }
 
@@ -63,7 +66,7 @@ function Strategy({side, run, step, selected, select, jump, end, maximum, phase,
     data-reserved={ledger.reserved} data-written={ledger.written} data-touched={ledger.touched}
     data-phase={frame[phase]?phase:"start"} data-done={frame.done.join(",")}>
     <h4>{title} · t = {step}</h4>
-    <Graph side={side} step={step} end={end} maximum={maximum}/>
+    <Graph side={side} boundary={frame[phase]&&phase!=="start"?step+1:step} end={end} maximum={maximum} ledger={ledger}/>
     <div className="row kv-peaks">{measures.map(([key,label])=>{const peak=side.peaks[key];return <button type="button" key={key} disabled={!peak}
       onClick={()=>{if(peak){setPhase(key==="reserved"?"start":"write");jump(peak.interval);}}}>
       {title}{label}峰值 {peak?number(peak.slots)+" 槽 · 边界 "+peak.boundary:"未计算"}</button>;})}</div>
@@ -103,7 +106,7 @@ export function KvCoveragePanel({comparison,step,selected,select,jump}:Props){
       if(e.key==="Enter"||e.key===" "){e.preventDefault();if(!e.repeat)setOpen(!open);}
     }}>KV 缓存明细 · 分块当前预留 {number(current.reserved)} / 写入 {number(current.written)} 槽</summary>
     {open&&<>
-      <p>{coverage.rule} · 共用时间轴 0–{comparison.end}、纵轴 0–{maximum} 槽。蓝实线：预留；黄短划：页容量；绿点线：写入。逻辑覆盖，不是真实页分配或缓存命中。</p>
+      <p>{coverage.rule} · 共用时间轴 0–{comparison.end}、纵轴 0–{maximum} 槽。蓝实线：预留；黄短划：页容量；绿点线：写入。长时间线按步取样，最终数值以表格为准。逻辑覆盖，不是真实页分配或缓存命中。</p>
       <div className="row kv-controls">
         {phases.map(([key,label])=><button type="button" key={key} aria-pressed={phase===key} onClick={()=>setPhase(key)}>{label}</button>)}
         <button type="button" onClick={()=>{setOpen(false);trigger.current?.focus();}}>收起 KV 明细</button>

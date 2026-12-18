@@ -71,3 +71,22 @@ test("P21-07/10/19/21/22/25: compare short traces with independent position and 
   const five = bindKvCoverage(comparePrefill(src, prefillReference, 5));
   assert.deepEqual(five.whole?.series, five.chunked.series);
 });
+
+test("P21-24: graph retains the real compressed vLLM page jump and final release", () => {
+  const { chunked: side } = bindKvCoverage(
+    comparePrefill(coverageSource("vllm"), [request("A", 16, 3)], 16, 0),
+  );
+  assert.deepEqual(
+    side.series.map((p) => [p.x, p.phase, p.values.touched]),
+    [
+      [0, 2, 0],
+      [1, 0, 16],
+      [1, 1, 16],
+      [1, 2, 16],
+      [2, 2, 32],
+      [3, 0, 32],
+      [3, 1, 0],
+      [3, 2, 0],
+    ],
+  );
+});

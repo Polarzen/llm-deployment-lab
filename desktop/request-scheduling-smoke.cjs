@@ -51,6 +51,7 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     assert.deepEqual(write,["17","11","11","write","C"]);
     await kvKey(stage,2);
     await check(kvChunk,"data-phase","release");
+    await check(kvChunk+" .kv-cursor","data-kv-boundary",3);
     const release=await kvValues();
     assert.deepEqual(release,["15","10","10","release","C"]);
     await shot("coverage-"+index,kvChunk+" .kv-counts","p21-");
@@ -227,6 +228,25 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     assert(steps[6].fixed.events.some(x=>x.includes("局部占用 0 B")));
     return steps;
   }
+  async function dragPane(handle, pane, axis, delta) {
+    const rect=()=>js(`document.querySelector(${JSON.stringify(pane)}).getBoundingClientRect()[${JSON.stringify(axis==="x"?"width":"height")}]`);
+    const before=await rect();
+    const point=await js(`(()=>{const node=document.querySelector(${JSON.stringify(handle)});
+      const r=node.getBoundingClientRect(),x=Math.round(r.left+r.width/2),y=Math.round(r.top+r.height/2);
+      return {x,y,hit:document.elementFromPoint(x,y)===node};})()`);
+    assert(point.hit,handle+": drag grip must receive native pointer input");
+    const {x,y}=point, endX=x+(axis==="x"?delta:0),endY=y+(axis==="y"?delta:0);
+    const mouse=(type,x,y,clickCount=1)=>content.sendInputEvent({type,x,y,button:"left",clickCount,modifiers:type==="mouseMove"?["leftButtonDown"]:[]});
+    mouse("mouseDown",x,y);
+    mouse("mouseMove",endX,endY);
+    mouse("mouseUp",endX,endY);
+    await until(`Math.abs(document.querySelector(${JSON.stringify(pane)}).getBoundingClientRect()[${JSON.stringify(axis==="x"?"width":"height")}]-${before})>=10`,handle+" native drag");
+    const after=await rect();
+    assert(after>before,handle+" should grow the selected panel");
+    await focus(handle);
+    key(axis==="x"?(delta>0?"Right":"Left"):(delta>0?"Down":"Up"));
+    await until(`document.querySelector(${JSON.stringify(pane)}).getBoundingClientRect()[${JSON.stringify(axis==="x"?"width":"height")} ]>${after}`,handle+" keyboard drag");
+  }
   const startWidths=[[1380,900,1],[1040,760,1],[1040,760,1.25]];
   for(const [i,[width,height,zoom]] of startWidths.entries()){
     win.setSize(width,height);
@@ -235,9 +255,24 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     await until(el("[name=engine]")+"?.value==='llama.cpp'");
     await apply("sglang");
     const rev=await revision();
+    if(i===0) {
+      await dragPane(".split-palette","#device-palette","x",32);
+      await dragPane(".split-inspector","#inspector","x",-32);
+      await dragPane(".split-shell","#workspace-shell","x",32);
+      await dragPane(".split-foot","#workspace-foot","y",-32);
+      assert.equal(await revision(),rev);
+      await js(`void ["--palette-user","--inspector-user","--shell-user","--foot-user"].forEach(v=>document.querySelectorAll(".layout,.foot,main").forEach(n=>n.style.removeProperty(v)))`);
+    }
     const layout=await js("(()=>{const q=s=>document.querySelector(s).getBoundingClientRect();return [q('.layout').bottom,q('.scheduling-slot').top,q('.scheduling-slot').bottom,q('.foot').top,q('.foot').height]})()");
     assert(layout[0]<=layout[1]+1&&layout[2]<=layout[3]+1&&layout[4]>=125,JSON.stringify(layout));
     await show();
+    if(i===0) {
+      // Shrink first, since the responsive default may already be at its upper bound.
+      await js(`document.querySelector("main").style.setProperty("--scheduling-user","190px")`);
+      await dragPane(".split-scheduling","#scheduling-slot","y",-32);
+      assert.equal(await revision(),rev);
+      await js(`void document.querySelector("main").style.removeProperty("--scheduling-user")`);
+    }
     await named("载入四请求示例");
     await compare(6,4,5);
     await check(continuous,"data-remaining",110592);
@@ -401,6 +436,7 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     await until(el(".diagnosis")+".dataset.revision!=="+JSON.stringify(before),"virtual fixture command");
   };
   await named("参考实验");
+  await until(el("[name=engine]")+"?.value==='llama.cpp'","reference experiment applied");
   await apply("vllm");
   await edit("[name=sharedPrefixTokens]",0);
   await change("应用部署");
@@ -420,6 +456,7 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
   key("Space");
   await kvKey(coverage+" .kv-controls > button",1);
   await check(kvChunk,"data-touched",16);
+  await check(kvChunk+" .kv-cursor","data-kv-boundary",1);
   const firstPage=await kvValues();
   const pageNext=kvChunk+' button[data-kv-jump="next-page"]';
   await tabTo(pageNext);
@@ -427,9 +464,16 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
   await check(newResult,"data-step",1);
   await check(kvChunk,"data-touched",32);
   await check(kvChunk,"data-written",17);
+  await check(kvChunk+" .kv-cursor","data-kv-boundary",2);
+  const graph=await get(kvChunk+" .kv-line-touched","d");
+  assert(!graph.includes(" L "), "A discrete KV page cannot be interpolated");
+  const graphX=6+2/3*308;
+  assert(graph.includes("H "+graphX+" V 10"),graph);
+  assert.equal(await get(kvChunk+" .kv-cursor","d"),"M "+graphX+" 4 V 72");
   const secondPage=await kvValues();
   await shot("page-16-to-17",kvChunk+" .kv-counts","p21-");
   await named("参考实验");
+  await until(el("[name=engine]")+"?.value==='llama.cpp'","reference experiment applied");
   await apply("sglang");
   await edit("[name=parallel]",3);
   await edit("[name=sharedPrefixTokens]",0);
@@ -456,6 +500,7 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
   assert.match(await text(kvChunk+" [data-testid=kv-shortage]"),/B.*差 1 B/);
   phase21.business.push({firstPage,secondPage,exactBudget,minusOne:await kvValues()});
   await named("参考实验");
+  await until(el("[name=engine]")+"?.value==='llama.cpp'","reference experiment applied");
   await apply("sglang");
   await change("引擎");
   await change("模型");
