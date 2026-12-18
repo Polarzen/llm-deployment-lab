@@ -50,3 +50,11 @@ Phase 7 已经通过 PR #8 合入（`a5be4d3`）。`cff6f7b` 是独立的课堂�
 ### Phase 22：前缀复用
 
 在部署工作台内对照两种分块预填充。保留现有部署、报告与项目格式；不引入实际缓存、模型、文档或在线推理。任务与验收口径见 [GOAL](PHASE_22_GOAL.zh-CN.md) 和 [测试报告](../PHASE_22_TEST_REPORT.md)。本阶段独立草稿 PR，等待所有者审查。
+
+### Phase 23：拓扑内故障修复
+
+已合入的 [Phase 23](../PHASE_23_TOPOLOGY_REPAIR.md) 支持从容量故障定位设备、修改容量并重跑。
+
+### Phase 24：部署失败后的多方案对照
+
+在同次离线失败上比较六类单变量方案，确认、重跑、对账并可恢复本次配置。见 [GOAL](PHASE_24_GOAL.zh-CN.md)、[验收索引](../PHASE_24_TEST_REPORT.md)、[交付报告](../PHASE_24_FINAL_REPORT.md)。

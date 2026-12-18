@@ -46,3 +46,9 @@ Phase 21 的 U（写入并集）与 V（已触及的页容量）是从预填充�
 ### 前缀复用与 KV 驻留
 
 有活动请求时完整预留仍是 R = E + Σ(Qᵢ − E)，与是否命中无关。发布后无活动但实验尚未结束，右侧 R = U = V = E，单独显示 E × 每槽字节；有活动时不重复收费。覆盖使用 Xᵢ = Hᵢ + pᵢ + max(yᵢ − 1, 0)，取公共段并集再加私有部分。末边界先回收私有预留、再清空公共段、最后释放权重。字节为合成资源账本的精确计算，不代表真实硬件保证。
+
+## Phase 24 repair comparison
+
+Each option is derived independently from the latest verified failure snapshot. Candidate selection does not run the live queue or change the ledger. The preview uses the same deployment preparation, per-pool budget rules and simulation as the normal Run path. Fixed-prefix context and parallelism are searched only in known monotone domains, with a fresh check at the next point. Weight and KV shares are rounded independently and complementary GPU/RAM shares sum exactly. An unmounted pool, an unchecked pool and an unknown file payload are distinct. For a ready preview, only evidence-backed signed margins and allocations can be compared to the executed simulation.
+
+A successful confirmation sends one versioned input change and then one normal start. The ephemeral restore receipt is scoped to that workspace and run; it cannot override unrelated later changes or persist to a project. See [the Phase 24 experiments](../PHASE_24_EXPERIMENTS.md).

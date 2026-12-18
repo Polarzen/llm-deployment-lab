@@ -1,3 +1,5 @@
+import { canRestoreRepair, commitRepair, compareRepairEvidence, openRepairComparison, repairCurrent, repairRunEvidence, restoreRepair, type RepairChange, type RepairReceipt, type RepairSession } from "../src/deployment-repair.ts";
+import { RepairComparison, repairChangeLabel } from "./repair-comparison.tsx";
 import { capacityRepairTarget } from "../src/deployment-diagnosis.ts";
 import { WorkspaceSplitter } from "./workspace-splitter.tsx";
 import { RequestSchedulingPanel } from "./request-scheduling-panel.tsx";
@@ -173,6 +175,9 @@ function App(){
   const [capacityEdit,setCapacityEdit]=useState<{
     workspace: Workspace; revision: number; serial: number; deviceId: string;
   }>();
+  const [repairSession,setRepairSession]=useState<RepairSession>();
+  const [repairReceipt,setRepairReceipt]=useState<RepairReceipt>();
+  const [restoreConfirm,setRestoreConfirm]=useState(false);
   const drafts=useRef(new Map<string,{label:string;size?:string}>());
   const [selected,setSelected]=useState("");
   const [edgeType,setEdgeType]=useState<ConnectionKind>("CONTAINS");
@@ -301,6 +306,7 @@ function App(){
   },[workspace,deployment?.status,revision]);
   function replace(next:typeof project){
     setSamplingOpen(false);
+    setRepairSession(undefined);setRepairReceipt(undefined);setRestoreConfirm(false);
     liveWorkspace.current=activeScene(next).workspace;
     setEndpoints({from:'',to:''});setEdgeType('CONTAINS');drafts.current.clear();setRequest(undefined);setHighlight(undefined);setProject(next);setSelected("");setMessage("");setConfigSession(n=>n+1);
   }
@@ -395,6 +401,22 @@ function App(){
     dispatch({type:"START_SIMULATION"});
   }
   const blockedCandidate=currentPreview?.kind==="reference" || Boolean(candidateDraft && deployment && ((candidateDraft.engine!==deployment.engine && isSimulationEngine(candidateDraft.engine)) || Number(candidateDraft.sharedPrefixTokens??0)!==(deployment.sharedPrefixTokens??0) || currentPreview?.issues.some(i=>i.field==="sharedPrefixTokens")));
+  function repairConflict(change: RepairChange) {
+    if (workspace.inputsFrozen) return "该场景已冻结";
+    if (draftPending||blockedCandidate) return "有未应用的部署草稿，请先处理";
+    if (change.kind==="capacity") {
+      const device=snapshot.devices.find(d=>d.id===change.deviceId);
+      const draft=drafts.current.get(change.deviceId);
+      if (draft && (!device || draft.label!==device.name ||
+        draft.size!==undefined && (draft.size.trim()==="" || Math.round(Number(draft.size)*GiB)!==device.capacityBytes)))
+        return "目标设备有未应用的草稿，请先处理";
+    }
+    return null;
+  }
+  const activeReceipt=repairReceipt?.session.workspace===workspace ? repairReceipt : undefined;
+  const actualRepair=activeReceipt ? repairRunEvidence(activeReceipt,workspace) : null;
+  const mismatch=actualRepair&&activeReceipt ? compareRepairEvidence(activeReceipt.selected.expected,actualRepair) : null;
+  const canRestore=activeReceipt ? canRestoreRepair(activeReceipt,workspace,Boolean(repairConflict(activeReceipt.selected.change))) : false;
   function configure(form:FormData){
     const engineDeviceId=String(form.get("engineDeviceId")??"");
     const modelDeviceId=String(form.get("modelDeviceId")??"");
@@ -453,7 +475,13 @@ function App(){
           onEdgesDelete={list=>{for(const edge of list)dispatch({type:"DISCONNECT_DEVICES",target:edge.id});}} nodesConnectable={!editBlocked} deleteKeyCode={null}><Background/><Controls/></ReactFlow>
       </div>
       <aside className="panel" id="inspector">
-        <DiagnosisPanel key={configSession} snapshot={snapshot} history={history} locate={locate} repairCapacity={repairTarget&&!editBlocked ? origin=>{
+        <DiagnosisPanel key={configSession} snapshot={snapshot} history={history} locate={locate}
+          compareRepair={repairTarget ? ()=>{
+            const next=openRepairComparison(workspace);
+            if(!next){setMessage("比较不可用：无法复核原失败证据，请重新运行");return;}
+            setRepairSession(next);
+            requestAnimationFrame(()=>focusControl("#repair-title"));
+          } : undefined} repairCapacity={repairTarget&&!editBlocked ? origin=>{
           locate(repairTarget.link,origin);
           setCapacityEdit({workspace,revision:snapshot.revision,serial:repairTarget.serial,deviceId:repairTarget.deviceId});
         } : undefined} inspect={(event,origin)=>{canvasOrigin.current=undefined;inspect({event},origin)}} connect={m=>{
@@ -462,6 +490,38 @@ function App(){
           targetOrigin.current=document.activeElement as HTMLElement;viewport.current=undefined;setHighlight(undefined);setRepairing(true);
           setEdgeType(m.kind);setEndpoints(m);focusControl("[name=edgeType]");
         }}/>
+        {repairSession&&<RepairComparison key={configSession+":"+repairSession.serial+":"+repairSession.revision}
+          session={repairSession} scene={project.active} stale={!repairCurrent(repairSession,workspace)}
+          close={()=>{setRepairSession(undefined);requestAnimationFrame(()=>focusControl(document.querySelector("#compare-repair")?"#compare-repair":"#outcome"));}}
+          conflict={repairConflict} submit={candidate=>{
+            const result=commitRepair(repairSession,workspace,candidate,Boolean(repairConflict(candidate.change)));
+            if(!result.receipt)return result.reason;
+            setRepairSession(undefined);setRepairReceipt(result.receipt);setRestoreConfirm(false);
+            requestAnimationFrame(()=>focusControl("#repair-result-title"));
+            return null;
+          }}/>}
+        {activeReceipt&&<section className="diagnosis divider phase24" id="repair-result">
+          <h3 id="repair-result-title" tabIndex={-1}>本次修复 · Simulation</h3>
+          <p>场景 {project.active} · 原运行 {activeReceipt.session.serial} · {repairChangeLabel(activeReceipt.selected)}</p>
+          {!activeReceipt.started ? <p role="alert">值已生效，未启动模拟：{activeReceipt.issue??"启动条件不满足"}</p> :
+            !actualRepair ? <p role="status">等待本轮终态，或结果已被后续运行替换。</p> : <>
+              <p>实际模拟运行 {activeReceipt.session.serial+1} · {actualRepair.status==="ready"?"通过":"失败"} · 检查 #{actualRepair.check??"未执行"}。</p>
+              <p>{mismatch ? "预计与实际不同："+mismatch.field+" · 预计 "+String(mismatch.expected)+" · 实际 "+String(mismatch.actual) :
+                "预计与实际的已检查字节和分配一致。"}{actualRepair.scope==="memory-only"&&" 存储未验证。"}</p>
+              {actualRepair.rows.filter(row=>row.range==="checked").map(row=><div key={row.pool}>{row.pool.toUpperCase()} · 实际需求 {row.required===null?"未知":exactBytes(row.required)} · 实际新增 {exactBytes(row.added)}</div>)}
+              <button type="button" onClick={()=>{const bill=document.querySelector<HTMLDetailsElement>("#check-bill");if(bill)bill.open=true;focusControl(bill?"#check-bill summary":"#prior");}}>查看运行账本</button>
+            </>}
+          <div>{canRestore ? restoreConfirm ? <>
+              <p>确认恢复：{repairChangeLabel(activeReceipt.selected,true)}。只恢复输入，保持空闲。</p>
+              <button type="button" id="confirm-restore-repair" onClick={()=>{
+                const result=restoreRepair(activeReceipt,workspace,Boolean(repairConflict(activeReceipt.selected.change)));
+                if(result.restored){setRepairReceipt(undefined);setRestoreConfirm(false);setMessage("已恢复修复前配置，等待手动运行");focusControl(".toolbar button[aria-pressed]");}
+                else setMessage(result.reason);
+              }}>确认恢复</button>{" "}
+              <button type="button" onClick={()=>{setRestoreConfirm(false);requestAnimationFrame(()=>focusControl("#restore-repair"));}}>取消恢复</button>
+            </> : <button id="restore-repair" type="button" onClick={()=>{setRestoreConfirm(true);requestAnimationFrame(()=>focusControl("#confirm-restore-repair"));}}>恢复修复前配置</button>
+            : <p>恢复仅适用于本次修复。请先 Stop；若配置、草稿或运行已更改则不可恢复。</p>}</div>
+        </section>}
         <h2>配置</h2>
         {current&&<section id="located" tabIndex={-1} data-selected={current.id}>
           <b>{names[current.kind].toLowerCase()===current.name.toLowerCase()?"":names[current.kind]+" · "}{label(current)}{current.enabled?"":"（禁用）"}</b>

@@ -205,3 +205,14 @@ main:not(.sweep-mode):has(.request-scheduling[open]){grid-template-rows:auto aut
 .scheduling-slot:has(.request-scheduling[open]) .split-scheduling{display:block}
 @media(max-width:960px){.layout{--palette-default:120px;--inspector-default:max(250px,34vw)}.foot{--shell-default:50%}}
 @media(max-width:1050px),(max-height:740px){main:not(.sweep-mode):not(:has(.request-scheduling[open])){--foot-default:min(28vh,190px)}}
+
+/* Phase 24 stays inside the existing scrollable inspector. */
+.phase24 { min-width:0; overflow-wrap:anywhere; }
+.phase24 h3 { margin-block:.4rem; }
+.phase24 h3:focus { outline:2px solid var(--focus); outline-offset:-2px; }
+.repair-options { display:grid; gap:.35rem; margin-block:.4rem; }
+.repair-options button { text-align:left; white-space:normal; }
+.repair-compare { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap:.4rem; margin-block:.5rem; }
+.repair-evidence { min-width:0; border:1px solid var(--border); padding:.45rem; }
+.repair-pool { border-top:1px solid var(--border); padding-block:.3rem; }
+.phase24 input[type=number] { max-width:100%; }

@@ -231,6 +231,7 @@ export function DiagnosisPanel({
   inspect,
   connect,
   repairCapacity,
+  compareRepair,
 }: {
   snapshot: WorkspaceSnapshot;
   history: Diagnosis[];
@@ -238,6 +239,7 @@ export function DiagnosisPanel({
   inspect: (id: number, origin:HTMLElement) => void;
   connect: (m: NonNullable<StartIssue["missing"]>) => void;
   repairCapacity?: (origin: HTMLElement) => void;
+  compareRepair?: () => void;
 }) {
   const [expanded, toggle] = React.useState(false);
   const plan = snapshot.deployment,
@@ -323,6 +325,8 @@ export function DiagnosisPanel({
               定位并修改容量
             </button>
           )}
+          {compareRepair ? <button id="compare-repair" type="button" onClick={compareRepair}>比较修复方案</button> :
+            run.status==="failed"&&!repairCapacity&&<p>没有可操作的当前容量缺口，保留原诊断入口。</p>}
           <button id="inspect-event" onClick={e => inspect(run.check ?? end.id,e.currentTarget)}>
             查看检查依据
           </button>

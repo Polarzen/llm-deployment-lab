@@ -62,9 +62,13 @@
     "example:phase20": "node examples/phase20.ts",
     "example:phase21": "node examples/phase21.ts",
     "example:phase22": "node examples/phase22.ts",
+    "example:phase24": "node examples/phase24.ts",
     "desktop:smoke:scheduling": "electron desktop/diagnosis-smoke.cjs --scheduling",
     "desktop:smoke:scheduling-restart": "electron desktop/diagnosis-smoke.cjs --scheduling --diagnosis-restart",
-    "desktop:smoke:scheduling-production": "node desktop/prefix-production-smoke.cjs --scheduling"
+    "desktop:smoke:scheduling-production": "node desktop/prefix-production-smoke.cjs --scheduling",
+    "desktop:smoke:repair-options": "electron desktop/diagnosis-smoke.cjs --repair-options",
+    "desktop:smoke:repair-options-restart": "electron desktop/diagnosis-smoke.cjs --repair-options --diagnosis-restart",
+    "desktop:smoke:repair-options-production": "node desktop/prefix-production-smoke.cjs --repair-options"
   },
   "devDependencies": {
     "@biomejs/biome": "2.3.11",
