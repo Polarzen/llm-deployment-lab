@@ -468,6 +468,7 @@ function App(){
     </div>
     <div className="scheduling-slot" hidden={sweepOpen}>
       <RequestSchedulingPanel key={"scheduling-"+configSession+":"+project.active} snapshot={snapshot} draftPending={Boolean(candidateDraft&&deployment&&(
+        candidateDraft.engineDeviceId!==deployment.engineDeviceId || candidateDraft.modelDeviceId!==deployment.modelDeviceId ||
         candidateDraft.engine!==deployment.engine || Number(candidateDraft.context)!==deployment.context ||
         Number(candidateDraft.parallel)!==deployment.parallel || Number(candidateDraft.sharedPrefixTokens??0)!==(deployment.sharedPrefixTokens??0) ||
         candidateDraft.model!==deployment.model || candidateDraft.precision!==deployment.precision ||
