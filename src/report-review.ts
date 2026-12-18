@@ -420,6 +420,7 @@ function verifyExecutionTrace(
   label: string,
   devices: ReturnType<typeof checkBaseline>,
   unavailable: boolean,
+  axis: ReadableReport["plan"]["axis"],
 ) {
   const bad = (reason: string) => fail(`${label}.events`, reason);
   if (p.status === "rejected") {
@@ -492,7 +493,8 @@ function verifyExecutionTrace(
       group(poolFaults.map((f) => f.target));
       consume("RESOURCE_CHECK_COMPLETED");
       const modeledUnavailable =
-        poolFaults.some((f) => f.kind === "gpu-unavailable") && b.settings.gpuLayers > 0;
+        poolFaults.some((f) => f.kind === "gpu-unavailable") &&
+        (axis === "gpuLayers" ? p.value : b.settings.gpuLayers) > 0;
       if (unavailable !== modeledUnavailable)
         bad("GPU unavailable terminal and fault evidence disagree");
       if (modeledUnavailable) consume("GPU_DEVICE_UNAVAILABLE", gpu);
@@ -558,7 +560,7 @@ function verifyProjectedEvidence(
       (f) => f.enabled && f.kind === "gpu-unavailable" && f.target === gpuFailure?.target,
     );
   if (r.version === 4) {
-    verifyExecutionTrace(b, p, label, devices, unavailableGpu);
+    verifyExecutionTrace(b, p, label, devices, unavailableGpu, r.plan.axis);
     const executionStages = stages.slice(0, 5);
     const seen = p.events.filter((e) => executionStages.includes(e.stage)).map((e) => e.stage);
     if (
