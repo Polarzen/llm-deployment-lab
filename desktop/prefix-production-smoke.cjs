@@ -9,13 +9,14 @@ const { promisify } = require("node:util");
 const exec = promisify(execFile);
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const scheduling = process.argv.includes("--scheduling");
+const repairing = process.argv.includes("--repair-options");
 
 async function main() {
   assert.equal(process.platform, "win32");
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), scheduling ? "llmlab-p19-production-" : "llmlab-p18-production-"));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), repairing ? "llmlab-p24-production-" : scheduling ? "llmlab-p19-production-" : "llmlab-p18-production-"));
   const out = path.join("dist", "desktop-smoke");
   await fs.mkdir(out, { recursive: true });
-  const file = path.join(dir, scheduling ? "scheduling-production.llmlab" : "prefix-production.llmlab");
+  const file = path.join(dir, repairing ? "repair-production.llmlab" : scheduling ? "scheduling-production.llmlab" : "prefix-production.llmlab");
   const server = net.createServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const port = server.address().port;
@@ -97,6 +98,56 @@ async function main() {
     await connect();
     console.log('Production input path started');
     await button("参考实验");
+    if (repairing) {
+      const sel = (selector) => 'document.querySelector('+JSON.stringify(selector)+')';
+      const click = async selector => {
+        const element=sel(selector);
+        await wait(()=>js('Boolean('+element+'&&!'+element+'.disabled)'),selector);
+        await js('void '+element+'.click()');
+      };
+      const result=sel("#repair-result");
+      const bill=sel("#outcome");
+      await input("context",8192);
+      await button("应用部署");await button("Run");
+      await wait(()=>js(bill+'?.innerText.includes("483,807,232 B")'),"baseline failure");
+      await click("#compare-repair");await click('[data-repair-option="context"]');
+      await click("#repair-review");
+      await wait(()=>js("document.activeElement?.id==='repair-confirm'"),"visible confirm focus");
+      const enter={key:"Enter",code:"Enter",windowsVirtualKeyCode:13,nativeVirtualKeyCode:13};
+      await cdp("Input.dispatchKeyEvent",{...enter,type:"rawKeyDown"});
+      await cdp("Input.dispatchKeyEvent",{...enter,type:"char",text:"\r",unmodifiedText:"\r"});
+      await cdp("Input.dispatchKeyEvent",{...enter,type:"keyUp"});
+      const before=await wait(()=>js(result+'?.innerText.includes("预计与实际的已检查字节和分配一致")&&'+result+'.innerText'),"accepted 4500-token repair");
+      assert.match(before,/8,589,824,000 B/);
+      await dialog("保存 / 另存为");
+      const bytes=await wait(async()=>{try{return await fs.readFile(file,"utf8");}catch(error){if(error.code==="ENOENT")return null;throw error;}},"saved repair project");
+      const project=JSON.parse(bytes);
+      const firstPid=pid;
+      await cdp("Browser.close").catch(error=>{if(error.message!=="Production DevTools connection closed")throw error;});
+      await wait(()=>{try{process.kill(firstPid,0);return false;}catch(error){if(error.code==="ESRCH")return true;throw error;}},"production process exit");
+      launch=launchDesktop();pid=undefined;await connect();
+      assert.notEqual(pid,firstPid);
+      await dialog("打开");
+      await wait(()=>js(sel("[name=context]")+'?.value==="4500"'),"reopened applied field");
+      assert(await js('!'+result+'&&!'+sel("#repair-comparison")+'&&!'+bill));
+      assert.equal(await fs.readFile(file,"utf8"),bytes);
+      await shot("reopened-idle","[name=context]","p24-production-");
+      await button("Run");
+      const after=await wait(()=>js(bill+'?.innerText.includes("实际新增分配")&&'+bill+'.innerText'),"manual rerun after reopen").catch(async error=>{
+        console.error("Phase 24 reopened evidence",await js("["+bill+"?.innerText,document.querySelector('.message')?.innerText]"));
+        throw error;
+      });
+      await click("#check-bill summary");
+      const ledger=await js(sel("#check-bill")+'.innerText');
+      assert.match(ledger,/8,589,824,000 B/);
+      await shot("reopened-manual-run","#check-bill","p24-production-");
+      await fs.writeFile(path.join(out,"phase24-production.json"),JSON.stringify({
+        entry:"npm.cmd run desktop",pids:[firstPid,pid],project:project.schemaVersion,nativeDialogs:true,
+        stoppedOnReopen:true,noComparisonOrRestoreReopened:true,appliedContext:4500,before,after,ledger,
+      },null,2));
+      console.log("Phase 24 Windows production PASS",pid);
+      return;
+    }
     await input("engine","sglang");
     await button("定位登记操作系统"); await button("登记 sglang"); await button("返回推理框架");
     await input("model","lab:moe-mla-4b");await input("context",8192);await input("parallel",scheduling?3:2);

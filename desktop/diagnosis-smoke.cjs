@@ -13,7 +13,8 @@ const sharedPrefix = process.argv.includes("--shared-prefix");
 const architectures = process.argv.includes("--architectures");
 const frameworks = process.argv.includes("--frameworks");
 const restart = process.argv.includes("--diagnosis-restart");
-const phase = scheduling ? "phase19" : sharedPrefix ? "phase18" : architectures ? "phase17" : frameworks ? "phase16" : identity ? "phase14" : "phase13";
+const repairOptions = process.argv.includes("--repair-options");
+const phase = repairOptions ? "phase24" : scheduling ? "phase19" : sharedPrefix ? "phase18" : architectures ? "phase17" : frameworks ? "phase16" : identity ? "phase14" : "phase13";
 const folder = path.resolve("dist/desktop-smoke");
 const file = path.join(folder, restart ? phase + "-restart.json" : phase + "-results.json");
 const checkout = createHash("sha256")
@@ -187,7 +188,7 @@ async function run() {
     const image = await content.capturePage();
     assert(!image.isEmpty());
     await fs.writeFile(
-      path.join(folder, (phasePrefix ?? (scheduling ? "p19-" : sharedPrefix ? "p18-" : architectures ? "p17-" : frameworks ? "p16-" : identity ? "p14-" : "p13-")) + (restart ? "restart-" : "") + name + ".png"),
+      path.join(folder, (phasePrefix ?? (repairOptions ? "p24-baseline-" : scheduling ? "p19-" : sharedPrefix ? "p18-" : architectures ? "p17-" : frameworks ? "p16-" : identity ? "p14-" : "p13-")) + (restart ? "restart-" : "") + name + ".png"),
       image.toPNG(),
     );
   }
@@ -563,7 +564,158 @@ async function run() {
   const released = await text("[data-ledger]");
   assert(released.includes("已分配 0 B"));
   assert.equal(await text('[data-history="3"] [data-account=gpu]'), commits);
+  let repairOptionsEvidence;
+  if (repairOptions) {
+    const clickKey = async (selector, code="Space") => { await tabTo(selector); key(code); };
+    const repairTab = (id) => '[data-repair-option="'+id+'"]';
+    const open = async () => {
+      await clickKey("#compare-repair");
+      await focusIs("#repair-title").catch(async error => {
+        console.error("Phase 24 open diagnostic",await js("JSON.stringify({message:document.querySelector('.message')?.textContent, panel:!!document.querySelector('#repair-title'), active:document.activeElement?.id})"));
+        throw error;
+      });
+    };
+    const option = (id) => clickKey(repairTab(id));
+    const readyOrFailed = async label=> {
+      await until(el("#outcome")+'?.innerText.includes('+JSON.stringify(label)+')',label);
+    };
+    const enterNumber = async (selector,value) => {
+      // Screenshots can scroll a still-focused field out of the viewport.
+      // Re-enter it with native reverse/forward traversal.
+      if (await js("document.activeElement==="+el(selector))) {
+        key("Tab",["shift"]);
+        await until("document.activeElement!=="+el(selector),"leave the previous input");
+      }
+      await tabTo(selector);
+      key("A",["control"]);
+      await content.insertText(String(value));
+      await until(el(selector)+'?.value==='+JSON.stringify(String(value)), "native input "+selector);
+    };
+    const configureSize = async (w,h,zoom) => {
+      win.setSize(w,h);
+      content.setZoomFactor(zoom);
+      await until(
+        "Math.abs(innerWidth-"+(win.getContentSize()[0]/zoom)+")<=2 && document.documentElement.scrollWidth<=innerWidth",
+        "renderer caught up with window resize and page zoom"
+      );
+      return {dip:win.getSize(),content:win.getContentSize(),scale:require("electron").screen.getDisplayMatching(win.getBounds()).scaleFactor,zoom,viewport:await js("[innerWidth,innerHeight]")};
+    };
+    const conditions = [];
+    const evidence = async (key,selector) => shot(key,selector,"p24-");
+    await typeNumber("#device-config [name=size]", 8);
+    await change("应用设备");
+    await named("Run");
+    await state("failed");
+    await readyOrFailed("483,807,232 B");
+    const baselineRevision = await revision();
+    conditions.push(await configureSize(1380,900,1));
+    await open();
+    await option("context");
+    const tokens = await text("#repair-comparison");
+    for(const wanted of ["4500","4501","110,592 B","20,480 B"]) assert(tokens.includes(wanted),wanted);
+    await evidence("context-bound","#repair-comparison h3");
+    await option("precision");
+    assert((await text("#repair-comparison")).includes("5,073,741,824 B"));
+    await option("q8_0-f16");
+    assert((await text("#repair-comparison")).includes("232,148,992 B"));
+    await option("q8_0-q8_0");
+    assert((await text("#repair-comparison")).includes("19,509,248 B"));
+    assert.equal(await revision(),baselineRevision);
+    await clickKey("#repair-review");
+    await clickKey('#repair-comparison button[id=repair-confirm] + button');
+    const back='[id="repair-comparison"] > button';
+    await clickKey(back);
+    await focusIs("#compare-repair");
+    assert.equal(await revision(),baselineRevision);
+    conditions.push(await configureSize(1040,760,1));
+    await open();
+    await option("gpuLayers");
+    await enterNumber("#repair-layers",31);
+    const failedOption = await text(".repair-compare");
+    assert(failedOption.includes("200,252,800 B"));
+    assert(await js("!"+el("#repair-review")));
+    await evidence("31-layers-fails",".repair-compare");
+    await enterNumber("#repair-layers",30);
+    const layerOption = await text(".repair-compare");
+    assert(layerOption.includes("83,301,632 B")&&layerOption.includes("567,108,864 B"));
+    await choose(modelSelect,alternateModel);
+    await until(el("#repair-review")+".disabled","model-only draft conflict");
+    await evidence("draft-blocked","#repair-review");
+    await choose(modelSelect,originalModel);
+    await until("!"+el("#repair-review")+".disabled","applied model restored");
+    assert.equal(await revision(),baselineRevision);
+    conditions.push(await configureSize(1040,760,1.25));
+    await clickKey("#repair-review");
+    await focusIs("#repair-confirm");
+    key("Space");
+    await state("ready").catch(async error=>{
+      console.error("Phase 24 commit diagnostic",await js("JSON.stringify({message:document.querySelector('.message')?.textContent, alert:document.querySelector('#repair-comparison [role=alert]')?.textContent, receipt:document.querySelector('#repair-result')?.textContent})"));
+      throw error;
+    });
+    const outcome = await text("#repair-result");
+    assert(outcome.includes("预计与实际的已检查字节和分配一致"));
+    assert(outcome.includes("567,108,864 B"));
+    await evidence("recheck","#repair-result");
+    await named("Stop");
+    await state("idle");
+    await clickKey("#restore-repair");
+    await focusIs("#confirm-restore-repair");
+    key("Space");
+    await until(el('[name=gpuLayers]')+'?.value==="32"');
+    await state("idle");
+    await evidence("restored",".toolbar");
+    await named("Run");await state("failed");
+    await readyOrFailed("483,807,232 B");
+    await open();await option("q8_0-q8_0");await clickKey("#repair-review");await focusIs("#repair-confirm");key("Space");
+    await state("ready");
+    assert((await text("#repair-result")).includes("预计与实际的已检查字节和分配一致"));
+    await named("Stop");await state("idle");await clickKey("#restore-repair");
+    await focusIs("#confirm-restore-repair");key("Space");
+    await until("!"+el("#repair-result"));
+    await named("Run");await state("failed");await readyOrFailed("483,807,232 B");
+    await open();await option("context");await clickKey("#repair-review");await focusIs("#repair-confirm");key("Space");
+    await state("ready");
+    assert.equal(await val("[name=context]"),"4500");
+    const contextOutcome = await text("#repair-result");
+    assert(contextOutcome.includes("预计与实际的已检查字节和分配一致"));
+    assert(await js("document.documentElement.scrollWidth<=innerWidth"));
+    await evidence("context-recheck","#repair-result");
+    const completedViewports = [];
+    async function stopAndRestore() {
+      await named("Stop");await state("idle");
+      await clickKey("#restore-repair");await focusIs("#confirm-restore-repair");key("Space");
+      await until("!"+el("#repair-result"));
+      await state("idle");
+    }
+    for (const [width,height] of [[1380,900],[1040,760]]) {
+      await stopAndRestore();
+      assert.equal(await val("[name=context]"),"8192");
+      const condition=await configureSize(width,height,1);
+      await named("Run");await state("failed");await readyOrFailed("483,807,232 B");
+      await open();await option("context");await clickKey("#repair-review");
+      await focusIs("#repair-confirm");key("Space");
+      await state("ready");
+      assert.equal(await val("[name=context]"),"4500");
+      assert((await text("#repair-result")).includes("预计与实际的已检查字节和分配一致"));
+      assert(await js("document.documentElement.scrollWidth<=innerWidth"));
+      await evidence("context-"+width,"#repair-result");
+      completedViewports.push(condition);
+    }
+    await stopAndRestore();
+    await js("void "+el(".react-flow__node:has([data-role=ram])")+".click()");
+    await waitAttr("#located","data-selected",ids.ram);
+    await typeNumber("#device-config [name=size]",0.5);
+    await change("应用设备");
+    await named("Run");await state("failed");
+    await open();await option("gpuLayers");await enterNumber("#repair-layers",30);
+    const transferFailure=await text(".repair-compare");
+    assert(transferFailure.includes("83,301,632 B")&&transferFailure.includes("30,237,952 B"));
+    assert(await js("!"+el("#repair-review")));
+    await evidence("ram-transfer-failure",".repair-compare");
+    repairOptionsEvidence={tokens,failedOption,layerOption,outcome,contextOutcome,conditions,completedViewports,transferFailure};
+  }
   const raw = {
+    repairOptionsEvidence,
     additional: extra?.business,
     ids,
     edges,
@@ -620,7 +772,7 @@ const watchdog = setTimeout(
     console.error("Phase 13 desktop timeout");
     app.exit(1);
   },
-  identity || frameworks || architectures || scheduling ? 300000 : 120000,
+  identity || frameworks || architectures || scheduling || repairOptions ? 300000 : 120000,
 );
 run().then(
   () => {
