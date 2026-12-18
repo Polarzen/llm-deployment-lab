@@ -212,6 +212,13 @@ const basis: Record<SimulationEvent["type"], string> = {
   MODEL_METADATA_MISSING: "Missing required geometry; disable the corresponding masking fault",
   ENGINE_PROFILE_CONFLICT: "Installed rule and simulated override conflict; remove the override",
 };
+export const deviceEvidenceStages = new Set<string>([
+  "FAULT_APPLIED",
+  "ENGINE_PROFILE_CONFLICT",
+  "MODEL_METADATA_MISSING",
+  "GPU_DEVICE_UNAVAILABLE",
+]);
+
 function scopedEvents(events: SimulationEvent[], before: WorkspaceSnapshot): EvidenceEvent[] {
   const counts = new Map<string, number>();
   const ids = new Map(
@@ -223,7 +230,9 @@ function scopedEvents(events: SimulationEvent[], before: WorkspaceSnapshot): Evi
   );
   return events.map(({ type, target, diagnostic }) => ({
     stage: type,
-    target: ids.get(target) ?? "virtual-deployment",
+    target: deviceEvidenceStages.has(type)
+      ? (ids.get(target) ?? "virtual-deployment")
+      : "virtual-deployment",
     category: diagnostic.category,
     basis: basis[type],
   }));
