@@ -13,7 +13,11 @@ import { sweepReportJson } from "../src/sweep-report.ts";
 import { bindSweep } from "../src/sweep-run.ts";
 import { WorkspaceShell } from "../src/workspace-shell.ts";
 
-async function prefixReport(values: number[], axis: "parallel" | "context" = "parallel") {
+async function prefixReport(
+  values: number[],
+  axis: "parallel" | "context" = "parallel",
+  unavailable = false,
+) {
   const workspace = createReferenceWorkspace();
   assert(
     workspace.dispatch({
@@ -24,6 +28,21 @@ async function prefixReport(values: number[], axis: "parallel" | "context" = "pa
       software: "vllm",
     }).ok,
   );
+  if (unavailable)
+    assert(
+      workspace.dispatch({
+        id: "phase20-fault",
+        source: "GUI",
+        type: "PUT_FAULT",
+        fault: {
+          id: "unavailable",
+          kind: "gpu-unavailable",
+          enabled: true,
+          duration: "run",
+          target: "gpu",
+        },
+      }).ok,
+    );
   const shell = new WorkspaceShell(workspace);
   for (const line of [
     "engine set vllm",
@@ -226,4 +245,32 @@ test("P19-04: two diagnoses retain their own prefix geometry and actual allocati
     ["vllm", 381, 368, 16016, 368, 8590413824, 0],
     ["sglang", 381, 381, 16003, 381, 8589934592, 8589934592],
   ]);
+});
+
+test("P20-01: genuine GPU-unavailable report preserves unknown pressure", async () => {
+  const original = await prefixReport([1], "parallel", true);
+  const report = readReviewReport(original);
+  assert(report.baselinePoint);
+  assert.equal(report.baselinePoint.conclusion, "device-unavailable");
+  assert.equal(report.baselinePoint.resources.gpu.budgetBytes, 0);
+  assert.equal(report.baselinePoint.resources.gpu.effectivePressureBytes, null);
+  for (const key of ["requiredBytes", "budgetBytes", "differenceBytes"]) {
+    const edited = JSON.parse(original);
+    edited.baselinePoint.resources.gpu[key] = null;
+    assert.throws(
+      () => readReviewReport(JSON.stringify(edited)),
+      /evidence|operands|does not match/i,
+    );
+  }
+});
+
+test("P20-02: deleting the stage does not make missing weights optional", async () => {
+  const input = JSON.parse(await prefixReport([1]));
+  const row = input.points[0];
+  assert.equal(readReviewReport(JSON.stringify(input)).points[0]?.status, "ready");
+  row.events = row.events.filter((e: { stage: string }) => e.stage !== "WEIGHTS_MEMORY_ESTIMATED");
+  row.weightsBytes = null;
+  row.comparedWithSource.weightsBytes = null;
+  row.modelEvidence.experts = null;
+  assert.throws(() => readReviewReport(JSON.stringify(input)), /evidence/i);
 });

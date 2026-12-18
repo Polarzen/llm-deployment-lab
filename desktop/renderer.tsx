@@ -467,7 +467,12 @@ function App(){
       </aside>
     </div>
     <div className="scheduling-slot" hidden={sweepOpen}>
-      <RequestSchedulingPanel key={"scheduling-"+configSession+":"+project.active} snapshot={snapshot} scene={project.active} returnToDeployment={()=>focusControl("[name=engine]")}/>
+      <RequestSchedulingPanel key={"scheduling-"+configSession+":"+project.active} snapshot={snapshot} draftPending={Boolean(candidateDraft&&deployment&&(
+        candidateDraft.engine!==deployment.engine || Number(candidateDraft.context)!==deployment.context ||
+        Number(candidateDraft.parallel)!==deployment.parallel || Number(candidateDraft.sharedPrefixTokens??0)!==(deployment.sharedPrefixTokens??0) ||
+        candidateDraft.model!==deployment.model || candidateDraft.precision!==deployment.precision ||
+        Number(candidateDraft.gpuLayers)!==deployment.gpuLayers
+      ))} workspace={project.projectId} scene={project.active} returnToDeployment={()=>focusControl("[name=engine]")}/>
     </div>
     <div className="foot"><section className="panel"><h2>Deployment Shell</h2><Console workspace={workspace}/></section>
       <TimelinePanel request={request?.epoch===epoch?request:undefined} locate={locate} back={()=>back(eventOrigin)} key={"timeline-"+configSession+"-"+epoch} scene={scene} snapshot={snapshot}/>

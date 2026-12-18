@@ -137,9 +137,9 @@ button:enabled:hover,#adapter-panel button:enabled:hover,button[aria-pressed=tru
 .scheduling-slot[hidden]{display:none}
 .request-scheduling{container-type:inline-size;color:inherit;margin:0;padding:.3rem .65rem;max-height:min(40vh,36rem);overflow:auto}
 .request-scheduling:not([open]){overflow:hidden}
-main:not(.sweep-mode):has(.request-scheduling[open]){grid-template-rows:auto auto minmax(8rem,1fr) auto clamp(88px,16vh,154px)}
-.request-scheduling[open]{max-height:min(60vh,44rem)}
-.schedule-side>h3{position:sticky;top:3.35rem;z-index:1;background:#141e2b;margin:.4rem 0;padding:.2rem 0}
+main:not(.sweep-mode):has(.request-scheduling[open]){grid-template-rows:auto auto minmax(7rem,1fr) minmax(0,min(60vh,44rem)) clamp(88px,16vh,154px)}
+.request-scheduling[open]{height:100%;max-height:100%;overscroll-behavior:contain}
+.schedule-side>h3{margin:.4rem 0;padding:.2rem 0}
 .request-scheduling>summary{cursor:pointer;font-weight:700}
 .request-scheduling input{width:6rem;max-width:100%}
 .schedule-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
@@ -152,5 +152,12 @@ main:not(.sweep-mode):has(.request-scheduling[open]){grid-template-rows:auto aut
 .schedule-track b{background:#5ed7fb}
 .schedule-side tr[data-status="拒绝"]{color:#ffc1be}
 .request-scheduling :focus-visible{outline:2px solid #ffe69c;outline-offset:2px}
-.schedule-nav{position:sticky;top:0;z-index:1;background:#141e2b;padding:.3rem}
+.schedule-nav{background:#141e2b;padding:.3rem}
 @container (max-width:50rem){.schedule-pair{grid-template-columns:minmax(0,1fr)}}
+.prefill-track span{position:absolute;display:block;min-width:1px;height:100%}
+.prefill-track .wait-span{background:#ffe69c}
+.prefill-track .prefill-span{background:#a8aeff}
+.prefill-track .decode-span{background:#5ed7fb}
+.prefill-track .first-mark{background:#fff;min-width:2px;z-index:1}
+.prefill-track .arrival-mark,.prefill-track .end-mark{background:#c0d2e9}
+.prefill-track .reject-mark{background:#ff918b;min-width:3px}
