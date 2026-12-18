@@ -38,6 +38,7 @@ jobs:
       - run: npm run example:phase17
       - run: npm run example:phase18
       - run: npm run example:phase19
+      - run: npm run example:phase20
 
       - name: Install checksum-verified desktop runtime
         if: runner.os == 'Windows'
@@ -204,6 +205,10 @@ jobs:
           path: |
             dist/desktop-smoke/phase19-*.json
             dist/desktop-smoke/p19-*.png
+            dist/desktop-smoke/phase20-*.json
+            dist/desktop-smoke/p20-*.png
+            docs/PHASE_20_EXPERIMENTS.md
+            docs/PHASE_20_TEST_REPORT.md
             docs/PHASE_19_EXPERIMENTS.md
             docs/PHASE_19_TEST_REPORT.md
           if-no-files-found: error

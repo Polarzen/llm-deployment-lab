@@ -1,9 +1,25 @@
 # 请求调度 · Simulation
 
+## 批次补位（batch-scheduling-v1）
+
 同一已应用的 vLLM / SGLang 单卡全层 FP16 配置，比较固定批次和连续批处理。只读来源包括框架、模型几何、工作区修订、虚拟 GPU、外部占用与有效故障。先检查同一部署绑定，再调用既有资源规则。存储未知明确标注为“仅核对内存”；不把未知变成零。源工作区从不启动实际部署，也不保存请求表或新增格式。
 
 每个逻辑边界依次释放已完成请求、接收同一步到达、按稳定 FIFO 顺序准入；下一边界才计当前步的输出完成。固定批次等待整批结束再补位；连续批处理每一边界可补位。两者都不能绕过暂时装不下的队首。单独超显存的请求在到达时永久拒绝；拒绝不扣资源，不参与等待统计。时钟直接跳到下一个到达或完成事件，不逐 Token 复制队列。边界之间的进度由已过步数还原，两侧共享同一坐标。
 
 使用请求的预留总长 C_i = 输入加计划输出。按框架逐条计算 D_i（vLLM 16 槽对齐，SGLang 逐槽）与 E（前缀按同一粒度向下取整）。活跃集合非空时 N = ΣD_i − (n−1)E，空集为 0。单条不产生重复节省。填充量是 Σ(D_i−C_i)，而非共享后物理槽减逻辑 Token。GPU 需求是完整驻留权重加 N × 单槽字节数，保留整数 B 结果，不因 MoE 激活比例折减权重。释放与补位先后各有独立账单；失败试算不计入实际峰值。只有至少一条请求可执行时才模拟权重驻留。
 
-参考：[Orca](https://www.usenix.org/conference/osdi22/presentation/yu) 与 [Transformers 连续批处理说明](https://huggingface.co/docs/transformers/en/continuous_batching) 提供迭代级补位概念；[vLLM v0.35.0](https://github.com/vllm-project/vllm/blob/v0.35.0/vllm/v1/core/sched/scheduler.py) 与 [SGLang v1.0.0](https://github.com/sgl-project/sglang/blob/v1.0.0/python/sglang/srt/managers/scheduler.py) 仅用于对照约束分类。Lab 不复刻真实调度器、RadixAttention、分块预填充、跨批缓存或动态增长。运行期不联网、不解析真实提示词，不训练、不推理，也不执行宿主命令。没有吞吐、真实时间或加速比结论。
+参考：[Orca](https://www.usenix.org/conference/osdi22/presentation/yu) 与 [Transformers 连续批处理说明](https://huggingface.co/docs/transformers/en/continuous_batching) 提供迭代级补位概念；[vLLM v0.35.0](https://github.com/vllm-project/vllm/blob/v0.35.0/vllm/v1/core/sched/scheduler.py) 与 [SGLang v1.0.0](https://github.com/sgl-project/sglang/blob/v1.0.0/python/sglang/srt/managers/scheduler.py) 仅用于对照约束分类。本视角不模拟预填充。Lab 不复刻真实调度器、RadixAttention、跨批缓存或动态增长。运行期不联网、不解析真实提示词，不训练、不推理，也不执行宿主命令。没有吞吐、真实时间或加速比结论。
+
+## 预填充预算（prefill-budget-v1）
+
+两侧都按连续补位、严格队首、解码优先执行；差别只在整段输入能否跨步骤处理。T 是 1–32768 的虚拟每步 Token 预算，不是框架命令行开关。请求仍为 1–32 条，到达 0–4096，输出 1–512，输入加输出不得超配置或模型上限。公共前缀不得大于任一输入。
+
+边界 t 先兑现上一轮工作：最后输入块完成时给出首个输出；O = 1 立即释放，后续解码完成者也先释放。再处理到达和永久拒绝，然后为已有首个输出者每条分配 1 个解码 Token。接着续做部分输入、检查新队首的并发和显存试算，并分配剩余输入预算。只有实际获得输入预算者才预留完整 KV。无剩余预算、显存不足或并发满时不跳过队首；整段侧也不能用装不下队首的预算处理后续请求。能过单条显存检查但 I > T 的行令整段侧整体不适用；永久超显存行不触发该门槛。
+
+每步工作守恒为解码份数 + 预填充份数 + 未用 = T。单条成功请求总工作 I + O − 1，首个输出不再扣预算。a 为到达，b 为当前请求首次获配的起点，f 为最后输入块完成的边界，e = f + O − 1。首个输出等待 f − a = 排队 b − a + 预填充跨度 f − b；按逻辑步显示，不是毫秒。最后成功完成、整个处理末边界、两侧汇总与当前时刻的完成数分别记录。无共同成功样本或任一策略不可运行时，不计算差值。
+
+显存沿用上节完整预留公式；S 只影响物理槽，不减输入工作。临时等待显示实际占用、加入后的试算和精确字节缺口。峰值只取实际驻留，末边界没有下一轮预算。来源摘要固定运行时的工作区、场景、修订和已应用配置；后续草稿不会重标旧结果。文件只保存正式工程，不恢复实验队列、T 或时间位置。
+
+压缩时间轴只保存分配变化、到达、首个输出、完成或其他可见变动；按边界内偏移还原进度。下一次边界不得跨过输入余块变更、输出释放或新请求。32 条、T = 1 的最大参考实验可双向跳至 282560，无须逐 Token 复制表格。
+
+参考概念：[Sarathi-Serve](https://arxiv.org/abs/2403.02310)、[vLLM 分块预填充](https://docs.vllm.ai/en/stable/configuration/optimization/#chunked-prefill)、[SGLang 服务参数](https://docs.sglang.io/docs/advanced_features/server_arguments)。本实验不绑定任何框架的真实调度语义。两个工作类型各消耗一份预算只是模拟约定，不代表真实计算成本相同。
