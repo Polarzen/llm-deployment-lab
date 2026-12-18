@@ -177,12 +177,37 @@ async function main() {
         assert.deepEqual(data,[["16","11","write"],["16","11","write"]]);
         return data;
       };
+      const warm='document.querySelector("[data-testid=prefill-warm]")';
+      const kvWarm='document.querySelector("[data-testid=kv-warm]")';
+      async function runReuse() {
+        await set("对照视角","prefill");
+        await set("预填充比较对象","reuse");
+        await button("载入重复文档示例");
+        await button("比较调度");
+        await wait(()=>js(warm+'?.dataset.last==="7"'),"prefix comparison");
+        const cold=await js('['+warm+'.dataset.retained,JSON.parse('+warm+'.dataset.allocations)]');
+        assert.deepEqual(cold,["0",[{id:"A",input:4,decode:0}]]);
+        for(let step=1;step<=5;step++) {
+          await button("下一步");
+          await wait(()=>js(p20+'?.dataset.step==='+JSON.stringify(String(step))),"prefix step "+step);
+        }
+        if(!await js(coverageRoot+'.open')) await js('void '+coverageRoot+'.querySelector("summary").click()');
+        const state=await js('['+warm+'.dataset.last,'+warm+'.dataset.hits,'+warm+'.dataset.retained,'+kvWarm+'.dataset.reserved,'+kvWarm+'.dataset.written]');
+        assert.deepEqual(state,["7","8","4","12","4"]);
+        return {cold,state};
+      }
       const coverageBefore=await inspectCoverage();
       await shot("active-save","[data-testid=kv-chunked]","p21-production-");
       await dialog("保存 / 另存为",activeFile);
       const liveBytes=await wait(async()=>{try {return await fs.readFile(activeFile,"utf8");}catch(e){if(e.code==="ENOENT")return null;throw e;}},"active experiment file");
       const liveProject=JSON.parse(liveBytes);
       assert.deepEqual(liveProject,project);
+      const reuseFile=path.join(dir,"phase22-active.llmlab");
+      const reuseBefore=await runReuse();
+      await shot("active-save","[data-testid=kv-warm]","p22-production-");
+      await dialog("保存 / 另存为",reuseFile);
+      const reuseBytes=await wait(async()=>{try{return await fs.readFile(reuseFile,"utf8");}catch(e){if(e.code==="ENOENT")return null;throw e;}},"Phase 22 saved project");
+      assert.equal(reuseBytes,liveBytes);
       const firstPid=pid;
       // Close the real production window and wait for the owning process to exit.
       await cdp("Browser.close").catch(error=>{
@@ -223,7 +248,29 @@ async function main() {
       await fs.writeFile(path.join(out,"phase19-production.json"),JSON.stringify({
         entry:"npm.cmd run desktop",pids:[firstPid,pid],before,after,project:project.schemaVersion,confirmations,nativeDialogs:true,
       },null,2));
-      console.log("Phase 19 Windows production PASS",pid);
+      const secondPid=pid;
+      await cdp("Browser.close").catch(error=>{if(error.message!=="Production DevTools connection closed")throw error;});
+      await wait(()=>{try{process.kill(secondPid,0);return false;}catch(error){if(error.code==="ESRCH")return true;throw error;}},"second production process exit");
+      launch=launchDesktop();
+      pid=undefined;
+      await connect();
+      assert.notEqual(pid,firstPid);
+      assert.notEqual(pid,secondPid);
+      await dialog("打开",reuseFile);
+      await wait(()=>js('document.querySelector("[name=sharedPrefixTokens]")?.value==="384"'),"Phase 22 native open");
+      await js(panel+'?.querySelector("summary").click()');
+      await wait(()=>js(panel+'.open'),"scheduling opens after restart");
+      const defaults=await js('['+panel+'.dataset.experimentMode,'+panel+'.dataset.prefillView,'+panel+'.dataset.experimentBudget,'+panel+'.dataset.experimentPrefix,'+panel+'.dataset.clock,'+panel+'.dataset.observation,'+panel+'.dataset.experimentRequests,Boolean('+p20+'),Boolean('+coverageRoot+')]');
+      assert.deepEqual(defaults,["batch","classic","4","384","0","start","0",false,false]);
+      assert.equal(await fs.readFile(reuseFile,"utf8"),reuseBytes);
+      const reuseAfter=await runReuse();
+      assert.deepEqual(reuseAfter,reuseBefore);
+      await shot("same-file-reopened","[data-testid=kv-warm]","p22-production-");
+      await fs.writeFile(path.join(out,"phase22-production.json"),JSON.stringify({
+        file:path.basename(reuseFile),pids:[firstPid,pid],bytes:Buffer.byteLength(reuseBytes),schema:liveProject.schemaVersion,
+        defaults,reuseBefore,reuseAfter,nativeDialogs:true,projectBytesUnchanged:true,
+      },null,2));
+      console.log("Phase 22 Windows production PASS",pid);
       return;
     }
     const rows=[await row(0,16384,-14045184,"本次未新增分配")];

@@ -10,3 +10,7 @@
 - 32 请求压缩时轴到 282560，第一次覆盖峰值为边界 12798 的 8702 槽。
 
 交付证据与状态见 [实验索引](PHASE_21_EXPERIMENTS.md)、[测试记录](PHASE_21_TEST_REPORT.md) 及当前草稿 PR 的实际 CI。仓库记录只列可复现的计算和测试；不同环境的结果不相互替代。草稿等待所有者审查，不合并、不发布、不启动下一阶段。
+
+## Phase 22 开工前的历史核对（2026-12-18）
+
+Phase 21 PR #24 已合入 main；基线 `d935784e743c6bf455ea7d469214ddb6cc52d038`，Windows 本地 `npm run check` 266/266。[基线 GitHub Actions](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50208434911) 的公共双平台和 Windows 桌面作业均成功。Phase 22 任务另行验证保留字样主机 ID、v4 分类篡改、同区间跨页观察、普通步进、连续键盘与完整重开状态。此处补记不改变原交付时间与原测试范围。

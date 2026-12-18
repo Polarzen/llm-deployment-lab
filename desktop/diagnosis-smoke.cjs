@@ -203,7 +203,7 @@ async function run() {
   );
   await js("void (window.confirm=()=>true)");
   if (frameworks || architectures || sharedPrefix || scheduling) {
-    const {business,raw,phase20,phase21}=await (scheduling ? require("./request-scheduling-smoke.cjs") : sharedPrefix ? require("./prefix-smoke.cjs") : architectures ? require("./architectures-smoke.cjs") : require("./frameworks-smoke.cjs"))({win,content,profile,folder,restart,js,el,all,until,get,val,text,key,focus,focusIs,press,named,edit,change,choose,visibleFocus,tabTo,shot,revision,state,waitAttr,save});
+    const {business,raw,phase20,phase21,phase22}=await (scheduling ? require("./request-scheduling-smoke.cjs") : sharedPrefix ? require("./prefix-smoke.cjs") : architectures ? require("./architectures-smoke.cjs") : require("./frameworks-smoke.cjs"))({win,content,profile,folder,restart,js,el,all,until,get,val,text,key,focus,focusIs,press,named,edit,change,choose,visibleFocus,tabTo,shot,revision,state,waitAttr,save});
     await fs.writeFile(file,JSON.stringify(business,null,2)+"\n");
     await fs.writeFile(path.join(folder,phase+(restart?"-restart-process.json":"-normal-process.json")),JSON.stringify(raw,null,2)+"\n");
     if(phase20) {
@@ -217,6 +217,12 @@ async function run() {
       await fs.writeFile(extraFile,JSON.stringify(phase21.business,null,2)+"\n");
       await fs.writeFile(path.join(folder,restart?"phase21-restart-process.json":"phase21-normal-process.json"),JSON.stringify(phase21.raw,null,2)+"\n");
       if(restart)assert.deepEqual(await fs.readFile(extraFile),await fs.readFile(path.join(folder,"phase21-results.json")));
+    }
+    if(phase22) {
+      const extraFile=path.join(folder,restart?"phase22-restart.json":"phase22-results.json");
+      await fs.writeFile(extraFile,JSON.stringify(phase22.business,null,2)+"\n");
+      await fs.writeFile(path.join(folder,restart?"phase22-restart-process.json":"phase22-normal-process.json"),JSON.stringify(phase22.raw,null,2)+"\n");
+      if(restart)assert.deepEqual(await fs.readFile(extraFile),await fs.readFile(path.join(folder,"phase22-results.json")));
     }
     if(restart)assert.deepEqual(await fs.readFile(file),await fs.readFile(path.join(folder,phase+"-results.json")));
     else {
