@@ -495,6 +495,17 @@ async function run() {
   await until(el("#apply-capacity-retry") + ".disabled", "pending deployment edit blocks retry");
   assert.equal(await revision(), repairRevision);
   await edit("[name=context]", context);
+  const modelSelect = "select[name=model]";
+  const originalModel = await val(modelSelect);
+  const alternateModel = await js(
+    "Array.from(" + el(modelSelect) + ".options).find(o=>o.value!==" + JSON.stringify(originalModel) + ")?.value",
+  );
+  assert(alternateModel, "a second model metadata option is available");
+  await choose(modelSelect, alternateModel);
+  await until(el("#apply-capacity-retry") + ".disabled", "model-only deployment draft blocks retry");
+  assert.equal(await revision(), repairRevision);
+  await choose(modelSelect, originalModel);
+  await until("!" + el("#apply-capacity-retry") + ".disabled", "restoring the applied model allows retry");
   await typeNumber("#device-config [name=size]", 12);
   await press("#apply-capacity-retry");
   await state("ready");

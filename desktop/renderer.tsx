@@ -367,7 +367,7 @@ function App(){
   const currentPreview=candidateDraft?previewFramework(snapshot,candidateDraft):undefined;
   const draftPending=Boolean(candidateDraft&&deployment&&(
     candidateDraft.engineDeviceId!==deployment.engineDeviceId || candidateDraft.modelDeviceId!==deployment.modelDeviceId ||
-    candidateDraft.engine!==deployment.engine || candidateDraft.precision!==deployment.precision ||
+    candidateDraft.engine!==deployment.engine || candidateDraft.model!==deployment.model || candidateDraft.precision!==deployment.precision ||
     Number(candidateDraft.context)!==deployment.context || Number(candidateDraft.parallel)!==deployment.parallel ||
     Number(candidateDraft.gpuLayers)!==deployment.gpuLayers ||
     Number(candidateDraft.sharedPrefixTokens??0)!==(deployment.sharedPrefixTokens??0)
