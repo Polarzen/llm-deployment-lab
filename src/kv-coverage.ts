@@ -2,7 +2,15 @@ import { frameworkKv } from "./inference-frameworks.ts";
 import { type PrefillComparison, type PrefillRun, prefillAt } from "./prefill-scheduling.ts";
 
 export const kvCoverageRule = "kv-coverage-v1";
-type Row = { id: string; input: number; output: number; positions: number; reserved: number };
+export type KvObservation = "start" | "write" | "release";
+type Row = {
+  id: string;
+  input: number;
+  output: number;
+  positions: number;
+  reserved: number;
+  hit?: number;
+};
 type Counts = { reserved: number; written: number; touched: number };
 type Point = { slots: number; bytes: number; boundary: number; interval: number };
 const exact = (x: number) => {
@@ -20,9 +28,10 @@ export function bindKvCoverage(comparison: PrefillComparison) {
   const align = (count: number) => Math.ceil(count / granularity) * granularity;
   const bytes = (slots: number) => exact(slots * perSlot);
 
-  const observe = (rows: readonly Row[]) => {
-    const publicReserved = rows.length ? eligible : 0;
-    const shared = Math.max(0, ...rows.map((row) => Math.min(row.positions, eligible)));
+  const observe = (rows: readonly Row[], retained = 0) => {
+    const publicReserved = rows.length ? eligible : retained;
+    const activeShared = Math.max(0, ...rows.map((row) => Math.min(row.positions, eligible)));
+    const shared = Math.max(retained, activeShared);
     const publicTouched = align(shared);
     const details = rows.map((row) => {
       const sharedWritten = Math.min(row.positions, eligible);
@@ -49,7 +58,8 @@ export function bindKvCoverage(comparison: PrefillComparison) {
       written,
       touched,
       working,
-      duplicate: working - written,
+      duplicate: working - (written - shared + activeShared),
+      retained,
       pageGaps: touched - written,
       untouched: reserved - touched,
       pages: touched / granularity,
@@ -67,14 +77,15 @@ export function bindKvCoverage(comparison: PrefillComparison) {
         id: row.id,
         input: row.input,
         output: row.output,
-        positions: exact(row.input + Math.max(row.output - 1, 0)),
+        ...(row.hit ? { hit: row.hit } : {}),
+        positions: exact((row.hit ?? 0) + row.input + Math.max(row.output - 1, 0)),
         reserved: run.reservations[row.id].slots,
       }));
       return { current, rows };
     };
     const at = (step: number) => {
       const { current, rows } = rowsAt(step);
-      const start = observe(rows);
+      const start = observe(rows, current.retained);
       if (start.reserved !== current.bill.slots || start.bytes.reserved !== current.bill.cache)
         throw new Error("KV coverage differs from scheduling reservation");
       if (current.ended)
@@ -85,6 +96,7 @@ export function bindKvCoverage(comparison: PrefillComparison) {
           release: null,
           done: [] as string[],
           admitted: [] as string[],
+          cleared: 0,
           releasedWeights: 0,
           addedReservation: 0,
           waiting: current.waiting,
@@ -96,19 +108,25 @@ export function bindKvCoverage(comparison: PrefillComparison) {
         if (!work || !outcome) throw new Error("Missing active KV source");
         const input = row.input + work.input;
         const output =
-          row.output + work.decode + Number(row.output === 0 && input === outcome.inputTokens);
+          row.output +
+          work.decode +
+          Number(row.output === 0 && input + (row.hit ?? 0) === outcome.inputTokens);
         const positions = exact(row.positions + work.input + work.decode);
         if (
           positions > outcome.inputTokens + outcome.outputTokens - 1 ||
-          positions !== input + Math.max(output - 1, 0)
+          positions !== (row.hit ?? 0) + input + Math.max(output - 1, 0)
         )
           throw new Error("KV position mismatch");
         return { ...row, input, output, positions };
       });
-      const write = observe(wrote);
       const next = prefillAt(run, step + 1);
+      const retained = next.events.find((e) => e.kind === "publish")?.slots ?? current.retained;
+      const write = observe(wrote, retained);
       const done = next.events.flatMap((e) => (e.kind === "complete" ? e.ids : []));
-      const release = observe(wrote.filter((row) => !done.includes(row.id)));
+      const release = observe(
+        wrote.filter((row) => !done.includes(row.id)),
+        retained,
+      );
       const event = next.events.find((e) => e.kind === "complete" && "after" in e);
       if (
         event &&
@@ -117,6 +135,8 @@ export function bindKvCoverage(comparison: PrefillComparison) {
       )
         throw new Error("KV release differs from scheduling ledger");
       const weights = next.events.find((e) => e.kind === "release-weights" && "after" in e);
+      const clear = next.events.find((e) => e.kind === "clear-prefix");
+      const cleared = clear ? clear.before.slots - clear.after.slots : 0;
       return {
         step,
         start,
@@ -126,7 +146,8 @@ export function bindKvCoverage(comparison: PrefillComparison) {
         admitted: next.events.flatMap((e) => (e.kind === "admit" ? [e.id] : [])),
         releasedWeights:
           weights && "before" in weights ? weights.before.weights - weights.after.weights : 0,
-        addedReservation: next.bill.slots - release.reserved,
+        cleared,
+        addedReservation: next.bill.slots - release.reserved + cleared,
         waiting: current.waiting,
       };
     };
@@ -187,19 +208,27 @@ export function bindKvCoverage(comparison: PrefillComparison) {
     }
 
     // A selected row always grows inside its residence. Search interval edges, never tokens.
-    const pageChange = (id: string, step: number, direction: -1 | 1) => {
+    const pageChange = (
+      id: string,
+      step: number,
+      direction: -1 | 1,
+      phase: KvObservation = "write",
+    ) => {
       const row = outcomes.get(id);
       if (granularity === 1 || row?.kind !== "completed") return null;
       // Change positions are expressed as owning intervals; zero denotes the first write.
-      const value = (t: number) => at(t).write?.rows.find((r) => r.id === id)?.pages ?? 0;
+      const pages = (t: number, observation: KvObservation) =>
+        at(t)[observation]?.rows.find((r) => r.id === id)?.pages ?? 0;
+      const value = (t: number) => pages(t, "write");
       if (direction === 1) {
-        const from = Math.max(row.start, step + 1),
+        const from = Math.max(row.start, step + Number(phase !== "start")),
           to = row.end - 1;
         if (from > to) return null;
-        const threshold = (step < row.start ? 0 : value(step)) + 1;
+        const threshold =
+          (step < row.start ? 0 : phase === "start" ? pages(step, "start") : value(step)) + 1;
         return value(to) >= threshold ? firstAtLeast(from, to, threshold, value) : null;
       }
-      const to = Math.min(row.end - 1, step - 1);
+      const to = Math.min(row.end - 1, step - Number(phase !== "release"));
       if (to < row.start || !value(to)) return null;
       return firstAtLeast(row.start, to, value(to), value);
     };

@@ -28,6 +28,7 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
   }
   const coverage="[data-testid=kv-coverage]", kvChunk="[data-testid=kv-chunked]";
   const phase21={business:[],raw:{pid:process.pid,viewports:[]}};
+  const phase22={business:[],raw:{pid:process.pid,viewports:[],keyboard:[]}};
   const kvValues=async(selector=kvChunk)=>js(el(selector)+"&&Array.from(['reserved','written','touched','phase','done'],k=>"+el(selector)+".dataset[k])");
   async function kvKey(selector,value) {
     const target=selector+(value===1?":nth-of-type(2)":value===2?":nth-of-type(3)":"");
@@ -36,6 +37,15 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
   }
   async function coverageEvidence(index) {
     const current="[aria-label='逻辑步 t']";
+    await edit(current,1); key("Return");
+    await tabTo(coverage+" > summary"); key("Space");
+    await kvKey(coverage+" .kv-controls > button",2);
+    await check(kvChunk,"data-phase","release");
+    await named("下一步");
+    await check(newResult,"data-step",2);
+    await check(kvChunk,"data-phase","start");
+    assert.deepEqual((await kvValues()).slice(0,2),["17","8"]);
+    await tabTo(coverage+" .kv-controls > button:last-child"); key("Space");
     await edit(current,2);
     key("Return");
     await check(newResult,"data-step",2);
@@ -171,6 +181,73 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     phase20.business.push({steps,budget5:[5,5],budget3:{end:6,unsupported}});
   }
 
+  async function reuseEvidence(index) {
+    const summary=panel+" > summary", view="[aria-label='预填充比较对象']";
+    const warm="[data-testid=prefill-warm]",cold="[data-testid=prefill-cold]", kv="[data-testid=kv-warm]";
+    const sample="[data-testid=schedule-sample]", compareButton="[data-testid=schedule-compare]";
+    const exit="[data-testid=schedule-exit]", next="[data-testid=schedule-next]";
+    await change("应用部署");
+    await focus(summary);
+    const revisionBefore=await revision();
+    const keyboard=[];
+    async function visit(selector) {
+      await tabTo(selector);
+      const evidence=await js(`(()=>{const e=document.activeElement,r=e.getBoundingClientRect();return {name:e.getAttribute("aria-label")??e.textContent.trim(),rect:r.toJSON(),viewport:[innerWidth,innerHeight],focused:e.matches(":focus-visible")}})()`);
+      assert(evidence.focused&&evidence.rect.bottom>0&&evidence.rect.top<evidence.viewport[1],JSON.stringify(evidence));
+      keyboard.push(evidence);
+    }
+    await focusIs(summary); // Previous workflow returns focus to the stable entry.
+    key("Return");
+    await until(el(panel)+".open");
+    await visit(mode); key("Down"); await until(el(mode)+".value==='prefill'");
+    await visit(view);
+    key("Tab",["shift"]); await focusIs(tokenBudget);
+    key("Tab"); await focusIs(view);
+    key("Down"); await until(el(view)+".value==='reuse'");
+    await visit(sample); key("Space");
+    await until(el(prefix)+".value==='4'");
+    await visit(compareButton); key("Space");
+    try { await check(warm,"data-last",7); await check(cold,"data-last",10); }
+    catch (error) { console.error("Phase22 comparison state",await js(`(()=>{const e=${el(panel)};return {attrs:{...e.dataset},alert:e.querySelector('[role=alert]')?.textContent,source:e.querySelector('[data-testid=schedule-source]')?.textContent,sides:[...e.querySelectorAll('[data-last]')].map(n=>[n.dataset.testid,n.dataset.last])}})()`)); throw error; }
+    await check(warm,"data-hits",8);
+    const fold=coverage+" > summary";
+    await visit(fold); key("Space");
+    await check(kv,"data-reserved",8);
+    const captures=[];
+    const collect=async(t)=>{
+      await check(newResult,"data-step",t);
+      const state=await js(`[${el(cold)},${el(warm)},${el(kv)}].map((e,i)=>i<2?[e.dataset.input,e.dataset.retained,JSON.parse(e.dataset.allocations)]:[e.dataset.reserved,e.dataset.written,e.dataset.touched])`);
+      captures.push([t,state]);
+      return state;
+    };
+    for(let t=1;t<=10;t++){
+      await visit(next); key("Space");
+      await check(newResult,"data-step",t);
+      if([1,2,3,5,6,7,10].includes(t))await collect(t);
+      if(t===3)await check(kv,"data-reserved",4);
+      if(t===5)await check(kv,"data-written",4);
+    }
+    assert.deepEqual(captures.map(([t,s])=>[t,s[1][1],...s[2]]),[
+      [1,"0","8","4","4"],[2,"4","8","6","6"],[3,"4","4","4","4"],
+      [5,"4","12","4","4"],[6,"4","12","8","8"],[7,"0","0","0","0"],[10,"0","0","0","0"],
+    ]);
+    const b=warm+" tbody tr:nth-child(2) th button";
+    await visit(b); key("Space");
+    await visit(warm+" [data-testid=reuse-origin]"); key("Space");
+    await check(newResult,"data-step",2);
+    assert.match(await text(warm+" [data-testid=reuse-lookup]"),/从 A 在边界 2 发布的前缀复用 4/);
+    await visit(warm+" [data-testid=reuse-return]"); key("Space");
+    await check(newResult,"data-step",5);
+    await check(b,"aria-pressed","true");
+    await shot("hits-"+index,kv+" .kv-counts","p22-");
+    await visit(exit); key("Space");
+    await focusIs(summary);
+    assert.equal(await revision(),revisionBefore);
+    await until("!"+el(newResult));
+    phase22.business.push({captures,revUnchanged:true});
+    phase22.raw.keyboard.push(keyboard.filter((_,i)=>i<8||i>=keyboard.length-3));
+    phase22.raw.viewports.push({outer:win.getBounds(),content:win.getContentBounds(),osScale:screen.getDisplayMatching(win.getBounds()).scaleFactor,pageZoom:content.getZoomFactor(),css:keyboard[0].viewport});
+  }
   const panel="[data-testid=request-scheduling]", result="[data-testid=scheduling-result]";
   const fixed="[data-testid=schedule-fixed]", continuous="[data-testid=schedule-continuous]";
   const prefix="[aria-label='实验公共前缀']";
@@ -246,6 +323,11 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     await focus(handle);
     key(axis==="x"?(delta>0?"Right":"Left"):(delta>0?"Down":"Up"));
     await until(`document.querySelector(${JSON.stringify(pane)}).getBoundingClientRect()[${JSON.stringify(axis==="x"?"width":"height")} ]>${after}`,handle+" keyboard drag");
+    const resetPoint=await js(`(()=>{const r=${el(handle)}.getBoundingClientRect();return [Math.round(r.x+r.width/2),Math.round(r.y+r.height/2)]})()`);
+    mouse("mouseDown",...resetPoint,1); mouse("mouseUp",...resetPoint,1);
+    mouse("mouseDown",...resetPoint,2); mouse("mouseUp",...resetPoint,2);
+    const property={"#device-palette":"--palette-user","#inspector":"--inspector-user","#workspace-shell":"--shell-user","#workspace-foot":"--foot-user","#scheduling-slot":"--scheduling-user"}[pane];
+    await until(`!Array.from(document.querySelectorAll(".layout,.foot,main")).some(e=>e.style.getPropertyValue(${JSON.stringify(property)}))`,handle+" native double-click reset");
   }
   const startWidths=[[1380,900,1],[1040,760,1],[1040,760,1.25]];
   for(const [i,[width,height,zoom]] of startWidths.entries()){
@@ -261,7 +343,6 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
       await dragPane(".split-shell","#workspace-shell","x",32);
       await dragPane(".split-foot","#workspace-foot","y",-32);
       assert.equal(await revision(),rev);
-      await js(`void ["--palette-user","--inspector-user","--shell-user","--foot-user"].forEach(v=>document.querySelectorAll(".layout,.foot,main").forEach(n=>n.style.removeProperty(v)))`);
     }
     const layout=await js("(()=>{const q=s=>document.querySelector(s).getBoundingClientRect();return [q('.layout').bottom,q('.scheduling-slot').top,q('.scheduling-slot').bottom,q('.foot').top,q('.foot').height]})()");
     assert(layout[0]<=layout[1]+1&&layout[2]<=layout[3]+1&&layout[4]>=125,JSON.stringify(layout));
@@ -271,7 +352,6 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
       await js(`document.querySelector("main").style.setProperty("--scheduling-user","190px")`);
       await dragPane(".split-scheduling","#scheduling-slot","y",-32);
       assert.equal(await revision(),rev);
-      await js(`void document.querySelector("main").style.removeProperty("--scheduling-user")`);
     }
     await named("载入四请求示例");
     await compare(6,4,5);
@@ -342,6 +422,7 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     await focusIs(panel+" > summary");
     await readFile(filePath);
     await prefillEvidence(i);
+    await reuseEvidence(i);
     business.push({fixed:6,continuous:4,serial:8,vllm381Gap:479232,sharedRemaining:110592,gpuAllocated:0,timeline:baselineTimeline});
   }
   // Exercise the UI cap in the narrow, zoomed window with real input.
@@ -419,13 +500,31 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
   await check(kvChunk,"data-written",8702);
   const peakLong=await kvValues();
   await to(282049);
+  await check(kvChunk,"data-phase","start");
+  await check(kvChunk,"data-written",8191);
+  await kvKey(coverage+" .kv-controls > button",1);
   await check(kvChunk,"data-written",8192);
   await to(282560);
   await check(kvChunk,"data-written",0);
   await to(12797);
+  await check(kvChunk,"data-phase","start");
+  await kvKey(kvChunk+" .kv-peaks > button",2);
   assert.deepEqual(await kvValues(),peakLong);
   await shot("long-peak",kvChunk+" .kv-counts","p21-");
   phase21.business.push({long:{at:12798,peak:peakLong,final:282560}});
+  await choose("[aria-label='预填充比较对象']","reuse");
+  await edit(prefix,4096);
+  await named("比较调度");
+  const warmLong="[data-testid=prefill-warm]";
+  await check(warmLong,"data-end",155584);
+  await check(warmLong,"data-hits",126976);
+  await to(12287);
+  await check(warmLong,"data-retained",4096);
+  await to(155584);
+  await check(warmLong,"data-retained",0);
+  await to(12798);
+  assert.match(await text(warmLong+" [data-testid=prefill-step-budget]"),/预填充 B 1/);
+  phase22.business.push({longEnd:155584,firstHit:12798,retained:4096,hits:126976});
   const virtual=async(command)=>{
     const before=await revision();
     await focus("textarea.xterm-helper-textarea");
@@ -458,6 +557,10 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
   await check(kvChunk,"data-touched",16);
   await check(kvChunk+" .kv-cursor","data-kv-boundary",1);
   const firstPage=await kvValues();
+  await named("下一步");
+  await check(newResult,"data-step",1);
+  await check(kvChunk,"data-phase","start");
+  await check(kvChunk,"data-touched",16);
   const pageNext=kvChunk+' button[data-kv-jump="next-page"]';
   await tabTo(pageNext);
   key("Space");
@@ -472,6 +575,24 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
   assert.equal(await get(kvChunk+" .kv-cursor","d"),"M "+graphX+" 4 V 72");
   const secondPage=await kvValues();
   await shot("page-16-to-17",kvChunk+" .kv-counts","p21-");
+  await choose("[aria-label='预填充比较对象']","reuse");
+  await named("载入重复文档示例");
+  await tabTo('[aria-label="删除 C"]'); key("Space");
+  await until("!"+el('[aria-label="删除 C"]'));
+  await edit(tokenBudget,8);
+  await edit("[aria-label='A 输入 Token']",18);
+  await edit("[aria-label='B 输入 Token']",18);
+  const pageRuns=[];
+  for(const [s,last,h,slots] of [[15,9,0,0],[16,7,16,16],[17,7,16,16]]) {
+    await edit(prefix,s); await named("比较调度");
+    await check(warmLong,"data-last",last); await check(warmLong,"data-hits",h);
+    await to(4);
+    await tabTo(coverage+" > summary"); key("Space");
+    await check("[data-testid=kv-warm]","data-reserved",slots);
+    pageRuns.push([s,last,h,slots]);
+  }
+  phase22.business.push({vllm:pageRuns});
+  await shot("vllm-idle", "[data-testid=kv-warm] .kv-counts", "p22-");
   await named("参考实验");
   await until(el("[name=engine]")+"?.value==='llama.cpp'","reference experiment applied");
   await apply("sglang");
@@ -499,6 +620,39 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
   assert.match(await text(panel+" [data-testid=schedule-source]"),/8,000,552,959 B/);
   assert.match(await text(kvChunk+" [data-testid=kv-shortage]"),/B.*差 1 B/);
   phase21.business.push({firstPage,secondPage,exactBudget,minusOne:await kvValues()});
+  await virtual("fault disable p21-minus");
+  await edit("[name=parallel]",2); await change("应用部署");
+  await virtual("fault add vram-pressure p22-budget gpu 589492224");
+  await named("重新读取部署");
+  await choose("[aria-label='预填充比较对象']","reuse");
+  await named("载入重复文档示例"); await named("比较调度");
+  await check(warmLong,"data-last",7);
+  await to(5);
+  await tabTo(coverage+" > summary"); key("Space");
+  await check("[data-testid=kv-warm]","data-reserved",12);
+  assert.match(await text(panel+" [data-testid=schedule-source]"),/8,000,442,368 B/);
+  await edit("[aria-label='每步预算 T']",2);
+  await named("比较调度");
+  await to(5);
+  const warmWait=await text(warmLong+" > ul");
+  assert.match(warmWait,/C.*本步预算用完.*尚未查找前缀/);
+  assert.doesNotMatch(warmWait,/需要|差.*Token/);
+  await tabTo(warmLong+" tbody tr:nth-child(3) th button"); key("Space");
+  await to(6);
+  assert.match(await text(warmLong+" [data-testid=reuse-lookup]"),/首次获配 t = 6.*复用 4 个位置.*仍需处理 2/);
+  phase22.business.push({budgetWaitAt:5,lookupAt:6,waitExcludesWork:true});
+  await edit("[aria-label='每步预算 T']",4);
+  await virtual("fault disable p22-budget");
+  await virtual("fault add vram-pressure p22-minus gpu 589492225");
+  await named("重新读取部署"); await named("比较调度");
+  await check(warmLong,"data-last",9);
+  await to(5);
+  await tabTo(coverage+" > summary"); key("Space");
+  assert.match(await text("[data-testid=kv-warm] [data-testid=kv-shortage]"),/C.*差 1 B/);
+  await to(7);
+  await check("[data-testid=kv-warm]","data-written",4);
+  await shot("minus-one", "[data-testid=kv-warm] .kv-counts", "p22-");
+  phase22.business.push({budget:8000442368,below:8000442367,exactEnd:7,belowEnd:9,delayedHit:7});
   await named("参考实验");
   await until(el("[name=engine]")+"?.value==='llama.cpp'","reference experiment applied");
   await apply("sglang");
@@ -523,5 +677,5 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     bindings.push(field);
   }
   phase21.business.push({bindings});
-  return {business,raw,phase20,phase21};
+  return {business,raw,phase20,phase21,phase22};
 };

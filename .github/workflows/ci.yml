@@ -40,6 +40,7 @@ jobs:
       - run: npm run example:phase19
       - run: npm run example:phase20
       - run: npm run example:phase21
+      - run: npm run example:phase22
 
       - name: Install checksum-verified desktop runtime
         if: runner.os == 'Windows'
@@ -207,6 +208,10 @@ jobs:
           path: |
             dist/desktop-smoke/phase19-*.json
             dist/desktop-smoke/p19-*.png
+            dist/desktop-smoke/phase22-*.json
+            dist/desktop-smoke/p22-*.png
+            docs/PHASE_22_EXPERIMENTS.md
+            docs/PHASE_22_TEST_REPORT.md
             dist/desktop-smoke/phase21-*.json
             dist/desktop-smoke/p21-*.png
             docs/PHASE_21_EXPERIMENTS.md

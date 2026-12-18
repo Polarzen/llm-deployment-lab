@@ -10,7 +10,7 @@ import {
 import { estimateKv } from "./kv-layout.ts";
 import { isArchitectureModelId, referenceModels, workspaceModels } from "./model-registry.ts";
 import { readSweepReport, reportLimit } from "./sweep-report.ts";
-import type { SweepPoint } from "./sweep-run.ts";
+import { deviceEvidenceStages, type SweepPoint } from "./sweep-run.ts";
 
 export type ReadableReport = ReturnType<typeof readSweepReport>;
 type ReviewErrorKind = "structure" | "contradiction" | "unsupported";
@@ -471,7 +471,20 @@ function verifyExecutionTrace(
   const consume = (stage: string, target = "virtual-deployment") => {
     const event = p.events[cursor++];
     if (event?.stage !== stage || event.target !== target)
-      bad("Required execution or terminal evidence is missing or out of order");
+      bad(
+        "Required execution or terminal evidence is missing, out of order, or has the wrong target",
+      );
+    const analytical = [
+      "WEIGHTS_MEMORY_ESTIMATED",
+      "KV_CACHE_ESTIMATED",
+      "RESOURCE_CHECK_COMPLETED",
+      "SIMULATED_SERVICE_READY",
+      "GPU_MEMORY_EXCEEDED",
+      "SYSTEM_MEMORY_EXCEEDED",
+      "STORAGE_CAPACITY_EXCEEDED",
+    ].includes(stage);
+    if (event?.category !== (analytical ? "Analytical Estimate" : "Exact Metadata"))
+      bad(`Incorrect evidence category at ${stage}`);
   };
   const shortfall = (pool: keyof SweepPoint["resources"]) => {
     const row = p.resources[pool];
@@ -815,6 +828,22 @@ export function readReviewReport(text: string): ReadableReport {
   if (plan.resourceRule !== baseline.resourceRule || plan.kvLayout !== baseline.kvLayout)
     fail("baseline.resourceRule", "Plan and baseline rules disagree");
   const devices = checkBaseline(report);
+  if (report.version === 4) {
+    // Older exports could replace every deployment target with the one enabled host alias.
+    // Only normalize that full, uniform fingerprint across all executed rows.
+    const host = report.baseline.devices.filter((d) => d.kind === "host" && d.enabled);
+    const candidate = [
+      ...(report.baselinePoint ? [report.baselinePoint] : []),
+      ...report.points.filter((row) => row.status !== "not-run"),
+    ].flatMap((row) => row.events.filter((event) => !deviceEvidenceStages.has(event.stage)));
+    if (
+      host.length === 1 &&
+      candidate.length >= 5 &&
+      candidate.every((e) => e.target === host[0].alias)
+    ) {
+      for (const event of candidate) event.target = "virtual-deployment";
+    }
+  }
   const source = baseline.settings[plan.axis];
   numberField(source, `baseline.settings.${plan.axis}`, false);
   const included = report.points.find((p) => p.value === source);

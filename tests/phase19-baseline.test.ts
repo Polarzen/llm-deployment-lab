@@ -18,6 +18,7 @@ async function prefixReport(
   axis: "parallel" | "context" = "parallel",
   unavailable = false,
   multiple = false,
+  hostId?: string,
 ) {
   const workspace = createReferenceWorkspace();
   assert(
@@ -64,6 +65,22 @@ async function prefixReport(
     active: "A",
     a: { workspace, positions: new Map() },
   };
+  const original = JSON.parse(encodeExperiment(experiment));
+  if (hostId) {
+    const rewrite = (value: unknown): unknown =>
+      typeof value === "string"
+        ? value === "host"
+          ? hostId
+          : value
+        : Array.isArray(value)
+          ? value.map(rewrite)
+          : value && typeof value === "object"
+            ? Object.fromEntries(
+                Object.entries(value).map(([k, v]) => [k, k === "kind" ? v : rewrite(v)]),
+              )
+            : value;
+    Object.assign(experiment, decodeExperiment(JSON.stringify(rewrite(original))));
+  }
   return sweepReportJson(
     await bindSweep(
       experiment,
@@ -327,5 +344,38 @@ test("P21-02: legal evidence retains separate applications on one GPU", async ()
       apps.map((event: { target: string }) => event.target),
       ["gpu-1", "gpu-1"],
     );
+  }
+});
+
+test("P22-01/02: legal reserved-looking host identity, legacy ambiguity and category tampering", async () => {
+  for (const hostId of ["alternate-host", "virtual-deployment"]) {
+    const native = await prefixReport([1, 2], "parallel", true, false, hostId);
+    const baseline = readReviewReport(native);
+    assert(
+      baseline.baselinePoint?.events.some(
+        (e) => e.stage === "GPU_DEVICE_UNAVAILABLE" && e.target === "gpu-1",
+      ),
+    );
+    assert(
+      baseline.baselinePoint?.events.some(
+        (e) => e.stage === "RESOURCE_CHECK_COMPLETED" && e.target === "virtual-deployment",
+      ),
+    );
+    const altered = JSON.parse(native);
+    const rows = [altered.baselinePoint, ...altered.points];
+    for (const row of rows)
+      row.events.find((e: { stage: string }) => e.stage === "RESOURCE_CHECK_COMPLETED").category =
+        "Exact Metadata";
+    assert.throws(() => readReviewReport(JSON.stringify(altered)), /category/i);
+    const wrong = JSON.parse(native);
+    for (const row of [wrong.baselinePoint, ...wrong.points])
+      row.events.find((e: { stage: string }) => e.stage === "RESOURCE_CHECK_COMPLETED").target =
+        "host-1";
+    assert.throws(() => readReviewReport(JSON.stringify(wrong)), /target/i);
+    const legacy = JSON.parse(native);
+    for (const row of [legacy.baselinePoint, ...legacy.points])
+      for (const event of row.events)
+        if (event.target === "virtual-deployment") event.target = "host-1";
+    assert.deepEqual(readReviewReport(JSON.stringify(legacy)).points, baseline.points);
   }
 });
