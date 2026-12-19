@@ -510,6 +510,35 @@ async function main() {
       await button("按原条件复算");
       await wait(()=>js(test("schedule-record-difference")+'?.innerText==='+JSON.stringify(discrepancy)),"resaved mismatch reproduces exact byte difference");
       assert.deepEqual(JSON.parse(await fs.readFile(changedFile,"utf8")),changed);
+      const rejectedArchiveVariants=[];
+      const workspaceEvidence=()=>js(`JSON.stringify({
+        name:document.querySelector('[aria-label="项目名称"]').value,
+        scene:${test("scenario-active")}.textContent,
+        records:${test("schedule-records")}.innerText,
+        selected:${selectedRecord}?.innerText,
+        dirty:Boolean(${test("scheduling-dirty")}),
+        active:${hasActive},
+        discrepancy:${test("schedule-record-difference")}?.textContent
+      })`);
+      const beforeInvalid=await workspaceEvidence();
+      for(const [kind,mutate,error] of [
+        ["duplicate-request-id",raw=>{const rows=raw.scheduling.records[2].input.rows;rows[1].id=rows[0].id;},/重复/],
+        ["out-of-range-t",raw=>{raw.scheduling.records[2].input.budget=32769;},/每步预算 T/],
+        ["invalid-checkpoint-side",raw=>{const row=raw.scheduling.records[2];row.checkpoint={side:"center",requestId:row.input.rows[0].id,step:0,phase:"start"};},/checkpoint/],
+        ["unsupported-rule",raw=>{raw.scheduling.records[2].rules.scheduling="unknown-test-rule";},/rules\.scheduling/],
+        ["unsupported-base-version",raw=>{raw.baseSchemaVersion=1;},/Unsupported experiment schema version/],
+      ]){
+        const raw=JSON.parse(data);
+        mutate(raw);
+        const badPath=path.join(dir,"phase26-"+kind+".llmlab");
+        await fs.writeFile(badPath,JSON.stringify(raw));
+        await dialog("打开",badPath);await settleFile();
+        const message=await js('document.querySelector(".workbench-announcement").textContent');
+        assert.match(message,error,kind);
+        assert.equal(await workspaceEvidence(),beforeInvalid,kind+" must preserve workspace and prior review");
+        assert.equal(await fs.readFile(file,"utf8"),data,kind+" must preserve original archive");
+        rejectedArchiveVariants.push({kind,message});
+      }
       await dialog("打开",file);await settleFile();
       await button("已保存实验");await button("批次四请求");await button("重命名");
       const rename=`document.querySelector('form[aria-label="重命名记录"] input')`;
@@ -538,7 +567,7 @@ async function main() {
       await fs.writeFile(path.join(out,"phase26-production.json"),JSON.stringify({
         entry:"npm.cmd run desktop", platform:process.platform, pids:[firstPid,pid],
         nativeDialogs:true, savedSize:Buffer.byteLength(data), afterRestart:results,
-        noActiveRun:true, beforeReviewUnreviewed:true, originalFileUnchanged:true, discrepancy, resavedDifferenceReproduced:true, invalidFilePreservedCurrentReview:true, traceOnOff:true, traceVerdict, restoreBKeptEvidence:true, renameCancelDeleteAndV6:true, engineeringPaths, confirmations,
+        noActiveRun:true, beforeReviewUnreviewed:true, originalFileUnchanged:true, discrepancy, resavedDifferenceReproduced:true, invalidFilePreservedCurrentReview:true, rejectedArchiveVariants, traceOnOff:true, traceVerdict, restoreBKeptEvidence:true, renameCancelDeleteAndV6:true, engineeringPaths, confirmations,
       },null,2));
       console.log("Phase 26 Windows native file and independent restart PASS",pid);
       return;
