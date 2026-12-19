@@ -20,6 +20,11 @@ import {
   type StoredTrace,
   validateTrace,
 } from "./run-trace.ts";
+import {
+  readSchedulingRecords,
+  type SchedulingRecord,
+  schedulingRecordVersion,
+} from "./scheduling-record.ts";
 import { sharedPrefixRule } from "./shared-prefix.ts";
 import { readTeachingManifest } from "./teaching-manifest.ts";
 import type { Workspace } from "./workspace.ts";
@@ -37,6 +42,8 @@ export type Experiment = {
   createdAt: string;
   active: ScenarioId;
   sourceSchema?: 1 | 2 | 3 | 4 | 5 | 6;
+  fileSchema?: 7;
+  schedulingRecords?: readonly SchedulingRecord[];
   a: Scenario;
   b?: Scenario;
 };
@@ -204,10 +211,31 @@ export function decodeExperiment(text: string): Experiment {
       sourceSchema: 1,
     };
   }
-  const version = (parsed as Dict).schemaVersion;
+  const outerVersion = (parsed as Dict).schemaVersion;
+  if (
+    outerVersion !== 2 &&
+    outerVersion !== 3 &&
+    outerVersion !== 4 &&
+    outerVersion !== 5 &&
+    outerVersion !== 6 &&
+    outerVersion !== 7
+  )
+    throw new Error("Unsupported experiment schema version");
+  const root =
+    outerVersion === 7
+      ? record(
+          parsed,
+          ["schemaVersion", "baseSchemaVersion", "rules", "active", "a", "scheduling"],
+          ["b"],
+        )
+      : record(parsed, ["schemaVersion", "rules", "active", "a"], ["b"]);
+  const version = outerVersion === 7 ? root.baseSchemaVersion : outerVersion;
   if (version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6)
     throw new Error("Unsupported experiment schema version");
-  const root = record(parsed, ["schemaVersion", "rules", "active", "a"], ["b"]);
+  const schedulingRecords =
+    outerVersion === 7
+      ? readSchedulingRecords(root.scheduling, Object.hasOwn(root, "b"))
+      : undefined;
   parseRules(root.rules, version);
   if (root.active !== "A" && root.active !== "B") throw new Error("Invalid active scene");
   const a = restoreScenario(root.a, version);
@@ -240,6 +268,8 @@ export function decodeExperiment(text: string): Experiment {
     )
   )
     throw new Error("Experiment schema v5 requires Phase 17 model, fault, or trace evidence");
+  if (outerVersion === 7 && scenesWriteSchema([a, ...(b ? [b] : [])]) !== version)
+    throw new Error("Experiment baseSchemaVersion does not match scenes and traces");
   if (root.active === "B" && !b) throw new Error("Scene B is missing");
   if (b) {
     if (a.projectId !== b.projectId || a.name !== b.name || a.createdAt !== b.createdAt)
@@ -252,6 +282,7 @@ export function decodeExperiment(text: string): Experiment {
     createdAt: a.createdAt,
     active: root.active,
     sourceSchema: version,
+    ...(outerVersion === 7 ? { fileSchema: 7 as const, schedulingRecords } : {}),
     a,
     b,
   };
@@ -296,9 +327,13 @@ export function encodeExperiment(project: Experiment, includeTrace?: boolean): s
   const a = scenarioInput(project, project.a, includeTrace);
   const b = project.b ? scenarioInput(project, project.b, includeTrace) : undefined;
   const schemaVersion = projectWriteSchema(project, includeTrace);
+  const scheduling = project.schedulingRecords?.length
+    ? { version: schedulingRecordVersion, records: project.schedulingRecords }
+    : undefined;
   const text = JSON.stringify(
     {
-      schemaVersion,
+      schemaVersion: scheduling ? 7 : schemaVersion,
+      ...(scheduling ? { baseSchemaVersion: schemaVersion, scheduling } : {}),
       rules:
         schemaVersion === 6
           ? rules6
@@ -316,17 +351,22 @@ export function encodeExperiment(project: Experiment, includeTrace?: boolean): s
     null,
     2,
   );
-  if (new TextEncoder().encode(text).length > projectLimit)
-    throw new Error("Experiment exceeds 1 MiB");
-  if (a.trace || b?.trace) {
+  const sizeBytes = new TextEncoder().encode(text).length;
+  if (sizeBytes > projectLimit)
+    throw new Error(
+      `Experiment exceeds 1 MiB: ${sizeBytes} / ${projectLimit} UTF-8 B. Remove an experiment or explicitly omit an attached trace if applicable.`,
+    );
+  if (a.trace || b?.trace || scheduling) {
     try {
       // Validate the exact bytes and outer schema that the Open path will see.
       decodeExperiment(text);
     } catch (error) {
       const reason = error instanceof Error ? error.message : "Unsupported trace";
-      throw new Error(
-        `Cannot save project with trace: ${reason}. Save without trace explicitly if needed.`,
-      );
+      if (a.trace || b?.trace)
+        throw new Error(
+          `Cannot save project with trace: ${reason}. Save without trace explicitly if needed.`,
+        );
+      throw new Error(`Cannot save project: ${reason}.`);
     }
   }
   return text;

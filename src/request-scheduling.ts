@@ -1,9 +1,5 @@
-import { capacityBlocker } from "./context-capacity.ts";
-import { prepareDeployment } from "./deployment.ts";
-import { weightBytes } from "./domain.ts";
-import { targetFaults } from "./faults.ts";
-import { frameworkKv, inferenceRules } from "./inference-frameworks.ts";
-import { checkResources } from "./resource-check.ts";
+import { frameworkKv } from "./inference-frameworks.ts";
+import { captureSchedulingFacts, deriveSchedulingSource } from "./scheduling-source.ts";
 import type { WorkspaceSnapshot } from "./workspace.ts";
 
 export const schedulingRule = "batch-scheduling-v1";
@@ -25,45 +21,7 @@ export const referenceRequests: readonly RequestRow[] = Object.freeze(
 );
 
 export function schedulingSource(state: WorkspaceSnapshot) {
-  const plan = state.deployment;
-  if (!plan) throw new Error("实验需要已应用的部署。");
-  if (plan.status !== "idle") throw new Error("请先停止部署，使其回到 idle。");
-  if (state.allocations.some((entry) => entry.ownerId === plan.engineDeviceId))
-    throw new Error("请先通过部署页释放引擎已有分配。");
-  const prepared = prepareDeployment(state, plan);
-  const { frameworkEngine: engine, config, model, gpu } = prepared;
-  const input = { ...prepared, storageFileBytes: prepared.fileEvidence.bytes };
-  if (!engine) throw new Error("请求调度仅支持已应用的 vLLM 或 SGLang 模拟。");
-  const blocker = capacityBlocker(input);
-  if (blocker) throw new Error(blocker.detail);
-  const weights = weightBytes(config, model);
-  const faults = input.faultRun ? targetFaults(input.faultRun) : [];
-  const { capacity } = checkResources(config, model, weights, 0, input.storageFileBytes, faults);
-  if (!capacity.gpu.fits || !capacity.ram.fits || capacity.storage?.fits === false)
-    throw new Error("权重本身或独立资源条件超预算。");
-  return {
-    revision: state.revision,
-    engine,
-    rule: inferenceRules[engine],
-    model,
-    device: gpu?.id,
-    gpuCapacity: gpu?.capacityBytes ?? null,
-    gpuReserved: gpu?.reservedBytes ?? 0,
-    gpuOther: state.allocations
-      .filter((a) => a.deviceId === gpu?.id)
-      .reduce((sum, a) => sum + a.allocatedBytes, 0),
-    gpuPressure: config.hardware.vram - capacity.gpu.availableBytes,
-    binding: { engine: plan.engineDeviceId, model: plan.modelDeviceId },
-    context: config.context,
-    parallel: config.parallel,
-    prefix: config.sharedPrefixTokens ?? 0,
-    weights,
-    budget: capacity.gpu.availableBytes,
-    scope: capacity.storage ? "modeled-pools" : "memory-only",
-    config,
-    fileBytes: input.storageFileBytes,
-    faults,
-  } as const;
+  return deriveSchedulingSource(captureSchedulingFacts(state), state.revision);
 }
 export type SchedulingSource = ReturnType<typeof schedulingSource>;
 export class SchedulingInputError extends Error {

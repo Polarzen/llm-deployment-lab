@@ -4,8 +4,8 @@ import { schedulingReference } from "../examples/phase19.ts";
 import {
   copyBaseline,
   decodeExperiment,
-  encodeExperiment,
   type Experiment,
+  encodeExperiment,
   projectWriteSchema,
 } from "../src/experiment.ts";
 import { WorkspaceShell } from "../src/workspace-shell.ts";
