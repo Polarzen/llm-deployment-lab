@@ -178,7 +178,7 @@ function App(){
   const [repairSession,setRepairSession]=useState<RepairSession>();
   const [repairReceipt,setRepairReceipt]=useState<RepairReceipt>();
   const [restoreConfirm,setRestoreConfirm]=useState(false);
-  const drafts=useRef(new Map<string,{label:string;size?:string}>());
+  const [drafts,setDrafts]=useState(()=>new Map<string,{label?:string;size?:string}>());
   const [selected,setSelected]=useState("");
   const [edgeType,setEdgeType]=useState<ConnectionKind>("CONTAINS");
   const [message,setMessage]=useState("");
@@ -308,7 +308,7 @@ function App(){
     setSamplingOpen(false);
     setRepairSession(undefined);setRepairReceipt(undefined);setRestoreConfirm(false);
     liveWorkspace.current=activeScene(next).workspace;
-    setEndpoints({from:'',to:''});setEdgeType('CONTAINS');drafts.current.clear();setRequest(undefined);setHighlight(undefined);setProject(next);setSelected("");setMessage("");setConfigSession(n=>n+1);
+    setEndpoints({from:'',to:''});setEdgeType('CONTAINS');setDrafts(new Map());setRequest(undefined);setHighlight(undefined);setProject(next);setSelected("");setMessage("");setConfigSession(n=>n+1);
   }
   function changeScene(id:ScenarioId) {
     if (id===project.active) return;
@@ -360,7 +360,7 @@ function App(){
     if(!isFrameworkId(engine))return;
     return {engine,engineDeviceId:String(form.get("engineDeviceId")??""),modelDeviceId:String(form.get("modelDeviceId")??""),model:String(form.get("model")??""),context:String(form.get("context")??""),parallel:String(form.get("parallel")??""),sharedPrefixTokens:String(form.get("sharedPrefixTokens")??"0"),gpuLayers:String(form.get("gpuLayers")??""),precision:String(form.get("precision")??"")};
   }
-  React.useLayoutEffect(()=>{const node=deploymentForm.current;setCandidateDraft(node?readDraft(new FormData(node)):undefined);},[formKey,sweepOpen]);
+  React.useLayoutEffect(()=>{const node=deploymentForm.current;setCandidateDraft(node?readDraft(new FormData(node)):undefined);},[formKey,sweepOpen,editBlocked]);
   React.useLayoutEffect(()=>{if(registration.current?.id!==selected)return;const item=registration.current; registration.current=null;focusControl(item.software ? "[data-register="+JSON.stringify(item.software)+"]" : "#edit-target");},[selected]);
   function setFormField(field:string,value:string){
     const node=deploymentForm.current;
@@ -371,15 +371,27 @@ function App(){
     focusControl("[name="+field+"]");
   }
   const currentPreview=candidateDraft?previewFramework(snapshot,candidateDraft):undefined;
-  const draftPending=Boolean(candidateDraft&&deployment&&(
-    candidateDraft.engineDeviceId!==deployment.engineDeviceId || candidateDraft.modelDeviceId!==deployment.modelDeviceId ||
-    candidateDraft.engine!==deployment.engine || candidateDraft.model!==deployment.model || candidateDraft.precision!==deployment.precision ||
-    Number(candidateDraft.context)!==deployment.context || Number(candidateDraft.parallel)!==deployment.parallel ||
-    Number(candidateDraft.gpuLayers)!==deployment.gpuLayers ||
-    Number(candidateDraft.sharedPrefixTokens??0)!==(deployment.sharedPrefixTokens??0)
+  // Compare only the settings accepted by the same preflight used by Apply.
+  // A numerically equivalent raw string can still be invalid (for example 0x2000).
+  const validatedDraft=currentPreview?.kind==="simulation" && currentPreview.issues.length===0
+    ? currentPreview.settings : null;
+  const draftPending=Boolean(deployment&&candidateDraft&&(!validatedDraft||
+    validatedDraft.engineDeviceId!==deployment.engineDeviceId || validatedDraft.modelDeviceId!==deployment.modelDeviceId ||
+    validatedDraft.engine!==deployment.engine || validatedDraft.model!==deployment.model || validatedDraft.precision!==deployment.precision ||
+    validatedDraft.context!==deployment.context || validatedDraft.parallel!==deployment.parallel ||
+    validatedDraft.gpuLayers!==deployment.gpuLayers ||
+    (validatedDraft.sharedPrefixTokens??0)!==(deployment.sharedPrefixTokens??0)
   ));
+  function setDeviceDraft(id: string, label?: string, size?: string) {
+    setDrafts(previous=>{
+      const next=new Map(previous);
+      if(label===undefined && size===undefined)next.delete(id);
+      else next.set(id,{label,size});
+      return next;
+    });
+  }
   function retryWithCapacity(form: HTMLFormElement | null) {
-    if (!form || !activeCapacityRepair || editBlocked || draftPending || blockedCandidate) return;
+    if (!form || !activeCapacityRepair || editBlocked || repairDraftBlocked) return;
     const size=form.elements.namedItem("size");
     if (!(size instanceof HTMLInputElement) || !size.reportValidity()) return;
     const capacityBytes=Math.round(size.valueAsNumber*GiB);
@@ -394,23 +406,18 @@ function App(){
       return;
     }
     if (!dispatch({type:"UPDATE_DEVICE",target:activeCapacityRepair.deviceId,patch:{capacityBytes}},snapshot.revision)) return;
-    const draft=drafts.current.get(activeCapacityRepair.deviceId);
-    if (draft) delete draft.size;
+    setDeviceDraft(activeCapacityRepair.deviceId,drafts.get(activeCapacityRepair.deviceId)?.label);
     setCapacityEdit(undefined);
     targetOrigin.current=null;
     dispatch({type:"START_SIMULATION"});
   }
   const blockedCandidate=currentPreview?.kind==="reference" || Boolean(candidateDraft && deployment && ((candidateDraft.engine!==deployment.engine && isSimulationEngine(candidateDraft.engine)) || Number(candidateDraft.sharedPrefixTokens??0)!==(deployment.sharedPrefixTokens??0) || currentPreview?.issues.some(i=>i.field==="sharedPrefixTokens")));
+  const repairDraftBlocked=Boolean(deployment&&(!candidateDraft||!validatedDraft||draftPending));
   function repairConflict(change: RepairChange) {
     if (workspace.inputsFrozen) return "该场景已冻结";
-    if (draftPending||blockedCandidate) return "有未应用的部署草稿，请先处理";
-    if (change.kind==="capacity") {
-      const device=snapshot.devices.find(d=>d.id===change.deviceId);
-      const draft=drafts.current.get(change.deviceId);
-      if (draft && (!device || draft.label!==device.name ||
-        draft.size!==undefined && (draft.size.trim()==="" || Math.round(Number(draft.size)*GiB)!==device.capacityBytes)))
-        return "目标设备有未应用的草稿，请先处理";
-    }
+    if (repairDraftBlocked) return "有未应用的部署草稿，请先处理";
+    if (change.kind==="capacity" && drafts.has(change.deviceId))
+      return "目标设备有未应用的草稿，请先处理";
     return null;
   }
   const activeReceipt=repairReceipt?.session.workspace===workspace ? repairReceipt : undefined;
@@ -536,13 +543,19 @@ function App(){
           <div>当前虚拟容量 {exactBytes(activeCapacityRepair.capacityBytes)}</div>
           <div>模拟需求 {exactBytes(activeCapacityRepair.requiredBytes)} · 检查时可用 {exactBytes(activeCapacityRepair.checkedAvailableBytes)}</div>
           <div>检查时缺口 {exactBytes(activeCapacityRepair.shortfallBytes)}。修改容量后以重新部署结果为准。</div>
-          {(draftPending||blockedCandidate)&&<small>部署表单有未应用的变更。请先处理草稿，再运行模拟。</small>}
+          {repairDraftBlocked&&<small>部署表单有未应用的变更。请先处理草稿，再运行模拟。</small>}
         </section>}
-        {current&&<form id="device-config" className="fields" key={configSession+":"+current.id+":"+current.capacityBytes+":"+current.name} onChange={e=>{const f=new FormData(e.currentTarget);drafts.current.set(current.id,{label:String(f.get("label")),size:f.has("size")?String(f.get("size")):undefined})}} onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget); const size=data.get("size");if(dispatch({type:"UPDATE_DEVICE",target:current.id,patch:{name:String(data.get("label")), ...(size!==null?{capacityBytes:Math.round(Number(size)*GiB)}:{})}}))drafts.current.delete(current.id);}}>
-          <label>名称<input name="label" defaultValue={drafts.current.get(current.id)?.label??current.name} required maxLength={120}/></label>
-          {current.capacityBytes!==undefined&&<label>容量 (GiB)<input name="size" type="number" min="0" step="any" required aria-describedby={activeCapacityRepair?"capacity-repair-evidence":undefined} defaultValue={drafts.current.get(current.id)?.size??current.capacityBytes/GiB}/></label>}
+        {current&&<form id="device-config" className="fields" key={configSession+":"+current.id+":"+current.capacityBytes+":"+current.name} onChange={e=>{
+          const form=new FormData(e.currentTarget);
+          const label=String(form.get("label"));
+          const size=form.get("size");
+          const changedSize=typeof size==="string" && (size==="" || Number(size)<0 || Math.round(Number(size)*GiB)!==current.capacityBytes);
+          setDeviceDraft(current.id,label===current.name?undefined:label,changedSize?size:undefined);
+        }} onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget); const size=data.get("size");if(dispatch({type:"UPDATE_DEVICE",target:current.id,patch:{name:String(data.get("label")), ...(size!==null?{capacityBytes:Math.round(Number(size)*GiB)}:{})}}))setDeviceDraft(current.id);}}>
+          <label>名称<input name="label" defaultValue={drafts.get(current.id)?.label??current.name} required maxLength={120}/></label>
+          {current.capacityBytes!==undefined&&<label>容量 (GiB)<input name="size" type="number" min="0" step="any" required aria-describedby={activeCapacityRepair?"capacity-repair-evidence":undefined} defaultValue={drafts.get(current.id)?.size??current.capacityBytes/GiB}/></label>}
           <div className="row"><button disabled={editBlocked}>应用设备</button><button type="button" disabled={editBlocked} onClick={()=>dispatch({type:"UPDATE_DEVICE",target:current.id,patch:{enabled:!current.enabled}})}>{current.enabled?"禁用":"启用"}</button><button type="button" disabled={editBlocked} onClick={()=>dispatch({type:"DELETE_DEVICE",target:current.id})}>删除</button></div>
-          {activeCapacityRepair&&<button id="apply-capacity-retry" type="button" disabled={editBlocked||draftPending||blockedCandidate} onClick={e=>retryWithCapacity(e.currentTarget.form)}>应用容量并重新部署</button>}
+          {activeCapacityRepair&&<button id="apply-capacity-retry" type="button" disabled={editBlocked||repairDraftBlocked} onClick={e=>retryWithCapacity(e.currentTarget.form)}>应用容量并重新部署</button>}
           {current.kind==="os"&&<div className="row">{(["windows","linux"] as const).map(platform=><button key={platform} type="button" disabled={editBlocked} onClick={()=>dispatch({type:"CONFIGURE_VIRTUAL_OS",target:current.id,platform,hostname:"lab",version:null})}>{platform}</button>)}
           {(["llama.cpp","ollama","vllm","sglang"] as const).map(software=><button key={software} data-register={software} type="button" disabled={editBlocked} onClick={()=>dispatch({type:"INSTALL_VIRTUAL_SOFTWARE",target:current.id,software})}>登记 {software}</button>)}{candidateDraft&&<button type="button" onClick={()=>focusControl("[name=engine]")}>返回推理框架</button>}</div>}
         </form>}

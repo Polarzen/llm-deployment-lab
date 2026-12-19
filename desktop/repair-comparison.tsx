@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import {
   type RepairChange, type RepairEvidence, type RepairPreview, type RepairSession,
-  previewRepair, repairBound,
+  minimumRepairCapacity, previewRepair, repairBound,
 } from "../src/deployment-repair.ts";
 import { GiB } from "../src/domain.ts";
 import { focusControl } from "./diagnosis-panel.tsx";
@@ -19,10 +19,16 @@ const effect = { capacity:"增加预算，需求不变",context:"更少上下文
 const judgment = (e: RepairEvidence) => e.status === "failed" ? "仍不足" :
   e.scope === "memory-only" ? "仅内存通过，存储未验证" : "预计已检查项通过";
 const limits = (e: RepairEvidence) => e.rows.filter(r=>(r.margin??0)<0).map(r => name[r.pool]+" 缺 "+b(-(r.margin??0))).join("；");
+function repairChangeValues(p: RepairPreview, reverse = false) {
+  const from = reverse ? p.change.value : p.old;
+  const to = reverse ? p.old : p.change.value;
+  return p.change.kind === "capacity"
+    ? b(Number(from)) + " → " + b(Number(to))
+    : from + " → " + to;
+}
 export function repairChangeLabel(p: RepairPreview, reverse = false) {
-  const a = reverse ? p.change.value : p.old, z = reverse ? p.old : p.change.value;
   return kindLabel[p.change.kind] + (p.change.kind === "capacity" ? " · "+p.change.deviceId : "") +
-    "：" + (p.change.kind === "capacity" ? b(Number(a))+" → "+b(Number(z)) : a+" → "+z);
+    "：" + repairChangeValues(p, reverse);
 }
 function Evidence({ heading, evidence, baseline }: {
   heading: string; evidence: RepairEvidence; baseline?: RepairEvidence
@@ -60,13 +66,23 @@ export function RepairComparison({ session, scene, stale, conflict, close, submi
   const [selected, select] = useState("");
   const [confirming, setConfirm] = useState(false);
   const [feedback, setFeedback] = useState("");
-  const targets = session.original.rows.filter(r=>r.deviceId!==null && (r.margin??0)<0);
+  const targets = useMemo(() => session.original.rows.flatMap(row => {
+    const { deviceId, margin } = row;
+    if (deviceId === null || margin === null || margin >= 0) return [];
+    const device = session.state.devices.find(d => d.id === deviceId);
+    return [{
+      row, deviceId, deviceName: device?.name ?? "未确认设备", shortfall: -margin,
+      minimum: minimumRepairCapacity(session, deviceId),
+    }];
+  }), [session]);
   const [deviceId, setDeviceId] = useState(targets[0]?.deviceId ?? "");
   const [gib, setGib] = useState("");
   const [layers, setLayers] = useState("");
+  const capacityHint = targets.flatMap(({ deviceId, row, minimum }) =>
+    minimum ? [deviceId + " · " + b(row.capacity) + " → 至少 " + b(minimum.total)] : []).join("；");
   const bounds = useMemo(()=>[repairBound(session,"context"),repairBound(session,"parallel")], [session]);
   const options: Option[] = [
-    { id:"capacity", heading:"扩容", ...(gib.trim() ? { result:previewRepair(session,{kind:"capacity",deviceId,value:Math.round(Number(gib)*GiB)}) } : {note:"输入更大的虚拟容量（GiB）"}) },
+    { id:"capacity", heading:"扩容", ...(gib.trim() ? { result:previewRepair(session,{kind:"capacity",deviceId,value:Math.round(Number(gib)*GiB)}) } : {note:capacityHint || "输入更大的虚拟容量（GiB）"}) },
     ...(["context","parallel"] as const).map((key,i) => {
       const value=bounds[i];
       return { id:key,heading:kindLabel[key],...(value.kind==="bound"
@@ -83,23 +99,39 @@ export function RepairComparison({ session, scene, stale, conflict, close, submi
   const changeChoice = (id:string) => {select(id);setConfirm(false);setFeedback("");};
   return <section className="diagnosis divider phase24" aria-labelledby="repair-title" id="repair-comparison">
     <h3 id="repair-title" tabIndex={-1}>比较修复方案 · Simulation</h3>
-    <p>场景 {scene} · 原运行 {session.serial} · {session.original.terminal} · 检查 #{session.original.check}</p>
-    <p>{session.plan.model} · {session.diagnosis.framework} {session.diagnosis.engineVersion} · {limits(session.original)}</p>
-    <p>原始上下文 {session.plan.context} Token · 并发 {session.plan.parallel} · 固定公共前缀 {session.plan.sharedPrefixTokens??0} Token</p>
-    {session.diagnosis.events.filter(e=>e.fault).map(e=><div key={e.id}>虚拟故障 {e.fault!.id} · {e.fault!.target}{"bytes" in e.fault! ? " · "+b(e.fault!.bytes) : ""}</div>)}
+    <div id="repair-original-summary">
+      <strong>原失败摘要</strong>
+      <p>场景 {scene} · 原运行 {session.serial} · {session.original.terminal} · 检查 #{session.original.check}</p>
+      <p>{session.plan.model} · {session.diagnosis.framework} {session.diagnosis.engineVersion}</p>
+      <p>原始上下文 {session.plan.context} Token · 并发 {session.plan.parallel} · 固定公共前缀 {session.plan.sharedPrefixTokens??0} Token</p>
+      {session.diagnosis.events.filter(e=>e.fault).map(e=><div key={e.id}>虚拟故障 {e.fault!.id} · {e.fault!.target}{"bytes" in e.fault! ? " · "+b(e.fault!.bytes) : ""}</div>)}
+      {targets.map(({ row, deviceId, deviceName, shortfall, minimum }) => (
+        <div className="repair-pool" key={row.pool} data-repair-shortfall={row.pool}>
+          <b>{name[row.pool]} · {deviceName} · ID {deviceId}</b>
+          <div>虚拟容量 {amount(row.capacity)} · 预留 {b(row.reserved ?? 0)} · 其他占用 {b(row.previous)}</div>
+          <div>检查时可用 {b(row.available)} · 需求 {b(row.required)} · 缺口 {b(shortfall)}</div>
+          <div>{minimum
+            ? <>该池恰满所需最小新增容量 {amount(minimum.increase)} · 总容量 {amount(minimum.total)}</>
+            : "该池恰满所需容量无法以安全整数字节表示"}</div>
+        </div>
+      ))}
+    </div>
     <button type="button" onClick={close}>返回原诊断</button>
     {stale ? <p role="status">预览已失效：场景、工作区配置或运行已改变。请返回最新诊断。</p> : <>
       <div className="repair-options">
         {options.map(o=>{
           const p=o.result;
           return <button type="button" key={o.id} data-repair-option={o.id} aria-pressed={selected===o.id} onClick={()=>changeChoice(o.id)}>
-            <b>{o.heading}</b> · {p?.kind==="preview" ? judgment(p.expected) : p?.reason ?? o.note}
-            {p?.kind==="preview" && <span> · {effect[p.change.kind]}{p.change.kind==="capacity"?"":" · 保持硬件不变"}{limits(p.expected)&&" · "+limits(p.expected)}</span>}
+            <b>{o.heading}</b>
+            {p?.kind==="preview" ? <>
+              {" · "}{p.change.kind==="capacity" && p.change.deviceId+" · "}{repairChangeValues(p)} · {judgment(p.expected)}
+              <span> · {effect[p.change.kind]}{p.change.kind==="capacity"?"":" · 保持硬件不变"}{limits(p.expected)&&" · "+limits(p.expected)}</span>
+            </> : " · "+(p?.reason ?? o.note)}
           </button>;
         })}
       </div>
       {selected==="capacity"&&<div className="row">
-        <label>目标设备<select value={deviceId} onChange={e=>{setDeviceId(e.currentTarget.value);setConfirm(false);}}>{targets.map(r=><option key={r.deviceId} value={r.deviceId??""}>{name[r.pool]} · {r.deviceId}</option>)}</select></label>
+        <label>目标设备<select value={deviceId} onChange={e=>{setDeviceId(e.currentTarget.value);setConfirm(false);}}>{targets.map(({ row, deviceId })=><option key={deviceId} value={deviceId}>{name[row.pool]} · {deviceId}</option>)}</select></label>
         <label>容量 (GiB)<input id="repair-gib" type="number" min="0" step="any" value={gib} onChange={e=>{setGib(e.currentTarget.value);setConfirm(false);}}/></label>
       </div>}
       {selected==="gpuLayers"&&<label>GPU 层数<input id="repair-layers" type="number" min="0" step="1" value={layers} onChange={e=>{setLayers(e.currentTarget.value);setConfirm(false);}}/></label>}

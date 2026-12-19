@@ -507,6 +507,14 @@ async function run() {
   assert.equal(await revision(), repairRevision);
   await choose(modelSelect, originalModel);
   await until("!" + el("#apply-capacity-retry") + ".disabled", "restoring the applied model allows retry");
+  if (repairOptions) {
+    await edit("[name=context]","0x2000");
+    await until(el("#apply-capacity-retry")+"?.disabled===true","invalid equivalent context blocks quick retry");
+    assert.equal(await val("[name=context]"),"0x2000");
+    assert.equal(await revision(),repairRevision);
+    await edit("[name=context]",context);
+    await until(el("#apply-capacity-retry")+"?.disabled===false","valid context allows quick retry");
+  }
   await typeNumber("#device-config [name=size]", 12);
   await press("#apply-capacity-retry");
   await state("ready");
@@ -566,7 +574,7 @@ async function run() {
   assert.equal(await text('[data-history="3"] [data-account=gpu]'), commits);
   let repairOptionsEvidence;
   if (repairOptions) {
-    const clickKey = async (selector, code="Space") => { await tabTo(selector); key(code); };
+    const clickKey = async (selector, code="Space") => { await ready(selector); await tabTo(selector); key(code); };
     const repairTab = (id) => '[data-repair-option="'+id+'"]';
     const open = async () => {
       await clickKey("#compare-repair");
@@ -607,8 +615,68 @@ async function run() {
     await named("Run");
     await state("failed");
     await readyOrFailed("483,807,232 B");
-    const baselineRevision = await revision();
     conditions.push(await configureSize(1380,900,1));
+    const deviceSize = "#device-config [name=size]";
+    const deviceLabel = "#device-config [name=label]";
+    const selectDevice = async kind => {
+      await js("void "+el(".react-flow__node:has([data-role="+kind+"])")+".click()");
+      await waitAttr("#located","data-selected",ids[kind]);
+    };
+    const capacityRevision = await revision();
+    await open();
+    assert(await js("!"+el('.repair-options [aria-pressed="true"]')));
+    const minimumCapacity = await text("#repair-original-summary [data-repair-shortfall=gpu]");
+    for (const part of ["ID "+ids.gpu,"最小新增容量 483,807,232 B","总容量 9,073,741,824 B"])
+      assert(minimumCapacity.includes(part),part);
+    assert((await text(repairTab("context"))).includes("8192 → 4500"));
+    await option("capacity");
+    await enterNumber("#repair-gib",12);
+    await clickKey("#repair-review");
+    await focusIs("#repair-confirm");
+    await edit(deviceSize,9);
+    await until(el("#repair-confirm")+"?.disabled===true","target device draft blocks repair confirmation");
+    await edit(deviceSize,8);
+    await until(el("#repair-confirm")+"?.disabled===false","applied device capacity allows repair confirmation");
+    await edit("[name=context]","0x2000");
+    await until(el("#repair-confirm")+"?.disabled===true","invalid equivalent context blocks repair confirmation");
+    assert.equal(await val("[name=context]"),"0x2000");
+    assert.equal(await revision(),capacityRevision);
+    await edit("[name=context]",8192);
+    await until(el("#repair-confirm")+"?.disabled===false","valid context allows repair confirmation");
+    await selectDevice("ram");
+    const ramLabel = await val(deviceLabel);
+    await edit(deviceLabel,ramLabel+" draft");
+    await selectDevice("gpu");
+    await clickKey("#repair-confirm");
+    await state("ready");
+    assert.equal(await val(deviceSize),"12");
+    await named("Stop");
+    await state("idle");
+    const stoppedRevision = await revision();
+    await until(el("#restore-repair"),"applied expansion can be restored");
+    await edit(deviceSize,13);
+    await until("!"+el("#restore-repair"),"target device draft blocks restore");
+    await edit(deviceSize,12);
+    await until(el("#restore-repair"),"equivalent device draft allows restore");
+    await edit("[name=context]","0x2000");
+    await until("!"+el("#restore-repair"),"invalid equivalent context blocks restore");
+    assert.equal(await val("[name=context]"),"0x2000");
+    assert.equal(await revision(),stoppedRevision);
+    await edit("[name=context]",8192);
+    await until(el("#restore-repair"),"valid context allows restore");
+    await clickKey("#restore-repair");
+    await focusIs("#confirm-restore-repair");
+    key("Space");
+    await until("!"+el("#repair-result"));
+    assert.equal(await val(deviceSize),"8");
+    await selectDevice("ram");
+    assert.equal(await val(deviceLabel),ramLabel+" draft");
+    await edit(deviceLabel,ramLabel);
+    await selectDevice("gpu");
+    await named("Run");
+    await state("failed");
+    await readyOrFailed("483,807,232 B");
+    const restoredRevision = await revision();
     await open();
     await option("context");
     const tokens = await text("#repair-comparison");
@@ -620,13 +688,13 @@ async function run() {
     assert((await text("#repair-comparison")).includes("232,148,992 B"));
     await option("q8_0-q8_0");
     assert((await text("#repair-comparison")).includes("19,509,248 B"));
-    assert.equal(await revision(),baselineRevision);
+    assert.equal(await revision(),restoredRevision);
     await clickKey("#repair-review");
     await clickKey('#repair-comparison button[id=repair-confirm] + button');
     const back='[id="repair-comparison"] > button';
     await clickKey(back);
     await focusIs("#compare-repair");
-    assert.equal(await revision(),baselineRevision);
+    assert.equal(await revision(),restoredRevision);
     conditions.push(await configureSize(1040,760,1));
     await open();
     await option("gpuLayers");
@@ -643,7 +711,7 @@ async function run() {
     await evidence("draft-blocked","#repair-review");
     await choose(modelSelect,originalModel);
     await until("!"+el("#repair-review")+".disabled","applied model restored");
-    assert.equal(await revision(),baselineRevision);
+    assert.equal(await revision(),restoredRevision);
     conditions.push(await configureSize(1040,760,1.25));
     await clickKey("#repair-review");
     await focusIs("#repair-confirm");
@@ -712,7 +780,45 @@ async function run() {
     assert(transferFailure.includes("83,301,632 B")&&transferFailure.includes("30,237,952 B"));
     assert(await js("!"+el("#repair-review")));
     await evidence("ram-transfer-failure",".repair-compare");
-    repairOptionsEvidence={tokens,failedOption,layerOption,outcome,contextOutcome,conditions,completedViewports,transferFailure};
+    // The original implementation hid parallel bounds until clicking a row.
+    await clickKey(back);
+    await edit("[name=context]",4096);
+    await edit("[name=parallel]",3);
+    await change("应用部署");
+    await named("Run");await state("failed");
+    await open();
+    assert(await js("!"+el('.repair-options [aria-pressed="true"]')));
+    const parallelList = await text(repairTab("parallel"));
+    assert(parallelList.includes("3 → 1"),parallelList);
+    await evidence("review-parallel-list",".repair-options");
+    await clickKey(back);
+    await edit("[name=parallel]",1);
+    await change("应用部署");
+    const faultPanel = '[data-testid="fault-panel"]';
+    if (!(await js(el(faultPanel) + ".open"))) {
+      await js("void " + el(faultPanel + " summary") + ".click()");
+      await until(el(faultPanel) + ".open", "open virtual fault controls");
+    }
+    assert.equal(await val("[name=faultTarget]"), ids.gpu);
+    await edit("[name=faultId]","phase24-nine-gib");
+    await edit("[name=faultParameter]","9663676416");
+    await change("添加虚拟故障");
+    await named("Run");await state("failed");
+    await open();
+    const pressureSummary = await text("#repair-original-summary [data-repair-shortfall=gpu]");
+    for(const part of [
+      "检查时可用 0 B","需求 8,536,870,912 B","缺口 8,536,870,912 B",
+      "最小新增容量 9,610,612,736 B","总容量 18,200,547,328 B",
+    ]) assert(pressureSummary.includes(part),part);
+    await evidence("review-pressure-minimum","#repair-original-summary [data-repair-shortfall=gpu]");
+    await option("capacity");
+    await enterNumber("#repair-gib",(18200547328-1)/1073741824);
+    await until("!"+el("#repair-review"),"one byte below the minimum remains blocked");
+    assert((await text(".repair-compare")).includes("缺口 1 B"));
+    await enterNumber("#repair-gib",18200547328/1073741824);
+    await until(el("#repair-review")+"?.disabled===false","the exact threshold is usable");
+    assert((await text(".repair-compare")).includes("余量 0 B"));
+    repairOptionsEvidence={tokens,failedOption,layerOption,outcome,contextOutcome,conditions,completedViewports,transferFailure,parallelList,pressureSummary};
   }
   const raw = {
     repairOptionsEvidence,

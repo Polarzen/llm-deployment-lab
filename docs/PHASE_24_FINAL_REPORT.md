@@ -1,6 +1,16 @@
-# Phase 24 · 本地交付报告
+# Phase 24 · 部署修复交付报告
 
-当前阶段状态：PARTIAL（远端交付尚未完成）。在获得所有者远端授权后，才可推送此分支并创建草稿 PR；必须再确认最终提交的三项 CI 和证据包，才可改为最终 PASS。
+## 原始交付与合并
+
+[PR #27](https://github.com/Polarzen/llm-deployment-lab/pull/27) 的提交 `dc23d73` 已合入 [main · ae9a7f1](https://github.com/Polarzen/llm-deployment-lab/commit/ae9a7f156203c5b0911eb1f03cfaf596bcfdaec6)。两者源码树相同。[PR 的三项 CI](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50262540775) 通过，包含 Windows 修复流程、独立重启和原生文件往返。[桌面证据包](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50262540775/artifacts/17212860023) 对应该次交付。
+
+## 合并后复核
+
+复核发现原覆盖未区分超额压力下的最低扩容量与当前缺口，也未检测权重和缓存之间等额反向的分配偏差。另有两种会影响确认与恢复的表单输入，分别是改回原容量的设备草稿和数值相等但语法非法的上下文。补修验证单列在[测试报告](PHASE_24_TEST_REPORT.md)中。原 PR 的 CI 仅证明原提交的检查结果。
+
+## 最初的本地记录（推送前）
+
+当时记录为 PARTIAL，等待远端交付。以下结果保留原有时间范围。
 
 - 基线：main 242a5f149f3f76584ea42d1694fb895021535bcc。分支：codex/phase-24-deployment-repair-options。
 - 产品：原诊断区对照扩容、上下文、并发、KV 布局、GPU 层数、权重精度。按确认只提交单字段，再由既有 Workspace 调度一次。数字来自原有部署检查，不复制预览账本。
