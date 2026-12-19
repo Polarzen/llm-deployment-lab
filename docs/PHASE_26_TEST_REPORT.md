@@ -12,6 +12,8 @@
 
 [提交 da7bc62 的 Windows 调度工件](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50476107419/artifacts/17304744527) 已下载核对：到达步、同到达行序、命中和观察点均各自定位差异，路径分别为 `expected.left.summary.totalQueue`、`expected.left.requests[1].start`、`expected.right.reuse.lookups[1].hit`、`expected.checkpoint.written`。四个工件内实际值分别为 1 → 0、6 → 5、5 → 4、4 → 3。Ubuntu 和 Windows 调度通过；Windows 全量首次在旧版 Phase 11 第 6 行选择处失败，已重跑失败作业。
 
+[提交 e579af2 的 CI](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50478651584) 中，Windows 全量和 Ubuntu 均通过；Windows 调度到达实际关窗步骤，但原生自动化未定位到警告框，未计通过。前序归档断言均已执行，包括额外三种坏档、原生打开恰好 1 MiB 和拒绝多 1 B；本次将归档证据单独落盘，再验证关窗。上一提交的 Windows 全量重跑通过。
+
 |P0|当前证据|未验证部分|
 |---|---|---|
 |01|Windows 独立进程打开旧版无记录；删空后原生保存为 v6|见工件|

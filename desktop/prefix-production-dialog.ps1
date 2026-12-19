@@ -18,7 +18,7 @@ public static class Phase18Dialogs {
   [DllImport("user32.dll")] private static extern IntPtr GetParent(IntPtr h);
   [DllImport("user32.dll")] private static extern bool IsWindowEnabled(IntPtr h);
   [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);
-  public static bool CloseWindow(IntPtr h){return PostMessage(h,0x0010,IntPtr.Zero,IntPtr.Zero);}
+  public static bool CloseWindow(IntPtr h){return PostMessage(h,0x0112,new IntPtr(0xF060),IntPtr.Zero);}
   public static string Class(IntPtr h){var s=new StringBuilder(100);GetClassName(h,s,s.Capacity);return s.ToString();}
   private static int FilenameScore(IntPtr edit,IntPtr dialog){
     for(IntPtr p=edit;p!=IntPtr.Zero&&p!=dialog;p=GetParent(p)){
@@ -91,17 +91,28 @@ if($KeepDirty.IsPresent){
   if($main -eq [IntPtr]::Zero -or [Phase18Dialogs]::Class($main) -ne 'Chrome_WidgetWin_1' -or ![Phase18Dialogs]::IsWindowVisible($main)){
     throw "Expected a visible Electron main window for PID $Owner"
   }
-  if(![Phase18Dialogs]::CloseWindow($main)){throw 'Could not post WM_CLOSE to the Electron main window'}
+  if(![Phase18Dialogs]::CloseWindow($main)){throw 'Could not post SC_CLOSE to the Electron main window'}
   $title=-join ([char[]]@(0x8c03,0x5ea6,0x5b9e,0x9a8c,0x5c1a,0x672a,0x4fdd,0x5b58))
   $keep=-join ([char[]]@(0x7ee7,0x7eed,0x7f16,0x8f91))
+  $observed=@()
   for($i=0;$i -lt 55;$i++){
     foreach($h in [Phase18Dialogs]::Owned($Owner)){
       try{
-        if($h -eq $main -or [Phase18Dialogs]::Class($h) -ne '#32770' -or ![Phase18Dialogs]::IsWindowVisible($h)){continue}
+        if($h -eq $main -or ![Phase18Dialogs]::IsWindowVisible($h)){continue}
         $dialog=[Windows.Automation.AutomationElement]::FromHandle($h)
-        if(!$dialog -or $dialog.Current.Name -ne $title){continue}
+        if(!$dialog){continue}
+        $surface=([Phase18Dialogs]::Class($h)+' / '+$dialog.Current.Name)
+        if($surface -notin $observed){$observed+=$surface}
         $byName=[Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty,$keep)
-        $button=$dialog.FindFirst([Windows.Automation.TreeScope]::Descendants,$byName)
+        $byButton=[Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty,[Windows.Automation.ControlType]::Button)
+        $selector=[Windows.Automation.AndCondition]::new($byName,$byButton)
+        $button=$dialog.FindFirst([Windows.Automation.TreeScope]::Descendants,$selector)
+        # Electron's task dialog title is not exposed through UI Automation
+        # in all Windows variants. Require its exact warning body instead.
+        if($dialog.Current.Name -ne $title){
+          $body=[Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty,'调度实验有未写入文件的改动。要退出并放弃这些改动吗？')
+          if(!$dialog.FindFirst([Windows.Automation.TreeScope]::Descendants,$body)){continue}
+        }
         $invoke=$null
         if($button -and $button.Current.IsEnabled -and $button.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern,[ref]$invoke)){
           $invoke.Invoke()
@@ -112,7 +123,7 @@ if($KeepDirty.IsPresent){
     }
     Start-Sleep -Milliseconds 150
   }
-  throw 'Expected dirty warning and Continue editing button on the owned Electron window'
+  throw ('Dirty close dialog was not operable. Observed: '+($observed -join '; ')+'; main visible: '+[Phase18Dialogs]::IsWindowVisible($main))
 }
 $known=@();$classes=@()
 for($i=0;$i -lt 50;$i++){

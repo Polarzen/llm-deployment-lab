@@ -615,7 +615,21 @@ async function main() {
       const beforeDirtyClose=await workspaceEvidence();
       const closeScript=await fs.readFile(path.resolve("desktop/prefix-production-dialog.ps1"),"utf8");
       const closeCommand="& {\n"+closeScript+"\n} -Owner "+pid+" -KeepDirty";
-      const dirtyClose=await exec("powershell.exe",["-NoProfile","-EncodedCommand",Buffer.from(closeCommand,"utf16le").toString("base64")],{timeout:16500});
+      await fs.writeFile(path.join(out,"phase26-native-archive-boundaries.json"),JSON.stringify({
+        platform:process.platform,pid,rejectedArchiveVariants,nativeByteBoundary,
+      },null,2));
+      assert.equal(await js("navigator.userActivation.hasBeenActive"),true,"native close requires prior user interaction");
+      // Do not let the DevTools Page domain intercept a beforeunload dialog.
+      // The actual Electron main window should own and resolve the warning.
+      await cdp("Page.disable");
+      let dirtyClose;
+      try {
+        dirtyClose=await exec("powershell.exe",["-NoProfile","-EncodedCommand",Buffer.from(closeCommand,"utf16le").toString("base64")],{timeout:16500});
+      } catch (error) {
+        const details=String(error.stderr??error.stdout??error.code).slice(0,4200);
+        throw new Error("Native dirty-close driver failed: "+details);
+      }
+      await cdp("Page.enable");
       assert.match(dirtyClose.stdout,/Native dirty close: verified the owned warning dialog/);
       assert.equal(await workspaceEvidence(),beforeDirtyClose,"cancelling native close preserves the unsaved rename and workspace");
       assert.equal(await fs.readFile(file,"utf8"),data);
