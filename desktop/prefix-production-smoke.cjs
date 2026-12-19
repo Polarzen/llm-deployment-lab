@@ -360,7 +360,7 @@ async function main() {
         await wait(()=>js(checkbox+'.checked==='+enabled),"save trace option "+enabled);
       };
       const settleFile=()=>wait(()=>js("document.querySelector('[aria-controls=workbench-files]')?.getAttribute('aria-busy')==='false'"),"native project operation complete");
-      const readFile=target=>wait(async()=>{try{return await fs.readFile(target,"utf8");}catch(e){if(e.code==="ENOENT")return null;throw e;}},target);
+      const readFile=target=>readNativeSave(target,target);
       const saveRecord=async name=>{
         await button("保存实验");await setLabel("实验名称",name);await button("收录到工程");
         await wait(()=>js(test("schedule-records")+'?.innerText.includes('+JSON.stringify(name)+')'),"record "+name);
@@ -499,6 +499,16 @@ async function main() {
       assert.equal(await js(test("schedule-record-difference")+'?.innerText'),discrepancy);
       assert.equal(await fs.readFile(file,"utf8"),data);
       await shot("1-byte-difference", "[data-testid=schedule-record-difference]", "p26-production-");
+      const resavedDifference=path.join(dir,"phase26-difference-resaved.llmlab");
+      await dialog("保存 / 另存为",resavedDifference);await settleFile();
+      const resaved=JSON.parse(await readFile(resavedDifference));
+      assert.deepEqual(resaved.scheduling,changed.scheduling);
+      await dialog("打开",resavedDifference);await settleFile();
+      await button("已保存实验");await button("重复文档边界");
+      assert(await js(review+'?.innerText.includes("未复核")'),"resaved mismatch starts unreviewed");
+      await button("按原条件复算");
+      await wait(()=>js(test("schedule-record-difference")+'?.innerText==='+JSON.stringify(discrepancy)),"resaved mismatch reproduces exact byte difference");
+      assert.deepEqual(JSON.parse(await fs.readFile(changedFile,"utf8")),changed);
       await dialog("打开",file);await settleFile();
       await button("已保存实验");await button("批次四请求");await button("重命名");
       const rename=`document.querySelector('form[aria-label="重命名记录"] input')`;
@@ -527,7 +537,7 @@ async function main() {
       await fs.writeFile(path.join(out,"phase26-production.json"),JSON.stringify({
         entry:"npm.cmd run desktop", platform:process.platform, pids:[firstPid,pid],
         nativeDialogs:true, savedSize:Buffer.byteLength(data), afterRestart:results,
-        noActiveRun:true, beforeReviewUnreviewed:true, originalFileUnchanged:true, discrepancy, invalidFilePreservedCurrentReview:true, traceOnOff:true, traceVerdict, restoreBKeptEvidence:true, renameCancelDeleteAndV6:true, engineeringPaths, confirmations,
+        noActiveRun:true, beforeReviewUnreviewed:true, originalFileUnchanged:true, discrepancy, resavedDifferenceReproduced:true, invalidFilePreservedCurrentReview:true, traceOnOff:true, traceVerdict, restoreBKeptEvidence:true, renameCancelDeleteAndV6:true, engineeringPaths, confirmations,
       },null,2));
       console.log("Phase 26 Windows native file and independent restart PASS",pid);
       return;
