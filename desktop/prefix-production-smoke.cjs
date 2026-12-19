@@ -505,7 +505,8 @@ async function main() {
       assert.deepEqual(resaved.scheduling,changed.scheduling);
       await dialog("打开",resavedDifference);await settleFile();
       await button("已保存实验");await button("重复文档边界");
-      assert(await js(review+'?.innerText.includes("未复核")'),"resaved mismatch starts unreviewed");
+      const selectedRecord=test("schedule-records")+'.querySelector(\'[aria-pressed="true"]\')';
+      await wait(()=>js(selectedRecord+'?.closest("li").innerText.includes("未复核") && !'+review),"resaved selected record starts unreviewed with no old result");
       await button("按原条件复算");
       await wait(()=>js(test("schedule-record-difference")+'?.innerText==='+JSON.stringify(discrepancy)),"resaved mismatch reproduces exact byte difference");
       assert.deepEqual(JSON.parse(await fs.readFile(changedFile,"utf8")),changed);
