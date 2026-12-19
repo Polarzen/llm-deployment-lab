@@ -3,7 +3,7 @@ const fs = require("node:fs/promises");
 const { mkdtempSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const path = require("node:path");
-const { app, screen } = require("electron");
+const { app, dialog, screen } = require("electron");
 const { start } = require("./main.cjs");
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -113,9 +113,59 @@ async function main() {
       const file=path.join(out,`p26-layout-${width}x${height}-${Math.round(zoom*100)}.png`);
       await fs.writeFile(file,(await wc.capturePage()).toPNG());sizes.push(rowSize);
     }
+    // Full renderer -> preload -> IPC -> Windows filesystem; only the
+    // picker selection is controlled to force a deterministic write failure.
+    win.setSize(1380,900);wc.setZoomFactor(1);
+    const block=path.join(app.getPath("userData"),"blocked.llmlab");
+    await fs.mkdir(block);
+    const marker=path.join(block,"original.txt");
+    await fs.writeFile(marker,"original data");
+    const originalPicker=dialog.showSaveDialog;
+    const fileMenu=q("[aria-controls=workbench-files]");
+    const fileBusy=fileMenu+"?.getAttribute('aria-busy')";
+    const dirty=tid("scheduling-dirty");
+    const review=tid("schedule-record-review");
+    const selectedBefore=await run(review+"?.textContent");
+    const originalList=await run(list+".textContent");
+    const save=async()=>{
+      if(await run(fileMenu+"?.getAttribute('aria-expanded')")!=="true")await click(fileMenu);
+      await click(named("保存 / 另存为"));
+    };
+    let saveFailedPreserved=false, staleSavePreserved=false;
+    try {
+      assert(await run("Boolean("+dirty+")"),"record starts with unpersisted edits");
+      dialog.showSaveDialog=async()=>({canceled:false,filePath:block});
+      await save();
+      await until(fileBusy+"==='false' && "+q(".workbench-announcement")+"?.textContent.includes('previous file was not replaced')","failed filesystem write is shown");
+      assert(await run("Boolean("+dirty+")"),"failed save must not clear the dirty state");
+      assert.equal(await run(review+"?.textContent"),selectedBefore);
+      assert.equal(await run(list+".textContent"),originalList);
+      assert.equal(await fs.readFile(marker,"utf8"),"original data");
+      assert.equal((await fs.readdir(app.getPath("userData"))).some(name=>/^\.llmlab-.*\.tmp$/.test(name)),false);
+      saveFailedPreserved=true;
+
+      const dest=path.join(app.getPath("userData"),"delayed.llmlab");
+      let completeSelection;
+      dialog.showSaveDialog=()=>new Promise(resolve=>{completeSelection=resolve;});
+      await save();
+      await until(fileBusy+"==='true'","save still pending");
+      for(let i=0;!completeSelection&&i<80;i++)await pause(25);
+      assert(completeSelection,"the existing file picker must have been reached");
+      await click(named("重命名"));
+      const rename=q('form[aria-label="重命名记录"] input');
+      await run(`(()=>{const e=${rename};Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(e,"保存期间改名");
+        e.dispatchEvent(new Event("input",{bubbles:true}));})()`);
+      await click(named("确认改名"));
+      await until(list+"?.innerText.includes('保存期间改名')","edit after save start");
+      completeSelection({canceled:false,filePath:dest});
+      await until(fileBusy+"==='false' && "+q(".workbench-announcement")+"?.textContent.includes('已保存')","earlier snapshot written");
+      assert.equal(JSON.parse(await fs.readFile(dest,"utf8")).scheduling.records[0].name,recordName);
+      assert(await run("Boolean("+dirty+") && "+list+"?.innerText.includes('保存期间改名')"),"earlier save response cannot clear later edits");
+      staleSavePreserved=true;
+    } finally { dialog.showSaveDialog=originalPicker; }
     await fs.writeFile(path.join(out,"phase26-layout.json"),JSON.stringify({
       process:process.pid,platform:process.platform,sizes,tabNavigation:keys,shiftTabPrevious:before,
-      keyboardCancelRestoredFocus:true,unicodeInsertion:true,osImeExercised:false,
+      keyboardCancelRestoredFocus:true,saveFailedPreserved,staleSavePreserved,unicodeInsertion:true,osImeExercised:false,
     },null,2));
     console.log("Phase 26 Windows layout and keyboard PASS");
   } finally {win.destroy();}
