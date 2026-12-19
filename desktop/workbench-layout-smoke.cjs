@@ -153,6 +153,74 @@ async function main() {
       const initial=await evidence(tag+"-default");
       const pathCounts={};
       if(!before){
+        const initialState=()=>evalPage("(()=>{const find=s=>document.querySelector(s), value=s=>find(s)?.value;\nconst run=[...document.querySelectorAll(\".workbench-run button\")].find(b=>b.textContent.trim()===\"Run\");\nconst r=run.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;\nreturn {project:value('[aria-label=\"项目名称\"]'),scene:find('[data-testid=scenario-active]').textContent.trim(),\nsummary:find('.workbench-applied small').textContent,status:find('[data-testid=simulation-status]').textContent,\nengine:value('[name=engine]'),model:value('[name=model]'),context:value('[name=context]'),parallel:value('[name=parallel]'),\nlayers:value('[name=gpuLayers]'),precision:value('[name=precision]'),nodes:document.querySelectorAll('.react-flow__node').length,\nedges:document.querySelectorAll('.react-flow__edge').length,events:document.querySelectorAll('.events li').length,\nhistory:find('.diagnosis').dataset.count,revision:find('.diagnosis').dataset.revision,gpu:find('#deployment-ledger').dataset.gpuAllocated,capacities:[...find('#deployment-ledger').querySelectorAll(':scope > div')].map(row=>row.textContent),\nrunHit:!run.disabled&&run.contains(document.elementFromPoint(x,y))};})()");
+        await until("document.querySelectorAll('.react-flow__edge').length===6","reference topology positioned");
+        const observed=await initialState();
+        assert.deepEqual([observed.scene,observed.status,observed.engine,observed.context,observed.parallel,observed.layers,observed.precision],["A","idle","llama.cpp","4096","1","32","fp16"]);
+        assert.match(observed.summary,/合成 GQA\s*·\s*4B/);
+        assert.deepEqual([observed.nodes,observed.edges,observed.events,observed.history,observed.gpu,observed.runHit],[7,6,0,"0","0",true]);
+        assert.equal(observed.project,"单机参考实验");
+        assert.equal(observed.model,"gqa");
+        assert(observed.capacities.some(row=>row.endsWith("0.00 GiB / 8.00 GiB")));
+        assert(observed.capacities.some(row=>row.endsWith("0.00 GiB / 16.00 GiB")));
+        if(w===1380){
+          const timeline="Array.from(document.querySelectorAll('.events li button')).map(b=>b.textContent.trim())";
+          const gpu=q("#deployment-ledger")+".dataset.gpuAllocated";
+          const current=q('[data-testid=scenario-active]')+".textContent.trim()";
+          // Observe idle and paused across multiple 260 ms timer intervals.
+          await pause(600);
+          assert.deepEqual(await initialState(),observed);
+          await mouse(button("Step"),"step from default reference");
+          await status("paused");
+          const first=await evalPage(timeline);
+          assert.equal(first.length,1);
+          await pause(600);
+          assert.deepEqual(await evalPage(timeline),first,"pause does not dispatch a deferred tick");
+          assert.equal(await evalPage(state+".textContent"),"paused");
+          assert.equal(await evalPage(gpu),"0");
+          await mouse(button("Step"),"step exactly one logical event");
+          await until(timeline+".length===2","second event");
+          const second=await evalPage(timeline);
+          assert.deepEqual(second.slice(0,1),first);
+          assert.notEqual(second[0],second[1]);
+          await mouse(button("Resume"),"resume single-stepped simulation");
+          await status("ready");
+          const terminal=await evalPage(timeline);
+          assert.deepEqual(terminal.slice(0,2),second);
+          assert.equal(new Set(terminal).size,terminal.length);
+          assert.equal(await evalPage(gpu),"8536870912");
+          await mouse(button("Stop"),"release reference resources");
+          await status("idle");
+          await until(gpu+"==='0'","stop releases ledger");
+          await mouse(button("Run"),"one activation starts the reference");
+          await status("running");
+          await mouse(button("Pause"),"pause the running reference");
+          await status("paused");
+          const paused=await evalPage(timeline);
+          await pause(600);
+          assert.deepEqual(await evalPage(timeline),paused);
+          assert.equal(await evalPage(state+".textContent"),"paused");
+          await mouse(button("Reset"),"reset the paused reference");
+          await status("idle");
+          await pause(600);
+          assert.deepEqual(await evalPage(timeline),[]);
+          assert.equal(await evalPage(gpu),"0");
+          assert.equal(await evalPage(current),"A");
+          await mouse(button("Run"),"start a new scheduled tick");
+          await status("running");
+          await mouse(button("Reset"),"invalidate an outstanding tick");
+          await status("idle");
+          const resetRevision=await evalPage(q(".diagnosis")+".dataset.revision");
+          await pause(600);
+          assert.equal(await evalPage(q(".diagnosis")+".dataset.revision"),resetRevision);
+          assert.deepEqual(await evalPage(timeline),[]);
+          assert.equal(await evalPage(gpu),"0");
+          pathCounts.runControls={scenario:"A",first,second,paused,terminal,runActivations:1,resetEvents:0,stoppedGpuBytes:0};
+          const renewed=once(wc,"did-finish-load");wc.reload();await renewed;await status("idle");
+        }
+        initial.initialState=observed;
+      }
+      if(!before){
         pathCounts.openDeployment=await press(q('[aria-controls="workbench-deploy"]'),"deployment tab");
         if(zoom===1.25)pathCounts.accessibility=await accessibility();
         if(limit!==null)assert(initial.topRatio<=limit,JSON.stringify({tag,top:initial.topRatio,limit}));
@@ -212,6 +280,9 @@ async function main() {
           await mouse(summary,"visible current diagnosis");
           await until(q("#workbench-diagnosis:not([hidden])"),"visible diagnosis");
         }else await press(q('[aria-controls="workbench-diagnosis"]'),"diagnosis");
+        const historyIds="Array.from(document.querySelectorAll('[data-history]')).map(e=>e.dataset.history)";
+        const historyBeforeBrowse=await evalPage(historyIds);
+        assert.equal(historyBeforeBrowse.length,2);
         await press(q("#compare-repair"),"compare repair");
         await press(q('[data-repair-option="gpuLayers"]'),"GPU layer repair");
         await selectText(q("#repair-layers"),"GPU layers","30");
@@ -238,6 +309,7 @@ async function main() {
         await press(q("#back-event"),"back to diagnosis");
         await until("document.activeElement==="+q("#inspect-event"),"returned to diagnosis origin");
         assert.equal(await evalPage(q("#repair-layers")+".value"),"30");
+        assert.deepEqual(await evalPage(historyIds),historyBeforeBrowse,"event and device inspection cannot replace history");
         await evidence(tag+"-returned");
         await press(q('[aria-controls="workbench-deploy"]'),"edit illegal draft");
         await selectText(field,"illegal equivalent context","0x2000");
@@ -255,7 +327,13 @@ async function main() {
         await until("document.activeElement==="+q("#deployment-ledger"),"actual ledger opens in resource pane");
         await press(button("返回本次修复"),"return from actual ledger");
         await until("document.activeElement==="+q("#repair-runtime-ledger"),"repair source restored");
+        const historyAfterRepair=await evalPage(historyIds);
+        assert.equal(historyAfterRepair.length,2);
+        assert.equal(historyAfterRepair[0],historyBeforeBrowse[1]);
         await press(button("Stop"),"stop model");
+        await status("idle");
+        assert.deepEqual(await evalPage(historyIds),historyAfterRepair);
+        assert.equal(await evalPage(q("#compare-repair")+"===null"),true,"historical failure alone cannot offer repair");
         await press(q("#restore-repair"),"request restore");
         await press(q("#confirm-restore-repair"),"restore the original configuration");
         await status("idle");
@@ -263,7 +341,11 @@ async function main() {
         await press(button("Run"),"rerun original configuration");
         await status("failed");
         assert.match(await evalPage(q("#outcome")+"?.textContent"),/483,807,232/);
-        result.repair={device,gpuBytes:8506632960,restored:true,originalFailure:true};
+        const historyAfterRerun=await evalPage(historyIds);
+        assert.equal(historyAfterRerun.length,2);
+        assert.equal(historyAfterRerun[0],historyAfterRepair[1]);
+        assert.notEqual(historyAfterRerun[1],historyAfterRepair[1]);
+        result.repair={device,gpuBytes:8506632960,restored:true,originalFailure:true,history:{beforeBrowse:historyBeforeBrowse,afterRepair:historyAfterRepair,afterRerun:historyAfterRerun}};
         if(w===1380&&!restart){
           await press(button("Reset"),"isolate Shell continuity test"); await status("idle");
           const revision=q(".diagnosis")+".dataset.revision", revisionBefore=Number(await evalPage(revision));
