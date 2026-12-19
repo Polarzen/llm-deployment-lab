@@ -257,37 +257,36 @@ export function decodeExperiment(text: string): Experiment {
   };
 }
 export function projectWriteSchema(project: Experiment, includeTrace?: boolean): 2 | 3 | 4 | 5 | 6 {
-  const scenes = [project.a, project.b];
-  const trace = (scene: Scenario | undefined) =>
+  return scenesWriteSchema([project.a, ...(project.b ? [project.b] : [])], includeTrace);
+}
+
+function scenesWriteSchema(scenes: Scenario[], includeTrace?: boolean): 2 | 3 | 4 | 5 | 6 {
+  const trace = (scene: Scenario) =>
     includeTrace === false
       ? undefined
-      : includeTrace === true && scene?.workspace.lastRun
+      : includeTrace === true && scene.workspace.lastRun
         ? runTraceVersion(scene.workspace.lastRun)
-        : scene?.importedTrace?.versions.schemaVersion;
+        : scene.importedTrace?.versions.schemaVersion;
   if (
     scenes.some(
       (scene) =>
-        (scene?.workspace.snapshot.deployment?.sharedPrefixTokens ?? 0) > 0 || trace(scene) === 5,
+        (scene.workspace.snapshot.deployment?.sharedPrefixTokens ?? 0) > 0 || trace(scene) === 5,
     )
   )
     return 6;
   if (
-    scenes.some(
-      (scene) =>
-        scene && (architectureSchemaNeeded(scene.workspace.snapshot) || trace(scene) === 4),
-    )
+    scenes.some((scene) => architectureSchemaNeeded(scene.workspace.snapshot) || trace(scene) === 4)
   )
     return 5;
   if (
     scenes.some(
-      (scene) => isNewEngine(scene?.workspace.snapshot.deployment?.engine) || trace(scene) === 3,
+      (scene) => isNewEngine(scene.workspace.snapshot.deployment?.engine) || trace(scene) === 3,
     )
   )
     return 4;
   return scenes.some(
     (scene) =>
-      scene &&
-      (scene.workspace.snapshot.resourceProfile || scene.teachingManifest || trace(scene) === 2),
+      scene.workspace.snapshot.resourceProfile || scene.teachingManifest || trace(scene) === 2,
   )
     ? 3
     : 2;
@@ -358,7 +357,7 @@ export function copyBaseline(project: Experiment): Experiment {
     throw new Error("Stop A and any existing B before copying");
   const clone = restoreScenario(
     scenarioInput(project, project.a, false),
-    isNewEngine(a.deployment?.engine) ? 4 : a.resourceProfile || project.a.teachingManifest ? 3 : 2,
+    scenesWriteSchema([project.a], false),
   );
   project.a.workspace.freezeInputs();
   return { ...project, b: clone, active: "B" };
