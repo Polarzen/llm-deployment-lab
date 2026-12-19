@@ -62,3 +62,7 @@ Phase 7 已经通过 PR #8 合入（`a5be4d3`）。`cff6f7b` 是独立的课堂�
 ## Phase 25：工作台体验整合
 
 面向工作台上的部署导航、草稿与正式状态、诊断和资源往返。以 [完整 GOAL](PHASE_25_GOAL.zh-CN.md)、[操作手册](../PHASE_25_EXPERIMENTS.md) 及 [实测记录](../PHASE_25_TEST_REPORT.md) 为准。
+
+## Phase 26 · 实验保存与复现
+
+由用户主动收录并在工程 v7 写盘；以历史资源事实独立复算，也可预检后把输入带到当前场景。参见[完整 GOAL](PHASE_26_GOAL.zh-CN.md)、[实验手册](../PHASE_26_EXPERIMENTS.md)和[验收报告](../PHASE_26_TEST_REPORT.md)。

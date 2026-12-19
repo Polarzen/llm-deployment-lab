@@ -11,6 +11,7 @@ const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const scheduling = process.argv.includes("--scheduling");
 const repairing = process.argv.includes("--repair-options");
 const workbench = process.argv.includes("--workbench");
+const reproduction = process.argv.includes("--reproduction");
 
 async function main() {
   assert.equal(process.platform, "win32");
@@ -24,7 +25,7 @@ async function main() {
   await new Promise((resolve) => server.close(resolve));
   const launchDesktop = () => spawn("cmd.exe", ["/d", "/c", 'npm.cmd run desktop -- --user-data-dir="'+dir+'" --remote-debugging-port='+port], { stdio:"ignore", windowsHide:true });
   let launch = launchDesktop();
-  const deadline=setTimeout(()=>{console.error('Production validation timed out');process.exitCode=1;launch.kill();socket?.close();},90000);
+  const deadline=setTimeout(()=>{console.error('Production validation timed out');process.exitCode=1;launch.kill();socket?.close();},reproduction?150000:90000);
   let socket, pid;
   try {
     async function wait(test, label) {
@@ -73,7 +74,7 @@ async function main() {
       const revealed=await reveal('Array.from(document.querySelectorAll("button")).find(e=>e.textContent.trim()==='+JSON.stringify(label)+')');
       const node='Array.from(document.querySelectorAll("button")).find(e=>!e.disabled&&e.getClientRects().length&&e.innerText.trim()==='+JSON.stringify(label)+')';
       await wait(()=>js('Boolean('+node+')'),label);
-      if(!workbench){await js('void ('+node+').click()');return;}
+      if(!workbench&&!(reproduction&&["打开","保存 / 另存为","参考实验"].includes(label))){await js('void ('+node+').click()');return;}
       const point=await js("(()=>{const b="+node+";b.scrollIntoView({block:'nearest',inline:'nearest'});const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;return b.contains(document.elementFromPoint(x,y))?{x,y}:null})()");
       assert(point,"visible native pointer target: "+label);
       for(const type of ["mousePressed","mouseReleased"])await cdp("Input.dispatchMouseEvent",{type,...point,button:"left",clickCount:1});
@@ -322,6 +323,114 @@ async function main() {
     await input("engine","sglang");
     await button("定位登记操作系统"); await button("登记 sglang"); await button("返回推理框架");
     await input("model","lab:moe-mla-4b");await input("context",8192);await input("parallel",scheduling?3:2);
+    if (reproduction) {
+      const test = id => 'document.querySelector("[data-testid='+id+']")';
+      const schedule = test("request-scheduling");
+      const hasActive = 'Boolean('+test("prefill-result")+'||'+test("scheduling-result")+')';
+      const from = (root, id) => root+'?.querySelector("[data-testid='+id+']")';
+      const setLabel = async (label,value) => {
+        const node='document.querySelector('+JSON.stringify('[aria-label="'+label+'"]')+')';
+        await js(`(()=>{const e=${node};const p=e instanceof HTMLSelectElement?HTMLSelectElement.prototype:HTMLInputElement.prototype;
+          Object.getOwnPropertyDescriptor(p,"value").set.call(e,${JSON.stringify(String(value))});
+          e.dispatchEvent(new Event(e instanceof HTMLSelectElement?"change":"input",{bubbles:true}));})()`);
+        await wait(()=>js(node+'.value==='+JSON.stringify(String(value))),label);
+      };
+      const toggleSchedule=async()=>{
+        if(!await js(schedule+'.open'))await js('void '+schedule+'.querySelector("summary").click()');
+      };
+      const settleFile=()=>wait(()=>js("document.querySelector('[aria-controls=workbench-files]')?.getAttribute('aria-busy')==='false'"),"native project operation complete");
+      const readFile=target=>wait(async()=>{try{return await fs.readFile(target,"utf8");}catch(e){if(e.code==="ENOENT")return null;throw e;}},target);
+      const saveRecord=async name=>{
+        await button("保存实验");await setLabel("实验名称",name);await button("收录到工程");
+        await wait(()=>js(test("schedule-records")+'?.innerText.includes('+JSON.stringify(name)+')'),"record "+name);
+        await wait(()=>js('Boolean('+test("scheduling-dirty")+')'),"pending write");
+      };
+      const pressure=async (id,bytes)=>{
+        const panel=test("fault-panel");
+        await reveal(panel);
+        if(!await js(panel+'.open'))await js('void '+panel+'.querySelector("summary").click()');
+        await input("faultId",id);await input("faultParameter",bytes);await button("添加虚拟故障");
+        await wait(()=>js('Boolean(document.querySelector('+JSON.stringify('[data-fault-id="'+id+'"]')+'))'),"virtual pressure "+bytes);
+      };
+      await input("sharedPrefixTokens",384);
+      await button("应用部署");
+      await wait(()=>js(summary+'?.dataset.prefix==="384"'),"applied batch configuration");
+      await toggleSchedule();
+      await button("载入四请求示例");await button("比较调度");
+      await wait(()=>js(test("schedule-fixed")+'?.dataset.last==="6"'),"batch result");
+      await button("退出并清空实验");
+      const legacy=path.join(dir,"phase26-legacy.llmlab");
+      await dialog("保存 / 另存为",legacy);
+      const legacyData=JSON.parse(await readFile(legacy));
+      assert.equal(legacyData.schemaVersion,6);assert.equal(legacyData.scheduling,undefined);
+      await settleFile();
+      await toggleSchedule();await button("载入四请求示例");await button("比较调度");
+      await saveRecord("批次四请求");
+
+      await input("parallel",3);await input("sharedPrefixTokens",0);await button("应用部署");
+      await button("重新读取部署");
+      await setLabel("对照视角","prefill");await button("载入三请求示例");await setLabel("实验公共前缀",0);
+      await button("比较调度");
+      await wait(()=>js(test("prefill-chunked")+'?.dataset.last==="5"'),"prefill result");
+      await button("下一步");await button("下一步");
+      await saveRecord("预填充预算");
+
+      await input("parallel",2);await input("sharedPrefixTokens",384);await button("应用部署");
+      await pressure("phase26-limit",589492224);
+      await button("重新读取部署");
+      await setLabel("对照视角","prefill");await setLabel("预填充比较对象","reuse");await button("载入重复文档示例");
+      await button("比较调度");
+      await wait(()=>js(from(test("prefill-result"),"prefill-warm")+'?.dataset.last==="7"'),"exact-capacity reuse");
+      assert.equal(await js(from(test("prefill-result"),"prefill-warm")+'.dataset.peak'),"8000442368");
+      await saveRecord("重复文档边界");
+      await shot("saved", "[data-testid=schedule-records]", "p26-production-");
+      await dialog("保存 / 另存为",file,true);await settleFile();
+      assert(await js('Boolean('+test("scheduling-dirty")+')'));
+      await assert.rejects(fs.access(file),(e)=>e.code==="ENOENT");
+
+      await pressure("phase26-extra-byte",1);
+      await button("载入到当前场景");
+      await wait(()=>js(test("schedule-load-confirm")+'?.innerText.includes("8,000,442,367")'),"exact 1-byte source difference");
+      await button("按原条件复算");
+      const review=test("schedule-record-review");
+      await wait(()=>js(from(review,"prefill-warm")+'?.dataset.last==="7"'),"historical isolation");
+      await button("取消替换");await button("载入到当前场景");await button("确认载入");
+      assert.equal(await js(hasActive),false);
+      await button("比较调度");
+      await wait(()=>js(from(test("prefill-result"),"prefill-warm")+'?.dataset.last==="9"'),"current result at minus one byte");
+      await saveRecord("少一字节");
+      await dialog("保存 / 另存为",file);await settleFile();
+      const data=await readFile(file), project=JSON.parse(data);
+      assert.equal(project.schemaVersion,7);assert.equal(project.baseSchemaVersion,6);
+      assert.deepEqual(project.scheduling.records.map(row=>row.expected.right.summary.last),[4,5,7,9]);
+
+      const firstPid=pid;
+      await cdp("Browser.close").catch(error=>{if(error.message!=="Production DevTools connection closed")throw error;});
+      await wait(()=>{try{process.kill(firstPid,0);return false;}catch(error){if(error.code==="ESRCH")return true;throw error;}},"first reproduction process exit");
+      launch=launchDesktop();pid=undefined;await connect();
+      assert.notEqual(pid,firstPid);
+      await dialog("打开",file);await settleFile();
+      assert.equal(await js(hasActive),false);
+      await button("已保存实验");
+      await wait(()=>js(test("schedule-records")+'?.innerText.match(/未复核/g)?.length===4'),"all records unreviewed on disk read");
+      const results=[];
+      for(const [name,side,end] of [["批次四请求","schedule-continuous",4],["预填充预算","prefill-chunked",5],["重复文档边界","prefill-warm",7],["少一字节","prefill-warm",9]]){
+        await button(name);await button("按原条件复算");
+        await wait(()=>js(from(review,side)+'?.dataset.last==='+JSON.stringify(String(end))),"reopened "+name);
+        assert(await js(review+'?.innerText.includes("已复核一致")'));
+        results.push({name,end});
+      }
+      assert.equal(await js(hasActive),false);
+      assert.equal(await fs.readFile(file,"utf8"),data);
+      await shot("reopened", "[data-testid=schedule-record-review]", "p26-production-");
+      await fs.writeFile(path.join(out,"phase26-production.json"),JSON.stringify({
+        entry:"npm.cmd run desktop", platform:process.platform, pids:[firstPid,pid],
+        nativeDialogs:true, savedSize:Buffer.byteLength(data), afterRestart:results,
+        noActiveRun:true, beforeReviewUnreviewed:true, originalFileUnchanged:true, engineeringPaths,
+      },null,2));
+      console.log("Phase 26 Windows native file and independent restart PASS",pid);
+      return;
+    }
     if (scheduling) {
       const panel = 'document.querySelector("[data-testid=request-scheduling]")';
       const result = 'document.querySelector("[data-testid=scheduling-result]")';
