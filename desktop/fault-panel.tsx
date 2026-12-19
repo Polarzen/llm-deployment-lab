@@ -20,6 +20,9 @@ export function FaultPanel({workspace,snapshot,busy}: {
   busy: boolean;
 }) {
   const [message,setMessage] = useState("");
+  const [acceptedDraft,setAcceptedDraft] = useState<string>();
+  const [touched,setTouched] = useState(false);
+  const initialTarget=snapshot.devices.find(device=>device.kind==="gpu")?.id??"";
   const [kind,setKind] = useState<(typeof faultKinds)[number]>("vram-pressure");
   const [preview,setPreview] = useState<ReturnType<typeof previewFaultDisable>>();
   const targetKind = kind==="ram-pressure"?"ram":kind==="metadata-missing"?"model":kind==="engine-conflict"?"engine":"gpu";
@@ -28,16 +31,17 @@ export function FaultPanel({workspace,snapshot,busy}: {
     const outcome = workspace.dispatch({...input,id:crypto.randomUUID(),source:"GUI",expectedRevision:revision});
     setMessage(outcome.ok?"虚拟故障计划已更新，未启动模拟":outcome.message);
     setPreview(undefined);
+    return outcome.ok;
   };
   const error = (problem:unknown) => setMessage(problem instanceof Error?problem.message:"虚拟故障操作失败");
   return <details className="fields divider" data-testid="fault-panel">
     <summary>故障实验 · Simulation</summary>
-    <form className="fields" onSubmit={event=>{
+    <form className="fields" data-fault-draft={touched?(acceptedDraft??JSON.stringify(["vram-pressure","",initialTarget,""])):undefined} onChange={()=>setTouched(true)} onSubmit={event=>{
       event.preventDefault();
       const fields = new FormData(event.currentTarget);
       const value = String(fields.get("faultParameter")??"");
       try {
-        act({type:"PUT_FAULT",fault:makeFault(kind,String(fields.get("faultId")??""),String(fields.get("faultTarget")??""),value||undefined)});
+        if(act({type:"PUT_FAULT",fault:makeFault(kind,String(fields.get("faultId")??""),String(fields.get("faultTarget")??""),value||undefined)})){setAcceptedDraft(JSON.stringify([fields.get("faultKind"),fields.get("faultId"),fields.get("faultTarget"),value]));setTouched(false);}
       } catch (problem) {error(problem);}
     }}>
       <label>故障类型<select name="faultKind" value={kind} onChange={event=>setKind(event.target.value as typeof kind)}>{faultKinds.map(value=><option key={value} value={value}>{names[value]}</option>)}</select></label>

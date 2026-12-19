@@ -1,4 +1,4 @@
-import React,{useRef,useState} from "react";
+import React,{useEffect,useRef,useState} from "react";
 import {compareScheduling,referenceRequests,scheduleAt,waitingIntervals,schedulingRule,schedulingSource,SchedulingInputError,sameArrivalNeighbor,
   type RequestRow,type Schedule,type ScheduleBill,type SchedulingComparison,type SchedulingSource} from "../src/request-scheduling.ts";
 import {comparePrefill,comparePrefixReuse,prefixReuseReference,prefixReuseRule,prefillAt,prefillReference,prefillRule,prefillWaits,type PrefillRun,type PrefillComparison} from "../src/prefill-scheduling.ts";
@@ -141,9 +141,11 @@ function PrefillSide({run,step,end,selected,select,jump,comparisonSide}:{run:Pre
   </section>;
 }
 
-export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,returnToDeployment}:{snapshot:WorkspaceSnapshot;scene:string;workspace:string;draftPending:boolean;returnToDeployment:()=>void}){
+export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,openRequest,returnToDeployment}:{snapshot:WorkspaceSnapshot;scene:string;workspace:string;draftPending:boolean;openRequest:number;returnToDeployment:(origin:HTMLButtonElement)=>void}){
   const entry=useRef<HTMLElement>(null), sequence=useRef(0), visited=useRef(false);
   const [open,setOpen]=useState(false);
+  const lastOpenRequest=useRef(openRequest);
+  useEffect(()=>{if(lastOpenRequest.current!==openRequest){lastOpenRequest.current=openRequest;setOpen(true);}},[openRequest]);
   const read=()=>{try{return {source:schedulingSource(snapshot),problem:"",revision:snapshot.revision}}catch(error){return {source:null,problem:error instanceof Error?error.message:String(error),revision:snapshot.revision}}};
   const [origin,setOrigin]=useState<{source:SchedulingSource|null;problem:string;revision:number}>(read);
   const [draft,setDraft]=useState<Draft[]>([]);
@@ -217,7 +219,7 @@ export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,re
     {source&&<details><summary>来源账单</summary>GPU {source.device??"未知"} · 总容量 {n(source.gpuCapacity)} B · 预留 {n(source.gpuReserved)} B · 其他占用 {n(source.gpuOther)} B · 生效压力 {n(source.gpuPressure)} B</details>}
     {(stale||origin.problem)&&<p role="status">{stale?"部署来源已变化，旧结果失效；请重新读取。":origin.problem}</p>}
     <div className="row">
-      <button type="button" onClick={refresh}>重新读取部署</button><button type="button" onClick={returnToDeployment}>定位部署设置</button>
+      <button type="button" onClick={refresh}>重新读取部署</button><button type="button" data-testid="schedule-locate-deployment" onClick={e=>returnToDeployment(e.currentTarget)}>定位部署设置</button>
       <button type="button" data-testid="schedule-exit" onClick={()=>{reset();setMode("batch");setPrefillView("classic");visited.current=false;setOpen(false);entry.current?.focus();}}>退出并清空实验</button>
     </div>
     <label>对照视角 <select aria-label="对照视角" value={mode} onChange={e=>{setMode(e.target.value==="prefill"?"prefill":"batch");invalidate();}}>

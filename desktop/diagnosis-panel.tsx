@@ -21,6 +21,7 @@ const labels: Record<string, string> = {
   MODEL_METADATA_MISSING: "模型元数据缺失",
   SIMULATED_SERVICE_READY: "模拟服务就绪",
 };
+export function diagnosisCaption(type: string) { return labels[type] ?? type; }
 type Account = Diagnosis["accounts"][number];
 export type Link = Pick<Diagnosis["events"][number], "ids" | "edges"> & { software?: string };
 export function focusControl(selector: string) {
@@ -232,14 +233,16 @@ export function DiagnosisPanel({
   connect,
   repairCapacity,
   compareRepair,
+  showResourceRules,
 }: {
   snapshot: WorkspaceSnapshot;
   history: Diagnosis[];
   locate: (l: Link, origin:HTMLElement) => void;
   inspect: (id: number, origin:HTMLElement) => void;
-  connect: (m: NonNullable<StartIssue["missing"]>) => void;
+  connect: (m: NonNullable<StartIssue["missing"]>, origin: HTMLElement) => void;
   repairCapacity?: (origin: HTMLElement) => void;
   compareRepair?: () => void;
+  showResourceRules: () => void;
 }) {
   const [expanded, toggle] = React.useState(false);
   const plan = snapshot.deployment,
@@ -287,7 +290,7 @@ export function DiagnosisPanel({
                   )}
                 </Identity>
               </p>
-              <button id="repair-link" onClick={() => connect(issue.missing!)}>
+              <button id="repair-link" onClick={e => connect(issue.missing!,e.currentTarget)}>
                 预选连接端点
               </button>
             </>
@@ -302,7 +305,7 @@ export function DiagnosisPanel({
           className={run.status === "failed" ? "warn" : ""}
         >
           <strong>
-            运行 {run.serial} · {labels[end.type] ?? end.type}
+            运行 {run.serial} · {diagnosisCaption(end.type)}
             {account?.margin != null && account.margin < 0 && "，还差 " + bytes(-account.margin)}
           </strong>
           <div>
@@ -365,7 +368,7 @@ export function DiagnosisPanel({
             {run.accounts.map((a) => (
               <Bill key={a.pool} run={run} account={a} />
             ))}
-            <button onClick={() => focusControl("[data-testid=resource-evidence] summary")}>
+            <button onClick={showResourceRules}>
               资源规则与缺项
             </button>
           </details>
