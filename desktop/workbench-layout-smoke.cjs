@@ -162,6 +162,42 @@ async function main() {
     assert.equal(await evalPage(revision),beforeRevision);
     return observed;
   }
+  async function checkSectionRoutes(){
+    const section=id=>q("#workbench-"+id);
+    const toggle=id=>q('[aria-controls="workbench-'+id+'"]');
+    const visible=async id=>until(section(id)+" && !"+section(id)+".hidden",id+" visible");
+    const go=async id=>{await mouse(toggle(id),"select "+id+" partition");await visible(id);};
+    const revision=q(".diagnosis")+".dataset.revision";
+    const original=await evalPage(revision);
+    const routeMatrix=[];
+    const partitions=["device","deploy","diagnosis","resources"];
+    for(const [fromIndex,from] of partitions.entries()){
+      for(const [toIndex,to] of partitions.entries()){
+        if(from===to)continue;
+        await go(from);
+        await go(to);
+        await go(from);
+        await until("document.activeElement==="+toggle(from),"pointer start on same source "+from);
+        const modifiers=toIndex<fromIndex?["shift"]:[];
+        const steps=[],focus=[from];
+        for(let i=fromIndex;i!==toIndex;){
+          i+=Math.sign(toIndex-fromIndex);
+          key("Tab",modifiers);
+          steps.push(modifiers.length?"Shift+Tab":"Tab");
+          await until("document.activeElement==="+toggle(partitions[i]),"section focus "+partitions[i]);
+          focus.push(partitions[i]);
+        }
+        key("Space");
+        await visible(to);
+        assert.equal(await evalPage(toggle(to)+".getAttribute('aria-pressed')"),"true");
+        assert.equal(await evalPage(section(to)+".querySelector('h2,h3')?.getClientRects().length>0"),true);
+        routeMatrix.push({from,to,pointerActivations:1,keyboardActivations:1,keys:[...steps,"Space"],focus});
+      }
+    }
+    await go("device");
+    assert.equal(await evalPage(revision),original);
+    return routeMatrix;
+  }
   async function checkSectionRetention(){
     const section=id=>q("#workbench-"+id);
     const toggle=id=>q('[aria-controls="workbench-'+id+'"]');
@@ -327,6 +363,17 @@ async function main() {
           // Observe idle and paused across multiple 260 ms timer intervals.
           await pause(600);
           assert.deepEqual(await initialState(),observed);
+          await press(button("Run"),"Run directly from the default reference by keyboard");
+          await status("running");
+          await status("ready");
+          assert.equal(await evalPage(gpu),"8536870912");
+          await press(button("Stop"),"stop the keyboard-started reference run");
+          await status("idle");
+          const firstReset=once(wc,"did-finish-load");wc.reload();await firstReset;
+          await status("idle");
+          await until("document.querySelectorAll('.react-flow__edge').length===6","fresh baseline after keyboard-only Run");
+          assert.deepEqual(await initialState(),observed);
+          pathCounts.defaultKeyboardRun={activations:1,actualAllocationBytes:8536870912};
           await mouse(button("Step"),"step from default reference");
           await status("paused");
           const first=await evalPage(timeline);
@@ -379,6 +426,8 @@ async function main() {
         if(w===1040&&zoom===1){
           pathCounts.sections=await checkSectionRetention();
           const renewed=once(wc,"did-finish-load");wc.reload();await renewed;await status("idle");
+          pathCounts.sectionRoutes=await checkSectionRoutes();
+          const reset=once(wc,"did-finish-load");wc.reload();await reset;await status("idle");
         }
       }
       if(!before){
@@ -581,9 +630,13 @@ async function main() {
           await until("!"+schedule+".open","keyboard schedule collapsed");
           await press(button("跳到事件"),"jump from workbench to event timeline");
           await until("document.activeElement==="+q('[data-testid="timeline"] h2'),"visible timeline keyboard heading");
-          await tabTo(q('[data-testid="timeline"] select[aria-label="严重性"]'),"interact with timeline filter");
+          const eventFilter=q('[data-testid="timeline"] select[aria-label="严重性"]');
+          await tabTo(eventFilter,"interact with timeline filter");
+          await mouse(eventFilter,"select visible event timeline filter directly");
+          await until("document.activeElement==="+eventFilter,"timeline pointer leaves filter operable");
+          key("Escape");
           assert.equal(await evalPage(revision),navBefore);
-          result.mousePaths={tools:mousePaths,scheduling:{in:1,out:1},disabledReasons:true,backgroundInert:true,revisionUnchanged:true};
+          result.mousePaths={tools:mousePaths,scheduling:{in:1,out:1},timeline:{in:1},disabledReasons:true,backgroundInert:true,revisionUnchanged:true};
           result.keyboardPaths={tools:keyboardPaths,scheduling:{in:1,out:1},timeline:{in:1}};
           // The native file/replacement prompts are separately covered in the production test.
           await evalPage("window.__originalConfirm=window.confirm; window.confirm=()=>true; document.querySelector('.xterm').dataset.previousProject='yes'");

@@ -82,13 +82,14 @@ async function main() {
     async function engineeringKey(label) {
       const focus=[];
       const sendKey=async (name,code)=>{
-        for(const type of ["rawKeyDown","keyUp"])await cdp("Input.dispatchKeyEvent",{type,key:name,code:name,windowsVirtualKeyCode:code,nativeVirtualKeyCode:code});
+        const key=name==="Space"?" ":name;
+        for(const type of ["rawKeyDown","keyUp"])await cdp("Input.dispatchKeyEvent",{type,key,code:name,windowsVirtualKeyCode:code,nativeVirtualKeyCode:code});
       };
       async function navigate(expression){
         for(let i=0;i<160;i++){
           const target=await js("(()=>{const a=document.activeElement;return {reached:a==="+expression+",label:a?.id||a?.name||a?.getAttribute('aria-label')||a?.innerText?.trim()?.slice(0,40)||a?.tagName};})()");
           focus.push(target.label);
-          if(target.reached){await sendKey("Enter",13);return;}
+          if(target.reached){await sendKey("Space",32);return;}
           await sendKey("Tab",9);
         }
         throw new Error("Cannot reach engineering command by keyboard: "+label);
@@ -101,7 +102,7 @@ async function main() {
         count++;
       }
       const item="Array.from(document.querySelectorAll('#workbench-files button')).find(e=>!e.disabled&&e.getClientRects().length&&e.textContent.trim()==="+JSON.stringify(label)+")";
-      // Do not await the renderer after the final Enter: it may be stopped by a native modal.
+      // Do not await the renderer after the final Space: it may be stopped by a native modal.
       await navigate(item);
       engineeringPaths.push({label,method:"keyboard",activationCount:count,focus});
     }

@@ -590,6 +590,7 @@ function App(){
       <aside className="panel" id="inspector">
         <nav className="workbench-sections" aria-label="工作台分区">{([["device","设备"],["deploy","部署"],["diagnosis","诊断"],["resources","资源"]] as const).map(([id,label])=><button key={id} type="button" aria-controls={"workbench-"+id} aria-pressed={section===id} onClick={()=>showSection(id)}>{label}</button>)}</nav>
         <div key={"diagnosis-section-"+configSession} className="workbench-section" id="workbench-diagnosis" data-workbench-section="diagnosis" hidden={section!=="diagnosis"} inert={section!=="diagnosis"}>
+        <h2>部署诊断</h2>
         <DiagnosisPanel key={configSession} snapshot={snapshot} history={history} locate={locate} showResourceRules={()=>showSection("resources","[data-testid=resource-evidence] summary")}
           compareRepair={repairTarget ? ()=>{
             const next=openRepairComparison(workspace);
