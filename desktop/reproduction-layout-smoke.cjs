@@ -163,9 +163,34 @@ async function main() {
       assert(await run("Boolean("+dirty+") && "+list+"?.innerText.includes('保存期间改名')"),"earlier save response cannot clear later edits");
       staleSavePreserved=true;
     } finally { dialog.showSaveDialog=originalPicker; }
+    // Keep the real IPC and filesystem read; delay only the picker result
+    // until the active scene has changed. An obsolete result must not even ask
+    // to replace the newly selected workspace.
+    const originalOpenPicker=dialog.showOpenDialog;
+    try {
+      await click(named("冻结 A 并复制 B"));
+      const scenario=tid("scenario-active");
+      await until(scenario+"?.textContent.startsWith('B')","copied B is active");
+      let finishOpen;
+      dialog.showOpenDialog=()=>new Promise(resolve=>{finishOpen=resolve;});
+      if(await run(fileMenu+"?.getAttribute('aria-expanded')")!=="true")await click(fileMenu);
+      await click(named("打开"));
+      for(let i=0;!finishOpen&&i<80;i++)await pause(25);
+      assert(finishOpen,"native project picker was reached");
+      await click(named("场景 A"));
+      await until(scenario+"?.textContent.startsWith('A')","switched to frozen A while opening");
+      await run("window.__unexpectedReplacementPrompts=0;window.confirm=()=>{window.__unexpectedReplacementPrompts++;return true;};");
+      const pathBefore=await fs.readFile(path.join(app.getPath("userData"),"delayed.llmlab"));
+      finishOpen({canceled:false,filePaths:[path.join(app.getPath("userData"),"delayed.llmlab")]});
+      await until(fileBusy+"==='false'","obsolete file open completed");
+      assert.equal(await run("window.__unexpectedReplacementPrompts"),0);
+      assert(await run(scenario+"?.textContent.startsWith('A')"),"obsolete file must not replace active A");
+      assert(await run("Boolean("+dirty+")"),"scene switch and obsolete open must preserve unsaved record");
+      assert.deepEqual(await fs.readFile(path.join(app.getPath("userData"),"delayed.llmlab")),pathBefore);
+    } finally { dialog.showOpenDialog=originalOpenPicker; }
     await fs.writeFile(path.join(out,"phase26-layout.json"),JSON.stringify({
       process:process.pid,platform:process.platform,sizes,tabNavigation:keys,shiftTabPrevious:before,
-      keyboardCancelRestoredFocus:true,saveFailedPreserved,staleSavePreserved,unicodeInsertion:true,osImeExercised:false,
+      keyboardCancelRestoredFocus:true,saveFailedPreserved,staleSavePreserved,staleOpenPreserved:true,unicodeInsertion:true,osImeExercised:false,
     },null,2));
     console.log("Phase 26 Windows layout and keyboard PASS");
   } finally {win.destroy();}
