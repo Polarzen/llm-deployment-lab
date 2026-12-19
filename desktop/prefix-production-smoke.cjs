@@ -23,7 +23,15 @@ async function main() {
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const port = server.address().port;
   await new Promise((resolve) => server.close(resolve));
-  const launchDesktop = () => spawn("cmd.exe", ["/d", "/c", 'npm.cmd run desktop -- --user-data-dir="'+dir+'" --remote-debugging-port='+port], { stdio:"ignore", windowsHide:true });
+  const applicationLog=[];
+  const launchDesktop = () => {
+    const child=spawn("cmd.exe", ["/d", "/c", 'npm.cmd run desktop -- --user-data-dir="'+dir+'" --remote-debugging-port='+port],
+      { stdio:reproduction?["ignore","pipe","pipe"]:"ignore", windowsHide:true });
+    for(const stream of [child.stdout,child.stderr]){
+      stream?.on("data",chunk=>{applicationLog.push(String(chunk));if(applicationLog.length>100)applicationLog.shift();});
+    }
+    return child;
+  };
   let launch = launchDesktop();
   const deadline=setTimeout(()=>{console.error('Production validation timed out');process.exitCode=1;launch.kill();socket?.close();},reproduction?210000:90000);
   let socket, pid;
@@ -457,7 +465,12 @@ async function main() {
       const closeClean="& {\n"+closeScript+"\n} -Owner "+pid+" -CloseClean";
       const cleanClose=await exec("powershell.exe",["-NoProfile","-EncodedCommand",Buffer.from(closeClean,"utf16le").toString("base64")],{timeout:10000});
       assert.match(cleanClose.stdout,/Native clean close: posted Close/);
-      await wait(()=>{try{process.kill(firstPid,0);return false;}catch(error){if(error.code==="ESRCH")return true;throw error;}},"first reproduction process exit");
+      try {
+        await wait(()=>{try{process.kill(firstPid,0);return false;}catch(error){if(error.code==="ESRCH")return true;throw error;}},"first reproduction process exit");
+      } catch (error) {
+        console.error("Production close state", await js('({dirty:!!document.querySelector("[data-testid=scheduling-dirty]"),busy:document.querySelector("[aria-controls=workbench-files]")?.getAttribute("aria-busy")})').catch(()=>null),applicationLog.join("").slice(-4500));
+        throw error;
+      }
       launch=launchDesktop();pid=undefined;await connect();
       assert.notEqual(pid,firstPid);
       await dialog("打开",legacy);await settleFile();

@@ -1,14 +1,9 @@
 const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("projectFiles", Object.freeze({
-  onCloseStateRequest: (isDirty) => {
-    if (typeof isDirty !== "function") throw new TypeError("Invalid project close callback");
-    const answer = (_event, requestId) => {
-      const dirty = isDirty();
-      if (typeof requestId === "string" && typeof dirty === "boolean")
-        ipcRenderer.send("project:close-state", requestId, dirty);
-    };
-    ipcRenderer.on("project:request-close-state", answer);
-    return () => { ipcRenderer.removeListener("project:request-close-state", answer); };
+  setSchedulingDirty: (dirty) => {
+    if (typeof dirty !== "boolean") throw new TypeError("Invalid scheduling dirty flag");
+    if (ipcRenderer.sendSync("project:scheduling-dirty", dirty) !== true)
+      throw new Error("Scheduling close guard did not accept the flag");
   },
   open: () => ipcRenderer.invoke("project:open"),
   save: (content) => {
