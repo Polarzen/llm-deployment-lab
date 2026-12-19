@@ -688,6 +688,9 @@ async function run() {
     const selectDevice = async kind => {
       await js("void "+el(".react-flow__node:has([data-role="+kind+"])")+".click()");
       await waitAttr("#located","data-selected",ids[kind]);
+      // Canvas selection also queues focus on the inspector. Do not race the
+      // real locator focus when the next step starts editing the new device.
+      await focusIs("#located");
     };
     const capacityRevision = await revision();
     await open();

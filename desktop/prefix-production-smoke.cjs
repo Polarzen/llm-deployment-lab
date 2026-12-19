@@ -80,10 +80,15 @@ async function main() {
       if(["打开","保存 / 另存为","参考实验"].includes(label))engineeringPaths.push({label,method:"pointer",activationCount:revealed?2:1,selections:revealed?["工程",label]:[label]});
     }
     async function engineeringKey(label) {
+      // Bring the production page forward after a native file modal or restart.
+      await cdp("Page.bringToFront");
       const focus=[];
       const sendKey=async (name,code)=>{
         const key=name==="Space"?" ":name;
-        for(const type of ["rawKeyDown","keyUp"])await cdp("Input.dispatchKeyEvent",{type,key,code:name,windowsVirtualKeyCode:code,nativeVirtualKeyCode:code});
+        const modifiers={key,code:name,windowsVirtualKeyCode:code,nativeVirtualKeyCode:code};
+        await cdp("Input.dispatchKeyEvent",{type:"rawKeyDown",...modifiers});
+        if(name==="Space")await cdp("Input.dispatchKeyEvent",{type:"char",...modifiers,text:" ",unmodifiedText:" "});
+        await cdp("Input.dispatchKeyEvent",{type:"keyUp",...modifiers});
       };
       async function navigate(expression){
         for(let i=0;i<160;i++){
