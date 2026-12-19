@@ -373,6 +373,9 @@ async function main() {
       await button("比较调度");
       await wait(()=>js(test("prefill-chunked")+'?.dataset.last==="5"'),"prefill result");
       await button("下一步");await button("下一步");
+      await js('void '+test("kv-coverage")+'.querySelector("summary").click()');
+      await button("写入后、释放前");
+      await button("查看请求 C");
       await saveRecord("预填充预算");
 
       await input("parallel",2);await input("sharedPrefixTokens",384);await button("应用部署");
@@ -409,6 +412,10 @@ async function main() {
       await wait(()=>{try{process.kill(firstPid,0);return false;}catch(error){if(error.code==="ESRCH")return true;throw error;}},"first reproduction process exit");
       launch=launchDesktop();pid=undefined;await connect();
       assert.notEqual(pid,firstPid);
+      await dialog("打开",legacy);await settleFile();
+      await button("已保存实验");
+      assert(await js(test("schedule-records")+'?.innerText.includes("尚未主动收录实验")'));
+      assert.equal(await js(hasActive),false);
       await dialog("打开",file);await settleFile();
       assert.equal(await js(hasActive),false);
       await button("已保存实验");
@@ -423,10 +430,26 @@ async function main() {
       assert.equal(await js(hasActive),false);
       assert.equal(await fs.readFile(file,"utf8"),data);
       await shot("reopened", "[data-testid=schedule-record-review]", "p26-production-");
+      const changedFile=path.join(dir,"phase26-difference.llmlab");
+      const changed=JSON.parse(data);
+      changed.scheduling.records[2].expected.right.summary.peak.bill.required++;
+      await fs.writeFile(changedFile,JSON.stringify(changed));
+      await dialog("打开",changedFile);await settleFile();
+      await button("已保存实验");await button("重复文档边界");await button("按原条件复算");
+      const discrepancy=await wait(()=>js(test("schedule-record-difference")+'?.innerText'),"legal checksum difference");
+      assert.match(discrepancy,/expected\.right\.summary\.peak\.bill\.required/);
+      assert(discrepancy.includes("8,000,442,369")&&discrepancy.includes("8,000,442,368"));
+      const corruptFile=path.join(dir,"phase26-invalid.llmlab");
+      await fs.writeFile(corruptFile,data.replace('"schemaVersion": 7','"schemaVersion": 7, "schemaVersion": 7'));
+      await dialog("打开",corruptFile);await settleFile();
+      assert.match(await js('document.querySelector(".workbench-announcement").textContent'),/duplicate/i);
+      assert.equal(await js(test("schedule-record-difference")+'?.innerText'),discrepancy);
+      assert.equal(await fs.readFile(file,"utf8"),data);
+      await shot("1-byte-difference", "[data-testid=schedule-record-difference]", "p26-production-");
       await fs.writeFile(path.join(out,"phase26-production.json"),JSON.stringify({
         entry:"npm.cmd run desktop", platform:process.platform, pids:[firstPid,pid],
         nativeDialogs:true, savedSize:Buffer.byteLength(data), afterRestart:results,
-        noActiveRun:true, beforeReviewUnreviewed:true, originalFileUnchanged:true, engineeringPaths,
+        noActiveRun:true, beforeReviewUnreviewed:true, originalFileUnchanged:true, discrepancy, invalidFilePreservedCurrentReview:true, engineeringPaths,
       },null,2));
       console.log("Phase 26 Windows native file and independent restart PASS",pid);
       return;

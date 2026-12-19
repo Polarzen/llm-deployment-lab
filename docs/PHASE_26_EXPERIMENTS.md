@@ -8,7 +8,7 @@
 
 ## 合成实验
 
-运行 `npm run example:phase26`；以 `npm run example:phase26 -- --fixtures` 可生成 v6、v7 和预期值偏差 1 B 的 v7 合成文件。完整输入、负例及验收阈值见 [GOAL E01–E08](roadmap/PHASE_26_GOAL.zh-CN.md#7-task-03--复算原条件与标准实验)。
+运行 `npm run example:phase26`；以 `npm run example:phase26 -- --fixtures` 可生成 v6、v7 和预期值偏差 1 B 的 v7 合成文件。完整输入、负例及验收阈值见 [GOAL E01–E08](roadmap/PHASE_26_GOAL.zh-CN.md#7-独立验收算例与用户路径)。
 
 |编号|观察重点|
 |---|---|

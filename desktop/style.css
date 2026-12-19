@@ -249,3 +249,11 @@ main:not(.sweep-mode):has(.request-scheduling[open]){grid-template-rows:auto aut
 
 .workbench-group{margin:7px 0 0;font-size:1rem;border-top:1px solid #355571;padding-top:6px}
 #workbench-resources #deployment-ledger{margin-top:0;padding-top:0;border-top:0}
+/* Saved scheduling records must wrap independently of the active timeline. */
+[data-testid=schedule-records],[data-testid=schedule-load-confirm],[data-testid=schedule-record-review]{min-width:0;overflow-wrap:anywhere}
+[data-testid=schedule-records] input:not([type=range]),form[aria-label="保存实验"] input[aria-label="实验名称"]{width:min(22rem,100%)}
+[data-testid=schedule-records] pre{max-width:100%;white-space:pre-wrap}
+[data-testid=schedule-records]>ul{margin-block:.4rem;padding-inline-start:1.25rem;display:grid;gap:.35rem}
+[data-testid=schedule-records]>ul>li>button{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:start}
+[data-testid=schedule-records]>ul>li>small{display:inline}
+[data-testid=schedule-load-confirm]:focus,[data-testid=schedule-records]:focus{outline:2px solid #ffe69c;outline-offset:2px}

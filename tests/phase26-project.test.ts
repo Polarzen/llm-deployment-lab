@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { schedulingReference } from "../examples/phase19.ts";
+import { request, schedulingReference } from "../examples/phase19.ts";
+import { architectureRules } from "../src/architecture-evidence.ts";
 import { decodeExperiment, type Experiment, encodeExperiment } from "../src/experiment.ts";
+import { inferenceRules } from "../src/inference-frameworks.ts";
 import { prefillReference, prefixReuseReference } from "../src/prefill-scheduling.ts";
+import { readReviewReport } from "../src/report-review.ts";
 import { referenceRequests } from "../src/request-scheduling.ts";
 import {
   createSchedulingRecord,
@@ -10,6 +13,8 @@ import {
   schedulingRecordName,
 } from "../src/scheduling-record.ts";
 import { captureSchedulingFacts } from "../src/scheduling-source.ts";
+import { sweepReportJson } from "../src/sweep-report.ts";
+import { bindSweep } from "../src/sweep-run.ts";
 import { WorkspaceShell } from "../src/workspace-shell.ts";
 
 function fixture() {
@@ -169,4 +174,76 @@ test("Phase 26 project enforces 8 records and exact UTF-8 decoder ceiling", () =
       ),
     /duplicate/i,
   );
+});
+
+test("Phase 26 retains vLLM requested prefix and its independent 16-token page rule", () => {
+  const { base } = fixture();
+  const workspace = schedulingReference("vllm", 8192, 2, "lab:moe-mla-4b", 0);
+  const facts = captureSchedulingFacts(workspace.snapshot);
+  const records = [15, 16, 17].map((prefix) =>
+    createSchedulingRecord(
+      { id: `page-${prefix}`, name: `页边界 ${prefix}`, scene: "A", createdAt: base.createdAt },
+      facts,
+      { view: "reuse", rows: [request("A", 20, 2), request("B", 20, 2, 5)], prefix, budget: 8 },
+      { side: "right", requestId: "A", step: 4, phase: "start" },
+    ),
+  );
+  const restored = decodeExperiment(
+    encodeExperiment({ ...base, schedulingRecords: records }, false),
+  );
+  assert.deepEqual(
+    restored.schedulingRecords?.map((record) => {
+      const proof = reproduceSchedulingRecord(record);
+      assert.equal(proof.difference, null);
+      assert(
+        "chunked" in proof.run && proof.run.chunked.reuse && proof.run.chunked.reuse.lookups.B,
+      );
+      return [
+        record.input.prefix,
+        proof.actual.origin.granularity,
+        proof.run.chunked.reuse.lookups.B.hit,
+        proof.run.chunked.summary.last,
+      ];
+    }),
+    [
+      [15, 16, 0, 9],
+      [16, 16, 16, 7],
+      [17, 16, 16, 7],
+    ],
+  );
+});
+
+test("A v7 project backed by v6 still binds and emits Phase 18 version-4 sweep reports", async () => {
+  const { base, records } = fixture();
+  const project = decodeExperiment(
+    encodeExperiment({ ...base, schedulingRecords: records }, false),
+  );
+  const plan = {
+    kind: "llmlab-sweep",
+    version: 4,
+    projectSchema: 6,
+    scene: "A",
+    resourceRule: inferenceRules.sglang,
+    kvLayout: "f16-f16",
+    axis: "parallel",
+    values: [1, 2, 3],
+    budget: { maxPoints: 3 },
+    architectureRules,
+    sharedPrefixRule: "shared-prefix-v1",
+    sharedPrefixTokens: 384,
+  };
+  const result = await bindSweep(project, JSON.stringify(plan), 0).run({
+    yieldPoint: async () => {},
+  });
+  assert.equal(result.status, "complete");
+  assert.deepEqual(
+    result.points.map((p) => p.status),
+    ["ready", "ready", "failed"],
+  );
+  assert.equal(readReviewReport(sweepReportJson(result)).version, 4);
+  assert.throws(
+    () => bindSweep(project, JSON.stringify({ ...plan, sharedPrefixTokens: 383 }), 0),
+    /prefix/i,
+  );
+  assert.deepEqual(project.schedulingRecords, records);
 });

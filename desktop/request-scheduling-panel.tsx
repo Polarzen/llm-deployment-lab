@@ -196,6 +196,9 @@ export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,op
   const [pendingLoad,setPendingLoad]=useState<{id:string;revision:number;source:SchedulingFacts;input:SchedulingInput;draftSignature:string}|null>(null);
   const [reviewed,setReviewed]=useState<Record<string,ReturnType<typeof reproduceSchedulingRecord>>>({});
   const [historyError,setHistoryError]=useState("");
+  const [reviewClosed,setReviewClosed]=useState(false);
+  const [historyGoto,setHistoryGoto]=useState("0");
+  const reproduceButton=useRef<HTMLButtonElement>(null),loadButton=useRef<HTMLButtonElement>(null),loadConfirmation=useRef<HTMLElement>(null);
   const [historyStep,setHistoryStep]=useState(0),[historySelected,setHistorySelected]=useState(""),[historyPhase,setHistoryPhase]=useState<KvObservation>("start");
   const historyButton=useRef<HTMLButtonElement>(null),saveButton=useRef<HTMLButtonElement>(null);
   const recordButtons=useRef(new Map<string,HTMLButtonElement>());
@@ -207,7 +210,7 @@ export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,op
     requestAnimationFrame(()=>{historyButton.current?.focus();historyButton.current?.scrollIntoView({block:"nearest"});});
   },[historyRequest]);
   const record=records.find(row=>row.id===recordId);
-  const review=record?reviewed[record.id]:undefined;
+  const review=record&&!reviewClosed?reviewed[record.id]:undefined;
   const liveDraftSignature=JSON.stringify([draft,prefix,budget,mode,prefillView]);
   const stale=origin.revision!==snapshot.revision;
 
@@ -292,21 +295,24 @@ export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,op
   function inspect(row:SchedulingRecord){
     reportHistory(()=>{
       const result=reproduceSchedulingRecord(row);
-      setReviewed(current=>({...current,[row.id]:result}));
+      setReviewed(current=>({...current,[row.id]:result}));setReviewClosed(false);
       moveHistory(result.run.end,row.checkpoint?.step??0,row.checkpoint?.phase??"start");
       setHistorySelected(row.checkpoint?.requestId??row.input.rows[0].id);
     });
   }
   function moveHistory(end:number,t:number,at:KvObservation="start"){
-    setHistoryStep(Math.max(0,Math.min(t,end)));setHistoryPhase(at);
+    const bounded=Math.max(0,Math.min(t,end));setHistoryStep(bounded);setHistoryGoto(String(bounded));setHistoryPhase(at);
   }
   function previewLoad(row:SchedulingRecord){
     reportHistory(()=>{
       const facts=captureSchedulingFacts(snapshot);
       const input=readSchedulingInput(row.input,deriveSchedulingSource(facts,snapshot.revision));
       setPendingLoad({id:row.id,revision:snapshot.revision,source:facts,input,draftSignature:liveDraftSignature});
+      requestAnimationFrame(()=>loadConfirmation.current?.focus());
+
     });
   }
+  function cancelLoad(){setPendingLoad(null);loadButton.current?.focus();}
   function applyLoad(){
     reportHistory(()=>{
       if(!pendingLoad||!record||record.id!==pendingLoad.id)return;
@@ -319,7 +325,7 @@ export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,op
       setOrigin(next);setDraft(input.rows.map(summary));setPrefix(String(input.prefix));
       setMode(input.view==="batch"?"batch":"prefill");setPrefillView(input.view==="reuse"?"reuse":"classic");
       setBudget(input.view==="batch"?"4":String(input.budget));
-      sequence.current=0;setSelected(input.rows[0].id);invalidate();setPendingLoad(null);
+      sequence.current=0;setSelected("");invalidate();cancelLoad();
     });
   }
   const source=origin.source;
@@ -380,13 +386,13 @@ export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,op
     {historyError&&<p role="alert">{historyError}</p>}
     {historyOpen&&<section data-testid="schedule-records" tabIndex={-1} onKeyDown={e=>{
       if(e.key==="Escape"&&!e.nativeEvent.isComposing){
-        if(pendingLoad)setPendingLoad(null);else if(rename!==null)setRename(null);else{setHistoryOpen(false);historyButton.current?.focus();}
+        if(pendingLoad)cancelLoad();else if(rename!==null)setRename(null);else if(review){setReviewClosed(true);reproduceButton.current?.focus();}else{setHistoryOpen(false);historyButton.current?.focus();}
       }
     }}>
       <h3>工程中的调度实验</h3>
       {schedulingDirty&&<p role="status">实验改动尚未写入文件。</p>}
       {records.length===0?<p>尚未主动收录实验。</p>:<ul>{records.map(row=><li key={row.id}>
-        <button type="button" aria-pressed={recordId===row.id} ref={node=>{if(node)recordButtons.current.set(row.id,node);else recordButtons.current.delete(row.id);}} onClick={()=>{setRecordId(row.id);setRename(null);setPendingLoad(null);setHistoryError("");moveHistory(reviewed[row.id]?.run.end??0,row.checkpoint?.step??0,row.checkpoint?.phase??"start");setHistorySelected(row.checkpoint?.requestId??row.input.rows[0].id);}}>{row.name}</button>
+        <button type="button" aria-pressed={recordId===row.id} ref={node=>{if(node)recordButtons.current.set(row.id,node);else recordButtons.current.delete(row.id);}} onClick={()=>{setRecordId(row.id);setReviewClosed(false);setRename(null);setPendingLoad(null);setHistoryError("");moveHistory(reviewed[row.id]?.run.end??0,row.checkpoint?.step??0,row.checkpoint?.phase??"start");setHistorySelected(row.checkpoint?.requestId??row.input.rows[0].id);}}>{row.name}</button>
         <small> · 场景 {row.scene} · {new Date(row.createdAt).toLocaleString("zh-CN")} · {viewLabel[row.input.view]} · {row.source.settings.engine} · {row.source.model.id} · {row.input.rows.length} 项 · S = {row.input.prefix}{row.input.view!=="batch"&&` · T = ${row.input.budget}`}</small>
         {" · "}{!reviewed[row.id]?"未复核":reviewed[row.id].difference?"复核不一致":"已复核一致"}
       </li>)}</ul>}
@@ -396,8 +402,8 @@ export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,op
         <p>核对范围：来源、两侧摘要、逐行结果及已保存观察点。未保存逐步轨迹。</p>
         <details><summary>原始请求队列</summary><ol>{record.input.rows.map(row=><li key={row.id}>{row.id} · 到达 {row.arrivalStep} · 输入 {row.inputTokens} · 输出 {row.outputTokens}</li>)}</ol></details>
         <details><summary>文件中的预期值（不代表已复核）</summary><pre className="schedule-scroll" tabIndex={0}>{JSON.stringify(record.expected,null,2)}</pre></details>
-        <div className="row"><button type="button" data-testid="schedule-reproduce" onClick={()=>inspect(record)}>按原条件复算</button>
-          <button type="button" data-testid="schedule-load-record" onClick={()=>previewLoad(record)}>载入到当前场景</button>
+        <div className="row"><button type="button" data-testid="schedule-reproduce" ref={reproduceButton} onClick={()=>inspect(record)}>按原条件复算</button>
+          <button type="button" data-testid="schedule-load-record" ref={loadButton} onClick={()=>previewLoad(record)}>载入到当前场景</button>
           <button type="button" onClick={()=>setRename(record.name)}>重命名</button>
           <button type="button" onClick={()=>remove(record)}>删除记录</button></div>
         {rename!==null&&<form aria-label="重命名记录" onSubmit={e=>{e.preventDefault();reportHistory(()=>{
@@ -405,17 +411,23 @@ export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,op
           if(records.some(row=>row.id!==record.id&&row.name===name))throw new Error("同名实验已存在，请改名。");
           updateRecords(records.map(row=>row.id===record.id?{...row,name}:row));setRename(null);
         });}}><label>新名称 <input autoFocus value={rename} onChange={e=>setRename(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&e.nativeEvent.isComposing)e.preventDefault();}}/></label><button>确认改名</button><button type="button" onClick={()=>setRename(null)}>取消</button></form>}
-        {pendingLoad&&<section data-testid="schedule-load-confirm" tabIndex={-1}>
+        {pendingLoad&&<section data-testid="schedule-load-confirm" ref={loadConfirmation} tabIndex={-1}>
           <h5>历史来源与当前已应用来源 · 场景 {scene}</h5>
           <p>确认后只替换调度输入；旧比较清除，必须重新点「比较调度」。未应用的部署草稿不会修改。</p>
           <SourceDifferences saved={record.source} current={pendingLoad.source}/>
-          <button type="button" onClick={applyLoad}>确认载入</button> <button type="button" onClick={()=>setPendingLoad(null)}>取消替换</button>
+          <button type="button" onClick={applyLoad}>确认载入</button> <button type="button" onClick={cancelLoad}>取消替换</button>
         </section>}
         {review&&<section aria-label="按原条件复算" data-testid="schedule-record-review">
           <details><summary>实算证据</summary><pre className="schedule-scroll" tabIndex={0}>{JSON.stringify(review.actual,null,2)}</pre></details>
           <p role="status">{review.difference?"复核不一致":"已复核一致"}</p>
           {review.difference&&<p data-testid="schedule-record-difference">{review.difference.path} · 文件 {formatEvidence(review.difference.file)} → 实算 {formatEvidence(review.difference.actual)}{byteEvidence(review.difference.path)?" B":""}</p>}
           {record.checkpoint&&<button type="button" disabled={record.checkpoint.step>review.run.end} onClick={()=>{const point=record.checkpoint!;moveHistory(review.run.end,point.step,point.phase);setHistorySelected(point.requestId);}}>回到记录中的观察点</button>}
+          <button type="button" onClick={()=>{setReviewClosed(true);reproduceButton.current?.focus();}}>关闭只读复算</button>
+          <form aria-label="复算逻辑步跳转" onSubmit={e=>{e.preventDefault();if(e.nativeEvent.isComposing)return;reportHistory(()=>{
+            const jump=parse(historyGoto,"复算逻辑步");
+            if(jump>review.run.end)throw new Error("逻辑步超出复算范围");
+            moveHistory(review.run.end,jump);
+          });}}><label>复算跳转 t <input inputMode="numeric" aria-label="复算跳转 t" value={historyGoto} onChange={e=>setHistoryGoto(e.target.value)}/></label><button>跳转到复算逻辑步</button></form>
           <label>复算逻辑步 <input type="range" min={0} max={review.run.end} value={historyStep} onChange={e=>moveHistory(review.run.end,Number(e.target.value))}/>{historyStep}</label>
           {"fixed" in review.run?<div className="schedule-pair">
             {[review.run.fixed,review.run.continuous].map(run=><Side key={run.strategy} run={run} step={Math.min(historyStep,run.end)} end={review.run.end} selected={historySelected} select={setHistorySelected} jump={t=>moveHistory(review.run.end,t)}/>)}
