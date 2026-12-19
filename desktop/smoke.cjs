@@ -13,7 +13,16 @@ async function run() {
   await fs.mkdir(target, {recursive:true});
   const project = path.join(target, "roundtrip.llmlab");
   let openPath=project, savePath=project, cancelOpen=false, cancelSave=false;
-  dialog.showOpenDialog = async () => ({canceled:cancelOpen, filePaths:cancelOpen?[]:[openPath]});
+  let deferSelection=false,releaseSelection;
+  dialog.showOpenDialog = async () => {
+    if(deferSelection){
+      deferSelection=false;
+      const requested=openPath;
+      await new Promise(resolve=>{releaseSelection=resolve;});
+      return {canceled:false,filePaths:[requested]};
+    }
+    return {canceled:cancelOpen, filePaths:cancelOpen?[]:[openPath]};
+  };
   dialog.showSaveDialog = async () => ({canceled:cancelSave, filePath:cancelSave?undefined:savePath});
   const window = await start({offline:true});
   const view = window.webContents;
@@ -739,6 +748,22 @@ async function run() {
   const shotNames=["plan-preview","result-table","8473-deficit","8472-memory-only","confirm-apply","stale-refused","report-preview","cancelled","narrow-125"];
   const phase4Frames=await Promise.all(shotNames.map(name=>fs.readFile(path.join(target,"p4-"+name+".png"))));
   assert.equal(new Set(phase4Frames.map(buffer=>require("node:crypto").createHash("sha256").update(buffer).digest("hex"))).size,shotNames.length);
+  const previousDraft=await js("document.querySelector('[data-testid=sweep-draft]').value");
+  assert(previousDraft.includes('8473'));
+  openPath=path.resolve("examples/phase4-a-context.llmplan");
+  assert.notEqual(await fs.readFile(openPath,"utf8"),previousDraft);
+  deferSelection=true;
+  await click("导入计划");
+  for(let i=0;i<50&&!releaseSelection;i++)await pause(20);
+  assert(releaseSelection,"native open mock captured pending callback");
+  await click("返回工作区");
+  await click("场景 A");
+  await click("批量实验 · Simulation");
+  await until("!document.querySelector('[data-testid=sweep-panel]').hidden");
+  releaseSelection();
+  await until("!document.querySelector('[data-testid=sweep-panel] fieldset').disabled");
+  assert.equal(await js("document.querySelector('[data-testid=sweep-draft]').value"),previousDraft,"late file callback must not import into the new scene");
+  console.log("PHASE25_LATE_SWEEP_FILE_PASS");
   console.log("PHASE4_DESKTOP_SMOKE_PASS | denied invalid files, plan preview, two boundaries, application and stale rejection, explicit run, both report formats, two-point cancellation, reopened binding, narrow 125%");
 
   console.log("DESKTOP_SMOKE_PASS | offline renderer, four config sources, five faults and combination, A/B, trace replay, invalid file and failed-save isolation; Phase 3 layout, N/N+1, manifest persistence, exact A/B, v2 to v3");

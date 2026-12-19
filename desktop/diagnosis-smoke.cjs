@@ -508,6 +508,7 @@ async function run() {
   assert.equal(await val("[name=label]"), "draft-model");
   assert.equal(await val(editor + " textarea"), phase + "-unsaved");
   assert.equal(await revision(), failedRevision);
+  await focusIs("#located");
   await named("Reset");
   await state("idle");
   assert.equal(await save("after"), baseline);
