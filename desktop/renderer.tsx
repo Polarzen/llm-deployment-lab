@@ -596,14 +596,18 @@ function App(){
           <button disabled={editBlocked||!snapshot.connections.length}>断开连接</button>
         </form>
       </aside>
-      <div className="canvas" id="workbench-canvas" role="region" aria-label="虚拟拓扑" tabIndex={-1} onKeyDownCapture={e=>{
+      <div className="canvas" id="workbench-canvas" role="region" aria-label="虚拟拓扑" tabIndex={-1} onClickCapture={e=>{
+        const target=e.target as HTMLElement;
+        const node=target.closest<HTMLElement>(".react-flow__node[data-id]");
+        if(e.button===0&&node?.dataset.id&&!target.closest(".react-flow__handle"))selectCanvasDevice(node.dataset.id,node);
+      }} onKeyDownCapture={e=>{
         if(e.repeat||e.nativeEvent.isComposing||(e.key!=="Enter"&&e.key!==" "))return;
         const node=e.target as HTMLElement;
         if(!node.matches(".react-flow__node[data-id]")||!node.dataset.id)return;
         e.preventDefault();e.stopPropagation();selectCanvasDevice(node.dataset.id,node);
       }} onDragOver={e=>{if(!editBlocked&&e.dataTransfer.types.includes("application/x-llmlab-device")){e.preventDefault();e.dataTransfer.dropEffect="copy";}}} onDrop={e=>{e.preventDefault();if(editBlocked)return;const kind=e.dataTransfer.getData("application/x-llmlab-device");const point=flow.current?.screenToFlowPosition({x:e.clientX,y:e.clientY});if(point&&Object.hasOwn(names,kind))add(kind as DeviceKind,point);}}>
         <ReactFlow onInit={instance=>{flow.current=instance}} key={configSession} nodes={nodes} edges={labels} minZoom={0.25} maxZoom={2} fitView nodesDraggable={!editBlocked}
-          onNodeClick={(e,n)=>selectCanvasDevice(n.id,(e.target as HTMLElement).closest<HTMLElement>(".react-flow__node"))} onNodesChange={updateCanvasNodes}
+          onNodesChange={updateCanvasNodes}
           onConnect={e=>{if(e.source&&e.target)dispatch({type:"CONNECT_DEVICES",connection:{id:crypto.randomUUID(),from:e.source,to:e.target,kind:edgeType}});}}
           onEdgesDelete={list=>{for(const edge of list)dispatch({type:"DISCONNECT_DEVICES",target:edge.id});}} nodesConnectable={!editBlocked} deleteKeyCode={null}><Background/><Controls/></ReactFlow>
       </div>

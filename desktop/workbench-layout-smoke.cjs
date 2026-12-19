@@ -53,8 +53,15 @@ async function main() {
   };
   const press = async (expression, label) => {const tabs=await tabTo(expression,label);key("Space");navigationTrace.push({label,method:"keyboard",key:"Space",activation:true});return tabs;};
   const mouse = async (expression,label) => {
-    const point=await evalPage(`(()=>{const el=${expression};if(!el)return null;const r=el.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;return el.contains(document.elementFromPoint(x,y))?{x,y}:null})()`);
-    assert(point,"real pointer hit target: "+label);
+    let previous=null,point=null;
+    // Wait until the canvas is finished fitting/measuring before sending a
+    // physical click. During a fit, a valid center moves between frames.
+    for(let attempt=0;attempt<120;attempt++){
+      const hit=await evalPage(`(()=>{const el=${expression};if(!el)return null;const r=el.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;return el.contains(document.elementFromPoint(x,y))?{x,y}:null})()`);
+      if(hit&&previous&&Math.abs(hit.x-previous.x)<0.25&&Math.abs(hit.y-previous.y)<0.25){point=hit;break;}
+      previous=hit;await pause(30);
+    }
+    assert(point,"stable real pointer target: "+label);
     const {x,y}=Object.fromEntries(Object.entries(point).map(([key,val])=>[key,Math.round(val*wc.getZoomFactor())]));
     navigationTrace.push({label,method:"pointer",x,y,activation:true});
     wc.sendInputEvent({type:"mouseMove",x,y});
@@ -234,8 +241,9 @@ async function main() {
     const original=await evalPage(revision);
     const firstNode=q(".react-flow__node:has([data-role=gpu])");
     const gpuId=await evalPage(firstNode+".dataset.id");
+    await evalPage("window.p25CanvasProbe=[]; for(const event of ['mousedown','mouseup','click'])document.addEventListener(event,e=>{window.p25CanvasProbe.push([event,e.target?.closest('.react-flow__node')?.dataset.id??null,e.clientX,e.clientY]);},{capture:true,once:true});");
     await mouse(firstNode,"select the reference GPU on canvas");
-    await until(q("#located")+".dataset.selected==="+JSON.stringify(gpuId),"selected reference GPU");
+    await until(q("#located")+"?.dataset.selected==="+JSON.stringify(gpuId),"selected reference GPU").catch(async error=>{console.error(JSON.stringify({gpuId,input:navigationTrace.at(-1),events:await evalPage("(window.p25CanvasProbe)"),selection:await evalPage(q("#located")+"?.dataset.selected??null")}));throw error;});
     const bottom=q(".split-foot");
     await tabTo(bottom,"bottom height splitter");
     const oldHeight=await evalPage(q("#workspace-foot")+".getBoundingClientRect().height");
@@ -264,7 +272,7 @@ async function main() {
     await selectText(draft.metadata,"unsubmitted metadata",values.metadata);
     await open('[data-testid="config-editor"]');
     await selectText(draft.virtual,"unsaved virtual file",values.virtual);
-    await until(q('[data-testid="config-editor"]')+".dataset.pending==='true'","unwritten virtual draft");
+    await until(q('[data-testid="config-editor"]')+"?.dataset.pending==='true'","unwritten virtual draft");
     geometry.deploy=await exerciseScroll("deploy");
 
     await go("diagnosis");

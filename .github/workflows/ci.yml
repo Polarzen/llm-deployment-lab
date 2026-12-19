@@ -48,6 +48,7 @@ jobs:
         if: runner.os == 'Windows'
         run: node node_modules/electron/install.js
       - name: Build local-only desktop
+        id: windows_desktop_build
         if: runner.os == 'Windows'
         run: npm run desktop:build
       - name: Run Windows desktop smoke
@@ -137,17 +138,18 @@ jobs:
       - name: Verify Phase 24 production native save and reopen
         if: runner.os == 'Windows'
         run: npm run desktop:smoke:repair-options-production
+      # Keep collecting current-stage evidence if a historical suite fails. The job still fails.
       - name: Verify the integrated workbench in Windows Electron
-        if: runner.os == 'Windows'
+        if: ${{ !cancelled() && runner.os == 'Windows' && steps.windows_desktop_build.outcome == 'success' }}
         run: npm run desktop:smoke:workbench
       - name: Verify construction and preflight from an empty workbench
-        if: runner.os == 'Windows'
+        if: ${{ !cancelled() && runner.os == 'Windows' && steps.windows_desktop_build.outcome == 'success' }}
         run: npm run desktop:smoke:workbench-blank
       - name: Verify the workbench in a fresh Windows Electron process
-        if: runner.os == 'Windows'
+        if: ${{ !cancelled() && runner.os == 'Windows' && steps.windows_desktop_build.outcome == 'success' }}
         run: npm run desktop:smoke:workbench-restart
       - name: Verify Phase 25 production native save and reopen
-        if: runner.os == 'Windows'
+        if: ${{ !cancelled() && runner.os == 'Windows' && steps.windows_desktop_build.outcome == 'success' }}
         run: npm run desktop:smoke:workbench-production
       - name: Preserve Windows GUI evidence
         if: ${{ always() && runner.os == 'Windows' }}
