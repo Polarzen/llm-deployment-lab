@@ -1,0 +1,116 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs/promises");
+const { mkdtempSync } = require("node:fs");
+const { tmpdir } = require("node:os");
+const path = require("node:path");
+const { app, screen } = require("electron");
+const { start } = require("./main.cjs");
+
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+const out = path.resolve("dist/desktop-smoke");
+async function main() {
+  assert.equal(process.platform, "win32");
+  app.setPath("userData", mkdtempSync(path.join(tmpdir(), "llmlab-p26-layout-")));
+  app.commandLine.appendSwitch("disable-renderer-backgrounding");
+  app.commandLine.appendSwitch("disable-features", "CalculateNativeWinOcclusion");
+  app.disableHardwareAcceleration();
+  const win = await start({ offline:true });
+  const wc = win.webContents;
+  const run = script => wc.executeJavaScript(script);
+  const q = selector => `document.querySelector(${JSON.stringify(selector)})`;
+  const tid = id => q(`[data-testid="${id}"]`);
+  const named = name => `[...document.querySelectorAll("button")].find(e=>!e.disabled&&e.getClientRects().length&&e.textContent.trim()===${JSON.stringify(name)})`;
+  async function until(expression,label) {
+    for (let i=0;i<150;i++) {
+      if(await run(`Boolean(${expression})`))return;
+      await pause(30);
+    }
+    throw new Error("Did not reach: "+label);
+  }
+  function key(keyCode,modifiers=[]) {
+    for(const type of ["keyDown","keyUp"])wc.sendInputEvent({type,keyCode,modifiers});
+  }
+  function click(expression) { return run(`void (${expression})?.click()`); }
+  async function setInput(name,value) {
+    const expr=q(`[name="${name}"]`);
+    await run(`(()=>{const e=${expr},isSelect=e instanceof HTMLSelectElement;const proto=isSelect?HTMLSelectElement.prototype:HTMLInputElement.prototype;
+      Object.getOwnPropertyDescriptor(proto,"value").set.call(e,${JSON.stringify(String(value))});
+      e.dispatchEvent(new Event(isSelect?"change":"input",{bubbles:true}));})()`);
+  }
+  const keys=[];
+  async function tabTo(expression,label) {
+    for(let i=0;i<250;i++) {
+      if(await run(`document.activeElement===(${expression})`)){
+        assert(await run("document.activeElement.matches(':focus-visible')"),"visible focus for "+label);
+        keys.push({label,tabs:i});return;
+      }
+      key("Tab");await pause(9);
+    }
+    throw new Error("Unreachable via Tab: "+label);
+  }
+  async function activate(expression,label) {await tabTo(expression,label);key("Enter");}
+  async function setup() {
+    await click(q("[aria-controls=workbench-deploy]"));
+    await setInput("engine","sglang");
+    await click(named("定位登记操作系统"));await click(named("登记 sglang"));await click(named("返回推理框架"));
+    await setInput("model","lab:moe-mla-4b");await setInput("context",8192);
+    await setInput("parallel",2);await setInput("sharedPrefixTokens",384);
+    await click(named("应用部署"));
+    await until(tid("shared-prefix-summary")+'?.dataset.prefix==="384"',"applied offline fixture");
+  }
+  try {
+    await fs.mkdir(out,{recursive:true});await setup();
+    win.focus();wc.focus();
+    const scheduling=tid("request-scheduling"), list=tid("schedule-records");
+    await activate(scheduling+"?.querySelector('summary')","请求调度入口");
+    await activate(tid("schedule-sample"),"载入四请求示例");
+    await activate(tid("schedule-compare"),"比较调度");
+    await until(tid("scheduling-result"),"current comparison");
+    await activate(tid("schedule-save-record"),"打开实验保存表单");
+    const recordName="键盘验收 · 中文输入";
+    await tabTo(q('[aria-label="实验名称"]'),"实验名称输入");
+    // Chromium text insertion verifies Unicode handling, not an OS-level IME.
+    await wc.insertText(recordName);
+    await until(q('[aria-label="实验名称"]')+"?.value==="+JSON.stringify(recordName),"Unicode name");
+    await activate(named("收录到工程"),"收录到工程");
+    await until(list+"?.innerText.includes("+JSON.stringify(recordName)+")","saved record appears");
+    const archive=tid("schedule-history"), row=named(recordName);
+    await tabTo(row,"新记录行");
+    key("Tab",["shift"]);
+    assert.notEqual(await run("document.activeElement.textContent.trim()"),recordName);
+    const before=await run("document.activeElement.textContent.trim()");
+    key("Tab");await until("document.activeElement===("+row+")","Shift+Tab followed by Tab returns to row");
+    key("Enter");
+    await activate(tid("schedule-reproduce"),"按原条件复算");
+    await until(tid("schedule-record-review")+'?.innerText.includes("已复核一致")',"review evidence");
+    await activate(tid("schedule-load-record"),"载入到当前场景");
+    await until("document.activeElement==="+tid("schedule-load-confirm"),"preview focus");
+    key("Escape");
+    await until("document.activeElement==="+tid("schedule-load-record"),"cancel restores focus");
+    assert(await run("Boolean("+tid("scheduling-result")+")"),"cancel preserves active result");
+    const sizes=[];
+    for(const [width,height,zoom] of [[1380,900,1],[1040,760,1],[1040,760,1.25],[960,680,1]]){
+      win.setSize(width,height);wc.setZoomFactor(zoom);
+      await until("Math.abs(innerWidth-"+win.getContentSize()[0]/zoom+")<=2","viewport convergence");
+      await run("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))");
+      const rowSize={requested:[width,height],window:win.getBounds(),content:win.getContentBounds(),
+        displayScale:screen.getDisplayMatching(win.getBounds()).scaleFactor,zoom:wc.getZoomFactor()};
+      rowSize.page=await run(`(()=>{const archive=${archive}, list=${list}, root=document.documentElement;
+        return {viewport:[innerWidth,innerHeight],documentWidth:root.scrollWidth,archiveWidth:archive.getBoundingClientRect().width,
+          recordCount:list.querySelectorAll("li > button").length, localScroll:${scheduling}.scrollHeight>${scheduling}.clientHeight,
+          queueWidth:document.querySelector('[aria-label="编辑请求表"]').clientWidth};})()`);
+      assert.deepEqual([rowSize.window.width,rowSize.window.height],[width,height]);
+      assert(rowSize.page.documentWidth<=rowSize.page.viewport[0]+1,"root does not overflow");
+      assert(rowSize.page.archiveWidth>0&&rowSize.page.recordCount===1&&rowSize.page.queueWidth>0,"list and queue exist");
+      await run(`${list}.scrollIntoView({block:"start"})`);
+      const file=path.join(out,`p26-layout-${width}x${height}-${Math.round(zoom*100)}.png`);
+      await fs.writeFile(file,(await wc.capturePage()).toPNG());sizes.push(rowSize);
+    }
+    await fs.writeFile(path.join(out,"phase26-layout.json"),JSON.stringify({
+      process:process.pid,platform:process.platform,sizes,tabNavigation:keys,shiftTabPrevious:before,
+      keyboardCancelRestoredFocus:true,unicodeInsertion:true,osImeExercised:false,
+    },null,2));
+    console.log("Phase 26 Windows layout and keyboard PASS");
+  } finally {win.destroy();}
+}
+main().then(()=>app.exit(0),error=>{console.error(error);app.exit(1);});

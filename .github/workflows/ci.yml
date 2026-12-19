@@ -234,6 +234,9 @@ jobs:
       - name: Verify native experiment reproduction after independent restart
         if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
         run: npm run desktop:smoke:reproduction-production
+      - name: Verify saved experiments at four Windows window and zoom settings
+        if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
+        run: npm run desktop:smoke:reproduction
       - name: Preserve scheduling desktop evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -244,6 +247,7 @@ jobs:
             dist/desktop-smoke/p19-*.png
             dist/desktop-smoke/phase26-*.json
             dist/desktop-smoke/p26-*.png
+            docs/PHASE_26_TEST_REPORT.md
             dist/desktop-smoke/phase22-*.json
             dist/desktop-smoke/p22-*.png
             docs/PHASE_22_EXPERIMENTS.md
