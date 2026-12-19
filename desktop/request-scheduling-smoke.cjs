@@ -278,8 +278,28 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     const register='[data-register="'+engine+'"]';
     await named("定位登记操作系统");
     await until(el(register)+"?.getClientRects().length",engine+" registration");
+    await focusIs(register);
+    // Wait for the locator’s scheduled focus, not only for the registration
+    // control to mount, before triggering the reverse keyboard path.
+    await js("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))");
+    await focusIs(register);
     await change("登记 "+engine);
-    await named("返回推理框架");
+    const back="#workbench-device button[data-return-framework]";
+    await tabTo(back);
+    let point, previous;
+    for(let tries=0;tries<100;tries++){
+      point=await js(`(()=>{const button=${el(back)};if(!button||button.disabled)return null;
+        const r=button.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+        return button.contains(document.elementFromPoint(x,y))?[x,y]:null;})()`);
+      if(point&&previous&&point.every((value,i)=>Math.abs(value-previous[i])<.25))break;
+      previous=point;point=null;
+      await new Promise(resolve=>setTimeout(resolve,35));
+    }
+    assert(point,"registered OS return is a stable pointer target");
+    const [x,y]=point.map(value=>Math.round(value*content.getZoomFactor()));
+    content.sendInputEvent({type:"mouseMove",x,y});
+    for(const type of ["mouseDown","mouseUp"])content.sendInputEvent({type,button:"left",clickCount:1,x,y});
+    await until(el("#workbench-deploy")+"&&!"+el("#workbench-deploy")+".hidden","returned to the deployment section");
     // The return action deliberately restores the engine's focus on the next frame.
     // Observe that contract before starting another keyboard interaction.
     await focusIs("[name=engine]");

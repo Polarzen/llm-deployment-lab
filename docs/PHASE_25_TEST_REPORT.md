@@ -125,6 +125,8 @@ Tab 是导航键，不计为按钮激活；不以任一键数推断总体完成�
 
 ### 草稿 PR 后复验
 
+- [调度独立进程复验](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50447106927)（`a15e976`）：旧定位尚在处理时，返回推理框架的按键没有可靠激活。修订后等待登记按钮焦点，再用真实指针命中已聚焦的返回按钮，验证部署分区实际出现且焦点落到引擎。Windows 本地独立进程 52584 重跑通过；最终 CI 另见 PR。
+
 - [首屏截图归档复验](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50446447592)（`db17773`）：Ubuntu 和 Windows 调度通过。Windows 主回归发现旧敏感性样例入口在窄窗滚出后点击未命中；改用真实 Space 激活，仍须实际载入七行。Phase 25 原窗口和独立重启一度在设备已显示、画布边尚未绘制时过早检查高亮。补上等待，同时保留原主机、GPU 和 CONTAINS 字段断言。
 
 - [首轮 Actions](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50434869988) 对应 `2e7404d`，Ubuntu 和 Windows 调度结束为 success，Windows 主回归在旧身份测试重置步骤结束为 failure。日志显示重置按键之后焦点仍在等待定位的模型属性，定位与重置之间补显式焦点同步，不能把首轮 CI 记为通过。
