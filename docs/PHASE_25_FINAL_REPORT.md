@@ -1,6 +1,6 @@
 # Phase 25 交付报告：统一部署工作台
 
-目前为本地交付候选。只有独立分支的最终提交通过 Windows 与 Ubuntu GitHub Actions、工件可下载后，才记为完成交付。此次不自动合并或进入下一阶段。
+当前为 PARTIAL，[草稿 PR #29](https://github.com/Polarzen/llm-deployment-lab/pull/29) 已建立。只有验收矩阵的 P0 全部闭合、独立分支的最终提交通过 Windows 与 Ubuntu GitHub Actions、工件可下载后，才记为完成交付。此次不自动合并或进入下一阶段。
 
 ## 变更范围
 
@@ -24,4 +24,4 @@
 
 - 逐条验收和未测情况见 [验收矩阵](PHASE_25_TEST_REPORT.md)，复现步骤见 [实验手册](PHASE_25_EXPERIMENTS.md)。
 - 公共检查最近一次通过 286 项。实窗证据连续写入 `dist/desktop-smoke`；早期未提交工作树的产物不冒充最终提交的证据。
-- 独立草稿 PR、最终提交的远端 CI、审查意见及对应可下载工件尚待验证。未完成项不作为已通过。
+- 最终提交的远端 CI、尚缺的 P0 子条件、审查意见和对应可下载工件尚待验证。未完成项不作为已通过。
