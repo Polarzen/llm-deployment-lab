@@ -453,7 +453,10 @@ async function main() {
       assert.deepEqual(project.scheduling,traced.scheduling);
 
       const firstPid=pid;
-      await cdp("Browser.close").catch(error=>{if(error.message!=="Production DevTools connection closed")throw error;});
+      const closeScript=await fs.readFile(path.resolve("desktop/prefix-production-dialog.ps1"),"utf8");
+      const closeClean="& {\n"+closeScript+"\n} -Owner "+pid+" -CloseClean";
+      const cleanClose=await exec("powershell.exe",["-NoProfile","-EncodedCommand",Buffer.from(closeClean,"utf16le").toString("base64")],{timeout:10000});
+      assert.match(cleanClose.stdout,/Native clean close: posted Close/);
       await wait(()=>{try{process.kill(firstPid,0);return false;}catch(error){if(error.code==="ESRCH")return true;throw error;}},"first reproduction process exit");
       launch=launchDesktop();pid=undefined;await connect();
       assert.notEqual(pid,firstPid);
@@ -613,15 +616,11 @@ async function main() {
       assert(await js(test("schedule-records")+'?.innerText.includes("批次改名")'));
       assert(await js('Boolean('+test("scheduling-dirty")+')'));
       const beforeDirtyClose=await workspaceEvidence();
-      const closeScript=await fs.readFile(path.resolve("desktop/prefix-production-dialog.ps1"),"utf8");
       const closeCommand="& {\n"+closeScript+"\n} -Owner "+pid+" -KeepDirty";
       await fs.writeFile(path.join(out,"phase26-native-archive-boundaries.json"),JSON.stringify({
         platform:process.platform,pid,rejectedArchiveVariants,nativeByteBoundary,
       },null,2));
       assert.equal(await js("navigator.userActivation.hasBeenActive"),true,"native close requires prior user interaction");
-      // Do not let the DevTools Page domain intercept a beforeunload dialog.
-      // The actual Electron main window should own and resolve the warning.
-      await cdp("Page.disable");
       let dirtyClose;
       try {
         dirtyClose=await exec("powershell.exe",["-NoProfile","-EncodedCommand",Buffer.from(closeCommand,"utf16le").toString("base64")],{timeout:16500});
@@ -629,7 +628,6 @@ async function main() {
         const details=String(error.stderr??error.stdout??error.code).slice(0,4200);
         throw new Error("Native dirty-close driver failed: "+details);
       }
-      await cdp("Page.enable");
       assert.match(dirtyClose.stdout,/Native dirty close: verified the owned warning dialog/);
       assert.equal(await workspaceEvidence(),beforeDirtyClose,"cancelling native close preserves the unsaved rename and workspace");
       assert.equal(await fs.readFile(file,"utf8"),data);
@@ -650,7 +648,7 @@ async function main() {
       await fs.writeFile(path.join(out,"phase26-production.json"),JSON.stringify({
         entry:"npm.cmd run desktop", platform:process.platform, pids:[firstPid,pid],
         nativeDialogs:true, savedSize:Buffer.byteLength(data), afterRestart:results,
-        noActiveRun:true, beforeReviewUnreviewed:true, originalFileUnchanged:true, discrepancy, resavedDifferenceReproduced:true, invalidFilePreservedCurrentReview:true, rejectedArchiveVariants, legalDifferenceVariants, nativeByteBoundary, nativeDirtyClosePreserved:true, traceOnOff:true, traceVerdict, restoreBKeptEvidence:true, renameCancelDeleteAndV6:true, engineeringPaths, confirmations,
+        noActiveRun:true, beforeReviewUnreviewed:true, originalFileUnchanged:true, discrepancy, resavedDifferenceReproduced:true, invalidFilePreservedCurrentReview:true, rejectedArchiveVariants, legalDifferenceVariants, nativeByteBoundary, nativeCleanCloseBeforeRestart:true, nativeDirtyClosePreserved:true, traceOnOff:true, traceVerdict, restoreBKeptEvidence:true, renameCancelDeleteAndV6:true, engineeringPaths, confirmations,
       },null,2));
       console.log("Phase 26 Windows native file and independent restart PASS",pid);
       return;

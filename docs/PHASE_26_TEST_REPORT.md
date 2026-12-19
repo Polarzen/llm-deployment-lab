@@ -16,6 +16,8 @@
 
 [提交 03797d9 的 Windows 工件](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50481573282/artifacts/17307241941) 已下载核对：8 类坏档原生拒绝，1,048,576 B 工程能打开并复算，1,048,577 B 拒绝并保留当前复核及原件。Windows 全量、Ubuntu 通过；专项关窗步骤观察到本机模态窗口，未确认「继续编辑」。
 
+[提交 24e14f8 的 Windows 日志](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50484108865/job/155772318822) 只找到通用 Electron 的 OK / Cancel；它不能作为项目提示通过的证据。正常关窗改由主进程查询受信工作台的当下脏状态：无响应不关闭、干净时关闭、有改动时由应用显示明确的「继续编辑 / 退出并放弃」。增加正常关窗后独立重启的验收；真正的 Windows 验证以最新工件为准。
+
 |P0|当前证据|未验证部分|
 |---|---|---|
 |01|Windows 独立进程打开旧版无记录；删空后原生保存为 v6|见工件|

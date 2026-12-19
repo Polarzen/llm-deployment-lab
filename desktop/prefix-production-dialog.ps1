@@ -1,4 +1,4 @@
-param([int]$Owner,[string]$File,[switch]$Saving,[switch]$Cancel,[switch]$KeepDirty)
+param([int]$Owner,[string]$File,[switch]$Saving,[switch]$Cancel,[switch]$KeepDirty,[switch]$CloseClean)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
 Add-Type @"
@@ -114,12 +114,16 @@ public static class Phase18Dialogs {
   }
 }
 "@
-if($KeepDirty.IsPresent){
+if($KeepDirty.IsPresent -or $CloseClean.IsPresent){
   $main=(Get-Process -Id $Owner).MainWindowHandle
   if($main -eq [IntPtr]::Zero -or [Phase18Dialogs]::Class($main) -ne 'Chrome_WidgetWin_1' -or ![Phase18Dialogs]::IsWindowVisible($main)){
     throw "Expected a visible Electron main window for PID $Owner"
   }
   if(![Phase18Dialogs]::CloseWindow($main)){throw 'Could not post SC_CLOSE to the Electron main window'}
+  if($CloseClean.IsPresent){
+    Write-Output 'Native clean close: posted Close to the owned Electron window'
+    exit 0
+  }
   $keep='继续编辑'
   $discard='退出并放弃'
   $observed=@()

@@ -97,17 +97,57 @@ async function start({offline=false}={}) {
     webPreferences:{ session:isolated, preload:path.join(__dirname,"preload.cjs"), sandbox:true,
       contextIsolation:true, nodeIntegration:false, webSecurity:true, webviewTag:false, backgroundThrottling:!offline },
   });
-  window.webContents.on("will-prevent-unload", (event) => {
-    const selected = dialog.showMessageBoxSync(window, {
-      type:"warning",
-      title:"调度实验尚未保存",
-      message:"调度实验有未写入文件的改动。要退出并放弃这些改动吗？",
-      buttons:["继续编辑","退出并放弃"],
-      defaultId:0,
-      cancelId:0,
-      noLink:true,
-    });
-    if(selected===1)event.preventDefault();
+  // Ask the trusted renderer for its current dirty state on a real window
+  // close. Do not rely on Chromium's generic beforeunload confirmation.
+  const guardWindow = window;
+  let allowClose = false;
+  let closeRequest;
+  const clearCloseRequest = () => {
+    if (closeRequest?.timer) clearTimeout(closeRequest.timer);
+    closeRequest = undefined;
+  };
+  const finishClose = () => {
+    clearCloseRequest();
+    if (!guardWindow.isDestroyed()) {
+      allowClose = true;
+      guardWindow.close();
+    }
+  };
+  const reportCloseState = async (event, requestId, dirty) => {
+    try { checkSender(event); } catch { return; }
+    if (!closeRequest || closeRequest.id !== requestId || typeof dirty !== "boolean") return;
+    clearTimeout(closeRequest.timer);
+    closeRequest.id = null; // Ignore duplicates while the native prompt owns the window.
+    if (!dirty) { finishClose(); return; }
+    try {
+      const choice = await dialog.showMessageBox(guardWindow, {
+        type:"warning",
+        title:"调度实验尚未保存",
+        message:"调度实验有未写入文件的改动。要退出并放弃这些改动吗？",
+        buttons:["继续编辑","退出并放弃"],
+        defaultId:0,
+        cancelId:0,
+        noLink:true,
+      });
+      if (choice.response === 1) finishClose();
+    } catch (error) {
+      console.error("Cannot display the unsaved scheduling warning.", error);
+    } finally {
+      clearCloseRequest();
+    }
+  };
+  ipcMain.on("project:close-state", reportCloseState);
+  guardWindow.on("closed", () => {
+    clearCloseRequest();
+    ipcMain.removeListener("project:close-state", reportCloseState);
+  });
+  guardWindow.on("close", event => {
+    if (allowClose) return;
+    event.preventDefault();
+    if (dialogPending || closeRequest || guardWindow.webContents.isDestroyed()) return;
+    const id = randomUUID();
+    closeRequest = { id, timer: setTimeout(clearCloseRequest, 2500) };
+    guardWindow.webContents.send("project:request-close-state", id);
   });
   window.webContents.setWindowOpenHandler(() => ({action:"deny"}));
   window.webContents.on("will-navigate",(event)=>event.preventDefault());

@@ -42,7 +42,7 @@ import { activeScene, copyBaseline, decodeExperiment, encodeExperiment, projectW
 import { type Action, type ConnectionKind, type DeviceKind, Workspace } from "../src/workspace.ts";
 import { WorkspaceShell } from "../src/workspace-shell.ts";
 
-declare global { interface Window { projectFiles: {open():Promise<string|null>;save(text:string):Promise<string|null>}; } }
+declare global { interface Window { projectFiles: {onCloseStateRequest(isDirty:()=>boolean):()=>void;open():Promise<string|null>;save(text:string):Promise<string|null>}; } }
 type Input<T = Action> = T extends Action ? Omit<T,"id"|"source"|"expectedRevision"> : never;
 const names: Record<DeviceKind,string> = {host:"虚拟主机",cpu:"CPU",gpu:"GPU",ram:"RAM",storage:"存储",os:"操作系统",backend:"后端",engine:"引擎",model:"模型",endpoint:"虚拟端点",client:"客户端","request-generator":"请求发生器"};
 const edges: ConnectionKind[] = ["CONTAINS","ATTACHED_TO","RUNS_ON","USES","LOADS","EXPOSES","CONNECTS_TO"];
@@ -168,12 +168,7 @@ function App(){
   const [savedScheduling,setSavedScheduling]=useState("[]");
   const schedulingSignature=JSON.stringify(project.schedulingRecords??[]);
   const schedulingDirty=schedulingSignature!==savedScheduling;
-  React.useEffect(()=>{
-    if(!schedulingDirty)return;
-    function beforeUnload(event:BeforeUnloadEvent){event.preventDefault();event.returnValue="";}
-    window.addEventListener("beforeunload",beforeUnload);
-    return ()=>window.removeEventListener("beforeunload",beforeUnload);
-  },[schedulingDirty]);
+  React.useLayoutEffect(()=>window.projectFiles.onCloseStateRequest(()=>schedulingDirty),[schedulingDirty]);
 
   const [revision,setRevision]=useState(0);
   const flow=useRef<ReactFlowInstance|null>(null);
