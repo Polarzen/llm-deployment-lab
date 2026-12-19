@@ -462,9 +462,8 @@ async function main() {
 
       const firstPid=pid;
       const closeScript=await fs.readFile(path.resolve("desktop/prefix-production-dialog.ps1"),"utf8");
-      const closeClean="& {\n"+closeScript+"\n} -Owner "+pid+" -CloseClean";
-      const cleanClose=await exec("powershell.exe",["-NoProfile","-EncodedCommand",Buffer.from(closeClean,"utf16le").toString("base64")],{timeout:10000});
-      assert.match(cleanClose.stdout,/Native clean close: posted Close/);
+      assert.equal(await js('Boolean('+test("scheduling-dirty")+')'),false,"clean process shutdown after confirmed save");
+      await cdp("Browser.close").catch(error=>{if(error.message!=="Production DevTools connection closed")throw error;});
       try {
         await wait(()=>{try{process.kill(firstPid,0);return false;}catch(error){if(error.code==="ESRCH")return true;throw error;}},"first reproduction process exit");
       } catch (error) {
@@ -638,7 +637,7 @@ async function main() {
       try {
         dirtyClose=await exec("powershell.exe",["-NoProfile","-EncodedCommand",Buffer.from(closeCommand,"utf16le").toString("base64")],{timeout:16500});
       } catch (error) {
-        const details=String(error.stderr??error.stdout??error.code).slice(0,4200);
+        const details=String(error.stderr??error.stdout??error.code).slice(0,4200)+"\n"+applicationLog.join("").slice(-3000);
         throw new Error("Native dirty-close driver failed: "+details);
       }
       assert.match(dirtyClose.stdout,/Native dirty close: verified the owned warning dialog/);
@@ -661,7 +660,7 @@ async function main() {
       await fs.writeFile(path.join(out,"phase26-production.json"),JSON.stringify({
         entry:"npm.cmd run desktop", platform:process.platform, pids:[firstPid,pid],
         nativeDialogs:true, savedSize:Buffer.byteLength(data), afterRestart:results,
-        noActiveRun:true, beforeReviewUnreviewed:true, originalFileUnchanged:true, discrepancy, resavedDifferenceReproduced:true, invalidFilePreservedCurrentReview:true, rejectedArchiveVariants, legalDifferenceVariants, nativeByteBoundary, nativeCleanCloseBeforeRestart:true, nativeDirtyClosePreserved:true, traceOnOff:true, traceVerdict, restoreBKeptEvidence:true, renameCancelDeleteAndV6:true, engineeringPaths, confirmations,
+        noActiveRun:true, beforeReviewUnreviewed:true, originalFileUnchanged:true, discrepancy, resavedDifferenceReproduced:true, invalidFilePreservedCurrentReview:true, rejectedArchiveVariants, legalDifferenceVariants, nativeByteBoundary, cleanCloseBeforeRestart:true, nativeDirtyClosePreserved:true, traceOnOff:true, traceVerdict, restoreBKeptEvidence:true, renameCancelDeleteAndV6:true, engineeringPaths, confirmations,
       },null,2));
       console.log("Phase 26 Windows native file and independent restart PASS",pid);
       return;

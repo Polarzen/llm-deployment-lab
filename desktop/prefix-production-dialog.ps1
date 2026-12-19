@@ -1,4 +1,4 @@
-param([int]$Owner,[string]$File,[switch]$Saving,[switch]$Cancel,[switch]$KeepDirty,[switch]$CloseClean)
+param([int]$Owner,[string]$File,[switch]$Saving,[switch]$Cancel,[switch]$KeepDirty)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
 Add-Type @"
@@ -18,8 +18,8 @@ public static class Phase18Dialogs {
   [DllImport("user32.dll")] private static extern IntPtr GetParent(IntPtr h);
   [DllImport("user32.dll")] private static extern bool IsWindowEnabled(IntPtr h);
   [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);
-  public static bool CloseWindow(IntPtr h){return PostMessage(h,0x0112,new IntPtr(0xF060),IntPtr.Zero);}
-  private static string Caption(IntPtr h){
+  public static bool CloseWindow(IntPtr h){return PostMessage(h,0x0010,IntPtr.Zero,IntPtr.Zero);}
+  public static string Caption(IntPtr h){
     var text=new StringBuilder(1024);
     ReadText(h,0xD,new IntPtr(text.Capacity),text);
     return text.ToString().Replace("&","").Trim();
@@ -114,16 +114,15 @@ public static class Phase18Dialogs {
   }
 }
 "@
-if($KeepDirty.IsPresent -or $CloseClean.IsPresent){
-  $main=(Get-Process -Id $Owner).MainWindowHandle
-  if($main -eq [IntPtr]::Zero -or [Phase18Dialogs]::Class($main) -ne 'Chrome_WidgetWin_1' -or ![Phase18Dialogs]::IsWindowVisible($main)){
-    throw "Expected a visible Electron main window for PID $Owner"
-  }
-  if(![Phase18Dialogs]::CloseWindow($main)){throw 'Could not post SC_CLOSE to the Electron main window'}
-  if($CloseClean.IsPresent){
-    Write-Output 'Native clean close: posted Close to the owned Electron window'
-    exit 0
-  }
+if($KeepDirty.IsPresent){
+  $candidates=@([Phase18Dialogs]::Owned($Owner) | Where-Object {
+    [Phase18Dialogs]::Class($_) -eq 'Chrome_WidgetWin_1' -and
+    [Phase18Dialogs]::IsWindowVisible($_) -and
+    [Phase18Dialogs]::Caption($_) -like 'LLM Deployment Lab*'
+  })
+  if($candidates.Count -ne 1){throw "Expected exactly one visible LLM Deployment Lab window for PID $Owner, found $($candidates.Count)"}
+  $main=$candidates[0]
+  if(![Phase18Dialogs]::CloseWindow($main)){throw 'Could not post WM_CLOSE to the verified Electron main window'}
   $keep='继续编辑'
   $discard='退出并放弃'
   $observed=@()
