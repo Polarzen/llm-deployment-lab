@@ -532,7 +532,10 @@ async function main() {
         await until(q('#workbench-device:not([hidden]) #located[data-selected]'),"visible GPU");
         const device=await evalPage(q("#located")+".dataset.selected");
         assert.equal(device,gpuId);
-        assert.equal(await evalPage("Array.from(document.querySelectorAll('.located-edge')).some(e=>e.dataset.relation==='CONTAINS'&&e.dataset.from==="+JSON.stringify(hostId)+"&&e.dataset.to==="+JSON.stringify(gpuId)+")"),true);
+        // React Flow's edge store commits after the device detail panel mounts.
+        const containsGPU="Array.from(document.querySelectorAll('.located-edge')).some(e=>e.dataset.relation==='CONTAINS'&&e.dataset.from==="+JSON.stringify(hostId)+"&&e.dataset.to==="+JSON.stringify(gpuId)+")";
+        await until(containsGPU,"highlighted CONTAINS edge for the current host and GPU");
+        assert.equal(await evalPage(containsGPU),true);
         await evidence(tag+"-located");
         await press(q("#back-origin"),"back to check");
         await until("document.activeElement==="+q("#event-locate"),"returned to selected event");

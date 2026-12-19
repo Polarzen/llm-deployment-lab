@@ -455,7 +455,9 @@ async function run() {
   };
   const startSequence = async () => {
     try {
-      await click(action("example"));
+      // This legacy fixture can be above the scroll viewport after restoring
+      // the narrow adapter panel. Focus it and send a real Space activation.
+      await press(action("example"));
       await until(el(row(7)));
     } catch (error) {
       const stem=path.join(dir,"p21-sensitivity-failure-"+process.pid);

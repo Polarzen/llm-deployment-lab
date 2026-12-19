@@ -34,7 +34,7 @@
 | W01 编辑→应用→Run | 标准窗口顺次 68 / 5 / 41 次 Tab，编辑与控制原有操作 | 标准窗口到部署 56 次 Tab + 1 次 Space；到输入再 10 次 Tab、到应用 58 次 Tab + 1 次 Space、到 Run 40 次 Tab + 1 次 Space；普通点按应用、Run 各 1 次 |
 | 诊断查看、修复比较入口及十二条分区路线 | 未取得可与新增路径直接对照的激活次数 | 每条路线 1 次点击或 Space；鼠标与键盘分别留有记录 |
 | 四个独立工具、调度、文件/参考工程入口 | 未专项计数 | 四工具各 2 次进、1 次退；调度 1 次进入或收起；文件与参考工程各 2 次，另保留原生对话框或确认 |
-| 自然失败首屏 | Run 仍在焦点，失败信息需另寻 | Run 仍在焦点，缺口、设备及检查依据同时可见；若用户已主动转入 Shell，不夺焦点 |
+| 自然失败首屏 | Run 仍在焦点，旧失败卡可见，未把设备定位和检查依据汇总到顶部 | Run 仍在焦点，缺口、设备及检查依据同时可见；若用户已主动转入 Shell，不夺焦点 |
 
 Tab 是导航键，不计为按钮激活；不以任一键数推断总体完成耗时。
 
@@ -43,7 +43,7 @@ Tab 是导航键，不计为按钮激活；不以任一键数推断总体完成�
 - 产品提交 `0777105fbde50cd9362ef5091398579e49922375`；GitHub Actions 对应的合并预览为 `e21244af1013a4a94a273895cf36270867898992`。[实施提交的 CI](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50444825882) 中 Ubuntu 主回归、Windows 主回归、Windows 调度三项均成功。报告和首屏取证脚本归档后的最终验收提交与作业以 [PR #29 Checks](https://github.com/Polarzen/llm-deployment-lab/pull/29/checks) 及 PR 正文锁定的 SHA 为准。
 - [Windows 桌面工件](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50444825882/artifacts/17292208677) 和[独立调度工件](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50444825882/artifacts/17291427987) 均已实际下载并核对 ZIP SHA-256。桌面工件内 `phase25-current.json`、`phase25-restart.json`、`phase25-production.json` 的 SHA 对应 Actions 合并预览；调度工件包含 20 个业务 JSON。修改截图取证脚本后，首屏请看最终提交对应的工件，而非实施提交的早期首屏。
 - P25-01/02/03/05/09/11/24/26：参阅基线 JSON、工作台 current/restart JSON、`p25-current-*-default/draft/failed/located/returned.png` 和 `p25-current-long-identities.png`。P25-04/06/10/13/14/17/18/20/22/25/27：在工作台 JSON 中查同一运行的 `cases`、`pathCounts`、`navigationTrace`、`repair`、`splitters` 和 `shell`。
-- P25-07/08：`phase25-blank.json` 及 `p25-blank-*.png`，另有框架与共享前缀回归。P25-12/15/16：核对身份、Phase 24 修复和核心测试证据。P25-19：工作台和独立调度工件；P25-21/23/27/28：`phase25-production.json`、`p25-production-reopened.png`，以及工作台独立重启证据。
+- P25-07/08：`phase25-blank-results.json` 及 `p25-blank-*.png`，另有框架与共享前缀回归。P25-12/15/16：核对身份、Phase 24 修复和核心测试证据。P25-19：工作台和独立调度工件；P25-21/23/27/28：`phase25-production.json`、`p25-production-reopened.png`，以及工作台独立重启证据。
 - 托管 Windows 真窗口工作台 PID 7620 与独立重启 PID 7088；常规生产入口 PID 8840 → 5500。实际另存与打开后 7 个节点和 6 条有向边均一致；A 冻结在 4096，B 保留 4500，手动运行 B 后虚拟 GPU 分配 8,589,824,000 B。延迟的旧定位和旧运行 tick 均未污染新场景。
 - 范围：覆盖该 GOAL 指定的 Windows Electron 尺寸、100%/125% 页面缩放、键盘/指针与 Chromium AX。未声明 Linux/macOS 实际桌面、全部显卡/显示比例或完整屏幕阅读器兼容。性能、显存、请求量为离线合成模拟。
 
@@ -124,6 +124,8 @@ Tab 是导航键，不计为按钮激活；不以任一键数推断总体完成�
 - 仍为 PARTIAL：必须继续逐项对照未完全取证的条件、最终提交的双平台 CI 和工件。
 
 ### 草稿 PR 后复验
+
+- [首屏截图归档复验](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50446447592)（`db17773`）：Ubuntu 和 Windows 调度通过。Windows 主回归发现旧敏感性样例入口在窄窗滚出后点击未命中；改用真实 Space 激活，仍须实际载入七行。Phase 25 原窗口和独立重启一度在设备已显示、画布边尚未绘制时过早检查高亮。补上等待，同时保留原主机、GPU 和 CONTAINS 字段断言。
 
 - [首轮 Actions](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50434869988) 对应 `2e7404d`，Ubuntu 和 Windows 调度结束为 success，Windows 主回归在旧身份测试重置步骤结束为 failure。日志显示重置按键之后焦点仍在等待定位的模型属性，定位与重置之间补显式焦点同步，不能把首轮 CI 记为通过。
 - 正式生产入口独立进程 44976 → 38152：同轨迹选项及分区往返后，两个原生另存文件逐字节相同。选中损坏文件导致明确的 JSON 错误，旧工作区、分配、修订及 4097 草稿仍在。
