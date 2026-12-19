@@ -489,11 +489,23 @@ async function main() {
       await button("已保存实验");
       await wait(()=>js(test("schedule-records")+'?.innerText.match(/未复核/g)?.length===4'),"all records unreviewed on disk read");
       const results=[];
+      const reopenedAdmission = {};
       for(const [name,side,end] of [["批次四请求","schedule-continuous",4],["预填充预算","prefill-chunked",5],["重复文档边界","prefill-warm",7],["少一字节","prefill-warm",9]]){
         await button(name);await button("按原条件复算");
         await wait(()=>js(from(review,side)+'?.dataset.last==='+JSON.stringify(String(end))),"reopened "+name);
         assert(await js(review+'?.innerText.includes("已复核一致")'));
         results.push({name,end});
+        if(name==="重复文档边界"||name==="少一字节"){
+          const requestC=await js(`(()=>{
+            const table=${from(review,side)}?.querySelector("table");
+            const headers=Array.from(table?.tHead?.rows[0]?.cells??[],cell=>cell.textContent.trim());
+            const row=Array.from(table?.tBodies[0]?.rows??[]).find(candidate=>candidate.cells[0]?.textContent.trim()==="C");
+            return {admission:row?.cells[headers.indexOf("开始")]?.textContent.trim(),
+              completion:row?.cells[headers.indexOf("完成")]?.textContent.trim()};
+          })()`);
+          assert.deepEqual(requestC,name==="少一字节"?{admission:"7",completion:"9"}:{admission:"5",completion:"7"});
+          reopenedAdmission[name]={request:"C",admission:Number(requestC.admission),completion:Number(requestC.completion)};
+        }
       }
       assert.equal(await js(hasActive),false);
       assert.equal(await fs.readFile(file,"utf8"),data);
@@ -659,7 +671,7 @@ async function main() {
       assert.equal(await fs.readFile(file,"utf8"),data);
       await fs.writeFile(path.join(out,"phase26-production.json"),JSON.stringify({
         entry:"npm.cmd run desktop", platform:process.platform, pids:[firstPid,pid],
-        nativeDialogs:true, savedSize:Buffer.byteLength(data), afterRestart:results,
+        nativeDialogs:true, savedSize:Buffer.byteLength(data), afterRestart:results, reopenedAdmission,
         noActiveRun:true, beforeReviewUnreviewed:true, originalFileUnchanged:true, discrepancy, resavedDifferenceReproduced:true, invalidFilePreservedCurrentReview:true, rejectedArchiveVariants, legalDifferenceVariants, nativeByteBoundary, cleanCloseBeforeRestart:true, nativeDirtyClosePreserved:true, traceOnOff:true, traceVerdict, restoreBKeptEvidence:true, renameCancelDeleteAndV6:true, engineeringPaths, confirmations,
       },null,2));
       console.log("Phase 26 Windows native file and independent restart PASS",pid);
