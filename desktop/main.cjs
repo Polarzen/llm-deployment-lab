@@ -97,6 +97,18 @@ async function start({offline=false}={}) {
     webPreferences:{ session:isolated, preload:path.join(__dirname,"preload.cjs"), sandbox:true,
       contextIsolation:true, nodeIntegration:false, webSecurity:true, webviewTag:false, backgroundThrottling:!offline },
   });
+  window.webContents.on("will-prevent-unload", (event) => {
+    const selected = dialog.showMessageBoxSync(window, {
+      type:"warning",
+      title:"调度实验尚未保存",
+      message:"调度实验有未写入文件的改动。要退出并放弃这些改动吗？",
+      buttons:["继续编辑","退出并放弃"],
+      defaultId:0,
+      cancelId:0,
+      noLink:true,
+    });
+    if(selected===1)event.preventDefault();
+  });
   window.webContents.setWindowOpenHandler(() => ({action:"deny"}));
   window.webContents.on("will-navigate",(event)=>event.preventDefault());
   window.webContents.on("will-attach-webview",(event)=>event.preventDefault());
