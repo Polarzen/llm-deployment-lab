@@ -303,6 +303,16 @@ async function main() {
             await until(tool+"?.getAttribute('aria-expanded')==='true'","tools menu: "+name);
             await mouse(q(entry),"select tool: "+name);
             await until(q(panel)+"?.getClientRects().length","visible tool: "+name);
+            if(name==="批量实验"){
+              await mouse(tool,"show unavailable sibling tools during batch work");
+              for(const [sel,hint] of [['[data-testid="toggle-review"]','tool-review-hint'],['[data-testid="toggle-sampling"]','tool-sampling-hint'],['#open-adapter','tool-adapter-hint']]){
+                assert.equal(await evalPage(q(sel)+".disabled"),true);
+                assert.equal(await evalPage(q(sel)+".getAttribute('aria-describedby')"),hint);
+                assert.match(await evalPage(q('#'+hint)+".innerText"),/请先退出批量实验/);
+              }
+              await mouse(tool,"hide tool menu to return via batch panel");
+            }else assert(await evalPage(q('main.app-review-hidden')+"?.inert"),"independent tool cannot expose background controls: "+name);
+
             await mouse(exit,"leave tool: "+name);
             await until("!"+q(panel)+"?.getClientRects().length","workbench restored after "+name);
             await until("document.activeElement==="+tool,"focus restored after "+name);
@@ -314,7 +324,24 @@ async function main() {
           await mouse(schedule+".querySelector('summary')","collapse request scheduling");
           await until("!"+schedule+".open","request schedule collapsed");
           assert.equal(await evalPage(revision),navBefore);
-          result.mousePaths={tools:mousePaths,scheduling:{in:1,out:1},revisionUnchanged:true};
+          result.mousePaths={tools:mousePaths,scheduling:{in:1,out:1},disabledReasons:true,backgroundInert:true,revisionUnchanged:true};
+          // The native file/replacement prompts are separately covered in the production test.
+          await evalPage("window.__originalConfirm=window.confirm; window.confirm=()=>true; document.querySelector('.xterm').dataset.previousProject='yes'");
+          await press(q('[aria-controls="workbench-files"]'),"file menu before new project");
+          await press(button("新建"),"new project with prior partial shell input");
+          await status("unconfigured");
+          await until(q('.xterm:not([data-previous-project])'),"the shell is recreated for the new workspace");
+          await evalPage("window.confirm=window.__originalConfirm; delete window.__originalConfirm");
+          await tabTo(shell,"new workspace shell");type("pwd");key("Return");
+          try {
+            const lines="Array.from(document.querySelectorAll('.xterm-rows > div')).map(e=>e.textContent.trim())";
+            await until(lines+".includes('/')","the first new command runs without the previous partial input");
+          } catch(error) {
+            console.error("Shell rows:",await evalPage(q('.xterm-rows')+"?.textContent??null"));
+            throw error;
+          }
+          result.shell.newProjectClearsInput=true;
+
         }
       }
     }

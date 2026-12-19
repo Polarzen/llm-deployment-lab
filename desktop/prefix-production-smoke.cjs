@@ -96,14 +96,15 @@ async function main() {
       const image=await cdp("Page.captureScreenshot",{format:"png"});
       await fs.writeFile(path.join(out,(prefix??(scheduling?"p19-production-":"p18-production-"))+label+".png"),Buffer.from(image.data,"base64"));
     }
-    async function dialog(label,target=file){
+    async function dialog(label,target=file,cancel=false){
       // A native modal may stop the renderer while the browser remains responsive.
       const activation=button(label);
       const script=await fs.readFile(path.resolve("desktop/prefix-production-dialog.ps1"),"utf8");
-      const command="& {\n"+script+"\n} -Owner "+pid+" -File '"+target.replaceAll("'","''")+"'"+(label==="保存 / 另存为"?" -Saving":"");
+      const command="& {\n"+script+"\n} -Owner "+pid+" -File '"+target.replaceAll("'","''")+"'"+(label==="保存 / 另存为"?" -Saving":"")+(cancel?" -Cancel":"");
       try {
         const [, status] = await Promise.all([activation,exec("powershell.exe",["-NoProfile","-EncodedCommand",Buffer.from(command,"utf16le").toString("base64")],{timeout:16000})]);
         console.log(label, status.stdout.trim());
+        if(workbench)await wait(()=>js("document.querySelector('[aria-controls=workbench-files]')?.getAttribute('aria-busy')==='false'"),"file operation finished: "+label);
       } catch(e) {
         console.log(JSON.stringify({label,pid,nativeError:[e.stdout,e.stderr,e.signal,e.code].filter(Boolean).join(' ').slice(0,3500),renderer:await js('document.querySelector(".message")?.innerText').catch(()=>null)}));
         throw new Error(label+' native dialog failed');
@@ -125,7 +126,10 @@ async function main() {
       assert.equal(await field("context"),"4096");
       assert.equal(await js("!!document.querySelector('#repair-comparison')"),false);
       await button("Run"); await status("running"); await button("场景 B");
-      assert.match(await scene(),/A.*冻结/); await status("ready"); await button("Stop"); await status("idle");
+      assert.match(await scene(),/A.*冻结/);
+      await button("Pause"); await status("paused"); await button("场景 B");
+      assert.match(await scene(),/A.*冻结/); await status("paused");
+      await button("Resume"); await status("ready"); await button("Stop"); await status("idle");
       await button("场景 B"); await wait(async()=>(await scene())==="B","B isolated");
       assert.equal(await field("context"),"8192");
       assert.equal(await js("!!document.querySelector('#repair-comparison')"),false);
@@ -136,6 +140,18 @@ async function main() {
       const beforeGraph=await graph(); await dialog("保存 / 另存为");
       const bytes=await wait(async()=>{try{return await fs.readFile(file,"utf8");}catch(error){if(error.code==="ENOENT")return null;throw error;}},"saved workbench project");
       const project=JSON.parse(bytes); assert.equal(project.a.workspace.deployment.context,4096); assert.equal(project.b.workspace.deployment.context,4500);
+      const stableState=()=>js("JSON.stringify({revision:document.querySelector('.diagnosis')?.dataset.revision, applied:document.querySelector('.workbench-applied > small')?.textContent, ledger:document.querySelector('#deployment-ledger')?.textContent, events:document.querySelector('.events')?.textContent, history:document.querySelector('#history-list')?.textContent})");
+      const beforeNavigation=await stableState();
+      for(const label of ["设备","资源","诊断","部署"])await button(label);
+      assert.equal(await stableState(),beforeNavigation,"section navigation preserves committed evidence");
+      const afterNavigation=path.join(dir,"phase25-navigated.llmlab");
+      await dialog("保存 / 另存为",afterNavigation);
+      const identical=await wait(async()=>{try{return await fs.readFile(afterNavigation,"utf8");}catch(error){if(error.code==="ENOENT")return null;throw error;}},"saved after navigation");
+      assert.equal(identical,bytes,"same export options produce byte-identical projects after navigation");
+      const cancelledSave=path.join(dir,"phase25-cancelled-save.llmlab");
+      await dialog("保存 / 另存为",cancelledSave,true);
+      await assert.rejects(fs.access(cancelledSave),{code:"ENOENT"});
+      assert.equal(await stableState(),beforeNavigation);
       const firstPid=pid;
       await cdp("Browser.close").catch(error=>{if(error.message!=="Production DevTools connection closed")throw error;});
       await wait(()=>{try{process.kill(firstPid,0);return false;}catch(error){if(error.code==="ESRCH")return true;throw error;}},"production process exit");
@@ -143,7 +159,8 @@ async function main() {
       assert.notEqual(pid,firstPid);await dialog("打开");
       await wait(async()=>(await scene())==="B","reopened active B");
       await wait(async()=>(await field("context"))==="4500","reopened B");
-      await status("idle");assert.equal(await graph(),beforeGraph);
+      await status("idle");
+      await wait(async()=>(await graph())===beforeGraph,"all reopened node positions and six directed edges are rendered");
       assert.equal(await js("!!document.querySelector('#repair-comparison,#repair-result,#outcome')"),false);
       await shot("reopened","[name=context]","p25-production-");
       await button("Run");await status("ready");
@@ -155,7 +172,18 @@ async function main() {
       await wait(()=>confirmations.some(c=>c.message.includes("未应用编辑不会保存：部署配置")&&!c.accepted),"blank-workspace dirty draft confirmation canceled");
       assert.equal(await field("context"),"4097");
       assert.equal(await js("document.querySelectorAll('.react-flow__node').length"),0);
-      await fs.writeFile(path.join(out,"phase25-production.json"),JSON.stringify({entry:"npm.cmd run desktop",pids:[firstPid,pid],nativeDialogs:true,contextA:4096,contextB:4500,gpuBytes:8589824000,graph:JSON.parse(beforeGraph),confirmations},null,2));
+      const invalidFile=path.join(dir,"phase25-invalid.llmlab");
+      await fs.writeFile(invalidFile,"{not valid JSON");
+      const invalidBefore=await stableState();
+      await dialog("打开",invalidFile,true);
+      assert.equal(await field("context"),"4097");
+      assert.equal(await stableState(),invalidBefore);
+      await dialog("打开",invalidFile);
+      await wait(()=>js("/invalid|unexpected|expected|json|非法/i.test(document.querySelector('.message')?.textContent??'')"),"invalid native open produces an import error");
+      assert.equal(await field("context"),"4097");
+      assert.equal(await stableState(),invalidBefore,"invalid native import preserves the current blank workspace");
+
+      await fs.writeFile(path.join(out,"phase25-production.json"),JSON.stringify({entry:"npm.cmd run desktop",pids:[firstPid,pid],nativeDialogs:true,identicalAfterNavigation:true,invalidImportPreservedDraft:true,cancelOpenAndSave:true,runningAndPausedSceneSwitchRefused:true,contextA:4096,contextB:4500,gpuBytes:8589824000,graph:JSON.parse(beforeGraph),confirmations},null,2));
       return;
     }
     if (repairing) {

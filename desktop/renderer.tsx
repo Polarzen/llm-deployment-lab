@@ -197,6 +197,8 @@ function App(){
   const navigationTicket=useRef(0);
   const sectionScroll=useRef(new Map<typeof section,number>());
   const fileTicket=useRef(0);
+  const filing=useRef(false);
+  const [fileBusy,setFileBusy]=useState(false);
   const [reviewOpen,setReviewOpen]=useState(false);
   const restoreReviewFocus=useRef(false);
   useEffect(()=>{if(!reviewOpen&&restoreReviewFocus.current){restoreReviewFocus.current=false;toolsEntry.current?.focus();}},[reviewOpen]);
@@ -394,6 +396,8 @@ function App(){
     });
   }
   async function save(){
+    if(filing.current)return;
+    filing.current=true;setFileBusy(true);
     const ticket=fileTicket.current;
     try {
       const text=encodeExperiment(project,includeTrace);
@@ -405,8 +409,11 @@ function App(){
       }
       if(result)setMessage(`已保存 ${result}`);
     } catch(e){if(ticket===fileTicket.current&&liveWorkspace.current===workspace)setMessage(errorText(e));}
+    finally{filing.current=false;setFileBusy(false);}
   }
   async function open(){
+    if(filing.current)return;
+    filing.current=true;setFileBusy(true);
     const ticket=fileTicket.current;
     try {
       const text=await window.projectFiles.open();
@@ -415,6 +422,7 @@ function App(){
       if(!replacementQuestion("打开工程并替换当前工作区？"))return;
       replace(opened);setIncludeTrace(Boolean(opened.a.importedTrace||opened.b?.importedTrace));
     }catch(e){if(ticket===fileTicket.current&&liveWorkspace.current===workspace)setMessage(errorText(e));}
+    finally{filing.current=false;setFileBusy(false);}
   }
   function readDraft(form:FormData):FrameworkDraft|undefined{
     const engine=form.get("engine");
@@ -513,18 +521,23 @@ function App(){
   const failure=deployment?.status==="failed"?lastDiagnosis?.events.at(-1):undefined;
   const appliedModel=modelOptions([...models,...snapshot.customModels]).find(entry=>entry.id===deployment?.model)?.label??deployment?.model;
   const statusCaption=({unconfigured:"未配置",idle:"空闲",running:"正在模拟",paused:"已暂停",ready:"模拟就绪",failed:"模拟失败",deploying:"正在部署"} as const)[currentStatus];
+  const reviewBlocked=sweepOpen||deployment?.status==="deploying"||deployment?.status==="paused";
+  const toolBlockReason=sweepOpen?"请先退出批量实验。":reviewOpen||samplingOpen?"请先退出当前实验工具。":"请先结束正在运行或暂停的部署。";
   const adapterBlocked=samplingOpen||sweepOpen||reviewOpen||deployment?.status==="deploying"||deployment?.status==="running"||deployment?.status==="paused";
   return <>{adapterOpen&&<AdapterPanel onClose={()=>{restoreAdapterFocus.current=true;setAdapterOpen(false);}}/>}{samplingOpen&&<SamplingPanel onClose={()=>{restoreSamplingFocus.current=true;setSamplingOpen(false);}}/>}{reviewOpen&&<ReportReviewPanel onClose={()=>{restoreReviewFocus.current=true;setReviewOpen(false);}}/>}<main className={reviewOpen||samplingOpen||adapterOpen?"app-review-hidden":sweepOpen?"sweep-mode":undefined} inert={reviewOpen||samplingOpen||adapterOpen}>
     <header className="top workbench-top"><nav className="workbench-skip" aria-label="跳转到工作台区域">{!sweepOpen&&<><button type="button" onClick={()=>focusControl("#workbench-canvas")}>跳到拓扑</button><button type="button" onClick={()=>focusControl(".workbench-sections [aria-pressed=true]")}>跳到当前分区</button><button type="button" onClick={()=>focusControl("#workspace-shell h2")}>跳到 Shell</button><button type="button" onClick={()=>focusControl("[data-testid=timeline] h2")}>跳到事件</button></>}</nav><h1>LLM Deployment Lab</h1><span className="pill">Simulation</span>
       <input value={project.name} maxLength={120} aria-label="项目名称" title={project.name} onChange={e=>setProject({...project,name:e.target.value})}/>
-      <div className="workbench-popover" onKeyDown={e=>{if(e.key==="Escape"&&!e.nativeEvent.isComposing&&filesOpen){e.stopPropagation();setFilesOpen(false);filesEntry.current?.focus();}}}><button type="button" ref={filesEntry} aria-expanded={filesOpen} aria-controls="workbench-files" onClick={()=>{setToolsOpen(false);setFilesOpen(!filesOpen);}}>工程</button><div id="workbench-files" className="workbench-popup" hidden={!filesOpen} onClick={e=>{if((e.target as HTMLElement).closest("button")){setFilesOpen(false);filesEntry.current?.focus();}}}><button onClick={()=>{if(replacementQuestion("新建实验并替换当前工作区？",true)){setIncludeTrace(false);replace(initial(false));}}}>新建</button><button onClick={()=>{if(replacementQuestion("加载参考实验并替换当前工作区？",true)){setIncludeTrace(false);replace(initial(true));}}}>参考实验</button><button onClick={open}>打开</button><label><input type="checkbox" aria-label="保存时附带轨迹" checked={includeTrace} onChange={e=>setIncludeTrace(e.target.checked)}/>保存时附带轨迹</label><button onClick={save}>保存 / 另存为</button></div></div>
+      <div className="workbench-popover" onKeyDown={e=>{if(e.key==="Escape"&&!e.nativeEvent.isComposing&&filesOpen){e.stopPropagation();setFilesOpen(false);filesEntry.current?.focus();}}}><button type="button" ref={filesEntry} aria-expanded={filesOpen} aria-controls="workbench-files" aria-busy={fileBusy} onClick={()=>{setToolsOpen(false);setFilesOpen(!filesOpen);}}>工程</button><div id="workbench-files" className="workbench-popup" hidden={!filesOpen} onClick={e=>{if((e.target as HTMLElement).closest("button")){setFilesOpen(false);filesEntry.current?.focus();}}}><button onClick={()=>{if(replacementQuestion("新建实验并替换当前工作区？",true)){setIncludeTrace(false);replace(initial(false));}}}>新建</button><button onClick={()=>{if(replacementQuestion("加载参考实验并替换当前工作区？",true)){setIncludeTrace(false);replace(initial(true));}}}>参考实验</button><button onClick={open} disabled={fileBusy}>打开</button><label><input type="checkbox" aria-label="保存时附带轨迹" checked={includeTrace} onChange={e=>setIncludeTrace(e.target.checked)}/>保存时附带轨迹</label><button onClick={save} disabled={fileBusy}>保存 / 另存为</button></div></div>
       <button aria-pressed={project.active==="A"} onClick={()=>changeScene("A")}>场景 A</button><button aria-pressed={project.active==="B"} disabled={!project.b} onClick={()=>changeScene("B")}>场景 B</button>
       <button onClick={copyA}>{project.b?"恢复 B":"冻结 A 并复制 B"}</button><span data-testid="scenario-active">{project.active}{workspace.inputsFrozen?" · 冻结":""}</span>
-      <div className="workbench-popover" onKeyDown={e=>{if(e.key==="Escape"&&!e.nativeEvent.isComposing&&toolsOpen){e.stopPropagation();setToolsOpen(false);toolsEntry.current?.focus();}}}><button type="button" ref={toolsEntry} aria-expanded={toolsOpen} aria-controls="workbench-tools" onClick={()=>{setFilesOpen(false);setToolsOpen(!toolsOpen);}}>实验工具</button><div id="workbench-tools" className="workbench-popup" hidden={!toolsOpen} onClick={e=>{if((e.target as HTMLElement).closest("button")){setToolsOpen(false);toolsEntry.current?.focus();}}}>      <button data-testid="toggle-review" disabled={sweepOpen||deployment?.status==="deploying"||deployment?.status==="paused"} onClick={()=>setReviewOpen(true)} title="打开已有实验报告进行只读比较">{'\u62a5\u544a\u590d\u6838 \u00b7 Simulation'}</button>
-      <button ref={samplingEntry} data-testid="toggle-sampling" disabled={samplingBlocked} onClick={()=>setSamplingOpen(true)} title="比较合成采样分布与轨迹">采样实验室 · Simulation</button>
-      <button id="open-adapter" ref={adapterEntry} disabled={adapterBlocked} onClick={()=>setAdapterOpen(true)} title="估算合成 LoRA / QLoRA 微调资源">微调资源 · Simulation</button>
-      {samplingBlocked&&<small>请先结束正在运行或暂停的部署，或返回当前工作区。</small>}
-      <button data-testid="toggle-sweep" aria-expanded={sweepOpen} onClick={()=>setSweepOpen(v=>!v)} title="以当前场景构建离线单变量对照">{sweepOpen?"返回工作区":"批量实验 · Simulation"}</button>
+      <div className="workbench-popover" onKeyDown={e=>{if(e.key==="Escape"&&!e.nativeEvent.isComposing&&toolsOpen){e.stopPropagation();setToolsOpen(false);toolsEntry.current?.focus();}}}><button type="button" ref={toolsEntry} aria-expanded={toolsOpen} aria-controls="workbench-tools" onClick={()=>{setFilesOpen(false);setToolsOpen(!toolsOpen);}}>实验工具</button><div id="workbench-tools" className="workbench-popup" hidden={!toolsOpen} onClick={e=>{if((e.target as HTMLElement).closest("button")){setToolsOpen(false);toolsEntry.current?.focus();}}}>      <button data-testid="toggle-review" aria-describedby="tool-review-hint" disabled={reviewBlocked} onClick={()=>setReviewOpen(true)} title="打开已有实验报告进行只读比较">报告复核 · Simulation</button>
+      <small id="tool-review-hint">打开已有报告进行只读比较。{reviewBlocked&&" "+toolBlockReason}</small>
+      <button ref={samplingEntry} data-testid="toggle-sampling" aria-describedby="tool-sampling-hint" disabled={samplingBlocked} onClick={()=>setSamplingOpen(true)} title="比较合成采样分布与轨迹">采样实验室 · Simulation</button>
+      <small id="tool-sampling-hint">使用合成分布比较采样参数与轨迹。{samplingBlocked&&" "+toolBlockReason}</small>
+      <button id="open-adapter" ref={adapterEntry} aria-describedby="tool-adapter-hint" disabled={adapterBlocked} onClick={()=>setAdapterOpen(true)} title="估算合成 LoRA / QLoRA 微调资源">微调资源 · Simulation</button>
+      <small id="tool-adapter-hint">使用合成配置估算 LoRA / QLoRA 资源。{adapterBlocked&&" "+toolBlockReason}</small>
+      <button data-testid="toggle-sweep" aria-describedby="tool-sweep-hint" aria-expanded={sweepOpen} onClick={()=>setSweepOpen(v=>!v)} title="以当前场景构建离线单变量对照">{sweepOpen?"返回工作区":"批量实验 · Simulation"}</button>
+      <small id="tool-sweep-hint">{sweepOpen?"返回时取消尚未完成的批量实验。":"读取当前工程场景，构建离线单变量对照。"}</small>
 </div></div>
       {sweepOpen&&<button type="button" onClick={()=>{setSweepOpen(false);toolsEntry.current?.focus();}}>返回工作区</button>}
     </header>

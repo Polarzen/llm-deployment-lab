@@ -764,6 +764,17 @@ async function run() {
   await until("!document.querySelector('[data-testid=sweep-panel] fieldset').disabled");
   assert.equal(await js("document.querySelector('[data-testid=sweep-draft]').value"),previousDraft,"late file callback must not import into the new scene");
   console.log("PHASE25_LATE_SWEEP_FILE_PASS");
+  openPath=path.join(target,"sixty-four.llmplan");
+  await click("导入计划");await until(msg("尚未运行"));
+  await click("校验与预览");
+  await js("(()=>{const panel=document.querySelector('[data-testid=sweep-panel]');const observer=new MutationObserver(()=>{if(Number(panel.querySelector('[data-testid=sweep-progress]')?.dataset.completed)>=2){const exit=[...document.querySelectorAll('main > header button')].find(b=>b.textContent==='返回工作区'&&b.getClientRects().length);if(!exit)return;window.__exitAtBatchPoint=2;exit.click();observer.disconnect()}});observer.observe(panel,{subtree:true,attributes:true,childList:true});})()");
+  await click("运行批量实验");
+  await until("document.querySelector('[data-testid=sweep-panel]').hidden && window.__exitAtBatchPoint===2");
+  await click("批量实验 · Simulation");
+  await until("!document.querySelector('[data-testid=sweep-panel]').hidden && !document.querySelector('[data-testid=sweep-progress]')");
+  assert.equal(await js("!!document.querySelector('[data-testid=sweep-results]')"),false,"returning to the workbench must not publish an abandoned batch");
+  console.log("PHASE25_SWEEP_EXIT_CANCEL_PASS");
+
   console.log("PHASE4_DESKTOP_SMOKE_PASS | denied invalid files, plan preview, two boundaries, application and stale rejection, explicit run, both report formats, two-point cancellation, reopened binding, narrow 125%");
 
   console.log("DESKTOP_SMOKE_PASS | offline renderer, four config sources, five faults and combination, A/B, trace replay, invalid file and failed-save isolation; Phase 3 layout, N/N+1, manifest persistence, exact A/B, v2 to v3");

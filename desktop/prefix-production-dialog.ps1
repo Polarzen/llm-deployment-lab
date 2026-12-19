@@ -1,4 +1,4 @@
-param([int]$Owner,[string]$File,[switch]$Saving)
+param([int]$Owner,[string]$File,[switch]$Saving,[switch]$Cancel)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
 Add-Type @"
@@ -25,6 +25,16 @@ public static class Phase18Dialogs {
       if(Class(p)=="ComboBoxEx32")return 5;
     }
     return 0;
+  }
+  public static bool Cancel(IntPtr dialog){
+    IntPtr cancel=IntPtr.Zero;
+    EnumChildWindows(dialog,delegate(IntPtr h,IntPtr data){
+      if(IsWindowVisible(h)&&IsWindowEnabled(h)&&Class(h)=="Button"&&GetDlgCtrlID(h)==2){
+        cancel=h;return false;
+      }
+      return true;
+    },IntPtr.Zero);
+    return cancel!=IntPtr.Zero&&PostMessage(cancel,0x00F5,IntPtr.Zero,IntPtr.Zero);
   }
   public static bool Use(IntPtr dialog,string file,bool saving){
     IntPtr edit=IntPtr.Zero, ok=IntPtr.Zero;int best=0;
@@ -82,6 +92,10 @@ for($i=0;$i -lt 50;$i++){
       $class=[Phase18Dialogs]::Class($h)
       if($class -and $class -notin $classes){$classes+=$class}
       if($class -ne '#32770' -or ![Phase18Dialogs]::IsWindowVisible($h)){continue}
+      if($Cancel.IsPresent){
+        if([Phase18Dialogs]::Cancel($h)){Write-Output 'Native picker: posted Cancel to owned file dialog';exit 0}
+        continue
+      }
       $dlg=[Windows.Automation.AutomationElement]::FromHandle($h)
       if(!$dlg){continue}
       $members=$dlg.FindAll([Windows.Automation.TreeScope]::Subtree,[Windows.Automation.Condition]::TrueCondition)
