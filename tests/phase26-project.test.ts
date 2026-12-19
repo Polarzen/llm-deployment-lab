@@ -176,6 +176,49 @@ test("Phase 26 project enforces 8 records and exact UTF-8 decoder ceiling", () =
   );
 });
 
+test("Phase 26 writer and reader agree at the byte limit with legal Chinese content", () => {
+  const { base, records, workspace } = fixture();
+  const stored = Array.from({ length: 8 }, (_, index) => ({
+    ...records[0],
+    id: `limit-${index}`,
+    name: `合成边界实验 ${index + 1}`,
+  }));
+  const project = { ...base, schedulingRecords: stored };
+  let next = 0;
+  const put = (index: number, bytes: number) => {
+    const result = workspace.dispatch({
+      type: "EDIT_VIRTUAL_FILE",
+      source: "GUI",
+      id: `size-${next++}`,
+      mode: "write",
+      path: `/tmp/size-${index}.txt`,
+      text: "中".repeat(Math.floor(bytes / 3)) + "x".repeat(bytes % 3),
+    });
+    assert(result.ok);
+  };
+  // Leave room for one extra byte in the last file. All content is legal
+  // existing virtual text, not padding attached to a scheduling record.
+  const count = 120;
+  for (let index = 0; index < count; index++) put(index, 0);
+  const limit = 1_048_576;
+  let remaining = limit - Buffer.byteLength(encodeExperiment(project, false));
+  for (let index = 0; index < count; index++) {
+    const bytes = Math.min(index === count - 1 ? 8191 : 8192, remaining);
+    put(index, bytes);
+    remaining -= bytes;
+  }
+  assert.equal(remaining, 0);
+  const exact = encodeExperiment(project, false);
+  assert.equal(Buffer.byteLength(exact), limit);
+  const reopened = decodeExperiment(exact);
+  assert.equal(reopened.schedulingRecords?.length, 8);
+  assert.equal(reopened.a.workspace.snapshot.files.length >= count, true);
+  const tail = workspace.snapshot.files.find(({ path }) => path === `/tmp/size-${count - 1}.txt`);
+  assert(tail?.text !== undefined);
+  put(count - 1, Buffer.byteLength(tail.text) + 1);
+  assert.throws(() => encodeExperiment(project, false), /1048577 \/ 1048576 UTF-8 B/);
+});
+
 test("Phase 26 retains vLLM requested prefix and its independent 16-token page rule", () => {
   const { base } = fixture();
   const workspace = schedulingReference("vllm", 8192, 2, "lab:moe-mla-4b", 0);

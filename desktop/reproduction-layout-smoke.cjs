@@ -25,7 +25,10 @@ async function main() {
       if(await run(`Boolean(${expression})`))return;
       await pause(30);
     }
-    throw new Error("Did not reach: "+label);
+    const context=await run(`(()=>{const panel=${tid("request-scheduling")};
+      return {focus:document.activeElement?.textContent?.trim().slice(0,80),requests:panel?.dataset.experimentRequests,
+        alerts:[...panel?.querySelectorAll('[role="alert"]')??[]].map(node=>node.textContent)};})()`);
+    throw new Error("Did not reach: "+label+" "+JSON.stringify(context));
   }
   function key(keyCode,modifiers=[]) {
     for(const type of ["keyDown","keyUp"])wc.sendInputEvent({type,keyCode,modifiers});
@@ -48,7 +51,9 @@ async function main() {
     }
     throw new Error("Unreachable via Tab: "+label);
   }
-  async function activate(expression,label) {await tabTo(expression,label);key("Enter");}
+  async function activate(expression,label,activation="Space") {
+    await tabTo(expression,label);key(activation);keys.at(-1).activation=activation;
+  }
   async function setup() {
     await click(q("[aria-controls=workbench-deploy]"));
     await setInput("engine","sglang");
@@ -62,8 +67,10 @@ async function main() {
     await fs.mkdir(out,{recursive:true});await setup();
     win.focus();wc.focus();
     const scheduling=tid("request-scheduling"), list=tid("schedule-records");
-    await activate(scheduling+"?.querySelector('summary')","请求调度入口");
+    await activate(scheduling+"?.querySelector('summary')","请求调度入口","Enter");
+    await until(scheduling+"?.open","scheduling opens by keyboard");
     await activate(tid("schedule-sample"),"载入四请求示例");
+    await until(scheduling+'?.dataset.experimentRequests==="4"',"four rows by keyboard");
     await activate(tid("schedule-compare"),"比较调度");
     await until(tid("scheduling-result"),"current comparison");
     await activate(tid("schedule-save-record"),"打开实验保存表单");
@@ -80,7 +87,7 @@ async function main() {
     assert.notEqual(await run("document.activeElement.textContent.trim()"),recordName);
     const before=await run("document.activeElement.textContent.trim()");
     key("Tab");await until("document.activeElement===("+row+")","Shift+Tab followed by Tab returns to row");
-    key("Enter");
+    key("Space");
     await activate(tid("schedule-reproduce"),"按原条件复算");
     await until(tid("schedule-record-review")+'?.innerText.includes("已复核一致")',"review evidence");
     await activate(tid("schedule-load-record"),"载入到当前场景");
