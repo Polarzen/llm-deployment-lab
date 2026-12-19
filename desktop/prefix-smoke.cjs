@@ -103,6 +103,22 @@ module.exports = async ({win,content,profile,restart,js,el,all,until,get,val,tex
       focus.push({label:"Shift+Tab",target:field});
     }
     await check(0,16384,-14045184);
+    if(tag==="normal"){
+      const origin=await revision();
+      await edit("sharedPrefixTokens",8193);
+      const conflict='[data-conflict="sharedPrefixTokens"]';
+      await until(el(conflict)+"?.getClientRects().length","invalid prefix is visible next to the draft");
+      assert.equal(await js(all(".toolbar button")+".find(b=>b.textContent==='Run').disabled"),true);
+      await focusAt(conflict+" button","prefix conflict location entry");
+      key("Space");
+      await visibleFocus(selector("sharedPrefixTokens"));
+      assert.equal(await val(selector("sharedPrefixTokens")),"8193");
+      assert.equal(await val(selector("context")),"8192");
+      assert.equal(await revision(),origin);
+      focus.push({label:"Space",target:"sharedPrefixTokens",conflict:true,revisionUnchanged:true});
+      await edit("sharedPrefixTokens",0);
+      await check(0,16384,-14045184);
+    }
     await apply();
     await button("Run");
     const records=[await capture(tag,"failed",16384,8603979776,0)];

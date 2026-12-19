@@ -11,7 +11,8 @@ jobs:
       matrix:
         os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    # All historical native Electron regressions and the Phase 25 acceptance run sequentially.
+    timeout-minutes: ${{ matrix.os == 'windows-latest' && 25 || 10 }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:

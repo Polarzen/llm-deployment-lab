@@ -36,7 +36,7 @@ async function main() {
       throw new Error("Production window did not reach "+label);
     }
     let seq=0;
-    const calls=new Map(), confirmations=[];
+    const calls=new Map(), confirmations=[], engineeringPaths=[];
     async function connect(){
       const url = await wait(async()=> {
         try { const targets=await (await fetch("http://127.0.0.1:"+port+"/json/list")).json();return targets.find(x=>x.type==="page"&&x.url.startsWith("file:"))?.webSocketDebuggerUrl; }catch{return null;}
@@ -62,20 +62,48 @@ async function main() {
     async function js(expression){const r=await cdp("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception?.description??expression);return r.result.value;}
     async function reveal(expression) {
       const id=await js("("+expression+")?.closest('[hidden].workbench-popup,[hidden][data-workbench-section]')?.id??null");
-      if(!id)return;
+      if(!id)return false;
       const toggle=JSON.stringify('[aria-controls="'+id+'"]');
       const point=await js("(()=>{const e=document.querySelector("+toggle+");const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()");
       for(const type of ["mousePressed","mouseReleased"])await cdp("Input.dispatchMouseEvent",{type,...point,button:"left",clickCount:1});
       await wait(()=>js("!document.getElementById("+JSON.stringify(id)+").hidden"),"show "+id);
+      return true;
     }
     async function button(label) {
-      await reveal('Array.from(document.querySelectorAll("button")).find(e=>e.textContent.trim()==='+JSON.stringify(label)+')');
+      const revealed=await reveal('Array.from(document.querySelectorAll("button")).find(e=>e.textContent.trim()==='+JSON.stringify(label)+')');
       const node='Array.from(document.querySelectorAll("button")).find(e=>!e.disabled&&e.getClientRects().length&&e.innerText.trim()==='+JSON.stringify(label)+')';
       await wait(()=>js('Boolean('+node+')'),label);
       if(!workbench){await js('void ('+node+').click()');return;}
       const point=await js("(()=>{const b="+node+";b.scrollIntoView({block:'nearest',inline:'nearest'});const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;return b.contains(document.elementFromPoint(x,y))?{x,y}:null})()");
       assert(point,"visible native pointer target: "+label);
       for(const type of ["mousePressed","mouseReleased"])await cdp("Input.dispatchMouseEvent",{type,...point,button:"left",clickCount:1});
+      if(["打开","保存 / 另存为","参考实验"].includes(label))engineeringPaths.push({label,method:"pointer",activationCount:revealed?2:1,selections:revealed?["工程",label]:[label]});
+    }
+    async function engineeringKey(label) {
+      const focus=[];
+      const sendKey=async (name,code)=>{
+        for(const type of ["rawKeyDown","keyUp"])await cdp("Input.dispatchKeyEvent",{type,key:name,code:name,windowsVirtualKeyCode:code,nativeVirtualKeyCode:code});
+      };
+      async function navigate(expression){
+        for(let i=0;i<160;i++){
+          const target=await js("(()=>{const a=document.activeElement;return {reached:a==="+expression+",label:a?.id||a?.name||a?.getAttribute('aria-label')||a?.innerText?.trim()?.slice(0,40)||a?.tagName};})()");
+          focus.push(target.label);
+          if(target.reached){await sendKey("Enter",13);return;}
+          await sendKey("Tab",9);
+        }
+        throw new Error("Cannot reach engineering command by keyboard: "+label);
+      }
+      const menu="document.querySelector('[aria-controls=workbench-files]')";
+      let count=1;
+      if(await js("document.getElementById('workbench-files').hidden")){
+        await navigate(menu);
+        await wait(()=>js("!document.getElementById('workbench-files').hidden"),"file menu by keyboard");
+        count++;
+      }
+      const item="Array.from(document.querySelectorAll('#workbench-files button')).find(e=>!e.disabled&&e.getClientRects().length&&e.textContent.trim()==="+JSON.stringify(label)+")";
+      // Do not await the renderer after the final Enter: it may be stopped by a native modal.
+      await navigate(item);
+      engineeringPaths.push({label,method:"keyboard",activationCount:count,focus});
     }
     async function input(name,value) {
       const q=JSON.stringify("[name="+name+"]"), v=JSON.stringify(String(value));
@@ -96,9 +124,9 @@ async function main() {
       const image=await cdp("Page.captureScreenshot",{format:"png"});
       await fs.writeFile(path.join(out,(prefix??(scheduling?"p19-production-":"p18-production-"))+label+".png"),Buffer.from(image.data,"base64"));
     }
-    async function dialog(label,target=file,cancel=false){
+    async function dialog(label,target=file,cancel=false,keyboard=false){
       // A native modal may stop the renderer while the browser remains responsive.
-      const activation=button(label);
+      const activation=keyboard?engineeringKey(label):button(label);
       const script=await fs.readFile(path.resolve("desktop/prefix-production-dialog.ps1"),"utf8");
       const command="& {\n"+script+"\n} -Owner "+pid+" -File '"+target.replaceAll("'","''")+"'"+(label==="保存 / 另存为"?" -Saving":"")+(cancel?" -Cancel":"");
       try {
@@ -120,17 +148,47 @@ async function main() {
       const graph=()=>js("JSON.stringify({nodes:[...document.querySelectorAll('.react-flow__node')].map(n=>[n.dataset.id,n.style.transform]).sort(),edges:[...document.querySelectorAll('[data-edge-id]')].map(e=>[e.dataset.edgeId,e.dataset.from,e.dataset.to,e.dataset.relation]).sort()})");
       await button("冻结 A 并复制 B"); await wait(async()=>(await scene())==="B","copied B");
       await input("context",8192); await button("应用部署"); await button("Run"); await status("failed");
+      const sceneEvidence=()=>js("JSON.stringify({revision:document.querySelector('.diagnosis')?.dataset.revision,status:document.querySelector('[data-testid=simulation-status]')?.textContent,gpu:document.querySelector('#deployment-ledger')?.dataset.gpuAllocated,events:[...document.querySelectorAll('.events li')].map(e=>e.textContent),history:[...document.querySelectorAll('[data-history]')].map(e=>e.dataset.history)})");
+      const failedBEvidence=await sceneEvidence();
       await button("比较修复方案");
       assert.equal(await js("!!document.querySelector('#repair-comparison')"),true);
+      // Delay only the first frame queued synchronously by the real location click.
+      // Release that exact callback after the independent A workspace is active.
+      await js("("+(()=>{document.addEventListener("click",event=>{
+        if(!event.target.closest?.("#workbench-failure-device"))return;
+        const frame=window.requestAnimationFrame;
+        const probe=window.__phase25HeldLocator={callback:null,replayed:false};
+        window.requestAnimationFrame=function(callback){
+          if(!probe.callback){probe.callback=callback;return -1001;}
+          return frame.call(window,callback);
+        };
+        setTimeout(()=>{window.requestAnimationFrame=frame},0);
+      },{capture:true,once:true})}).toString()+")()");
+      await button("定位故障设备");
+      await wait(()=>js("Boolean(window.__phase25HeldLocator?.callback)"),"real failure locator queued a frame");
       await button("场景 A"); await wait(async()=>(await scene()).includes("冻结"),"frozen A");
       assert.equal(await field("context"),"4096");
+      const signature=()=>js("JSON.stringify({focus:document.activeElement?.id||document.activeElement?.textContent?.trim(),active:document.querySelector('[data-workbench-section]:not([hidden])')?.id,highlight:document.querySelectorAll('.located-edge').length,target:document.querySelector('#located')?.dataset.selected})");
+      const cleanA=await sceneEvidence(), originalFocus=await signature();
+      await js("(()=>{const probe=window.__phase25HeldLocator;probe.callback(performance.now());probe.replayed=true})()");
+      await delay(110);
+      assert.equal(await js("window.__phase25HeldLocator.replayed"),true);
+      assert.equal(await sceneEvidence(),cleanA,"late locator cannot change A deployment data");
+      assert.equal(await signature(),originalFocus,"late B locator cannot steal the active A section or focus");
+      await js("delete window.__phase25HeldLocator");
       assert.equal(await js("!!document.querySelector('#repair-comparison')"),false);
       await button("Run"); await status("running"); await button("场景 B");
       assert.match(await scene(),/A.*冻结/);
       await button("Pause"); await status("paused"); await button("场景 B");
       assert.match(await scene(),/A.*冻结/); await status("paused");
       await button("Resume"); await status("ready"); await button("Stop"); await status("idle");
+      await button("Run"); await status("running");
+      await button("Stop"); await status("idle");
       await button("场景 B"); await wait(async()=>(await scene())==="B","B isolated");
+      await status("failed");
+      await delay(620);
+      assert.equal(await sceneEvidence(),failedBEvidence,"stopped A timer cannot change B revision, events, ledger or history");
+      assert.equal(await js("!!document.querySelector('.located-edge,#back-origin')"),false,"no stale locator in B");
       assert.equal(await field("context"),"8192");
       assert.equal(await js("!!document.querySelector('#repair-comparison')"),false);
       await button("恢复 B");
@@ -145,7 +203,7 @@ async function main() {
       for(const label of ["设备","资源","诊断","部署"])await button(label);
       assert.equal(await stableState(),beforeNavigation,"section navigation preserves committed evidence");
       const afterNavigation=path.join(dir,"phase25-navigated.llmlab");
-      await dialog("保存 / 另存为",afterNavigation);
+      await dialog("保存 / 另存为",afterNavigation,false,true);
       const identical=await wait(async()=>{try{return await fs.readFile(afterNavigation,"utf8");}catch(error){if(error.code==="ENOENT")return null;throw error;}},"saved after navigation");
       assert.equal(identical,bytes,"same export options produce byte-identical projects after navigation");
       const cancelledSave=path.join(dir,"phase25-cancelled-save.llmlab");
@@ -156,7 +214,7 @@ async function main() {
       await cdp("Browser.close").catch(error=>{if(error.message!=="Production DevTools connection closed")throw error;});
       await wait(()=>{try{process.kill(firstPid,0);return false;}catch(error){if(error.code==="ESRCH")return true;throw error;}},"production process exit");
       launch=launchDesktop();pid=undefined;await connect();
-      assert.notEqual(pid,firstPid);await dialog("打开");
+      assert.notEqual(pid,firstPid);await dialog("打开",file,false,true);
       await wait(async()=>(await scene())==="B","reopened active B");
       await wait(async()=>(await field("context"))==="4500","reopened B");
       await status("idle");
@@ -168,7 +226,7 @@ async function main() {
       assert.equal(await fs.readFile(file,"utf8"),bytes);
       await button("Stop");await status("idle");
       await button("新建");await status("unconfigured");
-      await input("context",4097);await button("参考实验");
+      await input("context",4097);await engineeringKey("参考实验");
       await wait(()=>confirmations.some(c=>c.message.includes("未应用编辑不会保存：部署配置")&&!c.accepted),"blank-workspace dirty draft confirmation canceled");
       assert.equal(await field("context"),"4097");
       assert.equal(await js("document.querySelectorAll('.react-flow__node').length"),0);
@@ -183,7 +241,13 @@ async function main() {
       assert.equal(await field("context"),"4097");
       assert.equal(await stableState(),invalidBefore,"invalid native import preserves the current blank workspace");
 
-      await fs.writeFile(path.join(out,"phase25-production.json"),JSON.stringify({entry:"npm.cmd run desktop",pids:[firstPid,pid],nativeDialogs:true,identicalAfterNavigation:true,invalidImportPreservedDraft:true,cancelOpenAndSave:true,runningAndPausedSceneSwitchRefused:true,contextA:4096,contextB:4500,gpuBytes:8589824000,graph:JSON.parse(beforeGraph),confirmations},null,2));
+      for(const label of ["打开","保存 / 另存为","参考实验"]){
+        for(const method of ["pointer","keyboard"]){
+          const path=engineeringPaths.find(e=>e.label===label&&e.method===method);
+          assert(path&&path.activationCount<=2,label+" "+method+" reaches the original UI within two activations");
+        }
+      }
+      await fs.writeFile(path.join(out,"phase25-production.json"),JSON.stringify({entry:"npm.cmd run desktop",pids:[firstPid,pid],nativeDialogs:true,identicalAfterNavigation:true,invalidImportPreservedDraft:true,cancelOpenAndSave:true,runningAndPausedSceneSwitchRefused:true,stoppedATickLeavesFailedBUnchanged:true,delayedBLocatorLeavesFrozenAFocusUnchanged:true,contextA:4096,contextB:4500,gpuBytes:8589824000,graph:JSON.parse(beforeGraph),engineeringPaths,confirmations},null,2));
       return;
     }
     if (repairing) {

@@ -3,7 +3,7 @@ const fs = require("node:fs/promises");
 const { mkdtempSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const path = require("node:path");
-const { app, screen } = require("electron");
+const { app, clipboard, screen } = require("electron");
 const { start } = require("./main.cjs");
 const { execFileSync } = require("node:child_process");
 const { once } = require("node:events");
@@ -21,7 +21,12 @@ async function main() {
   await fs.mkdir(out, {recursive:true});
   const win = await start({offline:true});
   const wc = win.webContents;
-  const evalPage = expression => wc.executeJavaScript(expression);
+  const evalPage = async expression => {
+    const program=expression.startsWith("window.")?expression+";return {};":"return {value:("+expression+")};";
+    const message=await wc.executeJavaScript("(()=>{try{"+program+"}catch(e){return {error:String(e)}}})()");
+    if(message.error)throw new Error(message.error+" in desktop probe: "+expression);
+    return message.value;
+  };
   const q = selector => "document.querySelector("+JSON.stringify(selector)+")";
   const button = caption => "Array.from(document.querySelectorAll('button')).find(b=>!b.disabled&&b.getClientRects().length&&b.textContent.trim()==="+JSON.stringify(caption)+")";
   const until = async (expression,label) => {
@@ -34,21 +39,36 @@ async function main() {
   const key = (keyCode,modifiers=[]) => {
     for (const type of ["keyDown","keyUp"]) wc.sendInputEvent({type,keyCode,modifiers});
   };
+  let navigationTrace=[];
   const tabTo = async (expression,label) => {
+    const focus=[];
     for(let step=0;step<400;step++){
-      if(await evalPage("document.activeElement==="+expression))return step;
+      const target=await evalPage("(()=>{const a=document.activeElement;return {reached:a==="+expression+",focus:a?.id||a?.name||a?.getAttribute('aria-label')||a?.textContent.trim().slice(0,48)||a?.tagName};})()");
+      focus.push(target.focus);
+      if(target.reached){navigationTrace.push({label,method:"keyboard",keys:Array(step).fill("Tab"),focus});return step;}
       key("Tab");
       await pause(6);
     }
     throw new Error("Cannot reach by Tab: "+label);
   };
-  const press = async (expression, label) => {const tabs=await tabTo(expression,label);key("Space");return tabs;};
+  const press = async (expression, label) => {const tabs=await tabTo(expression,label);key("Space");navigationTrace.push({label,method:"keyboard",key:"Space",activation:true});return tabs;};
   const mouse = async (expression,label) => {
     const point=await evalPage(`(()=>{const el=${expression};if(!el)return null;const r=el.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;return el.contains(document.elementFromPoint(x,y))?{x,y}:null})()`);
     assert(point,"real pointer hit target: "+label);
     const {x,y}=Object.fromEntries(Object.entries(point).map(([key,val])=>[key,Math.round(val*wc.getZoomFactor())]));
+    navigationTrace.push({label,method:"pointer",x,y,activation:true});
     wc.sendInputEvent({type:"mouseMove",x,y});
     for(const type of ["mouseDown","mouseUp"])wc.sendInputEvent({type,x,y,button:"left",clickCount:1});
+  };
+  const mouseInPane = async (target,label) => {
+    for(let i=0;i<15;i++){
+      const hit=await evalPage("(()=>{const e="+target+",p=e?.closest('[data-workbench-section]');if(!p)return null;const b=p.getBoundingClientRect(),r=e.getBoundingClientRect();const x=Math.floor(r.left+r.width/2),y=Math.floor(r.top+r.height/2);return {ready:e.contains(document.elementFromPoint(x,y)),x:Math.floor(b.left+b.width/2),y:Math.floor(b.top+b.height/2),deltaY:y<b.top?160:-160};})()");
+      if(!hit||hit.ready)break;
+      wc.sendInputEvent({type:"mouseWheel",x:hit.x,y:hit.y,deltaY:hit.deltaY});
+      navigationTrace.push({label,method:"pointer",wheel:hit.deltaY});
+      await pause(85);
+    }
+    await mouse(target,label);
   };
   const selectText = async (expression,label,value) => {await tabTo(expression,label);key("A",["control"]);await wc.insertText(value);await until(expression+"?.value==="+JSON.stringify(value),label);};
   const apply = '\u5e94\u7528\u90e8\u7f72';
@@ -158,6 +178,16 @@ async function main() {
     };
     const values={device:"GPU candidate",context:"0x2000",metadata:'{"model":',virtual:"context=4097",faultId:"draft-pressure",faultParameter:"4096"};
     const geometry={};
+    const exerciseScroll=async id=>{
+      const el=section(id);
+      const point=await evalPage("(()=>{const e="+el+",r=e.getBoundingClientRect(),x=Math.floor(r.left+r.width/2),y=Math.floor(r.top+r.height/2);return e.contains(document.elementFromPoint(x,y))?{x,y}:null})()");
+      assert(point,id+" scroll surface is visible");
+      if(await scroll(id)===0){
+        wc.sendInputEvent({type:"mouseWheel",...point,deltaY:-220});
+        await until(el+".scrollTop>0",id+" real pane scroll");
+      }
+      return scroll(id);
+    };
     const open=async selector=>{
       const summary=q(selector+" > summary");
       await tabTo(summary,"reach "+selector);
@@ -170,8 +200,28 @@ async function main() {
     const gpuId=await evalPage(firstNode+".dataset.id");
     await mouse(firstNode,"select the reference GPU on canvas");
     await until(q("#located")+".dataset.selected==="+JSON.stringify(gpuId),"selected reference GPU");
+    const bottom=q(".split-foot");
+    await tabTo(bottom,"bottom height splitter");
+    const oldHeight=await evalPage(q("#workspace-foot")+".getBoundingClientRect().height");
+    key("End");
+    await until(q("#workspace-foot")+".getBoundingClientRect().height>"+oldHeight,"maximize footer for scroll checks");
     await selectText(draft.device,"device name draft",values.device);
-    geometry.device=await scroll("device");
+    geometry.device=await exerciseScroll("device");
+
+    await go("deploy");
+    await selectText(draft.context,"valid pending deployment","4500");
+    const preflight=q('[data-testid="framework-preflight"]');
+    await until(preflight+"?.querySelector('details > summary')","valid candidate preview");
+    const detailsSummary=preflight+".querySelector('details > summary')";
+    await tabTo(detailsSummary,"reach valid candidate details");
+    await mouse(detailsSummary,"expand valid candidate");
+    await until(preflight+".querySelector('details').open","expanded valid preview");
+    const validPreview=await evalPage(preflight+".innerText");
+    assert.match(validPreview,/4096\s*→\s*4500/);
+    assert.equal(await evalPage(preflight+".querySelectorAll('[data-conflict]').length"),0);
+    for(const id of ["diagnosis","resources","device","deploy"])await go(id);
+    assert.equal(await evalPage(preflight+".innerText"),validPreview,"valid expanded preview survives section navigation");
+    assert.equal(await evalPage(revision),original);
 
     await go("deploy");
     await selectText(draft.context,"unapplied deployment input",values.context);
@@ -179,19 +229,19 @@ async function main() {
     await open('[data-testid="config-editor"]');
     await selectText(draft.virtual,"unsaved virtual file",values.virtual);
     await until(q('[data-testid="config-editor"]')+".dataset.pending==='true'","unwritten virtual draft");
-    geometry.deploy=await scroll("deploy");
+    geometry.deploy=await exerciseScroll("deploy");
 
     await go("diagnosis");
     await open('[data-testid="fault-panel"]');
     await selectText(draft.faultId,"unstaged fault ID",values.faultId);
     await selectText(draft.faultParameter,"unstaged fault value",values.faultParameter);
-    geometry.diagnosis=await scroll("diagnosis");
+    geometry.diagnosis=await exerciseScroll("diagnosis");
 
     await go("resources");
     await open('[data-testid="phase3-resources"]');
     await tabTo(q('[data-testid="phase3-resources"] [aria-label="K/V 布局"]'),"resource profile setting");
-    geometry.resources=await scroll("resources");
-    assert(geometry.deploy>0,"deployment pane exercised a nonzero scroll offset");
+    geometry.resources=await exerciseScroll("resources");
+    assert(Object.values(geometry).every(top=>top>0),"all four sections exercised nonzero scroll");
     for(const id of ["device","deploy","diagnosis","resources"]){
       await go(id);
       await until("Math.abs("+section(id)+".scrollTop-"+geometry[id]+")<=1",id+" restores independent scroll offset");
@@ -201,7 +251,46 @@ async function main() {
     for(const [field,expected] of Object.entries(values))assert.equal(await evalPage(draft[field]+".value"),expected,field+" survives throughout");
     assert.equal(await evalPage(q('[data-testid="config-editor"]')+".dataset.pending"),"true");
     assert.equal(await evalPage(revision),original,"no navigation commits drafts");
-    return {gpuId,geometry,values,revisionUnchanged:true,hiddenInert:true};
+    return {gpuId,geometry,values,revisionUnchanged:true,hiddenInert:true,validPreview};
+  }
+  async function checkLongText(){
+    const realClipboard=process.env.GITHUB_ACTIONS==="true"&&process.env.RUNNER_ENVIRONMENT==="github-hosted";
+    const selectAndCopy=async (field,label,value)=>{
+      await selectText(field,label,value);
+      key("A",["control"]);
+      await until("(()=>{const e="+field+";return e.selectionStart===0&&e.selectionEnd===e.value.length;})()",label+" full keyboard selection");
+      assert.equal(await evalPage(field+".value"),value);
+      if(realClipboard){
+        key("C",["control"]);
+        for(let i=0;i<80&&clipboard.readText()!==value;i++)await pause(25);
+        assert.equal(clipboard.readText(),value,label+" native Windows clipboard");
+      }
+      return value.length;
+    };
+    const project=q('[aria-label="项目名称"]');
+    const original=await evalPage(project+".value");
+    const projectLength=await selectAndCopy(project,"80-character project name","P25-Project-"+"项".repeat(68));
+    assert.equal(projectLength,80);
+    assert.equal(await evalPage(project+".title"),await evalPage(project+".value"));
+    await selectText(project,"restore project name",original);
+    const node=q(".react-flow__node:has([data-role=gpu])");
+    const id=await evalPage(node+".dataset.id");
+    await press(node,"keyboard select canvas GPU");
+    await until(q("#located")+"?.dataset.selected==="+JSON.stringify(id)+" && document.activeElement==="+q("#located"),"keyboard opens the same GPU attributes");
+    assert.equal(await evalPage(q('[aria-controls="workbench-device"]')+".getAttribute('aria-pressed')"),"true");
+    const name="P25-GPU-"+"卡".repeat(112);
+    const device=q('#device-config [name="label"]');
+    const deviceLength=await selectAndCopy(device,"120-character device name",name);
+    assert.equal(deviceLength,120);
+    await press(button("应用设备"),"apply exact long device name");
+    await until(q('#located .identity button')+"?.getAttribute('aria-label').includes('P25-GP…卡卡卡')","applied long GPU label");
+    await tabTo(q('#located .identity button'),"complete GPU identity");
+    await mouse(q('#located .identity button'),"show long name and full device ID");
+    const full=q('#located .identity-body:not([hidden])');
+    await until(full+"?.textContent==="+JSON.stringify("gpu · "+name+" · ID "+id),"display unchanged full GPU identity");
+    const layout=await evidence("long-identities");
+    assert(layout.documentWidth<=layout.viewport[0],"long identity cannot overflow the page");
+    return {projectLength,deviceLength,id,selection:true,nativeClipboard:realClipboard,documentWidth:layout.documentWidth,viewport:layout.viewport};
   }
   const cases=[];
   try{
@@ -212,6 +301,7 @@ async function main() {
       win.focus();wc.focus();
       const tag=w+"x"+h+"-"+Math.round(zoom*100);
       const initial=await evidence(tag+"-default");
+      navigationTrace=[];
       const pathCounts={};
       if(!before){
         const initialState=()=>evalPage("(()=>{const find=s=>document.querySelector(s), value=s=>find(s)?.value;\nconst run=[...document.querySelectorAll(\".workbench-run button\")].find(b=>b.textContent.trim()===\"Run\");\nconst r=run.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;\nreturn {project:value('[aria-label=\"项目名称\"]'),scene:find('[data-testid=scenario-active]').textContent.trim(),\nsummary:find('.workbench-applied small').textContent,status:find('[data-testid=simulation-status]').textContent,\nengine:value('[name=engine]'),model:value('[name=model]'),context:value('[name=context]'),parallel:value('[name=parallel]'),\nlayers:value('[name=gpuLayers]'),precision:value('[name=precision]'),nodes:document.querySelectorAll('.react-flow__node').length,\nedges:document.querySelectorAll('.react-flow__edge').length,events:document.querySelectorAll('.events li').length,\nhistory:find('.diagnosis').dataset.count,revision:find('.diagnosis').dataset.revision,gpu:find('#deployment-ledger').dataset.gpuAllocated,capacities:[...find('#deployment-ledger').querySelectorAll(':scope > div')].map(row=>row.textContent),\nrunHit:!run.disabled&&run.contains(document.elementFromPoint(x,y))};})()");
@@ -224,6 +314,12 @@ async function main() {
         assert.equal(observed.model,"gqa");
         assert(observed.capacities.some(row=>row.endsWith("0.00 GiB / 8.00 GiB")));
         assert(observed.capacities.some(row=>row.endsWith("0.00 GiB / 16.00 GiB")));
+        if(w===1380){
+          pathCounts.longText=await checkLongText();
+          const clean=once(wc,"did-finish-load");wc.reload();await clean;
+          await status("idle");
+          await until("document.querySelectorAll('.react-flow__edge').length===6","reference restored after long-text fixture");
+        }
         if(w===1380){
           const timeline="Array.from(document.querySelectorAll('.events li button')).map(b=>b.textContent.trim())";
           const gpu=q("#deployment-ledger")+".dataset.gpuAllocated";
@@ -280,7 +376,7 @@ async function main() {
           const renewed=once(wc,"did-finish-load");wc.reload();await renewed;await status("idle");
         }
         initial.initialState=observed;
-        if(!restart&&w===1040&&zoom===1){
+        if(w===1040&&zoom===1){
           pathCounts.sections=await checkSectionRetention();
           const renewed=once(wc,"did-finish-load");wc.reload();await renewed;await status("idle");
         }
@@ -310,10 +406,10 @@ async function main() {
         assert.equal(await evalPage(field+".value"),"8192");
       }
       pathCounts.apply=await press(button(apply),apply);
-      pathCounts.run=await tabTo(button("Run"),"Run");key("Space");await status("failed");
+      pathCounts.run=await press(button("Run"),"Run");await status("failed");
       const failed=await evidence(tag+"-failed");
       assert.match(failed.diagnostic??"",/483,807,232/);
-      const result={dip:win.getSize(),content:win.getContentSize(),scale:screen.getDisplayMatching(win.getBounds()).scaleFactor,zoom,limit,pathCounts,initial,draft,failed};
+      const result={dip:win.getSize(),content:win.getContentSize(),scale:screen.getDisplayMatching(win.getBounds()).scaleFactor,zoom,limit,pathCounts,initial,draft,failed,navigationTrace};
       cases.push(result);
       if(!before&&!restart&&w===1380)result.splitters=await splitters();
       if(!before&&limit===null){
@@ -340,21 +436,19 @@ async function main() {
         assert.equal(failed.active,"Run","terminal updates must leave Run focus");
         assert(failed.failureAtFirstPaint&&failed.deviceAtFirstPaint&&failed.evidenceAtFirstPaint,"failure summary, location and evidence must be immediately operable");
         assert.match(failed.failureText??"",/483,807,232 B/);
-        if(w===1380){
-          const summary="Array.from(document.querySelectorAll('.workbench-run button')).find(b=>b.textContent.includes('\u5f53\u524d\u8bca\u65ad'))";
-          await mouse(summary,"visible current diagnosis");
-          await until(q("#workbench-diagnosis:not([hidden])"),"visible diagnosis");
-        }else await press(q('[aria-controls="workbench-diagnosis"]'),"diagnosis");
+        const diagnosisAction=w===1380?mouse:press;
+        await diagnosisAction(q("#workbench-failure"),"current diagnosis");
+        await until(q("#workbench-diagnosis:not([hidden])"),"visible diagnosis");
         const historyIds="Array.from(document.querySelectorAll('[data-history]')).map(e=>e.dataset.history)";
         const historyBeforeBrowse=await evalPage(historyIds);
         assert.equal(historyBeforeBrowse.length,2);
-        await press(q("#compare-repair"),"compare repair");
+        await diagnosisAction(q("#compare-repair"),"compare repair");
         await press(q('[data-repair-option="gpuLayers"]'),"GPU layer repair");
         await selectText(q("#repair-layers"),"GPU layers","30");
         const severity=q('[data-testid="timeline"] select[aria-label="\u4e25\u91cd\u6027"]');
         await tabTo(severity,"severity filter");key("End");
         await until(severity+"?.value==='\u9519\u8bef'","error-only filter");
-        await press(q("#inspect-event"),"check evidence");
+        await (w===1380?mouseInPane:press)(q("#inspect-event"),"check evidence");
         await until(q("#hidden-event")+"?.textContent.includes('#5')","check #5 hidden by filter");
         await evidence(tag+"-hidden-event");
         await press(q("#hidden-event"),"explicitly lift event filter");
@@ -388,7 +482,7 @@ async function main() {
         await press(q("#repair-confirm"),"confirm GPU repair");
         await status("ready");
         assert.equal(await evalPage(q("#deployment-ledger")+".dataset.gpuAllocated"),"8506632960");
-        await press(q("#repair-runtime-ledger"),"show actual ledger");
+        await (w===1380?mouseInPane:press)(q("#repair-runtime-ledger"),"show actual ledger");
         await until("document.activeElement==="+q("#deployment-ledger"),"actual ledger opens in resource pane");
         await press(button("返回本次修复"),"return from actual ledger");
         await until("document.activeElement==="+q("#repair-runtime-ledger"),"repair source restored");
@@ -465,13 +559,32 @@ async function main() {
             await until("document.activeElement==="+tool,"focus restored after "+name);
             mousePaths.push({name,in:2,out:1});
           }
+          const keyboardPaths=[];
+          for(const [name,entry,panel,exit] of tools){
+            await press(tool,"keyboard tools: "+name);
+            await until(tool+"?.getAttribute('aria-expanded')==='true'","keyboard menu: "+name);
+            await press(q(entry),"keyboard open: "+name);
+            await until(q(panel)+"?.getClientRects().length && ("+exit+")?.getClientRects().length","keyboard tool and exit: "+name);
+            await press(exit,"keyboard leave: "+name);
+            await until("!"+q(panel)+"?.getClientRects().length && document.activeElement==="+tool,"keyboard returned: "+name);
+            keyboardPaths.push({name,in:2,out:1});
+          }
           const schedule=q('[data-testid="request-scheduling"]');
           await mouse(schedule+".querySelector('summary')","open request scheduling");
           await until(schedule+".open","visible schedule after one pointer activation");
           await mouse(schedule+".querySelector('summary')","collapse request scheduling");
           await until("!"+schedule+".open","request schedule collapsed");
           assert.equal(await evalPage(revision),navBefore);
+          await press(schedule+".querySelector('summary')","keyboard open request scheduling");
+          await until(schedule+".open","visible schedule by keyboard");
+          await press(schedule+".querySelector('summary')","keyboard collapse request scheduling");
+          await until("!"+schedule+".open","keyboard schedule collapsed");
+          await press(button("跳到事件"),"jump from workbench to event timeline");
+          await until("document.activeElement==="+q('[data-testid="timeline"] h2'),"visible timeline keyboard heading");
+          await tabTo(q('[data-testid="timeline"] select[aria-label="严重性"]'),"interact with timeline filter");
+          assert.equal(await evalPage(revision),navBefore);
           result.mousePaths={tools:mousePaths,scheduling:{in:1,out:1},disabledReasons:true,backgroundInert:true,revisionUnchanged:true};
+          result.keyboardPaths={tools:keyboardPaths,scheduling:{in:1,out:1},timeline:{in:1}};
           // The native file/replacement prompts are separately covered in the production test.
           await evalPage("window.__originalConfirm=window.confirm; window.confirm=()=>true; document.querySelector('.xterm').dataset.previousProject='yes'");
           await press(q('[aria-controls="workbench-files"]'),"file menu before new project");

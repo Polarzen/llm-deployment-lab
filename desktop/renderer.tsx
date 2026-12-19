@@ -284,6 +284,12 @@ function App(){
     eventOrigin.current=origin;
     setRequest({...query,epoch});
   }
+  function selectCanvasDevice(id:string,node:HTMLElement|null){
+    targetOrigin.current=node;viewport.current=flow.current?.getViewport();
+    canvasOrigin.current=node?{node,id,view:viewport.current}:undefined;
+    showSection("device","#located");setSelected(id);setRepairing(false);setCapacityEdit(undefined);
+    setHighlight({ids:[id],edges:[]});
+  }
   function locate(link:Link & {software?:string},origin:HTMLElement,field?:string){
     setCapacityEdit(undefined);
     if(!origin.closest("[data-testid=timeline]"))canvasOrigin.current=undefined;
@@ -570,11 +576,14 @@ function App(){
           <button disabled={editBlocked||!snapshot.connections.length}>断开连接</button>
         </form>
       </aside>
-      <div className="canvas" id="workbench-canvas" role="region" aria-label="虚拟拓扑" tabIndex={-1} onDragOver={e=>{if(!editBlocked&&e.dataTransfer.types.includes("application/x-llmlab-device")){e.preventDefault();e.dataTransfer.dropEffect="copy";}}} onDrop={e=>{e.preventDefault();if(editBlocked)return;const kind=e.dataTransfer.getData("application/x-llmlab-device");const point=flow.current?.screenToFlowPosition({x:e.clientX,y:e.clientY});if(point&&Object.hasOwn(names,kind))add(kind as DeviceKind,point);}}>
+      <div className="canvas" id="workbench-canvas" role="region" aria-label="虚拟拓扑" tabIndex={-1} onKeyDownCapture={e=>{
+        if(e.repeat||e.nativeEvent.isComposing||(e.key!=="Enter"&&e.key!==" "))return;
+        const node=e.target as HTMLElement;
+        if(!node.matches(".react-flow__node[data-id]")||!node.dataset.id)return;
+        e.preventDefault();e.stopPropagation();selectCanvasDevice(node.dataset.id,node);
+      }} onDragOver={e=>{if(!editBlocked&&e.dataTransfer.types.includes("application/x-llmlab-device")){e.preventDefault();e.dataTransfer.dropEffect="copy";}}} onDrop={e=>{e.preventDefault();if(editBlocked)return;const kind=e.dataTransfer.getData("application/x-llmlab-device");const point=flow.current?.screenToFlowPosition({x:e.clientX,y:e.clientY});if(point&&Object.hasOwn(names,kind))add(kind as DeviceKind,point);}}>
         <ReactFlow onInit={instance=>{flow.current=instance}} key={configSession} nodes={nodes} edges={labels} minZoom={0.25} maxZoom={2} fitView nodesDraggable={!editBlocked}
-          onNodeClick={(e,n)=>{const node=(e.target as HTMLElement).closest<HTMLElement>(".react-flow__node");
-          targetOrigin.current=node;viewport.current=flow.current?.getViewport();
-          canvasOrigin.current=node?{node,id:n.id,view:viewport.current}:undefined;showSection("device","#located");setSelected(n.id);setRepairing(false);setCapacityEdit(undefined);setHighlight({ids:[n.id],edges:[]});}} onNodesChange={changes=>{for(const change of changes){if(change.type==="position"&&change.position){move(change.id,change.position);}}}}
+          onNodeClick={(e,n)=>selectCanvasDevice(n.id,(e.target as HTMLElement).closest<HTMLElement>(".react-flow__node"))} onNodesChange={changes=>{for(const change of changes){if(change.type==="position"&&change.position){move(change.id,change.position);}}}}
           onConnect={e=>{if(e.source&&e.target)dispatch({type:"CONNECT_DEVICES",connection:{id:crypto.randomUUID(),from:e.source,to:e.target,kind:edgeType}});}}
           onEdgesDelete={list=>{for(const edge of list)dispatch({type:"DISCONNECT_DEVICES",target:edge.id});}} nodesConnectable={!editBlocked} deleteKeyCode={null}><Background/><Controls/></ReactFlow>
       </div>
