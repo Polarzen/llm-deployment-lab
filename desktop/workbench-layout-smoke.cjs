@@ -350,7 +350,16 @@ async function main() {
       await until("Math.abs(innerWidth-"+win.getContentSize()[0]/zoom+")<=2","viewport settled");
       win.focus();wc.focus();
       const tag=w+"x"+h+"-"+Math.round(zoom*100);
-      const initial=await evidence(tag+"-default");
+      await until("document.querySelectorAll('.react-flow__node').length===7 && document.querySelectorAll('.react-flow__edge').length===6","reference canvas painted before the default capture");
+      // Reload can resolve before the Windows compositor presents the new renderer.
+      await wc.executeJavaScript("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))");
+      let initial;
+      for(let attempt=0;attempt<25;attempt++){
+        initial=await evidence(tag+"-default");
+        if((await fs.stat(path.join(out,"p25-"+stamp+"-"+tag+"-default.png"))).size>25000)break;
+        await pause(65);
+      }
+      assert((await fs.stat(path.join(out,"p25-"+stamp+"-"+tag+"-default.png"))).size>25000,"default screenshot has a presented reference workbench");
       navigationTrace=[];
       const pathCounts={};
       if(!before){
