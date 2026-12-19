@@ -605,6 +605,25 @@ async function main() {
           assert.equal(await evalPage("document.activeElement==="+shell),true,"terminal update cannot steal Shell focus");
           await evidence(tag+"-shell-focus-on-failure");
           result.shell.focusSurvivesTerminal=true;
+          // Hold only the next reveal callback to deterministically put another
+          // real keyboard focus in the same panel before the locator settles.
+          await wc.executeJavaScript("("+(()=>{const target=document.querySelector("#workbench-failure");
+            target.addEventListener("click",()=>{
+              const nextFrame=window.requestAnimationFrame;
+              const probe=window.__phase25SamePanel={callback:null};
+              window.requestAnimationFrame=function(callback){
+                if(!probe.callback){probe.callback=callback;return -1028;}
+                return nextFrame.call(window,callback);
+              };
+              setTimeout(()=>{window.requestAnimationFrame=nextFrame;},0);
+            },{capture:true,once:true});
+          }).toString()+")()");
+          await mouse(q("#workbench-failure"),"open diagnosis before same-scene focus race");
+          await until("window.__phase25SamePanel?.callback && "+q('#workbench-diagnosis:not([hidden])'),"held same-scene diagnosis reveal");
+          await tabTo(q("#compare-repair"),"user reaches a different diagnosis control first");
+          await wc.executeJavaScript("window.__phase25SamePanel.callback(performance.now()); true");
+          assert.equal(await evalPage("document.activeElement==="+q("#compare-repair")),true,"deferred reveal cannot replace newer focus in the same scene");
+          result.shell.newerFocusSurvivesReveal=true;
           const navBefore=await evalPage(revision);
           const tool=q('[aria-controls="workbench-tools"]');
           const tools=[

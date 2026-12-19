@@ -236,6 +236,7 @@ function App(){
     const ticket=++navigationTicket.current;
     const currentWorkspace=workspace;
     const currentEpoch=epoch;
+    const sourceFocus=document.activeElement;
     if(next!==section){
       const previous=document.getElementById("workbench-"+section);
       if(previous&&!previous.hidden)sectionScroll.current.set(section,previous.scrollTop);
@@ -245,8 +246,14 @@ function App(){
       if(ticket!==navigationTicket.current||liveWorkspace.current!==currentWorkspace||currentWorkspace.runEpoch!==currentEpoch)return;
       const visible=document.getElementById("workbench-"+next);
       if(!visible||visible.hidden)return;
-      if(next!==section)visible.scrollTop=sectionScroll.current.get(next)??0;
-      if(selector)focusControl(selector);
+      const active=document.activeElement;
+      // Chromium can deliver a fresh Tab/click before this queued reveal.
+      // An explicit newer focus is authoritative; don't hide it with saved scroll
+      // or replace it with the deferred anchor. Body is the normal hidden-origin fallback.
+      const focusMoved=!!active&&active!==sourceFocus&&active!==document.body&&
+        active.isConnected&&!active.closest("[hidden],[inert]");
+      if(next!==section&&!(focusMoved&&visible.contains(active)))visible.scrollTop=sectionScroll.current.get(next)??0;
+      if(selector&&!focusMoved)focusControl(selector);
     });
   }
   function back(source:typeof targetOrigin){
