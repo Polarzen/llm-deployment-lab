@@ -36,6 +36,19 @@ async function main() {
       }
       throw new Error("Production window did not reach "+label);
     }
+    // A native save can still hold a Windows file handle when the picker
+    // returns. Retry transient reads without weakening the content assertions.
+    const readNativeSave = async (target, label) => {
+      const result = await wait(async () => {
+        try {
+          return { bytes: await fs.readFile(target, "utf8") };
+        } catch (error) {
+          if (error.code === "ENOENT" || error.code === "EBUSY") return null;
+          throw error;
+        }
+      }, label);
+      return result.bytes;
+    };
     let seq=0;
     const calls=new Map(), confirmations=[], engineeringPaths=[];
     let allowRecordDeletion=false;
@@ -618,14 +631,14 @@ async function main() {
       const coverageBefore=await inspectCoverage();
       await shot("active-save","[data-testid=kv-chunked]","p21-production-");
       await dialog("保存 / 另存为",activeFile);
-      const liveBytes=await wait(async()=>{try {return await fs.readFile(activeFile,"utf8");}catch(e){if(e.code==="ENOENT")return null;throw e;}},"active experiment file");
+      const liveBytes=await readNativeSave(activeFile,"active experiment file");
       const liveProject=JSON.parse(liveBytes);
       assert.deepEqual(liveProject,project);
       const reuseFile=path.join(dir,"phase22-active.llmlab");
       const reuseBefore=await runReuse();
       await shot("active-save","[data-testid=kv-warm]","p22-production-");
       await dialog("保存 / 另存为",reuseFile);
-      const reuseBytes=await wait(async()=>{try{return await fs.readFile(reuseFile,"utf8");}catch(e){if(e.code==="ENOENT")return null;throw e;}},"Phase 22 saved project");
+      const reuseBytes=await readNativeSave(reuseFile,"Phase 22 saved project");
       assert.equal(reuseBytes,liveBytes);
       const firstPid=pid;
       // Close the real production window and wait for the owning process to exit.
