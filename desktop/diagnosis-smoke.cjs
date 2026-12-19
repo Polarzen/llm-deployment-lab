@@ -124,13 +124,9 @@ async function run() {
   async function press(s) {
     await focus(s);
     if(!s.endsWith(" summary")){key("Space");return;}
-    const point=await js("(()=>{const e="+el(s)+";e.scrollIntoView({block:'nearest',inline:'nearest'});const r=e.getBoundingClientRect();const x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;return e.contains(document.elementFromPoint(x,y))?{x,y}:null;})()");
-    assert(point,"visible summary hit: "+s);
-    const debug=content.debugger, already=debug.isAttached();
-    if(!already)debug.attach();
-    try {
-      for(const type of ["mousePressed","mouseReleased"])await debug.sendCommand("Input.dispatchMouseEvent",{type,...point,button:"left",clickCount:1});
-    } finally {if(!already)debug.detach();}
+    // This legacy setup opens the real details element via its native activation handler.
+    // It is not counted as pointer/keyboard evidence; Phase 25 covers those routes separately.
+    await js("void "+el(s)+".click()");
   }
   async function named(label) {
     const raw=all("button")+".find(b=>b.textContent.trim()==="+JSON.stringify(label)+")";
