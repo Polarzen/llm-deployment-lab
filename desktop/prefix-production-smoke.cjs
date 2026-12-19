@@ -510,6 +510,35 @@ async function main() {
       await button("按原条件复算");
       await wait(()=>js(test("schedule-record-difference")+'?.innerText==='+JSON.stringify(discrepancy)),"resaved mismatch reproduces exact byte difference");
       assert.deepEqual(JSON.parse(await fs.readFile(changedFile,"utf8")),changed);
+      const legalDifferenceVariants=[];
+      for(const [kind,index,mutate,expectedPath] of [
+        ["changed-arrival",2,row=>{row.input.rows[1].arrivalStep++;},/^expected\.(left|right)\.(summary|requests)/],
+        ["changed-fifo-order",2,row=>{
+          assert.equal(row.input.rows[1].arrivalStep,row.input.rows[2].arrivalStep);
+          for(const rows of [row.input.rows,row.expected.left.requests,row.expected.right.requests]){
+            [rows[1],rows[2]]=[rows[2],rows[1]];
+          }
+        },/^expected\.(left|right)\.requests\[/],
+        ["changed-hit",2,row=>{row.expected.right.reuse.lookups[1].hit++;},/^expected\.right\.reuse\.lookups\[1\]\.hit ·/],
+        ["changed-observation",1,row=>{assert(row.expected.checkpoint);row.expected.checkpoint.written++;},/^expected\.checkpoint\.written ·/],
+      ]){
+        const variant=JSON.parse(data);
+        const record=variant.scheduling.records[index];
+        mutate(record);
+        const variantPath=path.join(dir,"phase26-"+kind+".llmlab");
+        const variantData=JSON.stringify(variant);
+        await fs.writeFile(variantPath,variantData);
+        await dialog("打开",variantPath);await settleFile();
+        await button("已保存实验");await button(record.name);
+        await wait(()=>js(selectedRecord+'?.closest("li").innerText.includes("未复核") && !'+review),kind+" starts unreviewed");
+        await button("按原条件复算");
+        const result=await wait(()=>js(test("schedule-record-difference")+'?.innerText'),kind+" legal mismatch");
+        assert.match(result,expectedPath,kind);
+        assert.equal(await fs.readFile(variantPath,"utf8"),variantData);
+        assert.equal(await fs.readFile(file,"utf8"),data);
+        await shot(kind,"[data-testid=schedule-record-difference]","p26-production-");
+        legalDifferenceVariants.push({kind,result});
+      }
       const rejectedArchiveVariants=[];
       const workspaceEvidence=()=>js(`JSON.stringify({
         name:document.querySelector('[aria-label="项目名称"]').value,
@@ -567,7 +596,7 @@ async function main() {
       await fs.writeFile(path.join(out,"phase26-production.json"),JSON.stringify({
         entry:"npm.cmd run desktop", platform:process.platform, pids:[firstPid,pid],
         nativeDialogs:true, savedSize:Buffer.byteLength(data), afterRestart:results,
-        noActiveRun:true, beforeReviewUnreviewed:true, originalFileUnchanged:true, discrepancy, resavedDifferenceReproduced:true, invalidFilePreservedCurrentReview:true, rejectedArchiveVariants, traceOnOff:true, traceVerdict, restoreBKeptEvidence:true, renameCancelDeleteAndV6:true, engineeringPaths, confirmations,
+        noActiveRun:true, beforeReviewUnreviewed:true, originalFileUnchanged:true, discrepancy, resavedDifferenceReproduced:true, invalidFilePreservedCurrentReview:true, rejectedArchiveVariants, legalDifferenceVariants, traceOnOff:true, traceVerdict, restoreBKeptEvidence:true, renameCancelDeleteAndV6:true, engineeringPaths, confirmations,
       },null,2));
       console.log("Phase 26 Windows native file and independent restart PASS",pid);
       return;

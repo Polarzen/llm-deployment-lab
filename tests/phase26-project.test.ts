@@ -91,6 +91,41 @@ test("Phase 26 legal changed byte opens but reports a difference only on explici
   assert.throws(() => decodeExperiment(JSON.stringify(raw)), /records\[1\].*requests\[0\].id/);
 });
 
+test("Phase 26 independently detects legal arrival, FIFO order, hit and observation changes", () => {
+  const { base, records } = fixture();
+  const encoded = encodeExperiment({ ...base, schedulingRecords: records }, false);
+  const variants = ["arrival", "order", "hit", "observation"] as const;
+  for (const variant of variants) {
+    const raw = JSON.parse(encoded);
+    const record = raw.scheduling.records[2];
+    if (variant === "arrival") record.input.rows[1].arrivalStep++;
+    if (variant === "order") {
+      assert.equal(record.input.rows[1].arrivalStep, record.input.rows[2].arrivalStep);
+      for (const rows of [
+        record.input.rows,
+        record.expected.left.requests,
+        record.expected.right.requests,
+      ]) {
+        [rows[1], rows[2]] = [rows[2], rows[1]];
+      }
+    }
+    if (variant === "hit") record.expected.right.reuse.lookups[1].hit++;
+    if (variant === "observation") record.expected.checkpoint.written++;
+    const loaded = decodeExperiment(JSON.stringify(raw));
+    const candidate = loaded.schedulingRecords?.[2];
+    assert(candidate);
+    const result = reproduceSchedulingRecord(candidate);
+    const expected = {
+      arrival: { path: "expected.left.summary.totalQueue", file: 1, actual: 0 },
+      order: { path: "expected.left.requests[1].start", file: 6, actual: 5 },
+      hit: { path: "expected.right.reuse.lookups[1].hit", file: 5, actual: 4 },
+      observation: { path: "expected.checkpoint.written", file: 5, actual: 4 },
+    };
+    assert.deepEqual(result.difference, expected[variant], variant);
+    assert.deepEqual(JSON.parse(encodeExperiment(loaded, false)).scheduling.records[2], record);
+  }
+});
+
 test("Phase 26 format rejects unknown fields, wrong schema, invalid identity and limits", () => {
   const { base, records } = fixture();
   const json = encodeExperiment({ ...base, schedulingRecords: records }, false);
