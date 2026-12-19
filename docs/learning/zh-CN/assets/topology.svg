@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 421" role="img" aria-label="虚拟设备关系方向 · 示意">
+<rect width="100%" height="100%" rx="16" fill="#f4f7fb"/>
+<text x="30" y="43" font-size="25" font-family="sans-serif" fill="#172942">虚拟设备关系方向 · 示意</text>
+<rect x="30" y="75" width="330" height="64" rx="9" fill="#fff" stroke="#325b8b" stroke-width="2"/>
+<text x="195.0" y="113" text-anchor="middle" font-size="16" font-family="sans-serif" fill="#172942">主机</text>
+<path d="M363 107h23m-6 -5 6 5-6 5" fill="none" stroke="#325b8b" stroke-width="2"/>
+<rect x="390" y="75" width="330" height="64" rx="9" fill="#fff" stroke="#325b8b" stroke-width="2"/>
+<text x="555.0" y="113" text-anchor="middle" font-size="16" font-family="sans-serif" fill="#172942">包含：CPU、GPU、RAM、OS</text>
+<rect x="30" y="189" width="330" height="64" rx="9" fill="#fff" stroke="#325b8b" stroke-width="2"/>
+<text x="195.0" y="227" text-anchor="middle" font-size="16" font-family="sans-serif" fill="#172942">引擎</text>
+<path d="M363 221h23m-6 -5 6 5-6 5" fill="none" stroke="#325b8b" stroke-width="2"/>
+<rect x="390" y="189" width="330" height="64" rx="9" fill="#fff" stroke="#325b8b" stroke-width="2"/>
+<text x="555.0" y="227" text-anchor="middle" font-size="16" font-family="sans-serif" fill="#172942">运行在：操作系统</text>
+<rect x="30" y="303" width="330" height="64" rx="9" fill="#fff" stroke="#325b8b" stroke-width="2"/>
+<text x="195.0" y="341" text-anchor="middle" font-size="16" font-family="sans-serif" fill="#172942">引擎</text>
+<path d="M363 335h23m-6 -5 6 5-6 5" fill="none" stroke="#325b8b" stroke-width="2"/>
+<rect x="390" y="303" width="330" height="64" rx="9" fill="#fff" stroke="#325b8b" stroke-width="2"/>
+<text x="555.0" y="341" text-anchor="middle" font-size="16" font-family="sans-serif" fill="#172942">加载：模型</text>
+</svg>
