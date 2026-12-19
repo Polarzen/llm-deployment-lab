@@ -1,3 +1,4 @@
+const { revealWorkbenchControl, toolEntry } = require("./workbench-smoke-nav.cjs");
 const assert = require("node:assert/strict");
 const { app, dialog } = require("electron");
 const fs = require("node:fs/promises");
@@ -22,7 +23,11 @@ async function run() {
     const observed=await js("({ status: document.querySelector('[data-testid=simulation-status]')?.textContent, messages: Array.from(document.querySelectorAll('[role=status]')).map(node=>node.textContent), invalid: Array.from(document.querySelectorAll('input:invalid,select:invalid')).map(node=>[node.name,node.validationMessage,node.value,Array.from(node.options??[]).map(option=>[option.value,option.selected])]) })");
     throw new Error("Expected UI state was not observed: "+source+"; observed "+JSON.stringify(observed));
   }
-  const click = (label) => js(`Array.from(document.querySelectorAll("button")).find(b=>b.textContent.trim()===${JSON.stringify(label)}).click()`);
+  const click = async label => {
+    const button="Array.from(document.querySelectorAll(\'button\')).find(b=>b.textContent.trim()==="+JSON.stringify(label)+")";
+    await revealWorkbenchControl(js,view,button);
+    await js(button+".click()");
+  };
   const status = (expected) => `document.querySelector('[data-testid="simulation-status"]')?.textContent === ${JSON.stringify(expected)}`;
   const capture = async (name) => {
     await js("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
@@ -43,13 +48,16 @@ async function run() {
   await click("Run");
   await until(status("ready"));
   await capture("01-ready.png");
+  await revealWorkbenchControl(js,view,"document.querySelector(\'[data-testid=resource-evidence]\')");
   await js("document.querySelector('[data-testid=resource-evidence]').open=true;document.querySelector('[data-testid=resource-evidence] summary').scrollIntoView()");
   await until("document.querySelector('[data-testid=resource-evidence]').textContent.includes('8000000000 B')");
   await capture("11-resource-evidence.png");
+  await revealWorkbenchControl(js,view,"document.querySelector(\'[data-testid=manifest-exercise]\')");
   await js("document.querySelector('[data-testid=manifest-exercise]').open=true");
   await until("document.querySelector('[data-testid=manifest-exercise]').textContent.includes('120 B')");
   await js(`(()=>{const s=document.querySelector('[aria-label=块量化布局]');s.value='Q8_0';s.dispatchEvent(new Event('change',{bubbles:true}));})()`);
   await until("document.querySelector('[data-testid=manifest-exercise]').textContent.includes('216 B')");
+  await revealWorkbenchControl(js,view,"document.querySelector(\'[data-testid=manifest-exercise]\')");
   await js("document.querySelector('[data-testid=manifest-exercise]').scrollIntoView()");
   assert.equal(await js("(()=>{const p=document.querySelector('[data-testid=manifest-exercise]').closest('aside');return p.scrollWidth<=p.clientWidth+1})()"),true,"visible evidence must fit the sidebar");
   await capture("12-block-layout.png");
@@ -59,6 +67,7 @@ async function run() {
   await js("document.querySelector('[data-testid=resource-evidence]').open=false");
   await click("Stop");
   await until(status("idle"));
+  await revealWorkbenchControl(js,view,"document.querySelector(\'[data-testid=fault-panel]\')");
   await js("document.querySelector('[data-testid=fault-panel]').open=true");
   await js("document.querySelector('input[name=faultId]').value='vram-class';document.querySelector('input[name=faultParameter]').value='67108864'");
   await click("添加虚拟故障");
@@ -181,12 +190,15 @@ async function run() {
   await until("document.querySelector('input[name=context]').value==='8192'");
   await click("Run");
   await until(status("failed"));
+  await revealWorkbenchControl(js,view,"document.querySelector(\'[data-testid=ab-comparison]\')");
   await js("document.querySelector('[data-testid=ab-comparison]').open=true");
   await until("document.querySelector('[data-testid=ab-comparison]').textContent.includes('536870912 B')");
+  await revealWorkbenchControl(js,view,"document.querySelector(\'[data-testid=ab-comparison]\')");
   await js("document.querySelector('[data-testid=ab-comparison]').scrollIntoView()");
   await capture("06-ab-comparison.png");
   await click("预览 B 的显存调整");
   await until("document.querySelector('[data-testid=vram-preview]')?.textContent.includes('failed → ready')");
+  await revealWorkbenchControl(js,view,"document.querySelector(\'[data-testid=vram-preview]\')");
   await js("document.querySelector('[data-testid=vram-preview]').scrollIntoView()");
   await capture("07-ab-repair.png");
   const evidence=await Promise.all(["04-created-workspace.png","06-ab-comparison.png","07-ab-repair.png"].map(file=>fs.readFile(path.join(target,file))));
@@ -300,6 +312,7 @@ async function run() {
   await until(status("idle"));
   await click("参考实验");
   await until(status("idle"));
+  await revealWorkbenchControl(js,view,"document.querySelector(\'[data-testid=fault-panel]\')");
   await js("document.querySelector('[data-testid=fault-panel]').open=true");
   function faultButton(id,label){
     return js(`Array.from(document.querySelector('[data-fault-id="'+${JSON.stringify(id)}+'"]').querySelectorAll('button')).find(b=>b.textContent.trim()===${JSON.stringify(label)}).click()`);
@@ -349,6 +362,7 @@ async function run() {
   }
   await click("冻结 A 并复制 B");
   await until("document.querySelector('[data-testid=scenario-active]').textContent==='B'");
+  await revealWorkbenchControl(js,view,"document.querySelector(\'[data-testid=fault-panel]\')");
   await js("document.querySelector('[data-testid=fault-panel]').open=true");
   await setLayers(16);
   await addFault("z-ram","ram-pressure","15032385536");
@@ -374,6 +388,7 @@ async function run() {
   await until(status("idle"));
   await click("场景 B");
   await until(status("failed"));
+  await revealWorkbenchControl(js,view,"document.querySelector(\'[data-testid=fault-panel]\')");
   await js("document.querySelector('[data-testid=fault-panel]').open=true");
   await click("Stop");
   await until(status("idle"));
@@ -530,6 +545,7 @@ async function run() {
   await until("document.querySelector('[data-testid=phase3-context-preview]').textContent.includes('N+1 = 8473 tokens')");
   await click("确认应用容量上限");
   await until("document.querySelector('input[name=context]').value==='8472'");
+  await revealWorkbenchControl(js,view,"document.querySelector(\'[data-testid=fault-panel]\')");
   await js("document.querySelector('[data-testid=fault-panel]').open=true");
   await addFault("p3-pressure-exact","vram-pressure","12288");
   await click("Run");

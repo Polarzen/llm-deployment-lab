@@ -186,6 +186,7 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     const warm="[data-testid=prefill-warm]",cold="[data-testid=prefill-cold]", kv="[data-testid=kv-warm]";
     const sample="[data-testid=schedule-sample]", compareButton="[data-testid=schedule-compare]";
     const exit="[data-testid=schedule-exit]", next="[data-testid=schedule-next]";
+    await edit("[name=sharedPrefixTokens]",384);
     await change("应用部署");
     await focus(summary);
     const revisionBefore=await revision();
@@ -239,12 +240,29 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     await visit(warm+" [data-testid=reuse-return]"); key("Space");
     await check(newResult,"data-step",5);
     await check(b,"aria-pressed","true");
+    const locate=panel+" [data-testid=schedule-locate-deployment]";
+    const clockBefore=await get(panel,"data-clock"), observation=await get(panel,"data-observation");
+    await visit(locate); key("Space");
+    await focusIs("[name=engine]");
+    assert.equal(await val("[name=sharedPrefixTokens]"),"384");
+    await visit("#workbench-return-schedule"); key("Space");
+    await focusIs(locate);
+    await visit(summary); key("Return");
+    await until("!"+el(panel)+".open");
+    key("Return"); await until(el(panel)+".open");
+    await check(panel,"data-clock",clockBefore);
+    await check(panel,"data-observation",observation);
+    await check(panel,"data-experiment-prefix",4);
+    await check(b,"aria-pressed","true");
+    await check(cold,"data-input",18);
+    await check(warm,"data-input",10);
+    assert.equal(await revision(),revisionBefore);
     await shot("hits-"+index,kv+" .kv-counts","p22-");
     await visit(exit); key("Space");
     await focusIs(summary);
     assert.equal(await revision(),revisionBefore);
     await until("!"+el(newResult));
-    phase22.business.push({captures,revUnchanged:true});
+    phase22.business.push({captures,revUnchanged:true,workbench:{formalPrefix:384,experimentPrefix:4,request:"B",clock:Number(clockBefore),observation,coldInput:18,warmInput:10,coldLast:10,warmLast:7}});
     phase22.raw.keyboard.push(keyboard.filter((_,i)=>i<8||i>=keyboard.length-3));
     phase22.raw.viewports.push({outer:win.getBounds(),content:win.getContentBounds(),osScale:screen.getDisplayMatching(win.getBounds()).scaleFactor,pageZoom:content.getZoomFactor(),css:keyboard[0].viewport});
   }

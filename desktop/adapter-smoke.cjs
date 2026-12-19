@@ -1,3 +1,4 @@
+const { revealWorkbenchControl, toolEntry } = require("./workbench-smoke-nav.cjs");
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs/promises");
@@ -34,11 +35,13 @@ async function run() {
   }
   async function click(selector) {
     const e = el(selector);
+    await revealWorkbenchControl(js,view,e);
     await until(e + "&&!" + e + ".disabled");
     await js("void " + e + ".click()");
   }
   async function button(name) {
     const e = "Array.from(document.querySelectorAll('button')).find(b=>!b.disabled&&b.textContent.trim()===" + JSON.stringify(name) + ")";
+    await revealWorkbenchControl(js,view,e);
     await until(e); await js("void " + e + ".click()");
   }
   async function edit(selector, value) {
@@ -214,7 +217,7 @@ async function run() {
     await snapshot("narrow",root);
     view.setZoomFactor(1);
     await click(close);
-    await until("document.activeElement==="+el(open));
+    await until("document.activeElement==="+el(toolEntry));
     await click(test("toggle-sweep"));
     assert.equal(await js(el(open)+".disabled"),true);
     await click(test("toggle-sweep"));
@@ -229,7 +232,9 @@ async function run() {
     dialog.showOpenDialog = async () => ({canceled:false,filePaths:[fixture]});
     await button("打开");
     await until("Array.from(document.querySelectorAll('button')).some(b=>b.textContent.trim()==='恢复 B')");
-    await js("(()=>{const x=document.querySelector('main > header input[type=checkbox]');if(!x.checked)x.click();})()");
+    const includeTrace=el('[aria-label="保存时附带轨迹"]');
+    await revealWorkbenchControl(js,view,includeTrace);
+    if(!await js(includeTrace+".checked"))await click('[aria-label="保存时附带轨迹"]');
     const before=path.join(area,"before.llmlab"),after=path.join(area,"after.llmlab");
     const saves=[before,after];
     dialog.showSaveDialog=async()=>({canceled:false,filePath:saves.shift()});

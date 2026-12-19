@@ -1,3 +1,4 @@
+const { revealWorkbenchControl } = require("./workbench-smoke-nav.cjs");
 const assert=require("node:assert/strict");
 const fs=require("node:fs/promises");
 const path=require("node:path");
@@ -23,11 +24,17 @@ async function run(){
   async function until(s){for(let i=0;i<120;i++){if(await js(s))return;await pause(90);}throw Error("Expected: "+s);}
   async function click(id){
     const selector=JSON.stringify("[data-testid="+id+"]");
+    await revealWorkbenchControl(js,view,"document.querySelector("+selector+")");
     await until("document.querySelector("+selector+")&&!document.querySelector("+selector+").disabled");
     await js("document.querySelector("+selector+").click()");
     if(id.startsWith("open-"))await until("!document.querySelector("+selector+").disabled");
   }
-  const button=(name)=>js("Array.from(document.querySelectorAll('button')).find(b=>!b.disabled&&b.textContent.trim()==="+JSON.stringify(name)+").click()");
+  const button=async(name)=>{
+    const e="Array.from(document.querySelectorAll('button')).find(b=>!b.disabled&&b.textContent.trim()==="+JSON.stringify(name)+")";
+    await revealWorkbenchControl(js,view,e);
+    await until("Boolean("+e+")");
+    await js("void ("+e+").click()");
+  };
   async function gpuEvidence(side,expected){
     const selector=JSON.stringify("[data-testid=review-absolute-"+side+"] > p:first-of-type");
     await until("document.querySelector("+selector+")?.textContent.includes("+JSON.stringify(expected)+")");
@@ -59,6 +66,7 @@ async function run(){
       await pause(350);
     }
     const includeTrace=JSON.stringify("main > header input[type=checkbox]");
+    await revealWorkbenchControl(js,view,"document.querySelector("+includeTrace+")");
     await until("!!document.querySelector("+includeTrace+")");
     await js("(()=>{const input=document.querySelector("+includeTrace+");if(!input.checked)input.click();})()");
     saves.push(stateFile);

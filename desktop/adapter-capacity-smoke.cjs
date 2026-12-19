@@ -1,3 +1,4 @@
+const { revealWorkbenchControl, toolEntry } = require("./workbench-smoke-nav.cjs");
 const assert = require("node:assert/strict");
 const { createHash } = require("node:crypto");
 const { mkdtempSync, readFileSync, realpathSync, statSync } = require("node:fs");
@@ -81,6 +82,7 @@ async function run() {
   const text=async s=>{await until(el(s)+"?.getClientRects().length",s);return js(el(s)+".innerText");};
   function key(keyCode,modifiers=[]){for(const type of ["keyDown","keyUp"])content.sendInputEvent({type,keyCode,modifiers});}
   async function ready(s){
+    await revealWorkbenchControl(js,content,el(s));
     await until(el(s)+"?.getClientRects().length && !"+el(s)+".disabled",s);
     win.focus();content.focus();
   }
@@ -96,6 +98,7 @@ async function run() {
     for(const type of ["mouseDown","mouseUp"])content.sendInputEvent({type,button:"left",x,y,clickCount:1});
   }
   async function named(label){
+    await revealWorkbenchControl(js,content,all("button")+".find(b=>b.textContent.trim()==="+JSON.stringify(label)+")");
     const target="("+all("button")+".find(b=>b.getClientRects().length&&!b.disabled&&b.innerText.trim()==="+JSON.stringify(label)+"))";
     await until(target,"visible named button "+label);
     win.focus();content.focus();

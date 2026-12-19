@@ -1,6 +1,7 @@
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const { dialog } = require("electron");
+const {revealWorkbenchControl}=require("./workbench-smoke-nav.cjs");
 
 module.exports = async ({win,content,profile,restart,js,el,all,until,get,val,text,key,focus,choose,named,edit,change,visibleFocus,tabTo,shot,revision,state,save}) => {
   const engine="[name=engine]", model="[name=model]", arch="[data-testid=model-architecture]";
@@ -15,6 +16,7 @@ module.exports = async ({win,content,profile,restart,js,el,all,until,get,val,tex
   const markButton=async (label,tag)=>{
     const s='[data-p17-key="'+tag+'"]';
     const expr=all("button")+".find(e=>e.getClientRects().length&&!e.disabled&&e.innerText.trim()==="+JSON.stringify(label)+")";
+    await revealWorkbenchControl(js,content,all("button")+".find(e=>!e.disabled&&e.textContent.trim()==="+JSON.stringify(label)+")");
     await until(expr,label);
     await js("void ("+expr+").setAttribute('data-p17-key',"+JSON.stringify(tag)+")");
     return s;
@@ -116,7 +118,7 @@ module.exports = async ({win,content,profile,restart,js,el,all,until,get,val,tex
     await log(tag+" adapter return","#close-adapter");
     key("Space");
     await until("!"+el("#adapter-panel"));
-    await log(tag+" adapter restored","#open-adapter");
+    await log(tag+" adapter restored",'[aria-controls="workbench-tools"]');
     assert.equal(await val(model),"gqa");
     assert.equal(await val("[name=context]"),"8193");
     assert.equal(await revision(),beforeAdapter);

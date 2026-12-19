@@ -136,6 +136,18 @@ jobs:
       - name: Verify Phase 24 production native save and reopen
         if: runner.os == 'Windows'
         run: npm run desktop:smoke:repair-options-production
+      - name: Verify the integrated workbench in Windows Electron
+        if: runner.os == 'Windows'
+        run: npm run desktop:smoke:workbench
+      - name: Verify construction and preflight from an empty workbench
+        if: runner.os == 'Windows'
+        run: npm run desktop:smoke:workbench-blank
+      - name: Verify the workbench in a fresh Windows Electron process
+        if: runner.os == 'Windows'
+        run: npm run desktop:smoke:workbench-restart
+      - name: Verify Phase 25 production native save and reopen
+        if: runner.os == 'Windows'
+        run: npm run desktop:smoke:workbench-production
       - name: Preserve Windows GUI evidence
         if: ${{ always() && runner.os == 'Windows' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -162,6 +174,8 @@ jobs:
             docs/PHASE_11_EXPERIMENTS.md
             dist/desktop-smoke/phase12-*.json
             docs/PHASE_12_EXPERIMENTS.md
+            dist/desktop-smoke/phase25-*.json
+            docs/PHASE_25_TEST_REPORT.md
             dist/desktop-smoke/phase24-*.json
             dist/desktop-smoke/p24-*.png
             docs/PHASE_24_TEST_REPORT.md

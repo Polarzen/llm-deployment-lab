@@ -68,7 +68,11 @@
     "desktop:smoke:scheduling-production": "node desktop/prefix-production-smoke.cjs --scheduling",
     "desktop:smoke:repair-options": "electron desktop/diagnosis-smoke.cjs --repair-options",
     "desktop:smoke:repair-options-restart": "electron desktop/diagnosis-smoke.cjs --repair-options --diagnosis-restart",
-    "desktop:smoke:repair-options-production": "node desktop/prefix-production-smoke.cjs --repair-options"
+    "desktop:smoke:repair-options-production": "node desktop/prefix-production-smoke.cjs --repair-options",
+    "desktop:smoke:workbench": "electron desktop/workbench-layout-smoke.cjs",
+    "desktop:smoke:workbench-blank": "electron desktop/diagnosis-smoke.cjs --workbench-blank",
+    "desktop:smoke:workbench-restart": "electron desktop/workbench-layout-smoke.cjs --workbench-restart",
+    "desktop:smoke:workbench-production": "node desktop/prefix-production-smoke.cjs --workbench"
   },
   "devDependencies": {
     "@biomejs/biome": "2.3.11",

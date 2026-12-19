@@ -183,10 +183,10 @@ module.exports = async function identityWindow({
       inspector: rect.height,
       scrollTop: panel.scrollTop,
       active: document.activeElement.innerText?.slice(0, 28),
-      summary: metric("#outcome"),
-      cause: metric("#outcome strong"),
-      locate: metric("#locate-failure"),
-      inspect: metric("#inspect-event"),
+      summary: metric("#workbench-failure-scope"),
+      cause: metric("#workbench-failure"),
+      locate: metric("#workbench-failure-device"),
+      inspect: metric("#workbench-failure-evidence"),
       bill: metric("#outcome [data-account=gpu]"),
       ledger: metric("[data-ledger]"),
     };
@@ -559,6 +559,7 @@ module.exports = async function identityWindow({
     await settle();
     await styles(name + "main", "#inspector");
     await styles(name + "select", metadata, true);
+    await press('[aria-controls="workbench-tools"]');
     await styles(name + "button", "#open-adapter", true);
     raw.catalog[name + "Custom"] = {
       options: await options(metadata),
@@ -646,7 +647,7 @@ module.exports = async function identityWindow({
     );
     assert(raw.theme[name + "Charts"].length > 5);
     await press("#close-adapter");
-    await focusIs("#open-adapter");
+    await focusIs('[aria-controls="workbench-tools"]');
     assert.equal(await val(metadata), custom);
     assert.equal(await val("[name=context]"), "7777");
     await report();

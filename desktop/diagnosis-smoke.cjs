@@ -14,7 +14,8 @@ const architectures = process.argv.includes("--architectures");
 const frameworks = process.argv.includes("--frameworks");
 const restart = process.argv.includes("--diagnosis-restart");
 const repairOptions = process.argv.includes("--repair-options");
-const phase = repairOptions ? "phase24" : scheduling ? "phase19" : sharedPrefix ? "phase18" : architectures ? "phase17" : frameworks ? "phase16" : identity ? "phase14" : "phase13";
+const workbenchBlank = process.argv.includes("--workbench-blank");
+const phase = workbenchBlank ? "phase25-blank" : repairOptions ? "phase24" : scheduling ? "phase19" : sharedPrefix ? "phase18" : architectures ? "phase17" : frameworks ? "phase16" : identity ? "phase14" : "phase13";
 const folder = path.resolve("dist/desktop-smoke");
 const file = path.join(folder, restart ? phase + "-restart.json" : phase + "-results.json");
 const checkout = createHash("sha256")
@@ -95,13 +96,22 @@ async function run() {
     );
   const focusIs = (s) => until("document.activeElement===" + el(s), "focus " + s);
   const text = async (s) => {
+    await reveal(s);
     await until(el(s) + "?.getClientRects().length", s);
     return js(el(s) + ".innerText");
   };
   function key(keyCode, modifiers = []) {
     for (const type of ["keyDown", "keyUp"]) content.sendInputEvent({ type, keyCode, modifiers });
   }
+  async function reveal(s) {
+    const id=await js(el(s)+"?.closest('[data-workbench-section][hidden],.workbench-popup[hidden]')?.id??null");
+    if(!id)return;
+    const tab='[aria-controls="'+id+'"]';
+    await focus(tab);key("Space");
+    await until(el(tab)+"?.matches('[aria-pressed=true],[aria-expanded=true]')","opened "+id);
+  }
   async function ready(s) {
+    await reveal(s);
     await until(el(s) + "?.getClientRects().length && !" + el(s) + ".disabled", s);
     win.focus();
     content.focus();
@@ -113,9 +123,19 @@ async function run() {
   }
   async function press(s) {
     await focus(s);
-    key("Space");
+    if(!s.endsWith(" summary")){key("Space");return;}
+    const point=await js("(()=>{const e="+el(s)+";e.scrollIntoView({block:'nearest',inline:'nearest'});const r=e.getBoundingClientRect();const x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;return e.contains(document.elementFromPoint(x,y))?{x,y}:null;})()");
+    assert(point,"visible summary hit: "+s);
+    const debug=content.debugger, already=debug.isAttached();
+    if(!already)debug.attach();
+    try {
+      for(const type of ["mousePressed","mouseReleased"])await debug.sendCommand("Input.dispatchMouseEvent",{type,...point,button:"left",clickCount:1});
+    } finally {if(!already)debug.detach();}
   }
   async function named(label) {
+    const raw=all("button")+".find(b=>b.textContent.trim()==="+JSON.stringify(label)+")";
+    const group=await js("("+raw+")?.closest('[hidden].workbench-popup,[hidden][data-workbench-section]')?.id??null");
+    if(group){await focus('[aria-controls="'+group+'"]');key("Space");await until("!"+el("#"+group)+".hidden","opened "+group);}
     const target =
       "(" +
       all("button") +
@@ -162,6 +182,7 @@ async function run() {
     return js(condition);
   }
   async function tabTo(s) {
+    await reveal(s);
     for (let i = 0; i < 250; i++) {
       if (await js("document.activeElement===" + el(s))) {
         if (sharedPrefix && !(await js("document.activeElement.matches(':focus-visible')"))) {
@@ -182,6 +203,7 @@ async function run() {
     throw Error("Keyboard tab order missed " + s);
   }
   async function shot(name, s, phasePrefix) {
+    await reveal(s);
     await until(el(s) + "?.getClientRects().length", name);
     await js("void " + el(s) + ".scrollIntoView({block:'center',inline:'nearest'})");
     await js("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))");
@@ -287,7 +309,15 @@ async function run() {
     "引擎",
     "模型",
   ].entries()) {
-    await change(label);
+    if(workbenchBlank && label==="GPU"){
+      const drag=await js("(()=>{const r=document.querySelector('.canvas').getBoundingClientRect();return {x:r.x+r.width*.4,y:r.y+r.height*.4};})()");
+      const debug=content.debugger;
+      debug.attach();
+      try {
+        const data={items:[{mimeType:"application/x-llmlab-device",data:"gpu"}],dragOperationsMask:1};
+        for(const type of ["dragEnter","dragOver","drop"])await debug.sendCommand("Input.dispatchDragEvent",{type,...drag,data});
+      }finally{debug.detach();}
+    }else await change(label);
     const node = ".react-flow__node:has([data-role=" + roles[i] + "])";
     await until(el(node));
     ids[roles[i]] = await get(node, "data-id");
@@ -319,7 +349,7 @@ async function run() {
     gpuLayers: "32",
   }))
     assert.equal(await val("[name=" + name + "]"), value);
-  await typeNumber("[name=context]", 8192);
+  await typeNumber("[name=context]", workbenchBlank?4096:8192);
   await change("应用部署");
   await shot("built", "[name=context]");
   const rev = await revision();
@@ -341,6 +371,11 @@ async function run() {
   await until(el("[name=edgeType]") + ".value==='LOADS'");
   assert.equal(await val("[name=sourceNode]"), ids.engine);
   assert.equal(await val("[name=targetNode]"), ids.model);
+  await press("#back-link");
+  await focusIs("#repair-link");
+  assert.equal(await js(all(".react-flow__edge")+".length"),5);
+  assert.equal(await revision(),rev);
+  await press("#repair-link");
   await change("连接设备");
   await until(all(".react-flow__edge") + ".length===6");
   const edges = await js(
@@ -353,9 +388,19 @@ async function run() {
       JSON.stringify(edges),
     );
   assert.equal(new Set(edges.map((e) => e[0])).size, 6);
+  if(workbenchBlank){
+    const doc=JSON.parse(await save("phase25-empty-connected"));
+    assert.equal(doc.a.workspace.deployment.context,4096);
+    await named("Run");await state("ready");
+    assert.equal(await get("#deployment-ledger","data-gpu-allocated"),"8536870912");
+    await named("Stop");await state("idle");
+    assert.equal(await get("#deployment-ledger","data-gpu-allocated"),"0");
+    await fs.writeFile(file,JSON.stringify({pid:process.pid,ids,edges,missing:"LOADS",unchangedOnRefusal:true,unchangedOnBack:true,draggedGPU:ids.gpu,context:4096,readyGpuBytes:8536870912,released:true},null,2)+"\n");
+    win.destroy();console.log(phase+" PASS",process.pid);return;
+  }
   const baseline = await save("before");
   const editor = "[data-testid=config-editor]";
-  await js("void " + el(editor + " summary") + ".click()");
+  await press(editor + " summary");
   await until(el(editor) + ".open");
   await edit(editor + " textarea", phase + "-unsaved");
   await edit("[name=label]", "draft-model");
@@ -370,7 +415,7 @@ async function run() {
   await named("Resume");
   await state("failed");
   assert.equal(await get("[data-current-event]", "data-current-event"), "1");
-  await js("void " + el("#check-bill summary") + ".click()");
+  await press("#check-bill summary");
   await until(el("#check-bill") + ".open");
   const failure = await text("#outcome"),
     failedRevision = await revision();
@@ -386,7 +431,7 @@ async function run() {
     "存储未验证",
   ])
     assert(failure.includes(part), part);
-  await js("void " + el("#check-bill summary") + ".click()");
+  await press("#check-bill summary");
   await until("!" + el("#check-bill") + ".open");
   await shot("failure", "#outcome");
   await choose('[aria-label="严重性"]', "错误");
@@ -489,7 +534,7 @@ async function run() {
   await shot("topology-repair", "#capacity-repair-evidence");
   const repairRevision = await revision();
   await press("#apply-capacity-retry");
-  await until(el(".toolbar [role=status]") + '?.textContent.includes("容量未变更")');
+  await until(el(".toolbar .message[role=status]") + '?.textContent.includes("容量未变更")');
   assert.equal(await revision(), repairRevision);
   const context = await val("[name=context]");
   await edit("[name=context]", Number(context) + 1);
@@ -519,7 +564,7 @@ async function run() {
   await press("#apply-capacity-retry");
   await state("ready");
   assert.equal(await js("!" + el("#apply-capacity-retry")), true);
-  await js("void " + el("#check-bill summary") + ".click()");
+  await press("#check-bill summary");
   await until(el("#check-bill") + ".open");
   const success = await text("#outcome");
   assert(success.includes("SIMULATED_SERVICE_READY") && success.includes("存储未验证"));

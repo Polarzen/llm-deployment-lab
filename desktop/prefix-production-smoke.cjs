@@ -10,6 +10,7 @@ const exec = promisify(execFile);
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const scheduling = process.argv.includes("--scheduling");
 const repairing = process.argv.includes("--repair-options");
+const workbench = process.argv.includes("--workbench");
 
 async function main() {
   assert.equal(process.platform, "win32");
@@ -48,7 +49,7 @@ async function main() {
       socket.addEventListener("message",({data})=>{
         const m=JSON.parse(data), cb=calls.get(m.id);
         if(m.method==='Page.javascriptDialogOpening'){
-          const accepted=m.params.type==='confirm'&&(m.params.message==='加载参考实验并替换当前工作区？'||(scheduling&&m.params.message==='新建实验并替换当前工作区？'));
+          const accepted=m.params.type==='confirm'&&(m.params.message==='加载参考实验并替换当前工作区？'||((scheduling||workbench)&&m.params.message==='新建实验并替换当前工作区？'));
           confirmations.push({message:m.params.message,accepted});
           void cdp('Page.handleJavaScriptDialog',{accept:accepted}).catch(()=>{});
         }
@@ -59,13 +60,26 @@ async function main() {
     }
     function cdp(method,params={}){return new Promise((resolve,reject)=>{const id=++seq;const timeout=setTimeout(()=>{calls.delete(id);reject(new Error('Timed out: '+method));},6000);calls.set(id,[(r)=>{clearTimeout(timeout);resolve(r)},(e)=>{clearTimeout(timeout);reject(e)}]);socket.send(JSON.stringify({id,method,params}));});}
     async function js(expression){const r=await cdp("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception?.description??expression);return r.result.value;}
+    async function reveal(expression) {
+      const id=await js("("+expression+")?.closest('[hidden].workbench-popup,[hidden][data-workbench-section]')?.id??null");
+      if(!id)return;
+      const toggle=JSON.stringify('[aria-controls="'+id+'"]');
+      const point=await js("(()=>{const e=document.querySelector("+toggle+");const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()");
+      for(const type of ["mousePressed","mouseReleased"])await cdp("Input.dispatchMouseEvent",{type,...point,button:"left",clickCount:1});
+      await wait(()=>js("!document.getElementById("+JSON.stringify(id)+").hidden"),"show "+id);
+    }
     async function button(label) {
+      await reveal('Array.from(document.querySelectorAll("button")).find(e=>e.textContent.trim()==='+JSON.stringify(label)+')');
       const node='Array.from(document.querySelectorAll("button")).find(e=>!e.disabled&&e.getClientRects().length&&e.innerText.trim()==='+JSON.stringify(label)+')';
       await wait(()=>js('Boolean('+node+')'),label);
-      await js('void ('+node+').click()');
+      if(!workbench){await js('void ('+node+').click()');return;}
+      const point=await js("(()=>{const b="+node+";b.scrollIntoView({block:'nearest',inline:'nearest'});const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;return b.contains(document.elementFromPoint(x,y))?{x,y}:null})()");
+      assert(point,"visible native pointer target: "+label);
+      for(const type of ["mousePressed","mouseReleased"])await cdp("Input.dispatchMouseEvent",{type,...point,button:"left",clickCount:1});
     }
     async function input(name,value) {
       const q=JSON.stringify("[name="+name+"]"), v=JSON.stringify(String(value));
+      await reveal("document.querySelector("+q+")");
       await js('(()=>{const e=document.querySelector('+q+');const C=e instanceof HTMLSelectElement?HTMLSelectElement:HTMLInputElement;Object.getOwnPropertyDescriptor(C.prototype,"value").set.call(e,'+v+');e.dispatchEvent(new Event(C===HTMLSelectElement?"change":"input",{bubbles:true}));})()');
       await wait(()=>js('document.querySelector('+q+').value==='+v),name+":"+value);
     }
@@ -78,7 +92,7 @@ async function main() {
       return await wait(()=>js('(()=>{const x='+status+'?.innerText;return x&&x.includes('+JSON.stringify(label)+')?x:null})()'),label);
     }
     async function shot(label, selector, prefix){
-      if(selector)await js('document.querySelector('+JSON.stringify(selector)+')?.scrollIntoView({block:"center"})');
+      if(selector){await reveal("document.querySelector("+JSON.stringify(selector)+")");await js('document.querySelector('+JSON.stringify(selector)+')?.scrollIntoView({block:"center"})');}
       const image=await cdp("Page.captureScreenshot",{format:"png"});
       await fs.writeFile(path.join(out,(prefix??(scheduling?"p19-production-":"p18-production-"))+label+".png"),Buffer.from(image.data,"base64"));
     }
@@ -98,10 +112,57 @@ async function main() {
     await connect();
     console.log('Production input path started');
     await button("参考实验");
+    if(workbench){
+      const scene=()=>js("document.querySelector('[data-testid=scenario-active]')?.textContent");
+      const status=async value=>wait(()=>js("document.querySelector('[data-testid=simulation-status]')?.textContent==="+JSON.stringify(value)),value);
+      const field=(name)=>js("document.querySelector('[name="+name+"]')?.value");
+      const graph=()=>js("JSON.stringify({nodes:[...document.querySelectorAll('.react-flow__node')].map(n=>[n.dataset.id,n.style.transform]).sort(),edges:[...document.querySelectorAll('[data-edge-id]')].map(e=>[e.dataset.edgeId,e.dataset.from,e.dataset.to,e.dataset.relation]).sort()})");
+      await button("冻结 A 并复制 B"); await wait(async()=>(await scene())==="B","copied B");
+      await input("context",8192); await button("应用部署"); await button("Run"); await status("failed");
+      await button("比较修复方案");
+      assert.equal(await js("!!document.querySelector('#repair-comparison')"),true);
+      await button("场景 A"); await wait(async()=>(await scene()).includes("冻结"),"frozen A");
+      assert.equal(await field("context"),"4096");
+      assert.equal(await js("!!document.querySelector('#repair-comparison')"),false);
+      await button("Run"); await status("running"); await button("场景 B");
+      assert.match(await scene(),/A.*冻结/); await status("ready"); await button("Stop"); await status("idle");
+      await button("场景 B"); await wait(async()=>(await scene())==="B","B isolated");
+      assert.equal(await field("context"),"8192");
+      assert.equal(await js("!!document.querySelector('#repair-comparison')"),false);
+      await button("恢复 B");
+      await wait(()=>confirmations.some(c=>c.message.startsWith("从冻结的 A 恢复 B")&&!c.accepted),"explicit cancel restore B");
+      assert.equal(await field("context"),"8192");
+      await input("context",4500); await button("应用部署"); await button("Run"); await status("ready"); await button("Stop"); await status("idle");
+      const beforeGraph=await graph(); await dialog("保存 / 另存为");
+      const bytes=await wait(async()=>{try{return await fs.readFile(file,"utf8");}catch(error){if(error.code==="ENOENT")return null;throw error;}},"saved workbench project");
+      const project=JSON.parse(bytes); assert.equal(project.a.workspace.deployment.context,4096); assert.equal(project.b.workspace.deployment.context,4500);
+      const firstPid=pid;
+      await cdp("Browser.close").catch(error=>{if(error.message!=="Production DevTools connection closed")throw error;});
+      await wait(()=>{try{process.kill(firstPid,0);return false;}catch(error){if(error.code==="ESRCH")return true;throw error;}},"production process exit");
+      launch=launchDesktop();pid=undefined;await connect();
+      assert.notEqual(pid,firstPid);await dialog("打开");
+      await wait(async()=>(await scene())==="B","reopened active B");
+      await wait(async()=>(await field("context"))==="4500","reopened B");
+      await status("idle");assert.equal(await graph(),beforeGraph);
+      assert.equal(await js("!!document.querySelector('#repair-comparison,#repair-result,#outcome')"),false);
+      await shot("reopened","[name=context]","p25-production-");
+      await button("Run");await status("ready");
+      assert.equal(await js("document.getElementById('deployment-ledger').dataset.gpuAllocated"),"8589824000");
+      assert.equal(await fs.readFile(file,"utf8"),bytes);
+      await button("Stop");await status("idle");
+      await button("新建");await status("unconfigured");
+      await input("context",4097);await button("参考实验");
+      await wait(()=>confirmations.some(c=>c.message.includes("未应用编辑不会保存：部署配置")&&!c.accepted),"blank-workspace dirty draft confirmation canceled");
+      assert.equal(await field("context"),"4097");
+      assert.equal(await js("document.querySelectorAll('.react-flow__node').length"),0);
+      await fs.writeFile(path.join(out,"phase25-production.json"),JSON.stringify({entry:"npm.cmd run desktop",pids:[firstPid,pid],nativeDialogs:true,contextA:4096,contextB:4500,gpuBytes:8589824000,graph:JSON.parse(beforeGraph),confirmations},null,2));
+      return;
+    }
     if (repairing) {
       const sel = (selector) => 'document.querySelector('+JSON.stringify(selector)+')';
       const click = async selector => {
         const element=sel(selector);
+        await reveal(element);
         await wait(()=>js('Boolean('+element+'&&!'+element+'.disabled)'),selector);
         await js('void '+element+'.click()');
       };
