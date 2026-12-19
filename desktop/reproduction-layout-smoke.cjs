@@ -127,6 +127,23 @@ async function main() {
     const review=tid("schedule-record-review");
     const selectedBefore=await run(review+"?.textContent");
     const originalList=await run(list+".textContent");
+    // Make the current queue observably different, then verify that the
+    // confirmed load replaces only the experiment inputs and never runs it.
+    await click(named("新增请求"));
+    await until(scheduling+'?.dataset.experimentRequests==="5"',"temporary fifth request");
+    await click(tid("schedule-compare"));
+    await until(tid("scheduling-result"),"changed queue has a comparison");
+    const sourceBefore=await run(tid("schedule-source")+"?.textContent");
+    await click(tid("schedule-load-record"));
+    await until(tid("schedule-load-confirm"),"reopened load preview");
+    await click(named("确认载入"));
+    await until(scheduling+'?.dataset.experimentRequests==="4" && !'+tid("scheduling-result"),"record inputs loaded without running");
+    assert.equal(await run(tid("schedule-source")+"?.textContent"),sourceBefore);
+    assert.equal(await run(review+"?.textContent"),selectedBefore);
+    assert.equal(await run(list+".textContent"),originalList);
+    assert(await run("document.activeElement==="+tid("schedule-load-record")),"confirmed load returns focus");
+    await click(tid("schedule-compare"));
+    await until(tid("scheduling-result"),"loaded inputs compare only after explicit action");
     const save=async()=>{
       if(await run(fileMenu+"?.getAttribute('aria-expanded')")!=="true")await click(fileMenu);
       await click(named("保存 / 另存为"));
@@ -179,7 +196,9 @@ async function main() {
       assert(finishOpen,"native project picker was reached");
       await click(named("场景 A"));
       await until(scenario+"?.textContent.startsWith('A')","switched to frozen A while opening");
-      await run("window.__unexpectedReplacementPrompts=0;window.confirm=()=>{window.__unexpectedReplacementPrompts++;return true;};");
+      // Return a cloneable primitive from executeJavaScript, not the
+      // function value assigned to window.confirm.
+      await run("void (()=>{window.__unexpectedReplacementPrompts=0;window.confirm=()=>{window.__unexpectedReplacementPrompts++;return true;};})()");
       const pathBefore=await fs.readFile(path.join(app.getPath("userData"),"delayed.llmlab"));
       finishOpen({canceled:false,filePaths:[path.join(app.getPath("userData"),"delayed.llmlab")]});
       await until(fileBusy+"==='false'","obsolete file open completed");
@@ -190,7 +209,7 @@ async function main() {
     } finally { dialog.showOpenDialog=originalOpenPicker; }
     await fs.writeFile(path.join(out,"phase26-layout.json"),JSON.stringify({
       process:process.pid,platform:process.platform,sizes,tabNavigation:keys,shiftTabPrevious:before,
-      keyboardCancelRestoredFocus:true,saveFailedPreserved,staleSavePreserved,staleOpenPreserved:true,unicodeInsertion:true,osImeExercised:false,
+      keyboardCancelRestoredFocus:true,confirmedLoadPreservedSource:true,saveFailedPreserved,staleSavePreserved,staleOpenPreserved:true,unicodeInsertion:true,osImeExercised:false,
     },null,2));
     console.log("Phase 26 Windows layout and keyboard PASS");
   } finally {win.destroy();}

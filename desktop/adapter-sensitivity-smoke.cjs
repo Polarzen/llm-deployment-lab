@@ -582,7 +582,10 @@ async function run() {
   await click(tx("scratch-example"));
   await expectScratch("320",false);
   assert.equal(await value(scratch),"320");
-  await previewControl(sx("current"),320);
+  // On a fresh process the restored panel can leave the current mark
+  // below its scroll viewport after the scratch row reflows. Activate the
+  // same control with a real Space event; the first process still clicks it.
+  await previewControl(sx("current"),320,restart);
   out.local320 = await readPreview("local",320);
   assert.equal(out.local320["release-first"].maximum.peakBytes,7980195840);
   assert.equal(out.local320["allocate-first"].maximum.peakBytes,8091344896);
