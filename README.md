@@ -1,5 +1,7 @@
 # llm-deployment-lab
 
+[从零开始学习](docs/learning/zh-CN/README.md)
+
 ## 工作台：从参考实验到部署修复
 
 在 Windows 运行 npm ci --ignore-scripts --no-audit --no-fund、node node_modules/electron/install.js，再使用 npm run desktop。默认打开单机参考实验，不会自行部署。工程菜单用于新建、打开、保存和查看附带轨迹设置。
