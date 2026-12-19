@@ -556,6 +556,15 @@ async function main() {
         ["invalid-checkpoint-side",raw=>{const row=raw.scheduling.records[2];row.checkpoint={side:"center",requestId:row.input.rows[0].id,step:0,phase:"start"};},/checkpoint/],
         ["unsupported-rule",raw=>{raw.scheduling.records[2].rules.scheduling="unknown-test-rule";},/rules\.scheduling/],
         ["unsupported-base-version",raw=>{raw.baseSchemaVersion=1;},/Unsupported experiment schema version/],
+        ["unknown-record-field",raw=>{raw.scheduling.records[2].unknownRecordField=true;},/unknownRecordField/],
+        ["excessive-depth",raw=>{
+          raw.scheduling.records[2].extra=Array.from({length:21}).reduce(value=>[value],null);
+        },/JSON nesting limit exceeded/i],
+        ["broken-request-reference",raw=>{
+          const row=raw.scheduling.records[1];
+          assert(row.checkpoint);
+          row.checkpoint.requestId="missing-test-request";
+        },/checkpoint/],
       ]){
         const raw=JSON.parse(data);
         mutate(raw);
@@ -568,6 +577,30 @@ async function main() {
         assert.equal(await fs.readFile(file,"utf8"),data,kind+" must preserve original archive");
         rejectedArchiveVariants.push({kind,message});
       }
+      // Native picker/IPC boundary on the same UTF-8 project. A separate
+      // project test constructs the boundary using legal Chinese file content.
+      const ceiling=1024*1024;
+      const boundaryPath=path.join(dir,"phase26-at-size-limit.llmlab");
+      const oversizedPath=path.join(dir,"phase26-over-size-limit.llmlab");
+      assert(Buffer.byteLength(data)<ceiling);
+      const boundaryData=data+" ".repeat(ceiling-Buffer.byteLength(data));
+      await fs.writeFile(boundaryPath,boundaryData);
+      await fs.writeFile(oversizedPath,boundaryData+" ");
+      const nativeByteBoundary={exact:(await fs.stat(boundaryPath)).size,over:(await fs.stat(oversizedPath)).size};
+      assert.deepEqual(nativeByteBoundary,{exact:ceiling,over:ceiling+1});
+      await dialog("打开",boundaryPath);await settleFile();
+      await button("已保存实验");
+      await wait(()=>js(test("schedule-records")+'?.innerText.match(/未复核/g)?.length===4'),"exactly 1 MiB archive preserves all four records");
+      await button("重复文档边界");await button("按原条件复算");
+      await wait(()=>js(review+'?.innerText.includes("已复核一致")'),"exactly 1 MiB archive recomputes");
+      const beforeOversized=await workspaceEvidence();
+      await dialog("打开",oversizedPath);await settleFile();
+      nativeByteBoundary.rejection=await js('document.querySelector(".workbench-announcement").textContent');
+      assert.match(nativeByteBoundary.rejection,/Project exceeds 1 MiB/i);
+      assert.equal(await workspaceEvidence(),beforeOversized,"excess byte must preserve workspace and prior review");
+      assert.equal(await fs.readFile(boundaryPath,"utf8"),boundaryData);
+      assert.equal(await fs.readFile(oversizedPath,"utf8"),boundaryData+" ");
+      assert.equal(await fs.readFile(file,"utf8"),data);
       await dialog("打开",file);await settleFile();
       await button("已保存实验");await button("批次四请求");await button("重命名");
       const rename=`document.querySelector('form[aria-label="重命名记录"] input')`;
@@ -579,6 +612,13 @@ async function main() {
       assert(confirmations.some(item=>!item.accepted&&item.message.startsWith("打开工程并替换当前工作区？")&&item.message.includes("调度实验改动尚未写入")));
       assert(await js(test("schedule-records")+'?.innerText.includes("批次改名")'));
       assert(await js('Boolean('+test("scheduling-dirty")+')'));
+      const beforeDirtyClose=await workspaceEvidence();
+      const closeScript=await fs.readFile(path.resolve("desktop/prefix-production-dialog.ps1"),"utf8");
+      const closeCommand="& {\n"+closeScript+"\n} -Owner "+pid+" -KeepDirty";
+      const dirtyClose=await exec("powershell.exe",["-NoProfile","-EncodedCommand",Buffer.from(closeCommand,"utf16le").toString("base64")],{timeout:16500});
+      assert.match(dirtyClose.stdout,/Native dirty close: verified the owned warning dialog/);
+      assert.equal(await workspaceEvidence(),beforeDirtyClose,"cancelling native close preserves the unsaved rename and workspace");
+      assert.equal(await fs.readFile(file,"utf8"),data);
       await button("删除记录");
       await wait(()=>confirmations.some(item=>item.message.includes("删除实验「批次改名」")&&!item.accepted),"cancelled named delete");
       assert(await js(test("schedule-records")+'?.innerText.includes("批次改名")'));
@@ -596,7 +636,7 @@ async function main() {
       await fs.writeFile(path.join(out,"phase26-production.json"),JSON.stringify({
         entry:"npm.cmd run desktop", platform:process.platform, pids:[firstPid,pid],
         nativeDialogs:true, savedSize:Buffer.byteLength(data), afterRestart:results,
-        noActiveRun:true, beforeReviewUnreviewed:true, originalFileUnchanged:true, discrepancy, resavedDifferenceReproduced:true, invalidFilePreservedCurrentReview:true, rejectedArchiveVariants, legalDifferenceVariants, traceOnOff:true, traceVerdict, restoreBKeptEvidence:true, renameCancelDeleteAndV6:true, engineeringPaths, confirmations,
+        noActiveRun:true, beforeReviewUnreviewed:true, originalFileUnchanged:true, discrepancy, resavedDifferenceReproduced:true, invalidFilePreservedCurrentReview:true, rejectedArchiveVariants, legalDifferenceVariants, nativeByteBoundary, nativeDirtyClosePreserved:true, traceOnOff:true, traceVerdict, restoreBKeptEvidence:true, renameCancelDeleteAndV6:true, engineeringPaths, confirmations,
       },null,2));
       console.log("Phase 26 Windows native file and independent restart PASS",pid);
       return;

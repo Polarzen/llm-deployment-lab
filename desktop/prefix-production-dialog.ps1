@@ -1,4 +1,4 @@
-param([int]$Owner,[string]$File,[switch]$Saving,[switch]$Cancel)
+param([int]$Owner,[string]$File,[switch]$Saving,[switch]$Cancel,[switch]$KeepDirty)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
 Add-Type @"
@@ -18,6 +18,7 @@ public static class Phase18Dialogs {
   [DllImport("user32.dll")] private static extern IntPtr GetParent(IntPtr h);
   [DllImport("user32.dll")] private static extern bool IsWindowEnabled(IntPtr h);
   [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);
+  public static bool CloseWindow(IntPtr h){return PostMessage(h,0x0010,IntPtr.Zero,IntPtr.Zero);}
   public static string Class(IntPtr h){var s=new StringBuilder(100);GetClassName(h,s,s.Capacity);return s.ToString();}
   private static int FilenameScore(IntPtr edit,IntPtr dialog){
     for(IntPtr p=edit;p!=IntPtr.Zero&&p!=dialog;p=GetParent(p)){
@@ -85,6 +86,34 @@ public static class Phase18Dialogs {
   }
 }
 "@
+if($KeepDirty.IsPresent){
+  $main=(Get-Process -Id $Owner).MainWindowHandle
+  if($main -eq [IntPtr]::Zero -or [Phase18Dialogs]::Class($main) -ne 'Chrome_WidgetWin_1' -or ![Phase18Dialogs]::IsWindowVisible($main)){
+    throw "Expected a visible Electron main window for PID $Owner"
+  }
+  if(![Phase18Dialogs]::CloseWindow($main)){throw 'Could not post WM_CLOSE to the Electron main window'}
+  $title=-join ([char[]]@(0x8c03,0x5ea6,0x5b9e,0x9a8c,0x5c1a,0x672a,0x4fdd,0x5b58))
+  $keep=-join ([char[]]@(0x7ee7,0x7eed,0x7f16,0x8f91))
+  for($i=0;$i -lt 55;$i++){
+    foreach($h in [Phase18Dialogs]::Owned($Owner)){
+      try{
+        if($h -eq $main -or [Phase18Dialogs]::Class($h) -ne '#32770' -or ![Phase18Dialogs]::IsWindowVisible($h)){continue}
+        $dialog=[Windows.Automation.AutomationElement]::FromHandle($h)
+        if(!$dialog -or $dialog.Current.Name -ne $title){continue}
+        $byName=[Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty,$keep)
+        $button=$dialog.FindFirst([Windows.Automation.TreeScope]::Descendants,$byName)
+        $invoke=$null
+        if($button -and $button.Current.IsEnabled -and $button.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern,[ref]$invoke)){
+          $invoke.Invoke()
+          Write-Output 'Native dirty close: verified the owned warning dialog and chose Continue editing'
+          exit 0
+        }
+      }catch [Windows.Automation.ElementNotAvailableException]{continue}
+    }
+    Start-Sleep -Milliseconds 150
+  }
+  throw 'Expected dirty warning and Continue editing button on the owned Electron window'
+}
 $known=@();$classes=@()
 for($i=0;$i -lt 50;$i++){
   foreach($h in [Phase18Dialogs]::Owned($Owner)){
