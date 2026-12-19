@@ -305,9 +305,15 @@ async function main() {
       await until("(()=>{const e="+field+";return e.selectionStart===0&&e.selectionEnd===e.value.length;})()",label+" full keyboard selection");
       assert.equal(await evalPage(field+".value"),value);
       if(realClipboard){
+        win.focus();wc.focus();
         key("C",["control"]);
-        for(let i=0;i<80&&clipboard.readText()!==value;i++)await pause(25);
-        assert.equal(clipboard.readText(),value,label+" native Windows clipboard");
+        let actual;
+        for(let i=0;i<80;i++){
+          actual=await clipboard.readText();
+          if(actual===value)break;
+          await pause(25);
+        }
+        assert.equal(actual,value,label+" native Windows clipboard");
       }
       return value.length;
     };
