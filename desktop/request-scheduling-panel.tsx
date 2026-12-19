@@ -161,7 +161,7 @@ function SourceDifferences({saved,current}:{saved:SchedulingFacts;current:Schedu
       "上下文":facts.settings.context,"并发":facts.settings.parallel,"正式前缀":source.prefix,
       "GPU":facts.gpu.id,"GPU 容量 B":facts.gpu.capacity,"GPU 预留 B":facts.gpu.reserved,"GPU 其他占用 B":facts.gpu.other,
       "有效 GPU 预算 B":source.budget,"RAM":facts.ram,"显存与内存故障":facts.faults,
-      "存储检查":source.scope,"存储资源":facts.storage,"文件证据 B":source.fileBytes,"KV 布局":facts.kvLayout,
+      "存储检查":source.scope,"存储资源":facts.storage,"文件证据 B":source.fileBytes,"文件规则":facts.fileProof.rule,"模型目录版本":facts.modelRevision,"KV 布局":facts.kvLayout,
     };
   };
   const before=view(saved),after=view(current);

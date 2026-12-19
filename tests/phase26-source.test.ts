@@ -56,3 +56,66 @@ test("Phase 26 derives 1 byte boundary from facts and rejects spoofed source dat
     /source.gpu.other/,
   );
 });
+
+test("Phase 26 pins model definitions and independently verifies known and unknown file evidence", () => {
+  const workspace = schedulingReference("vllm", 64, 1, "gqa", 0);
+  const known = captureSchedulingFacts(workspace.snapshot);
+  assert.equal(known.model.architecture, "gqa");
+  assert.equal(known.modelRevision, "workspace-models-v1");
+  const knownBytes = known.fileProof.bytes;
+  assert(knownBytes !== null && knownBytes > 0);
+  assert.equal(
+    deriveSchedulingSource(readSchedulingFacts(known), null).fileBytes,
+    known.fileProof.bytes,
+  );
+  assert.throws(
+    () => readSchedulingFacts({ ...known, modelRevision: "different" }),
+    /modelRevision/,
+  );
+  assert.throws(
+    () =>
+      readSchedulingFacts({
+        ...known,
+        fileProof: { ...known.fileProof, bytes: knownBytes - 1 },
+      }),
+    /fileProof/,
+  );
+  const catalogWorkspace = schedulingReference("vllm", 64, 1, "gqa", 0);
+  const deployment = catalogWorkspace.snapshot.deployment;
+  assert(deployment);
+  const { status: _status, events: _events, ...settings } = deployment;
+  const configured = catalogWorkspace.dispatch({
+    id: "catalog-model",
+    source: "GUI",
+    type: "CONFIGURE_DEPLOYMENT",
+    settings: { ...settings, model: "qwen3-0.6b", gpuLayers: 28 },
+  });
+  assert(configured.ok, JSON.stringify(configured));
+  const catalog = captureSchedulingFacts(catalogWorkspace.snapshot);
+  assert.match(catalog.modelRevision ?? "", /^[a-f0-9]{40}$/);
+  assert.equal(catalog.fileProof.bytes, null);
+  assert.equal(deriveSchedulingSource(readSchedulingFacts(catalog), null).scope, "memory-only");
+
+  assert(
+    workspace.dispatch({
+      id: "custom-model",
+      source: "GUI",
+      type: "REGISTER_MODEL",
+      metadata: {
+        ...known.model,
+        id: "isolated-gqa",
+        parameters: 250000000,
+      },
+    }).ok,
+  );
+  new WorkspaceShell(workspace).execute("model select isolated-gqa");
+  const custom = captureSchedulingFacts(workspace.snapshot);
+  assert.equal(custom.modelRevision, null);
+  const isolated = deriveSchedulingSource(
+    readSchedulingFacts(JSON.parse(JSON.stringify(custom))),
+    null,
+  );
+  assert.equal(isolated.model.id, "isolated-gqa");
+  assert.equal(isolated.weights, 500000000);
+  assert.equal(isolated.fileBytes, null);
+});

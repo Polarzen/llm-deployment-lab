@@ -10,7 +10,7 @@ import {
   simulationEngineVersions,
 } from "./inference-frameworks.ts";
 import type { KvLayout } from "./kv-layout.ts";
-import { workspaceModels } from "./model-registry.ts";
+import { referenceModels, workspaceModels } from "./model-registry.ts";
 import { checkResources } from "./resource-check.ts";
 import { virtualStorageEvidence } from "./resource-evidence.ts";
 import type { Device, WorkspaceSnapshot } from "./workspace.ts";
@@ -19,12 +19,21 @@ export type SchedulingPool = { id: string; capacity: number; reserved: number; o
 export type SchedulingFacts = {
   settings: DeploymentSettings & { engine: NewEngine };
   model: ModelProfile;
+  modelRevision: string | null;
+  fileProof: { rule: string; bytes: number | null };
   gpu: SchedulingPool;
   ram: SchedulingPool;
   storage: SchedulingPool | null;
   kvLayout: KvLayout | null;
   faults: Fault[];
 };
+
+function catalogRevision(id: string): string | null {
+  return (
+    referenceModels.find((model) => model.id === id)?.revision ??
+    (workspaceModels.some((model) => model.id === id) ? "workspace-models-v1" : null)
+  );
+}
 
 function available(pool: SchedulingPool): number {
   const available = pool.capacity - pool.reserved - pool.other;
@@ -64,11 +73,10 @@ export function deriveSchedulingSource(facts: SchedulingFacts, revision: number 
       storage: storage?.id,
     },
   };
-  const storageFileBytes = virtualStorageEvidence(
-    model.id,
-    model.parameters,
-    config.precision,
-  ).bytes;
+  const computedFile = virtualStorageEvidence(model.id, model.parameters, config.precision);
+  if (computedFile.rule !== facts.fileProof.rule || computedFile.bytes !== facts.fileProof.bytes)
+    throw new Error("source.fileProof: file evidence differs from the recognized rule");
+  const storageFileBytes = computedFile.bytes;
   const blocker = capacityBlocker({ config, model, faultRun: faults, storageFileBytes });
   if (blocker) throw new Error(blocker.detail);
   const weights = weightBytes(config, model);
@@ -122,6 +130,8 @@ export function captureSchedulingFacts(state: WorkspaceSnapshot): SchedulingFact
   return structuredClone({
     settings: { ...settings, engine, sharedPrefixTokens: settings.sharedPrefixTokens ?? 0 },
     model: modelGeometry(prepared.model),
+    modelRevision: catalogRevision(prepared.model.id),
+    fileProof: { rule: prepared.fileEvidence.rule, bytes: prepared.fileEvidence.bytes },
     gpu: pool(prepared.gpu),
     ram: pool(prepared.ram),
     storage: prepared.storage.length === 1 ? pool(prepared.storage[0]) : null,
@@ -168,25 +178,45 @@ function readPool(value: unknown, path: string): SchedulingPool {
 }
 function modelGeometry(model: ModelProfile): ModelProfile {
   const { id, architecture, parameters, layers, hidden, heads, maxContext, moe } = model;
-  return parseModel({
-    id,
-    architecture,
-    parameters,
-    layers,
-    hidden,
-    heads,
-    maxContext,
-    ...(architecture === "mla"
-      ? { kvLatentDim: model.kvLatentDim, ropeKeyDim: model.ropeKeyDim }
-      : { kvHeads: model.kvHeads, headDim: model.headDim }),
-    ...(moe ? { moe } : {}),
-  });
+  const base = { id, parameters, layers, hidden, heads, maxContext, ...(moe ? { moe } : {}) };
+  return architecture === "mla"
+    ? { ...base, architecture, kvLatentDim: model.kvLatentDim, ropeKeyDim: model.ropeKeyDim }
+    : { ...base, architecture, kvHeads: model.kvHeads, headDim: model.headDim };
+}
+
+function sameDefinition(expected: unknown, actual: unknown): boolean {
+  if (expected === actual) return true;
+  if (
+    !expected ||
+    !actual ||
+    typeof expected !== "object" ||
+    typeof actual !== "object" ||
+    Array.isArray(expected) ||
+    Array.isArray(actual)
+  )
+    return false;
+  const entries = Object.entries(expected);
+  const value = actual as Record<string, unknown>;
+  return (
+    Object.keys(value).length === entries.length &&
+    entries.every(([key, field]) => Object.hasOwn(value, key) && sameDefinition(field, value[key]))
+  );
 }
 
 export function readSchedulingFacts(value: unknown): SchedulingFacts {
   const input = objectFields(
     value,
-    ["settings", "model", "gpu", "ram", "storage", "kvLayout", "faults"],
+    [
+      "settings",
+      "model",
+      "modelRevision",
+      "fileProof",
+      "gpu",
+      "ram",
+      "storage",
+      "kvLayout",
+      "faults",
+    ],
     "source",
   );
   const raw = objectFields(
@@ -206,16 +236,25 @@ export function readSchedulingFacts(value: unknown): SchedulingFacts {
   );
   if (!isNewEngine(raw.engine) || raw.precision !== "fp16")
     throw new Error("source.settings: unsupported engine or precision");
-  const model = parseModel(input.model);
+  const builtin = workspaceModels.find(({ id }) => id === raw.model);
+  const model = builtin ? modelGeometry(builtin) : modelGeometry(parseModel(input.model));
   if (raw.model !== model.id)
     throw new Error("source.settings.model: does not match source.model.id");
-  const builtin = workspaceModels.find(({ id }) => id === model.id);
   if (builtin) {
-    if (JSON.stringify(modelGeometry(builtin)) !== JSON.stringify(model))
+    // Pinned catalog entries can have explicit head dimensions unlike custom metadata.
+    if (!sameDefinition(model, input.model))
       throw new Error("source.model: built-in definition differs");
   } else if (!/^[a-z0-9][a-z0-9.-]{0,79}$/.test(model.id) || model.id.includes("..")) {
     throw new Error("source.model.id: invalid custom model ID");
   }
+  const modelRevision = catalogRevision(model.id);
+  if (input.modelRevision !== modelRevision)
+    throw new Error("source.modelRevision: unsupported model definition revision");
+  const file = objectFields(input.fileProof, ["rule", "bytes"], "source.fileProof");
+  const computed = virtualStorageEvidence(model.id, model.parameters, "fp16");
+  if (file.rule !== computed.rule || file.bytes !== computed.bytes)
+    throw new Error("source.fileProof: file evidence differs from the recognized rule");
+  const fileProof = { rule: computed.rule, bytes: computed.bytes };
   const settings = {
     engineDeviceId: identity(raw.engineDeviceId, "source.settings.engineDeviceId"),
     modelDeviceId: identity(raw.modelDeviceId, "source.settings.modelDeviceId"),
@@ -257,5 +296,15 @@ export function readSchedulingFacts(value: unknown): SchedulingFacts {
     faults.push(fault);
   }
   faults.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  return structuredClone({ settings, model, gpu, ram, storage, kvLayout: input.kvLayout, faults });
+  return structuredClone({
+    settings,
+    model,
+    modelRevision,
+    fileProof,
+    gpu,
+    ram,
+    storage,
+    kvLayout: input.kvLayout,
+    faults,
+  });
 }
