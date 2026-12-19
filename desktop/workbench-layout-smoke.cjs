@@ -142,6 +142,67 @@ async function main() {
     assert.equal(await evalPage(revision),beforeRevision);
     return observed;
   }
+  async function checkSectionRetention(){
+    const section=id=>q("#workbench-"+id);
+    const toggle=id=>q('[aria-controls="workbench-'+id+'"]');
+    const visible=async id=>until(section(id)+" && !"+section(id)+".hidden",id+" visible");
+    const go=async id=>{await mouse(toggle(id),"select "+id+" partition");await visible(id);};
+    const scroll=id=>evalPage(section(id)+".scrollTop");
+    const draft={
+      device:q('#device-config [name="label"]'),
+      context:q('[name="context"]'),
+      metadata:q('[name="modelJson"]'),
+      virtual:q('[aria-label="草稿内容"]'),
+      faultId:q('[name="faultId"]'),
+      faultParameter:q('[name="faultParameter"]'),
+    };
+    const values={device:"GPU candidate",context:"0x2000",metadata:'{"model":',virtual:"context=4097",faultId:"draft-pressure",faultParameter:"4096"};
+    const geometry={};
+    const open=async selector=>{
+      const summary=q(selector+" > summary");
+      await tabTo(summary,"reach "+selector);
+      await mouse(summary,"open "+selector);
+      await until(q(selector)+".open",selector+" expanded");
+    };
+    const revision=q(".diagnosis")+".dataset.revision";
+    const original=await evalPage(revision);
+    const firstNode=q(".react-flow__node:has([data-role=gpu])");
+    const gpuId=await evalPage(firstNode+".dataset.id");
+    await mouse(firstNode,"select the reference GPU on canvas");
+    await until(q("#located")+".dataset.selected==="+JSON.stringify(gpuId),"selected reference GPU");
+    await selectText(draft.device,"device name draft",values.device);
+    geometry.device=await scroll("device");
+
+    await go("deploy");
+    await selectText(draft.context,"unapplied deployment input",values.context);
+    await selectText(draft.metadata,"unsubmitted metadata",values.metadata);
+    await open('[data-testid="config-editor"]');
+    await selectText(draft.virtual,"unsaved virtual file",values.virtual);
+    await until(q('[data-testid="config-editor"]')+".dataset.pending==='true'","unwritten virtual draft");
+    geometry.deploy=await scroll("deploy");
+
+    await go("diagnosis");
+    await open('[data-testid="fault-panel"]');
+    await selectText(draft.faultId,"unstaged fault ID",values.faultId);
+    await selectText(draft.faultParameter,"unstaged fault value",values.faultParameter);
+    geometry.diagnosis=await scroll("diagnosis");
+
+    await go("resources");
+    await open('[data-testid="phase3-resources"]');
+    await tabTo(q('[data-testid="phase3-resources"] [aria-label="K/V 布局"]'),"resource profile setting");
+    geometry.resources=await scroll("resources");
+    assert(geometry.deploy>0,"deployment pane exercised a nonzero scroll offset");
+    for(const id of ["device","deploy","diagnosis","resources"]){
+      await go(id);
+      await until("Math.abs("+section(id)+".scrollTop-"+geometry[id]+")<=1",id+" restores independent scroll offset");
+      assert(await evalPage("Array.from(document.querySelectorAll('[data-workbench-section][hidden]')).every(e=>e.inert&&!e.getClientRects().length)"));
+    }
+    assert.equal(await evalPage(q("#located")+".dataset.selected"),gpuId);
+    for(const [field,expected] of Object.entries(values))assert.equal(await evalPage(draft[field]+".value"),expected,field+" survives throughout");
+    assert.equal(await evalPage(q('[data-testid="config-editor"]')+".dataset.pending"),"true");
+    assert.equal(await evalPage(revision),original,"no navigation commits drafts");
+    return {gpuId,geometry,values,revisionUnchanged:true,hiddenInert:true};
+  }
   const cases=[];
   try{
     for(const [w,h,zoom,limit] of [[1380,900,1,.18],[1040,760,1,.22],[1040,760,1.25,.25],[960,680,1,null]]){
@@ -219,6 +280,10 @@ async function main() {
           const renewed=once(wc,"did-finish-load");wc.reload();await renewed;await status("idle");
         }
         initial.initialState=observed;
+        if(!restart&&w===1040&&zoom===1){
+          pathCounts.sections=await checkSectionRetention();
+          const renewed=once(wc,"did-finish-load");wc.reload();await renewed;await status("idle");
+        }
       }
       if(!before){
         pathCounts.openDeployment=await press(q('[aria-controls="workbench-deploy"]'),"deployment tab");

@@ -530,6 +530,9 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
   await to(12797);
   await check(kvChunk,"data-phase","start");
   await kvKey(kvChunk+" .kv-peaks > button",2);
+  await check(newResult,"data-step",12797);
+  await check(kvChunk,"data-phase","write");
+  await check(kvChunk,"data-written",8702);
   assert.deepEqual(await kvValues(),peakLong);
   await shot("long-peak",kvChunk+" .kv-counts","p21-");
   phase21.business.push({long:{at:12798,peak:peakLong,final:282560}});

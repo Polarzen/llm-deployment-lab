@@ -331,7 +331,7 @@ module.exports = async function identityWindow({
   await shell("simulate");
   await state("failed");
   await press(".events li:last-child button");
-  await until(el("[data-current-event]") + ".innerText.includes('已选 #6')");
+  await until(el("[data-current-event]") + "?.innerText.includes('已选 #6')");
   await details("[data-testid=timeline] details");
   await press("#event-locate");
   await focused("#located");
@@ -843,7 +843,9 @@ module.exports = async function identityWindow({
   await press("#back-event");await focused("#inspect-event");
   assert.equal(await val("[aria-label=阶段]"),"配置");
   await press("#inspect-event");await focused("#hidden-event");
-  await press("#hidden-event");await until(el("[data-current-event]")+".dataset.currentEvent==='5'");
+  await press("#hidden-event");
+  // Removing the filter can briefly leave neither the placeholder nor the event mounted.
+  await waitAttr("[data-current-event]","data-current-event",5);
   await choose("[aria-label=阶段]","配置");await focused("[aria-label=阶段]");
   await press("#back-event");await focused("#inspect-event");
   assert.equal(await val("[aria-label=阶段]"),"配置");
@@ -907,6 +909,27 @@ module.exports = async function identityWindow({
   assert(await js("document.documentElement.scrollWidth<=innerWidth"));
   p15.longHistory=custom;
   await capture(P15prefix+"long-history");
+
+  // Phase 25: a location from failure #1 must not bind itself to the same
+  // event number or the same virtual GPU in the next run.
+  await openProject(repro,"p25-reset-located");
+  await named("Run");await state("failed");
+  await press("#inspect-event");
+  await waitAttr("[data-current-event]","data-current-event",5);
+  await press("#event-locate");await focusIs("#located");
+  assert.equal(await get("#located","data-selected"),gpuId);
+  await named("Reset");await state("idle");
+  await until("!"+el("#back-origin")+" && !"+el("#back-event")+" && "+all(".located-edge,.react-flow__node.located")+".length===0","old location cleared");
+  await named("Run");await state("failed");
+  await waitAttr("[data-current-event]","data-current-event",6);
+  assert.match(await text("[data-current-event]"),/运行 2.*跟随最新 #6/);
+  assert(await js(all(".events li button")+".some(b=>b.textContent.startsWith('5. '))"),"new run contains the same event number");
+  assert.equal(await js(all("#back-origin,#back-event,.located-edge,.react-flow__node.located")+".length"),0);
+  await press("#inspect-event");
+  await waitAttr("[data-current-event]","data-current-event",5);
+  assert.match(await text("[data-current-event]"),/运行 2.*已选 #5/);
+  p15.phase25Origin={newRun:2,state:"failed",before:6,explicit:5,oldBindingCleared:true};
+  await capture(P15prefix+"p25-new-origin");
   raw.phase15=p15;business.phase15=p15;
   await fs.writeFile(path.join(folder,"phase15-workbench-"+(restart?"restart":"normal")+".json"),JSON.stringify({pid:process.pid,p15},null,2));
   await report();
