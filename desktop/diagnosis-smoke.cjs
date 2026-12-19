@@ -210,7 +210,7 @@ async function run() {
     const image = await content.capturePage();
     assert(!image.isEmpty());
     await fs.writeFile(
-      path.join(folder, (phasePrefix ?? (repairOptions ? "p24-baseline-" : scheduling ? "p19-" : sharedPrefix ? "p18-" : architectures ? "p17-" : frameworks ? "p16-" : identity ? "p14-" : "p13-")) + (restart ? "restart-" : "") + name + ".png"),
+      path.join(folder, (phasePrefix ?? (workbenchBlank ? "p25-blank-" : repairOptions ? "p24-baseline-" : scheduling ? "p19-" : sharedPrefix ? "p18-" : architectures ? "p17-" : frameworks ? "p16-" : identity ? "p14-" : "p13-")) + (restart ? "restart-" : "") + name + ".png"),
       image.toPNG(),
     );
   }
@@ -373,7 +373,8 @@ async function run() {
   assert.equal(await val("[name=targetNode]"), ids.model);
   await press("#back-link");
   await focusIs("#repair-link");
-  assert.equal(await js(all(".react-flow__edge")+".length"),5);
+  await until(all(".react-flow__edge")+".length===5","unchanged visible connections after viewport settles");
+  assert.equal(await js(el("[name=linkId]")+".options.length"),5);
   assert.equal(await revision(),rev);
   await press("#repair-link");
   await change("连接设备");
@@ -395,7 +396,27 @@ async function run() {
     assert.equal(await get("#deployment-ledger","data-gpu-allocated"),"8536870912");
     await named("Stop");await state("idle");
     assert.equal(await get("#deployment-ledger","data-gpu-allocated"),"0");
-    await fs.writeFile(file,JSON.stringify({pid:process.pid,ids,edges,missing:"LOADS",unchangedOnRefusal:true,unchangedOnBack:true,draggedGPU:ids.gpu,context:4096,readyGpuBytes:8536870912,released:true},null,2)+"\n");
+    const osEntry=doc.a.workspace.environments.find(item=>item.deviceId===ids.os);
+    assert(osEntry.software.some(entry=>entry.id==="llama.cpp"));
+    osEntry.software=[];
+    const noSoftware=path.join(profile,"phase25-os-unregistered.llmlab");
+    await fs.writeFile(noSoftware,JSON.stringify(doc));
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[noSoftware]});
+    await named("打开");
+    await until(el(".message")+".textContent.includes('已导入')","opened stopped missing-software fixture");
+    const osRevision=await revision();
+    await named("Run");
+    await until(el(".message")+".textContent.includes('INVALID')","unregistered OS blocks run");
+    assert.equal(await revision(),osRevision);
+    await press("#preflight button");
+    await focusIs('[data-register="llama.cpp"]');
+    assert.equal(await get("#located","data-selected"),ids.os);
+    await shot("os","[data-register='llama.cpp']");
+    await change("登记 llama.cpp");
+    await named("返回推理框架");
+    await focusIs("[name=engine]");
+    await named("Run");await state("ready");await named("Stop");await state("idle");
+    await fs.writeFile(file,JSON.stringify({pid:process.pid,ids,edges,missing:"LOADS",unchangedOnRefusal:true,unchangedOnBack:true,draggedGPU:ids.gpu,context:4096,readyGpuBytes:8536870912,released:true,software:{osId:ids.os,registered:"llama.cpp",noChangeOnRefusal:true,returned:true}},null,2)+"\n");
     win.destroy();console.log(phase+" PASS",process.pid);return;
   }
   const baseline = await save("before");

@@ -861,7 +861,7 @@ module.exports = async function identityWindow({
   await press("#back-origin");await focusIs(canvasNode);
   p15.canvasReturn=true;
 
-  // Record natural auto-alignment calls separately from user focus/actions.
+  // Natural terminal updates leave the user in place. Explicit results still align only the current scene and run.
   await js(`(()=>{
     const native=HTMLElement.prototype.scrollIntoView;
     window.__phase15Align=[];
@@ -873,13 +873,21 @@ module.exports = async function identityWindow({
   await named("Stop"); await state("idle");
   await named("冻结 A 并复制 B"); await until(el("[data-testid=scenario-active]")+".innerText==='B'");
   await named("Run");await state("failed");
+  await settle();
+  assert.deepEqual(await js("window.__phase15Align"),[]);
+  assert.equal(await js("document.activeElement?.textContent.trim()"),"Run");
+  await press("#workbench-failure");await focusIs("#outcome");
   await named("Stop");await state("idle");
   await named("场景 A");await until(el("[data-testid=scenario-active]")+".innerText.includes('冻结')");
   await settle();
   assert.deepEqual(await js("window.__phase15Align"),[["B","1"]]);
   await named("Run");await state("failed");
   await settle();
+  assert.deepEqual(await js("window.__phase15Align"),[["B","1"]]);
+  assert.equal(await js("document.activeElement?.textContent.trim()"),"Run");
+  await press("#workbench-failure");await focusIs("#outcome");
   assert.deepEqual(await js("window.__phase15Align"),[["B","1"],["A","2"]]);
+  p15.noImplicitAlign=true;
   p15.align=await js("window.__phase15Align");
   await capture(P15prefix+"new-terminal");
   const historyExample=structuredClone(saved);

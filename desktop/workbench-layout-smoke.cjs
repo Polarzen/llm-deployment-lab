@@ -289,6 +289,32 @@ async function main() {
           assert.equal(await evalPage("document.activeElement==="+shell),true,"terminal update cannot steal Shell focus");
           await evidence(tag+"-shell-focus-on-failure");
           result.shell.focusSurvivesTerminal=true;
+          const navBefore=await evalPage(revision);
+          const tool=q('[aria-controls="workbench-tools"]');
+          const tools=[
+            ["批量实验",'[data-testid="toggle-sweep"]','[data-testid="sweep-panel"]:not([hidden])',button("返回工作区")],
+            ["报告复核",'[data-testid="toggle-review"]','[data-testid="report-review"]',button("返回工作区")],
+            ["采样实验室",'[data-testid="toggle-sampling"]','[data-testid="sampling-page"]',q('[data-testid="sampling-exit"]')],
+            ["微调资源","#open-adapter","#adapter-panel",q("#close-adapter")],
+          ];
+          const mousePaths=[];
+          for(const [name,entry,panel,exit] of tools){
+            await mouse(tool,"open tools: "+name);
+            await until(tool+"?.getAttribute('aria-expanded')==='true'","tools menu: "+name);
+            await mouse(q(entry),"select tool: "+name);
+            await until(q(panel)+"?.getClientRects().length","visible tool: "+name);
+            await mouse(exit,"leave tool: "+name);
+            await until("!"+q(panel)+"?.getClientRects().length","workbench restored after "+name);
+            await until("document.activeElement==="+tool,"focus restored after "+name);
+            mousePaths.push({name,in:2,out:1});
+          }
+          const schedule=q('[data-testid="request-scheduling"]');
+          await mouse(schedule+".querySelector('summary')","open request scheduling");
+          await until(schedule+".open","visible schedule after one pointer activation");
+          await mouse(schedule+".querySelector('summary')","collapse request scheduling");
+          await until("!"+schedule+".open","request schedule collapsed");
+          assert.equal(await evalPage(revision),navBefore);
+          result.mousePaths={tools:mousePaths,scheduling:{in:1,out:1},revisionUnchanged:true};
         }
       }
     }
