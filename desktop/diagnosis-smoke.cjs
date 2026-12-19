@@ -399,15 +399,15 @@ async function run() {
     const osEntry=doc.a.workspace.environments.find(item=>item.deviceId===ids.os);
     assert(osEntry.software.some(entry=>entry.id==="llama.cpp"));
     osEntry.software=[];
-    doc.a.name="Phase 25 W03 · OS 未登记";
+    doc.a.workspace.name="Phase 25 W03 · OS 未登记";
     const noSoftware=path.join(profile,"phase25-os-unregistered.llmlab");
     const fixtureText=JSON.stringify(doc);
     const {decodeExperiment}=await import("../src/experiment.ts");
-    assert.equal(decodeExperiment(fixtureText).name,doc.a.name);
+    assert.equal(decodeExperiment(fixtureText).name,doc.a.workspace.name);
     await fs.writeFile(noSoftware,fixtureText);
     dialog.showOpenDialog=async()=>({canceled:false,filePaths:[noSoftware]});
     await named("打开");
-    await until(el('[aria-label="项目名称"]')+"?.value==="+JSON.stringify(doc.a.name),"opened stopped missing-software fixture");
+    await until(el('[aria-label="项目名称"]')+"?.value==="+JSON.stringify(doc.a.workspace.name),"opened stopped missing-software fixture");
     const osRevision=await revision();
     await named("Run");
     await until(el(".message")+".textContent.includes('INVALID')","unregistered OS blocks run");
