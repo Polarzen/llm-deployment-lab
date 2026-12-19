@@ -22,9 +22,8 @@ module.exports = async function frameworksWindow({
   const body=async()=>js("document.documentElement.scrollWidth");
   const openDetails=async s=>{
     if(await js(el(s)+".open"))return;
-    await show(s+" summary");
-    const [x,y]=(await js("(()=>{const r="+el(s+" summary")+".getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")).map(n=>Math.floor(n*content.getZoomFactor()));
-    for(const type of ["mouseDown","mouseUp"]) content.sendInputEvent({type,x,y,button:"left",clickCount:1});
+    // Setup needs the real foldout, independently of desktop scale and panel clipping.
+    await press(s+" summary");
     await until(el(s)+".open");
   };
   const tabFrom=async (from,to)=>{await focus(from);await tabTo(to);await noteFocus(to);};

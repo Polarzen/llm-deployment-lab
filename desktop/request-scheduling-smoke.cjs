@@ -280,6 +280,9 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     await until(el(register)+"?.getClientRects().length",engine+" registration");
     await change("登记 "+engine);
     await named("返回推理框架");
+    // The return action deliberately restores the engine's focus on the next frame.
+    // Observe that contract before starting another keyboard interaction.
+    await focusIs("[name=engine]");
     await choose("[name=model]","lab:moe-mla-4b");
     await edit("[name=context]",8192);
     await edit("[name=parallel]",2);
