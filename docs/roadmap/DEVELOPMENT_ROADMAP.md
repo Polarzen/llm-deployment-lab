@@ -58,3 +58,7 @@ Phase 7 已经通过 PR #8 合入（`a5be4d3`）。`cff6f7b` 是独立的课堂�
 ### Phase 24：部署失败后的多方案对照
 
 在同次离线失败上比较六类单变量方案，确认、重跑、对账并可恢复本次配置。见 [GOAL](PHASE_24_GOAL.zh-CN.md)、[验收索引](../PHASE_24_TEST_REPORT.md)、[交付报告](../PHASE_24_FINAL_REPORT.md)。
+
+## Phase 25：工作台体验整合
+
+面向工作台上的部署导航、草稿与正式状态、诊断和资源往返。以 [完整 GOAL](PHASE_25_GOAL.zh-CN.md)、[操作手册](../PHASE_25_EXPERIMENTS.md) 及 [实测记录](../PHASE_25_TEST_REPORT.md) 为准。
