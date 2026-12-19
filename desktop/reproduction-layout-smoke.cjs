@@ -129,8 +129,8 @@ async function main() {
     const originalList=await run(list+".textContent");
     // Make the current queue observably different, then verify that the
     // confirmed load replaces only the experiment inputs and never runs it.
-    await click(named("新增请求"));
-    await until(scheduling+'?.dataset.experimentRequests==="5"',"temporary fifth request");
+    await click(q('[aria-label="删除 D"]'));
+    await until(scheduling+'?.dataset.experimentRequests==="3"',"temporarily remove the fourth request");
     await click(tid("schedule-compare"));
     await until(tid("scheduling-result"),"changed queue has a comparison");
     const sourceBefore=await run(tid("schedule-source")+"?.textContent");

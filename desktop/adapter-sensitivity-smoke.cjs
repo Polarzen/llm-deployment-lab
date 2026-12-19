@@ -174,17 +174,27 @@ async function run() {
   async function activateExpression(expression) {
     await revealWorkbenchControl(js,view,expression);
     await until(expression + "?.getClientRects().length && !" + expression + ".disabled");
-    await js("void " + expression + ".scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})");
+    win.focus();
+    view.focus();
+    const scrollToControl = "void (("+expression+")?.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}))";
+    await js(scrollToControl);
     // After opening the workbench or moving focus, the first layout can still
     // be changing. Wait for a genuinely hittable control, then click once.
     const geometry = "(()=>{const e=" + expression + ";if(!e||e.disabled)return null;const r=e.getBoundingClientRect();const x=Math.floor((Math.max(r.left,0)+Math.min(r.right,innerWidth))/2);const y=Math.floor((Math.max(r.top,0)+Math.min(r.bottom,innerHeight))/2);const hit=document.elementFromPoint(x,y);return {point:e.contains(hit)?[x,y]:null,rect:r.toJSON(),hit:hit&&[hit.tagName,hit.id,hit.getAttribute('data-action')],viewport:[innerWidth,innerHeight]}})()";
-    try { await until(geometry+"?.point","clickable "+expression); }
-    catch (error) { console.error("Pointer target diagnostics", expression, await js(geometry)); throw error; }
-    const point = (await js(geometry))?.point;
-    assert(point, "Control moved immediately before click: " + expression);
+    let point;
+    for (let i=0;i<160;i++) {
+      point=(await js(geometry))?.point;
+      if(point) break;
+      // Details panels and the scratch controls can reflow after focus.
+      // Re-center the live target, then require a real DOM hit before input.
+      await js(scrollToControl);
+      await sleep(35);
+    }
+    if(!point){
+      console.error("Pointer target diagnostics", expression, await js(geometry));
+      throw Error("Expected UI state: clickable "+expression);
+    }
     const [x,y] = point;
-    win.focus();
-    view.focus();
     view.sendInputEvent({ type: "mouseMove", x, y });
     for (const type of ["mouseDown", "mouseUp"])
       view.sendInputEvent({ type, button: "left", clickCount: 1, x, y });
