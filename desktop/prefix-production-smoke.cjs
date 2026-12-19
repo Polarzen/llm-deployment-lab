@@ -25,7 +25,7 @@ async function main() {
   await new Promise((resolve) => server.close(resolve));
   const launchDesktop = () => spawn("cmd.exe", ["/d", "/c", 'npm.cmd run desktop -- --user-data-dir="'+dir+'" --remote-debugging-port='+port], { stdio:"ignore", windowsHide:true });
   let launch = launchDesktop();
-  const deadline=setTimeout(()=>{console.error('Production validation timed out');process.exitCode=1;launch.kill();socket?.close();},reproduction?150000:90000);
+  const deadline=setTimeout(()=>{console.error('Production validation timed out');process.exitCode=1;launch.kill();socket?.close();},reproduction?210000:90000);
   let socket, pid;
   try {
     async function wait(test, label) {
@@ -38,6 +38,7 @@ async function main() {
     }
     let seq=0;
     const calls=new Map(), confirmations=[], engineeringPaths=[];
+    let allowRecordDeletion=false;
     async function connect(){
       const url = await wait(async()=> {
         try { const targets=await (await fetch("http://127.0.0.1:"+port+"/json/list")).json();return targets.find(x=>x.type==="page"&&x.url.startsWith("file:"))?.webSocketDebuggerUrl; }catch{return null;}
@@ -50,7 +51,8 @@ async function main() {
       socket.addEventListener("message",({data})=>{
         const m=JSON.parse(data), cb=calls.get(m.id);
         if(m.method==='Page.javascriptDialogOpening'){
-          const accepted=m.params.type==='confirm'&&(m.params.message==='加载参考实验并替换当前工作区？'||((scheduling||workbench)&&m.params.message==='新建实验并替换当前工作区？'));
+          const accepted=m.params.type==='confirm'&&(m.params.message==='加载参考实验并替换当前工作区？'||((scheduling||workbench)&&m.params.message==='新建实验并替换当前工作区？')||
+            (reproduction&&(m.params.message.startsWith("从冻结的 A 恢复 B？")||(allowRecordDeletion&&m.params.message.startsWith("删除实验「")))));
           confirmations.push({message:m.params.message,accepted});
           void cdp('Page.handleJavaScriptDialog',{accept:accepted}).catch(()=>{});
         }
@@ -338,6 +340,12 @@ async function main() {
       const toggleSchedule=async()=>{
         if(!await js(schedule+'.open'))await js('void '+schedule+'.querySelector("summary").click()');
       };
+      const setTrace=async enabled=>{
+        const checkbox=`document.querySelector('[aria-label="保存时附带轨迹"]')`;
+        await reveal(checkbox);
+        if(await js(checkbox+'.checked')!==enabled)await js('void '+checkbox+'.click()');
+        await wait(()=>js(checkbox+'.checked==='+enabled),"save trace option "+enabled);
+      };
       const settleFile=()=>wait(()=>js("document.querySelector('[aria-controls=workbench-files]')?.getAttribute('aria-busy')==='false'"),"native project operation complete");
       const readFile=target=>wait(async()=>{try{return await fs.readFile(target,"utf8");}catch(e){if(e.code==="ENOENT")return null;throw e;}},target);
       const saveRecord=async name=>{
@@ -391,7 +399,10 @@ async function main() {
       assert(await js('Boolean('+test("scheduling-dirty")+')'));
       await assert.rejects(fs.access(file),(e)=>e.code==="ENOENT");
 
+      await button("冻结 A 并复制 B");
+      await wait(()=>js(test("scenario-active")+'?.textContent==="B"'),"A copied to B");
       await pressure("phase26-extra-byte",1);
+      await button("已保存实验");await button("重复文档边界");
       await button("载入到当前场景");
       await wait(()=>js(test("schedule-load-confirm")+'?.innerText.includes("8,000,442,367")'),"exact 1-byte source difference");
       await button("按原条件复算");
@@ -402,10 +413,31 @@ async function main() {
       await button("比较调度");
       await wait(()=>js(from(test("prefill-result"),"prefill-warm")+'?.dataset.last==="9"'),"current result at minus one byte");
       await saveRecord("少一字节");
+      await button("恢复 B");
+      await wait(()=>confirmations.some(item=>item.accepted&&item.message.startsWith("从冻结的 A 恢复 B？")),"accepted B restore");
+      await wait(()=>js(`!document.querySelector('[data-fault-id="phase26-extra-byte"]')`),"restored B excludes extra pressure");
+      await button("已保存实验");await button("少一字节");await button("按原条件复算");
+      await wait(()=>js(from(review,"prefill-warm")+'?.dataset.last==="9"'),"B keeps prior evidence after restore");
+      await button("场景 A");
+      await wait(()=>js(test("scenario-active")+'?.textContent.includes("冻结")'),"A stays frozen");
+      await button("Run");
+      await wait(()=>js('["ready","failed"].includes('+test("simulation-status")+'?.textContent)'),"A simulated deployment reaches a terminal result");
+      await button("Stop");
+      await wait(()=>js(test("simulation-status")+'?.textContent==="idle"'),"A stopped");
+      await button("场景 B");
+      await wait(()=>js(test("scenario-active")+'?.textContent==="B"'),"B active again");
+      const withTrace=path.join(dir,"phase26-with-trace.llmlab");
+      await setTrace(true);await dialog("保存 / 另存为",withTrace);await settleFile();
+      const traced=JSON.parse(await readFile(withTrace));
+      assert.equal(traced.schemaVersion,7);assert.equal(traced.baseSchemaVersion,6);assert(traced.a.trace);
+      await setTrace(false);
       await dialog("保存 / 另存为",file);await settleFile();
       const data=await readFile(file), project=JSON.parse(data);
       assert.equal(project.schemaVersion,7);assert.equal(project.baseSchemaVersion,6);
       assert.deepEqual(project.scheduling.records.map(row=>row.expected.right.summary.last),[4,5,7,9]);
+      assert.deepEqual(project.scheduling.records.map(row=>row.scene),["A","A","A","B"]);
+      assert.equal(project.active,"B");assert.equal(project.a.trace,undefined);
+      assert.deepEqual(project.scheduling,traced.scheduling);
 
       const firstPid=pid;
       await cdp("Browser.close").catch(error=>{if(error.message!=="Production DevTools connection closed")throw error;});
@@ -416,8 +448,16 @@ async function main() {
       await button("已保存实验");
       assert(await js(test("schedule-records")+'?.innerText.includes("尚未主动收录实验")'));
       assert.equal(await js(hasActive),false);
+      await dialog("打开",withTrace);await settleFile();
+      await button("已保存实验");await button("少一字节");await button("按原条件复算");
+      await wait(()=>js(from(review,"prefill-warm")+'?.dataset.last==="9"'),"trace-bearing file independently reproduces B record");
+      await button("场景 A");
+      await wait(()=>js(test("scenario-active")+'?.textContent.includes("冻结")'),"trace-bearing file restores frozen A");
+      await button("隔离重放轨迹");
+      const traceVerdict=await wait(()=>js(test("trace-verdict")+'?.innerText.includes("重放一致")&&'+test("trace-verdict")+'.innerText'),"A imported deployment trace independently replays");
       await dialog("打开",file);await settleFile();
       assert.equal(await js(hasActive),false);
+      assert(await js('Array.from(document.querySelectorAll("[data-testid=timeline] button")).some(button=>button.innerText.trim()==="隔离重放轨迹"&&button.disabled)'),"no deployment trace after opening untraced B");
       await button("已保存实验");
       await wait(()=>js(test("schedule-records")+'?.innerText.match(/未复核/g)?.length===4'),"all records unreviewed on disk read");
       const results=[];
@@ -446,10 +486,35 @@ async function main() {
       assert.equal(await js(test("schedule-record-difference")+'?.innerText'),discrepancy);
       assert.equal(await fs.readFile(file,"utf8"),data);
       await shot("1-byte-difference", "[data-testid=schedule-record-difference]", "p26-production-");
+      await dialog("打开",file);await settleFile();
+      await button("已保存实验");await button("批次四请求");await button("重命名");
+      const rename=`document.querySelector('form[aria-label="重命名记录"] input')`;
+      await js(`(()=>{const e=${rename};Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(e,"批次改名");
+        e.dispatchEvent(new Event("input",{bubbles:true}));})()`);
+      await button("确认改名");
+      await wait(()=>js(test("schedule-records")+'?.innerText.includes("批次改名")'),"renamed experiment");
+      await dialog("打开",legacy);await settleFile();
+      assert(confirmations.some(item=>!item.accepted&&item.message.startsWith("打开工程并替换当前工作区？")&&item.message.includes("调度实验改动尚未写入")));
+      assert(await js(test("schedule-records")+'?.innerText.includes("批次改名")'));
+      assert(await js('Boolean('+test("scheduling-dirty")+')'));
+      await button("删除记录");
+      await wait(()=>confirmations.some(item=>item.message.includes("删除实验「批次改名」")&&!item.accepted),"cancelled named delete");
+      assert(await js(test("schedule-records")+'?.innerText.includes("批次改名")'));
+      allowRecordDeletion=true;
+      for(let left=3;left>=0;left--){
+        await button("删除记录");
+        await wait(()=>js(test("schedule-records")+'?.querySelectorAll("li > button").length==='+left),"remaining records "+left);
+      }
+      assert(await js('Boolean('+test("scheduling-dirty")+')'));
+      const empty=path.join(dir,"phase26-empty.llmlab");
+      await dialog("保存 / 另存为",empty);await settleFile();
+      const emptied=JSON.parse(await readFile(empty));
+      assert.equal(emptied.schemaVersion,6);assert.equal(emptied.scheduling,undefined);
+      assert.equal(await fs.readFile(file,"utf8"),data);
       await fs.writeFile(path.join(out,"phase26-production.json"),JSON.stringify({
         entry:"npm.cmd run desktop", platform:process.platform, pids:[firstPid,pid],
         nativeDialogs:true, savedSize:Buffer.byteLength(data), afterRestart:results,
-        noActiveRun:true, beforeReviewUnreviewed:true, originalFileUnchanged:true, discrepancy, invalidFilePreservedCurrentReview:true, engineeringPaths,
+        noActiveRun:true, beforeReviewUnreviewed:true, originalFileUnchanged:true, discrepancy, invalidFilePreservedCurrentReview:true, traceOnOff:true, traceVerdict, restoreBKeptEvidence:true, renameCancelDeleteAndV6:true, engineeringPaths, confirmations,
       },null,2));
       console.log("Phase 26 Windows native file and independent restart PASS",pid);
       return;

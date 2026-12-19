@@ -81,7 +81,7 @@ async function main() {
     await until(q('[aria-label="实验名称"]')+"?.value==="+JSON.stringify(recordName),"Unicode name");
     await activate(named("收录到工程"),"收录到工程");
     await until(list+"?.innerText.includes("+JSON.stringify(recordName)+")","saved record appears");
-    const archive=tid("schedule-history"), row=named(recordName);
+    const row=named(recordName);
     await tabTo(row,"新记录行");
     key("Tab",["shift"]);
     assert.notEqual(await run("document.activeElement.textContent.trim()"),recordName);
@@ -102,8 +102,8 @@ async function main() {
       await run("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))");
       const rowSize={requested:[width,height],window:win.getBounds(),content:win.getContentBounds(),
         displayScale:screen.getDisplayMatching(win.getBounds()).scaleFactor,zoom:wc.getZoomFactor()};
-      rowSize.page=await run(`(()=>{const archive=${archive}, list=${list}, root=document.documentElement;
-        return {viewport:[innerWidth,innerHeight],documentWidth:root.scrollWidth,archiveWidth:archive.getBoundingClientRect().width,
+      rowSize.page=await run(`(()=>{const list=${list}, root=document.documentElement;
+        return {viewport:[innerWidth,innerHeight],documentWidth:root.scrollWidth,archiveWidth:list.getBoundingClientRect().width,
           recordCount:list.querySelectorAll("li > button").length, localScroll:${scheduling}.scrollHeight>${scheduling}.clientHeight,
           queueWidth:document.querySelector('[aria-label="编辑请求表"]').clientWidth};})()`);
       assert.deepEqual([rowSize.window.width,rowSize.window.height],[width,height]);
