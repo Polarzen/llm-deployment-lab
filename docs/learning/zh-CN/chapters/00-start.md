@@ -20,7 +20,10 @@
 ## 带领练习
 - 先读图：用纸指出四个位置，把「8 GiB」标在虚拟 GPU 上。你可以直接进入下一章。
 - 已能打开：另存你的旧实验；顶部「工程 → 参考实验」。这是一个独立练习起点，加载会替换当前工作区。确认出现 A、设备节点和 Run，并且没有自动部署。
-- 从源码启动：准备本课程版本的源码文件夹并解压，确认其中有 package.json。安装 Node.js 24（项目要求至少 24.12.0）；在文件资源管理器进入该文件夹，在地址栏输入 powershell 并回车。先用 Get-Location 和 Get-Item package.json 验证位置，再依次输入下列命令。
+- 从源码启动（Windows）：
+  1. 下载 [本课固定的 Phase 25 源码 ZIP](https://github.com/Polarzen/llm-deployment-lab/archive/6539ba0d816d83e66c662a238b093714f5472259.zip)。也可打开 [对应的 GitHub 源码页](https://github.com/Polarzen/llm-deployment-lab/tree/6539ba0d816d83e66c662a238b093714f5472259)，选「Code → Download ZIP」。解压到一个新文件夹。本课的菜单和数字以这个版本为准；教材请继续在当前页面阅读，不用在源码 ZIP 里找。
+  2. 若尚未安装，去 [Node.js 官方 v24 下载页](https://nodejs.org/en/download/archive/v24)，选与你的 Windows 架构匹配的安装包；项目要求至少 24.12.0。
+  3. 用文件资源管理器打开解压后含 `package.json` 和 `package-lock.json` 的那一层。在地址栏输入 `powershell` 并回车。先用 `Get-Location` 和 `Get-Item package.json` 核对位置，再依次输入下列命令。
 
 ```powershell
 node --version
