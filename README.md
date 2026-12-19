@@ -1,5 +1,14 @@
 # llm-deployment-lab
 
+## 工作台：从参考实验到部署修复
+
+在 Windows 运行 npm ci --ignore-scripts --no-audit --no-fund、node node_modules/electron/install.js，再使用 npm run desktop。默认打开单机参考实验，不会自行部署。工程菜单用于新建、打开、保存和查看附带轨迹设置。
+
+右侧分为设备、部署、诊断、资源。修改上下文后先核对顶部已应用值，再决定是否点「应用部署」；普通 Run 不会替你提交草稿。失败后可从顶部进诊断或直接查设备与检查事件。对照修复、确认重跑、核对账本；Stop 释放模拟分配，再决定是否恢复本次修改。
+
+「实验工具」集中提供批量实验、报告复核、采样和微调资源；请求调度和事件仍在工作台底部。详见 [Phase 25 操作手册](docs/PHASE_25_EXPERIMENTS.md) 与 [测试记录](docs/PHASE_25_TEST_REPORT.md)。
+
+
 ## Phase 24：部署失败后的多方案对照
 
 虚拟 GPU、RAM 或存储不足时，在原诊断区点「比较修复方案」。可以对照扩容、降低上下文或并发、修改 KV 布局、GPU 层数及权重精度。明确确认后才重跑，核对实际模拟资源；Stop 后可恢复本次变更。查看[实验手册](docs/PHASE_24_EXPERIMENTS.md)和[验证索引](docs/PHASE_24_TEST_REPORT.md)。

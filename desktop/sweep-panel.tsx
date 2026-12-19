@@ -1,6 +1,6 @@
 import { sharedPrefixRule } from "../src/shared-prefix.ts";
 import { architectureRules } from "../src/architecture-evidence.ts";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Experiment, ScenarioId } from "../src/experiment.ts";
 import { axes, parseSweepValues, planRules, projectWriteSchema, readSweepPlan, sourceProjectSchema, sweepPlanText, type SweepAxis } from "../src/sweep-plan.ts";
 import { readSweepReport, sweepReportJson, sweepReportMarkdown, type ReportFormat } from "../src/sweep-report.ts";
@@ -46,6 +46,8 @@ export function SweepPanel({project,session,visible,includeTrace}:{project:Exper
   const busy=useRef<AbortController|null>(null);
   const latest=useRef({project,session,visible});
   latest.current={project,session,visible};
+  const viewEpoch=useRef(0);
+  useLayoutEffect(()=>{viewEpoch.current++;},[visible,session,project.projectId]);
   useEffect(()=>()=>busy.current?.abort(),[]);
   useEffect(()=>{ if(!visible)busy.current?.abort(); },[visible]);
   const stale=preview ? !preview.isCurrent(project,session) : false;
@@ -87,31 +89,35 @@ export function SweepPanel({project,session,visible,includeTrace}:{project:Exper
     preview.discardPreview();
     setApply(undefined);setMessage("");setSelection(undefined);setResult(undefined);setReport(undefined);
     setProgress({completed:0,total:preview.ordered.length,current:null});
-    const allowed=()=>latest.current.visible && preview.isCurrent(latest.current.project,latest.current.session);
+    const origin=viewEpoch.current;
+    const sameView=()=>origin===viewEpoch.current&&latest.current.visible;
+    const allowed=()=>sameView() && preview.isCurrent(latest.current.project,latest.current.session);
     try{
       const outcome=await preview.run({signal:active.signal,current:allowed,progress:(p)=>{
         if(allowed()&&busy.current===active)setProgress(p);
       }});
       if(busy.current===active && allowed())setResult(outcome);
-      else setMessage("工作区已变更，原批次已终止");
-    }catch(e){setMessage(err(e))}
+      else if(sameView())setMessage("工作区已变更，原批次已终止");
+    }catch(e){if(sameView())setMessage(err(e))}
     finally {if(busy.current===active){busy.current=null;setProgress(undefined);}}
   }
   async function files(operation:"open"|"save"|"export",format?:ReportFormat){
     if(fileLock.current)return;
     fileLock.current=true;setFilePending(true);setMessage("");
+    const origin=viewEpoch.current;
+    const sameView=()=>origin===viewEpoch.current&&latest.current.visible;
     try{
       if(operation==="open"){
         const text=await window.sweepFiles.open();
-        if(text!==null){loadDraft(text);setMessage("计划已导入，尚未运行");}
+        if(text!==null&&sameView()){loadDraft(text);setMessage("计划已导入，尚未运行");}
       }else if(operation==="save"){
         const name=await window.sweepFiles.save(sweepPlanText(readSweepPlan(draft)));
-        if(name)setMessage("计划已保存");
+        if(name&&sameView())setMessage("计划已保存");
       }else if(result && format){
         const name=await window.sweepFiles.report(format,sweepReportJson(result));
-        if(name)setMessage("报告已导出");
+        if(name&&sameView())setMessage("报告已导出");
       }
-    }catch(e){setMessage(err(e))}
+    }catch(e){if(sameView())setMessage(err(e))}
     finally {fileLock.current=false;setFilePending(false);}
   }
   const point=result?.points.find((p):p is SweepPoint=>p.value===selection&&p.status!=="not-run");

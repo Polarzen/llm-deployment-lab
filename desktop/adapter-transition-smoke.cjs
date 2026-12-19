@@ -1,3 +1,4 @@
+const { revealWorkbenchControl, toolEntry } = require("./workbench-smoke-nav.cjs");
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
 const { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } = require("node:fs");
@@ -128,6 +129,7 @@ async function run() {
     throw Error("Expected UI state: " + expression);
   }
   async function click(s) {
+    await revealWorkbenchControl(js,view,el(s));
     await until(el(s) + "&&!" + el(s) + ".disabled");
     await js("void " + el(s) + ".click()");
   }

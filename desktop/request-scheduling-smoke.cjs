@@ -186,6 +186,7 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     const warm="[data-testid=prefill-warm]",cold="[data-testid=prefill-cold]", kv="[data-testid=kv-warm]";
     const sample="[data-testid=schedule-sample]", compareButton="[data-testid=schedule-compare]";
     const exit="[data-testid=schedule-exit]", next="[data-testid=schedule-next]";
+    await edit("[name=sharedPrefixTokens]",384);
     await change("应用部署");
     await focus(summary);
     const revisionBefore=await revision();
@@ -239,12 +240,29 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     await visit(warm+" [data-testid=reuse-return]"); key("Space");
     await check(newResult,"data-step",5);
     await check(b,"aria-pressed","true");
+    const locate=panel+" [data-testid=schedule-locate-deployment]";
+    const clockBefore=await get(panel,"data-clock"), observation=await get(panel,"data-observation");
+    await visit(locate); key("Space");
+    await focusIs("[name=engine]");
+    assert.equal(await val("[name=sharedPrefixTokens]"),"384");
+    await visit("#workbench-return-schedule"); key("Space");
+    await focusIs(locate);
+    await visit(summary); key("Return");
+    await until("!"+el(panel)+".open");
+    key("Return"); await until(el(panel)+".open");
+    await check(panel,"data-clock",clockBefore);
+    await check(panel,"data-observation",observation);
+    await check(panel,"data-experiment-prefix",4);
+    await check(b,"aria-pressed","true");
+    await check(cold,"data-input",18);
+    await check(warm,"data-input",10);
+    assert.equal(await revision(),revisionBefore);
     await shot("hits-"+index,kv+" .kv-counts","p22-");
     await visit(exit); key("Space");
     await focusIs(summary);
     assert.equal(await revision(),revisionBefore);
     await until("!"+el(newResult));
-    phase22.business.push({captures,revUnchanged:true});
+    phase22.business.push({captures,revUnchanged:true,workbench:{formalPrefix:384,experimentPrefix:4,request:"B",clock:Number(clockBefore),observation,coldInput:18,warmInput:10,coldLast:10,warmLast:7}});
     phase22.raw.keyboard.push(keyboard.filter((_,i)=>i<8||i>=keyboard.length-3));
     phase22.raw.viewports.push({outer:win.getBounds(),content:win.getContentBounds(),osScale:screen.getDisplayMatching(win.getBounds()).scaleFactor,pageZoom:content.getZoomFactor(),css:keyboard[0].viewport});
   }
@@ -260,8 +278,31 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
     const register='[data-register="'+engine+'"]';
     await named("定位登记操作系统");
     await until(el(register)+"?.getClientRects().length",engine+" registration");
+    await focusIs(register);
+    // Wait for the locator’s scheduled focus, not only for the registration
+    // control to mount, before triggering the reverse keyboard path.
+    await js("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))");
+    await focusIs(register);
     await change("登记 "+engine);
-    await named("返回推理框架");
+    const back="#workbench-device button[data-return-framework]";
+    await tabTo(back);
+    let point, previous;
+    for(let tries=0;tries<100;tries++){
+      point=await js(`(()=>{const button=${el(back)};if(!button||button.disabled)return null;
+        const r=button.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+        return button.contains(document.elementFromPoint(x,y))?[x,y]:null;})()`);
+      if(point&&previous&&point.every((value,i)=>Math.abs(value-previous[i])<.25))break;
+      previous=point;point=null;
+      await new Promise(resolve=>setTimeout(resolve,35));
+    }
+    assert(point,"registered OS return is a stable pointer target");
+    const [x,y]=point.map(value=>Math.round(value*content.getZoomFactor()));
+    content.sendInputEvent({type:"mouseMove",x,y});
+    for(const type of ["mouseDown","mouseUp"])content.sendInputEvent({type,button:"left",clickCount:1,x,y});
+    await until(el("#workbench-deploy")+"&&!"+el("#workbench-deploy")+".hidden","returned to the deployment section");
+    // The return action deliberately restores the engine's focus on the next frame.
+    // Observe that contract before starting another keyboard interaction.
+    await focusIs("[name=engine]");
     await choose("[name=model]","lab:moe-mla-4b");
     await edit("[name=context]",8192);
     await edit("[name=parallel]",2);
@@ -460,7 +501,13 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
   await edit("[name=context]",16384);
   await edit("[name=parallel]",1);
   await change("应用部署");
-  await named("重新读取部署");
+  const refresh=all("button")+".find(e=>e.textContent.trim()==='重新读取部署'&&e.getClientRects().length)";
+  const refreshPoint=await js("(()=>{const b="+refresh+";b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return b.contains(document.elementFromPoint(x,y))?{x,y}:null})()");
+  assert(refreshPoint,"visible scheduling refresh at the edited deployment");
+  const zoom=content.getZoomFactor(),x=Math.round(refreshPoint.x*zoom),y=Math.round(refreshPoint.y*zoom);
+  content.sendInputEvent({type:"mouseMove",x,y});
+  for(const type of ["mouseDown","mouseUp"])content.sendInputEvent({type,x,y,button:"left",clickCount:1});
+  await until(el("[data-testid=schedule-source]")+"?.textContent.includes('16384 Token / 1 并发') && !"+el("[data-testid=schedule-compare]")+".disabled","updated scheduling source: 16384 tokens, concurrency 1").catch(async error=>{console.error(JSON.stringify(await js("({source:"+el("[data-testid=schedule-source]")+"?.textContent,problem:"+el("[data-testid=request-scheduling] [role=status]")+"?.textContent,context:"+el("[name=context]")+"?.value,parallel:"+el("[name=parallel]")+"?.value,applicationMessage:"+el(".message")+"?.textContent})")));throw error;});
   await choose(mode,"prefill");
   await edit(tokenBudget,1);
   const identities=await js(all(editor+" tbody th")+".map(x=>x.textContent)");
@@ -509,6 +556,9 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
   await to(12797);
   await check(kvChunk,"data-phase","start");
   await kvKey(kvChunk+" .kv-peaks > button",2);
+  await check(newResult,"data-step",12797);
+  await check(kvChunk,"data-phase","write");
+  await check(kvChunk,"data-written",8702);
   assert.deepEqual(await kvValues(),peakLong);
   await shot("long-peak",kvChunk+" .kv-counts","p21-");
   phase21.business.push({long:{at:12798,peak:peakLong,final:282560}});

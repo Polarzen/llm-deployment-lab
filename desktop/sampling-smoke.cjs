@@ -1,3 +1,4 @@
+const { revealWorkbenchControl } = require("./workbench-smoke-nav.cjs");
 const assert=require("node:assert/strict");
 const fs=require("node:fs/promises");
 const path=require("node:path");
@@ -16,10 +17,11 @@ async function run(){
   const q=id=>"document.querySelector("+JSON.stringify("[data-testid="+id+"]")+")";
   const tx=id=>q(id)+"?.textContent";
   async function until(s){for(let i=0;i<100;i++){if(await js("Boolean("+s+")"))return;await sleep(70);}throw Error("Expected DOM state: "+s);}
-  async function click(id){const x=q(id);await until(x+"&&!"+x+".disabled");await js(x+".click()");}
+  async function click(id){const x=q(id);await revealWorkbenchControl(js,view,x);await until(x+"&&!"+x+".disabled");await js(x+".click()");}
   const contains=(id,v)=>until(tx(id)+"?.includes("+JSON.stringify(v)+")");
   async function button(name){
     const e="Array.from(document.querySelectorAll('button')).find(b=>!b.disabled&&b.textContent.trim()==="+JSON.stringify(name)+")";
+    await revealWorkbenchControl(js,view,e);
     await until(e);await js(e+".click()");
   }
   async function select(id,value){
@@ -163,7 +165,7 @@ async function run(){
     await initial();await click("sampling-play");await text("sampling-right-temperature","1.20");
     await sleep(540);await contains("sampling-status","已生成 0 步");
     await click("sampling-play");await click("sampling-exit");
-    await sleep(500);assert(await js("document.activeElement==="+q("toggle-sampling")));
+    await sleep(500);assert(await js("document.activeElement===document.querySelector(\'[aria-controls=workbench-tools]\')"));
     // Real A/B with historical trace remains byte-identical across entering and returning.
     const fixture=path.resolve("examples/phase2-migration/traced-ab-v2.llmlab");
     dialog.showOpenDialog=async()=>({canceled:false,filePaths:[fixture]});

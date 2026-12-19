@@ -1,0 +1,388 @@
+{
+  "sha": "5c8ec1f2e20568fc4176067a4ad33d5979964575",
+  "pid": 53828,
+  "versions": {
+    "node": "24.23.0",
+    "acorn": "8.19.0",
+    "ada": "4.0.0",
+    "amaro": "1.1.11",
+    "ares": "1.34.9",
+    "brotli": "1.2.0",
+    "cldr": "48.0",
+    "icu": "78.2",
+    "llhttp": "9.4.4",
+    "merve": "1.2.2",
+    "modules": "150",
+    "napi": "10",
+    "nbytes": "0.1.4",
+    "ncrypto": "0.0.1",
+    "nghttp2": "1.71.0",
+    "nghttp3": "",
+    "ngtcp2": "",
+    "openssl": "0.0.0",
+    "simdjson": "5.1.1",
+    "simdutf": "7.7.0",
+    "sqlite": "3.54.1",
+    "tz": "2026e",
+    "undici": "7.30.2",
+    "unicode": "17.0",
+    "uv": "1.52.1",
+    "uvwasi": "0.0.23",
+    "v8": "15.6.75.95-electron.18c05e8c3054c304",
+    "zlib": "1.3.2.1-motley",
+    "zstd": "1.6.0",
+    "electron": "45.7.0",
+    "chrome": "156.0.8078.129"
+  },
+  "windows": "10.0.26300",
+  "cases": [
+    {
+      "dip": [
+        1381,
+        901
+      ],
+      "content": [
+        1366,
+        838
+      ],
+      "scale": 1.5,
+      "zoom": 1,
+      "limit": 0.18,
+      "pathCounts": {
+        "editContext": 68,
+        "apply": 5,
+        "run": 41
+      },
+      "initial": {
+        "viewport": [
+          1366,
+          838
+        ],
+        "documentWidth": 1366,
+        "topCssPx": 135,
+        "topRatio": 0.1610978520286396,
+        "canvas": {
+          "x": 166,
+          "y": 135,
+          "width": 872.1666870117188,
+          "height": 450.35418701171875,
+          "top": 135,
+          "right": 1038.1666870117188,
+          "bottom": 585.3541870117188,
+          "left": 166
+        },
+        "failureAtFirstPaint": false,
+        "compareVisible": false,
+        "active": "LLM Deployment Lab本地部署仿真 · 不启动推理引擎Simulation新建参考实验打开保存时附带轨迹保",
+        "diagnostic": null
+      },
+      "draft": {
+        "viewport": [
+          1366,
+          838
+        ],
+        "documentWidth": 1366,
+        "topCssPx": 135,
+        "topRatio": 0.1610978520286396,
+        "canvas": {
+          "x": 166,
+          "y": 135,
+          "width": 872.1666870117188,
+          "height": 450.35418701171875,
+          "top": 135,
+          "right": 1038.1666870117188,
+          "bottom": 585.3541870117188,
+          "left": 166
+        },
+        "failureAtFirstPaint": false,
+        "compareVisible": false,
+        "active": "context",
+        "diagnostic": null
+      },
+      "failed": {
+        "viewport": [
+          1366,
+          838
+        ],
+        "documentWidth": 1366,
+        "topCssPx": 135,
+        "topRatio": 0.1610978520286396,
+        "canvas": {
+          "x": 166,
+          "y": 135,
+          "width": 872.1666870117188,
+          "height": 450.35418701171875,
+          "top": 135,
+          "right": 1038.1666870117188,
+          "bottom": 585.3541870117188,
+          "left": 166
+        },
+        "failureAtFirstPaint": true,
+        "compareVisible": true,
+        "active": "Run",
+        "diagnostic": "运行 1 · GPU 显存不足，还差 483,807,232 B\n检查 #5 · 终态 #6\n本次未新增分配（0 B）\n定位 GPU定位并修改容量比较修复方案查看检查依据\n\n存储未验证 · 未挂载\n\nGPU查看身份\n需求 9,073,741,824 B · 检查可用 8,589,934,592 B\n全部资源与提交依据"
+      }
+    },
+    {
+      "dip": [
+        1041,
+        761
+      ],
+      "content": [
+        1026,
+        698
+      ],
+      "scale": 1.5,
+      "zoom": 1,
+      "limit": 0.22,
+      "pathCounts": {
+        "editContext": 68,
+        "apply": 5,
+        "run": 41
+      },
+      "initial": {
+        "viewport": [
+          1026,
+          698
+        ],
+        "documentWidth": 1026,
+        "topCssPx": 100.66667175292969,
+        "topRatio": 0.14422159276924024,
+        "canvas": {
+          "x": 166,
+          "y": 100.66667175292969,
+          "width": 570,
+          "height": 380.9375,
+          "top": 100.66667175292969,
+          "right": 736,
+          "bottom": 481.6041717529297,
+          "left": 166
+        },
+        "failureAtFirstPaint": false,
+        "compareVisible": false,
+        "active": "LLM Deployment Lab本地部署仿真 · 不启动推理引擎Simulation新建参考实验打开保存时附带轨迹保",
+        "diagnostic": null
+      },
+      "draft": {
+        "viewport": [
+          1026,
+          698
+        ],
+        "documentWidth": 1026,
+        "topCssPx": 100.66667175292969,
+        "topRatio": 0.14422159276924024,
+        "canvas": {
+          "x": 166,
+          "y": 100.66667175292969,
+          "width": 570,
+          "height": 380.9375,
+          "top": 100.66667175292969,
+          "right": 736,
+          "bottom": 481.6041717529297,
+          "left": 166
+        },
+        "failureAtFirstPaint": false,
+        "compareVisible": false,
+        "active": "context",
+        "diagnostic": null
+      },
+      "failed": {
+        "viewport": [
+          1026,
+          698
+        ],
+        "documentWidth": 1026,
+        "topCssPx": 100,
+        "topRatio": 0.14326647564469913,
+        "canvas": {
+          "x": 166,
+          "y": 100,
+          "width": 570,
+          "height": 381.60418701171875,
+          "top": 100,
+          "right": 736,
+          "bottom": 481.60418701171875,
+          "left": 166
+        },
+        "failureAtFirstPaint": true,
+        "compareVisible": true,
+        "active": "Run",
+        "diagnostic": "运行 1 · GPU 显存不足，还差 483,807,232 B\n检查 #5 · 终态 #6\n本次未新增分配（0 B）\n定位 GPU定位并修改容量比较修复方案查看检查依据\n\n存储未验证 · 未挂载\n\nGPU查看身份\n需求 9,073,741,824 B · 检查可用 8,589,934,592 B\n全部资源与提交依据"
+      }
+    },
+    {
+      "dip": [
+        1041,
+        761
+      ],
+      "content": [
+        1026,
+        698
+      ],
+      "scale": 1.5,
+      "zoom": 1.25,
+      "limit": 0.25,
+      "pathCounts": {
+        "editContext": 68,
+        "apply": 5,
+        "run": 41
+      },
+      "initial": {
+        "viewport": [
+          821,
+          558
+        ],
+        "documentWidth": 821,
+        "topCssPx": 100.53334045410156,
+        "topRatio": 0.18016727679946518,
+        "canvas": {
+          "x": 120.00000762939453,
+          "y": 100.53334045410156,
+          "width": 421.7333679199219,
+          "height": 274.45001220703125,
+          "top": 100.53334045410156,
+          "right": 541.7333755493164,
+          "bottom": 374.9833526611328,
+          "left": 120.00000762939453
+        },
+        "failureAtFirstPaint": false,
+        "compareVisible": false,
+        "active": "LLM Deployment Lab本地部署仿真 · 不启动推理引擎Simulation新建参考实验打开保存时附带轨迹保",
+        "diagnostic": null
+      },
+      "draft": {
+        "viewport": [
+          821,
+          558
+        ],
+        "documentWidth": 821,
+        "topCssPx": 100.53334045410156,
+        "topRatio": 0.18016727679946518,
+        "canvas": {
+          "x": 120.00000762939453,
+          "y": 100.53334045410156,
+          "width": 421.7333679199219,
+          "height": 274.45001220703125,
+          "top": 100.53334045410156,
+          "right": 541.7333755493164,
+          "bottom": 374.9833526611328,
+          "left": 120.00000762939453
+        },
+        "failureAtFirstPaint": false,
+        "compareVisible": false,
+        "active": "context",
+        "diagnostic": null
+      },
+      "failed": {
+        "viewport": [
+          821,
+          558
+        ],
+        "documentWidth": 821,
+        "topCssPx": 99.60000610351562,
+        "topRatio": 0.17849463459411402,
+        "canvas": {
+          "x": 120.00000762939453,
+          "y": 99.60000610351562,
+          "width": 421.7333679199219,
+          "height": 275.38336181640625,
+          "top": 99.60000610351562,
+          "right": 541.7333755493164,
+          "bottom": 374.9833679199219,
+          "left": 120.00000762939453
+        },
+        "failureAtFirstPaint": true,
+        "compareVisible": true,
+        "active": "Run",
+        "diagnostic": "运行 1 · GPU 显存不足，还差 483,807,232 B\n检查 #5 · 终态 #6\n本次未新增分配（0 B）\n定位 GPU定位并修改容量比较修复方案查看检查依据\n\n存储未验证 · 未挂载\n\nGPU查看身份\n需求 9,073,741,824 B · 检查可用 8,589,934,592 B\n全部资源与提交依据"
+      }
+    },
+    {
+      "dip": [
+        961,
+        682
+      ],
+      "content": [
+        946,
+        618
+      ],
+      "scale": 1.5,
+      "zoom": 1,
+      "limit": null,
+      "pathCounts": {
+        "editContext": 68,
+        "apply": 5,
+        "run": 41
+      },
+      "initial": {
+        "viewport": [
+          946,
+          618
+        ],
+        "documentWidth": 946,
+        "topCssPx": 100.66667175292969,
+        "topRatio": 0.16289105461639108,
+        "canvas": {
+          "x": 120,
+          "y": 100.66667175292969,
+          "width": 504.3645935058594,
+          "height": 317.90625,
+          "top": 100.66667175292969,
+          "right": 624.3645935058594,
+          "bottom": 418.5729217529297,
+          "left": 120
+        },
+        "failureAtFirstPaint": false,
+        "compareVisible": false,
+        "active": "LLM Deployment Lab本地部署仿真 · 不启动推理引擎Simulation新建参考实验打开保存时附带轨迹保",
+        "diagnostic": null
+      },
+      "draft": {
+        "viewport": [
+          946,
+          618
+        ],
+        "documentWidth": 946,
+        "topCssPx": 100.66667175292969,
+        "topRatio": 0.16289105461639108,
+        "canvas": {
+          "x": 120,
+          "y": 100.66667175292969,
+          "width": 504.3645935058594,
+          "height": 317.90625,
+          "top": 100.66667175292969,
+          "right": 624.3645935058594,
+          "bottom": 418.5729217529297,
+          "left": 120
+        },
+        "failureAtFirstPaint": false,
+        "compareVisible": false,
+        "active": "context",
+        "diagnostic": null
+      },
+      "failed": {
+        "viewport": [
+          946,
+          618
+        ],
+        "documentWidth": 946,
+        "topCssPx": 100,
+        "topRatio": 0.16181229773462782,
+        "canvas": {
+          "x": 120,
+          "y": 100,
+          "width": 504.3645935058594,
+          "height": 318.57293701171875,
+          "top": 100,
+          "right": 624.3645935058594,
+          "bottom": 418.57293701171875,
+          "left": 120
+        },
+        "failureAtFirstPaint": true,
+        "compareVisible": true,
+        "active": "Run",
+        "diagnostic": "运行 1 · GPU 显存不足，还差 483,807,232 B\n检查 #5 · 终态 #6\n本次未新增分配（0 B）\n定位 GPU定位并修改容量比较修复方案查看检查依据\n\n存储未验证 · 未挂载\n\nGPU查看身份\n需求 9,073,741,824 B · 检查可用 8,589,934,592 B\n全部资源与提交依据"
+      }
+    }
+  ]
+}

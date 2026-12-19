@@ -172,7 +172,7 @@ module.exports = async function phase15(x) {
   assert.equal(await get(field("unit")),"GiB");
   await value(peak("right"),4456980480);
   d.hiddenWorkspace=await get(field("forwardWorkspaceMiB","right"));
-  await click(close);await active(open);
+  await click(close);await active(require("./workbench-smoke-nav.cjs").toolEntry);
   assert.equal(await get("[name=context]"),"7777");
   assert.equal(await get("[name=model]"),model);
   const restoredWorkbench=await workbench();

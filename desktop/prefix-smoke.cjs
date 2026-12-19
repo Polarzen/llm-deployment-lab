@@ -3,7 +3,7 @@ const path = require("node:path");
 const fs = require("node:fs/promises");
 const {dialog} = require("electron");
 
-module.exports = async ({win,content,profile,restart,js,el,all,until,get,val,text,key,visibleFocus,tabTo,shot,revision,state,save}) => {
+module.exports = async ({win,content,profile,restart,js,el,all,until,get,val,text,key,reveal,visibleFocus,tabTo,shot,revision,state,save}) => {
   const focus=[], runs=[], viewports=[];
   const raw = {pid:process.pid,electron:process.versions.electron,focus,runs,viewports};
   const selector=(name)=>"[name="+name+"]";
@@ -16,10 +16,14 @@ module.exports = async ({win,content,profile,restart,js,el,all,until,get,val,tex
   }
   async function button(label, keyName="Space"){
     const attr="data-p18-target";
-    const target=all("button")+".find(e=>!e.disabled&&e.getClientRects().length&&e.innerText.trim()==="+JSON.stringify(label)+")";
+    const target=all("button")+".find(e=>e.textContent.trim()==="+JSON.stringify(label)+")";
     await until(target,label);
     await js("void ("+target+").setAttribute("+JSON.stringify(attr)+","+JSON.stringify(label)+")");
-    await focusAt("["+attr+"="+JSON.stringify(label)+"]",label);
+    const selector="["+attr+"="+JSON.stringify(label)+"]";
+    // Phase 25 nests file commands and some cross-panel controls behind visible routes.
+    await reveal(selector);
+    await until(el(selector)+"?.getClientRects().length && !"+el(selector)+".disabled",label+" visible and enabled");
+    await focusAt(selector,label);
     key(keyName);await settle();
   }
   async function choose(name,value){
@@ -92,10 +96,29 @@ module.exports = async ({win,content,profile,restart,js,el,all,until,get,val,tex
     await edit("context",8192);
     await edit("parallel",2);
     await focusAt(selector("sharedPrefixTokens"),"prefix");
-    key("Tab",["shift"]);
-    await visibleFocus(selector("parallel"));
-    focus.push({label:"Shift+Tab",target:"parallel"});
+    const reverseGroup=[["form:has([name=engine]) button:not([type])","应用部署"],[selector("precision"),"precision"],[selector("gpuLayers"),"gpuLayers"],[selector("parallel"),"parallel"]];
+    for(const [control,field] of reverseGroup){
+      key("Tab",["shift"]);
+      await visibleFocus(control);
+      focus.push({label:"Shift+Tab",target:field});
+    }
     await check(0,16384,-14045184);
+    if(tag==="normal"){
+      const origin=await revision();
+      await edit("sharedPrefixTokens",8193);
+      const conflict='[data-conflict="sharedPrefixTokens"]';
+      await until(el(conflict)+"?.getClientRects().length","invalid prefix is visible next to the draft");
+      assert.equal(await js(all(".toolbar button")+".find(b=>b.textContent==='Run').disabled"),true);
+      await focusAt(conflict+" button","prefix conflict location entry");
+      key("Space");
+      await visibleFocus(selector("sharedPrefixTokens"));
+      assert.equal(await val(selector("sharedPrefixTokens")),"8193");
+      assert.equal(await val(selector("context")),"8192");
+      assert.equal(await revision(),origin);
+      focus.push({label:"Space",target:"sharedPrefixTokens",conflict:true,revisionUnchanged:true});
+      await edit("sharedPrefixTokens",0);
+      await check(0,16384,-14045184);
+    }
     await apply();
     await button("Run");
     const records=[await capture(tag,"failed",16384,8603979776,0)];

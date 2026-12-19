@@ -1,3 +1,4 @@
+const {revealWorkbenchControl} = require("./workbench-smoke-nav.cjs");
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
 const { createHash } = require("node:crypto");
@@ -171,6 +172,7 @@ async function run() {
     await until(el(s) + "?.getAttribute(" + JSON.stringify(name) + ")===" + JSON.stringify(String(expected)), name + "=" + expected + " on " + s);
   }
   async function activateExpression(expression) {
+    await revealWorkbenchControl(js,view,expression);
     await until(expression + "?.getClientRects().length && !" + expression + ".disabled");
     await js("void " + expression + ".scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})");
     // After opening the workbench or moving focus, the first layout can still
@@ -188,11 +190,12 @@ async function run() {
       view.sendInputEvent({ type, button: "left", clickCount: 1, x, y });
   }
   const click = s => activateExpression(el(s));
-  const button = label => activateExpression("(" + els("button") + ".find(b=>b.getClientRects().length&&b.innerText.trim()===" + JSON.stringify(label) + "))");
+  const button = label => activateExpression("(" + els("button") + ".find(b=>!b.disabled&&b.textContent.trim()===" + JSON.stringify(label) + "))");
   const key = (keyCode, modifiers = []) => {
     for (const type of ["keyDown", "keyUp"]) view.sendInputEvent({ type, keyCode, modifiers });
   };
   async function focus(s) {
+    await revealWorkbenchControl(js,view,el(s));
     await until(el(s) + "?.getClientRects().length && !" + el(s) + ".disabled");
     win.focus();
     view.focus();
@@ -452,7 +455,9 @@ async function run() {
   };
   const startSequence = async () => {
     try {
-      await click(action("example"));
+      // This legacy fixture can be above the scroll viewport after restoring
+      // the narrow adapter panel. Focus it and send a real Space activation.
+      await press(action("example"));
       await until(el(row(7)));
     } catch (error) {
       const stem=path.join(dir,"p21-sensitivity-failure-"+process.pid);

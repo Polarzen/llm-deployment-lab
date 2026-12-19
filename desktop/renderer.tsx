@@ -1,6 +1,6 @@
 import { canRestoreRepair, commitRepair, compareRepairEvidence, openRepairComparison, repairCurrent, repairRunEvidence, restoreRepair, type RepairChange, type RepairReceipt, type RepairSession } from "../src/deployment-repair.ts";
 import { RepairComparison, repairChangeLabel } from "./repair-comparison.tsx";
-import { capacityRepairTarget } from "../src/deployment-diagnosis.ts";
+import { capacityRepairTarget, poolStatus } from "../src/deployment-diagnosis.ts";
 import { WorkspaceSplitter } from "./workspace-splitter.tsx";
 import { RequestSchedulingPanel } from "./request-scheduling-panel.tsx";
 import { ModelArchitecturePanel } from "./model-architecture-panel.tsx";
@@ -8,12 +8,12 @@ import { FrameworkPanel } from "./framework-panel.tsx";
 import { SharedPrefixPanel } from "./shared-prefix-panel.tsx";
 import { previewFramework, type FrameworkDraft } from "../src/framework-preflight.ts";
 import { frameworkCatalog, isFrameworkId, isSimulationEngine } from "../src/inference-frameworks.ts";
-import {deviceLabels} from "../src/workspace-identity.ts";
+import {deviceLabels,modelOptions} from "../src/workspace-identity.ts";
 import {Identity,Target,Links,Metadata,caption,full} from "./identity.tsx";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { DiagnosisPanel, CurrentLedger, focusControl,type Link } from "./diagnosis-panel.tsx";
-import { Background, Controls, MarkerType, type ReactFlowInstance, ReactFlow } from "@xyflow/react";
+import { DiagnosisPanel, CurrentLedger, diagnosisCaption, focusControl,type Link } from "./diagnosis-panel.tsx";
+import { Background, Controls, MarkerType, type NodeChange, type ReactFlowInstance, ReactFlow } from "@xyflow/react";
 import { Terminal } from "@xterm/xterm";
 import "@xyflow/react/dist/style.css";
 import "@xterm/xterm/css/xterm.css";
@@ -33,6 +33,7 @@ import { explainConfigOrigin } from "../src/config-origin.ts";
 import { ConfigError, previewConfig } from "../src/config-draft.ts";
 import { virtualPath } from "../src/workspace-files.ts";
 import { GiB } from "../src/domain.ts";
+import { resolveDeployment } from "../src/deployment-binding.ts";
 import { workspaceModels as models } from "../src/model-registry.ts";
 import { createReferenceWorkspace } from "../src/reference-workspace.ts";
 import type { Position } from "../src/project-file.ts";
@@ -98,6 +99,7 @@ function ConfigEditor({workspace, snapshot, busy}: {
   busy: boolean;
 }) {
   const [path, setPath] = useState("/config/deploy.json");
+  const [edited, setEdited] = useState(false);
   const [text, setText] = useState('{\n  "context": 8192\n}');
   const [message, setMessage] = useState("");
   const [preview, setPreview] = useState<ReturnType<typeof previewConfig>>();
@@ -112,6 +114,7 @@ function ConfigEditor({workspace, snapshot, busy}: {
       const normalized = virtualPath(path);
       if (!normalized.startsWith("/config/") || normalized !== path) throw new Error("请输入 /config/ 下的虚拟文件路径");
       const result = workspace.dispatch({type:"EDIT_VIRTUAL_FILE", mode:"write", path:normalized, text, id:crypto.randomUUID(), source:"GUI", expectedRevision:snapshot.revision});
+      if(result.ok)setEdited(false);
       setMessage(result.ok ? "虚拟草稿已保存，尚未应用" : result.message);
     } catch (error) { setMessage(errorText(error)); }
   }
@@ -131,16 +134,16 @@ function ConfigEditor({workspace, snapshot, busy}: {
     setPreview(undefined);
     setMessage(result.ok ? "配置已应用，模拟未启动" : result.message);
   }
-  return <details className="fields divider" data-testid="config-editor">
+  return <details className="fields divider" data-testid="config-editor" data-pending={edited&&!saved}>
     <summary>虚拟配置文件 · Simulation</summary>
     <small>llama.cpp v1.1.1：虚拟模型路径、显式上下文和 GPU 层。Ollama v0.40.22：虚拟 list/show/run/ps/stop，无推理、无下载。真实兼容性 Unknown。</small>
     <div className="fields">
       <label>打开虚拟草稿<select aria-label="打开虚拟草稿" value="" onChange={event=>{
         const file = files.find(item => item.path === event.target.value);
-        if(file) {clear(); setPath(file.path); setText(file.text ?? "");}
+        if(file) {clear(); setEdited(false); setPath(file.path); setText(file.text ?? "");}
       }}><option value="">选择 /config 文件</option>{files.map(file=><option key={file.path}>{file.path}</option>)}</select></label>
-      <label>虚拟配置路径<input aria-label="虚拟配置路径" value={path} maxLength={160} onChange={event=>{clear();setPath(event.target.value);}}/></label>
-      <label>草稿内容<textarea aria-label="草稿内容" maxLength={8192} rows={5} value={text} onChange={event=>{clear();setText(event.target.value);}}/></label>
+      <label>虚拟配置路径<input aria-label="虚拟配置路径" value={path} maxLength={160} onChange={event=>{clear();setEdited(true);setPath(event.target.value);}}/></label>
+      <label>草稿内容<textarea aria-label="草稿内容" maxLength={8192} rows={5} value={text} onChange={event=>{clear();setEdited(true);setText(event.target.value);}}/></label>
       <div className="row"><button disabled={busy || saved} onClick={edit}>保存草稿</button><button disabled={!saved} onClick={()=>inspect(false)}>校验草稿</button><button disabled={!saved} onClick={()=>inspect(true)}>预览差异</button></div>
       <small role="status">{stale?"工作区已变化，请重新预览。":message}</small>
       {preview&&<div data-testid="config-preview"><small>{preview.rule} · {preview.engineVersion} · 服务 {preview.affectedService.id}</small>
@@ -167,7 +170,6 @@ function App(){
   const eventOrigin=useRef<HTMLElement|null>(null);
   const viewport=useRef<ReturnType<ReactFlowInstance["getViewport"]>>();
   const canvasOrigin=useRef<{node:HTMLElement;id:string;view?:ReturnType<ReactFlowInstance["getViewport"]>}>();
-  const seenTerminal=useRef(new WeakMap<Workspace,number>());
   const [highlight,setHighlight]=useState<Link & {software?:string}>();
   const [request,setRequest]=useState<{event?:number;device?:string;epoch:number}>();
   const [endpoints,setEndpoints]=useState({from:"",to:""});
@@ -184,16 +186,31 @@ function App(){
   const [message,setMessage]=useState("");
   const [includeTrace,setIncludeTrace]=useState(false);
   const [configSession,setConfigSession]=useState(0);
+  const [nodeMeasurements,setNodeMeasurements]=useState(new Map<string,{width:number;height:number}>());
   const [sweepOpen,setSweepOpen]=useState(false);
+  const [section,setSection]=useState<"device"|"deploy"|"diagnosis"|"resources">("deploy");
+  const [toolsOpen,setToolsOpen]=useState(false);
+  const [filesOpen,setFilesOpen]=useState(false);
+  const [schedulingRequest,setSchedulingRequest]=useState(0);
+  const [schedulingOrigin,setSchedulingOrigin]=useState<HTMLElement|null>(null);
+  const toolsEntry=useRef<HTMLButtonElement>(null);
+  const filesEntry=useRef<HTMLButtonElement>(null);
+  const navigationTicket=useRef(0);
+  const sectionScroll=useRef(new Map<typeof section,number>());
+  const fileTicket=useRef(0);
+  const filing=useRef(false);
+  const [fileBusy,setFileBusy]=useState(false);
   const [reviewOpen,setReviewOpen]=useState(false);
+  const restoreReviewFocus=useRef(false);
+  useEffect(()=>{if(!reviewOpen&&restoreReviewFocus.current){restoreReviewFocus.current=false;toolsEntry.current?.focus();}},[reviewOpen]);
   const [samplingOpen,setSamplingOpen]=useState(false);
   const [adapterOpen,setAdapterOpen]=useState(false);
   const adapterEntry=useRef<HTMLButtonElement>(null);
   const restoreAdapterFocus=useRef(false);
-  useEffect(()=>{if(!adapterOpen&&restoreAdapterFocus.current){restoreAdapterFocus.current=false;adapterEntry.current?.focus();}},[adapterOpen]);
+  useEffect(()=>{if(!adapterOpen&&restoreAdapterFocus.current){restoreAdapterFocus.current=false;toolsEntry.current?.focus();}},[adapterOpen]);
   const samplingEntry=useRef<HTMLButtonElement>(null);
   const restoreSamplingFocus=useRef(false);
-  useEffect(()=>{if(!samplingOpen&&restoreSamplingFocus.current){restoreSamplingFocus.current=false;samplingEntry.current?.focus();}},[samplingOpen]);
+  useEffect(()=>{if(!samplingOpen&&restoreSamplingFocus.current){restoreSamplingFocus.current=false;toolsEntry.current?.focus();}},[samplingOpen]);
   const scene=activeScene(project);
   const {workspace,positions}=scene;
   const liveWorkspace=useRef(workspace);
@@ -211,6 +228,34 @@ function App(){
   const tags=deviceLabels(snapshot.devices);
   const label=(d:(typeof snapshot.devices)[number])=>caption(tags,d.id);
   const epoch=workspace.runEpoch;
+  function afterNavigation(render:()=>void){
+    const ticket=++navigationTicket.current, runEpoch=workspace.runEpoch;
+    requestAnimationFrame(()=>{if(ticket===navigationTicket.current&&liveWorkspace.current===workspace&&workspace.runEpoch===runEpoch)render();});
+  }
+  function showSection(next:typeof section,selector?:string){
+    const ticket=++navigationTicket.current;
+    const currentWorkspace=workspace;
+    const currentEpoch=epoch;
+    const sourceFocus=document.activeElement;
+    if(next!==section){
+      const previous=document.getElementById("workbench-"+section);
+      if(previous&&!previous.hidden)sectionScroll.current.set(section,previous.scrollTop);
+    }
+    setSection(next);
+    requestAnimationFrame(()=>{
+      if(ticket!==navigationTicket.current||liveWorkspace.current!==currentWorkspace||currentWorkspace.runEpoch!==currentEpoch)return;
+      const visible=document.getElementById("workbench-"+next);
+      if(!visible||visible.hidden)return;
+      const active=document.activeElement;
+      // Chromium can deliver a fresh Tab/click before this queued reveal.
+      // An explicit newer focus is authoritative; don't hide it with saved scroll
+      // or replace it with the deferred anchor. Body is the normal hidden-origin fallback.
+      const focusMoved=!!active&&active!==sourceFocus&&active!==document.body&&
+        active.isConnected&&!active.closest("[hidden],[inert]");
+      if(next!==section&&!(focusMoved&&visible.contains(active)))visible.scrollTop=sectionScroll.current.get(next)??0;
+      if(selector&&!focusMoved)focusControl(selector);
+    });
+  }
   function back(source:typeof targetOrigin){
     const node=source.current;
     source.current=null;
@@ -223,11 +268,18 @@ function App(){
       setRequest(undefined);
       const origin=canvasOrigin.current;
       if(origin?.node.isConnected){
-        setSelected(origin.id);setHighlight({ids:[origin.id],edges:[]});
+        setSelected(origin.id);setHighlight({ids:[origin.id],edges:[]});showSection("device");
         targetOrigin.current=origin.node;viewport.current=origin.view;
         requestAnimationFrame(()=>{if(canvasOrigin.current===origin)focusControl("#related")});
         return;
       }
+    }
+    const panel=node?.closest<HTMLElement>("[data-workbench-section]")?.dataset.workbenchSection as typeof section|undefined;
+    if(node?.isConnected&&panel&&panel!==section){
+      showSection(panel);
+      const ticket=navigationTicket.current;
+      requestAnimationFrame(()=>{if(ticket===navigationTicket.current&&liveWorkspace.current===workspace&&workspace.runEpoch===epoch&&node.isConnected&&!node.closest("[hidden],[inert]")){node.focus({preventScroll:true});node.scrollIntoView({block:"nearest"});}});
+      return;
     }
     if(node?.isConnected&&node.getClientRects().length&&!node.matches(":disabled")&&!node.closest("[inert]")){
       node.focus({preventScroll:true});node.scrollIntoView({block:"center"});
@@ -240,12 +292,20 @@ function App(){
     eventOrigin.current=origin;
     setRequest({...query,epoch});
   }
-  function locate(link:Link & {software?:string},origin:HTMLElement){
+  function selectCanvasDevice(id:string,node:HTMLElement|null){
+    targetOrigin.current=node;viewport.current=flow.current?.getViewport();
+    canvasOrigin.current=node?{node,id,view:viewport.current}:undefined;
+    showSection("device","#located");setSelected(id);setRepairing(false);setCapacityEdit(undefined);
+    setHighlight({ids:[id],edges:[]});
+  }
+  function locate(link:Link & {software?:string},origin:HTMLElement,field?:string){
     setCapacityEdit(undefined);
     if(!origin.closest("[data-testid=timeline]"))canvasOrigin.current=undefined;
     targetOrigin.current=origin;
     viewport.current=flow.current?.getViewport();
     setRepairing(false);setHighlight(link);setSelected(link.ids[0]);
+    const os=link.software?"[data-register="+JSON.stringify(link.software)+"]:enabled":undefined;
+    showSection("device",field??os??"#located");
     const area=document.querySelector(".canvas");
     if(flow.current&&area){
       const bounds=flow.current.getNodesBounds(link.ids);
@@ -254,35 +314,24 @@ function App(){
     }
   }
   React.useLayoutEffect(()=>{
-    if(!highlight)return;
-    const control='[data-register="'+highlight.software+'"]:enabled';
-    focusControl(activeCapacityRepair?"#device-config [name=size]":highlight.software&&document.querySelector(control)?control:"#located");
-  },[highlight]);
-  React.useLayoutEffect(()=>{
     if(targetOrigin.current||eventOrigin.current){
       setMessage("原定位已失效，已返回当前工作区");
       const focused=document.activeElement;
       if(focused===document.body||!focused?.isConnected||focused.closest("[hidden],[inert]")){
-        focusControl('.toolbar button[aria-pressed="true"]');
+        focusControl('.workbench-top button[aria-pressed="true"]');
       }
     }
     setHighlight(undefined);setRequest(undefined);setRepairing(false);setCapacityEdit(undefined);
     targetOrigin.current=eventOrigin.current=null;
     viewport.current=undefined;canvasOrigin.current=undefined;
   },[workspace,epoch,configSession]);
-  const serial=history.at(-1)?.serial;
-  React.useLayoutEffect(()=>{
-    const former=seenTerminal.current.get(workspace);
-    if(serial===undefined){if(former===undefined)seenTerminal.current.set(workspace,0);return;}
-    if(former!==undefined&&serial>former)document.querySelector("#outcome")?.scrollIntoView({block:"start"});
-    seenTerminal.current.set(workspace,serial);
-  },[workspace,serial]);
   useEffect(()=>{const frame=requestAnimationFrame(()=>flow.current?.fitView({padding:.15,maxZoom:1}));return ()=>cancelAnimationFrame(frame)},[workspace,snapshot.devices.length]);
   const engineDevices=snapshot.devices.filter(d=>d.kind==="engine");
   const modelDevices=snapshot.devices.filter(d=>d.kind==="model");
   const selectedEngine=deployment?.engineDeviceId??engineDevices[0]?.id??"";
   const selectedModel=deployment?.modelDeviceId??modelDevices[0]?.id??"";
   const deploymentForm=useRef<HTMLFormElement>(null);
+  const draftBaseline=useRef<FrameworkDraft|undefined>(undefined);
   const registration=useRef<{id:string;software:string}|null>(null);
   const [candidateDraft,setCandidateDraft]=useState<FrameworkDraft>();
   const formKey="deployment-"+configSession+JSON.stringify([selectedEngine,selectedModel,deployment?.engine,deployment?.model,deployment?.context,deployment?.precision,deployment?.gpuLayers,deployment?.parallel,deployment?.sharedPrefixTokens]);
@@ -291,7 +340,7 @@ function App(){
   const dispatch=(action:Input, expectedRevision=workspace.snapshot.revision)=>{
     const result=workspace.dispatch({...action,id:crypto.randomUUID(),source:"GUI",expectedRevision});
     setMessage(result.ok?"":result.code+" · "+result.message);
-    if(!result.ok)document.querySelector("#preflight")?.scrollIntoView({block:"start"});
+    if(!result.ok&&(action.type==="START_SIMULATION"||action.type==="STEP_SIMULATION"))showSection("diagnosis","#preflight");
     return result.ok;
   };
   useEffect(()=>{
@@ -305,18 +354,56 @@ function App(){
     return ()=>clearTimeout(timer);
   },[workspace,deployment?.status,revision]);
   function replace(next:typeof project){
-    setSamplingOpen(false);
+    ++fileTicket.current;
+    ++navigationTicket.current;
+    sectionScroll.current.clear();
+    setSchedulingOrigin(null);
+    setNodeMeasurements(new Map());
+    setSamplingOpen(false);setToolsOpen(false);setFilesOpen(false);setSection("deploy");
     setRepairSession(undefined);setRepairReceipt(undefined);setRestoreConfirm(false);
     liveWorkspace.current=activeScene(next).workspace;
     setEndpoints({from:'',to:''});setEdgeType('CONTAINS');setDrafts(new Map());setRequest(undefined);setHighlight(undefined);setProject(next);setSelected("");setMessage("");setConfigSession(n=>n+1);
   }
+  function pendingEdits(){
+    const pending:string[]=[];
+    if(candidateDraft&&JSON.stringify(candidateDraft)!==JSON.stringify(draftBaseline.current))pending.push("部署配置");
+    if(drafts.size)pending.push("设备属性");
+    const metadata=document.querySelector<HTMLTextAreaElement>("[name=modelJson]");
+    if(metadata?.value.trim())pending.push("模型元数据");
+    if(document.querySelector('[data-testid="config-editor"][data-pending="true"]'))pending.push("虚拟配置文件");
+    const fault=document.querySelector<HTMLFormElement>("[data-fault-draft]");
+    if(fault){const f=new FormData(fault);const input=[f.get("faultKind"),f.get("faultId"),f.get("faultTarget"),f.get("faultParameter")??""];if(JSON.stringify(input)!==fault.dataset.faultDraft)pending.push("故障计划");}
+    return pending;
+  }
+  function replacementQuestion(action:string,always=false){
+    const pending=pendingEdits();
+    return (!always&&!pending.length)||window.confirm(action+(pending.length?" 以下未应用编辑不会保存："+pending.join("、")+"。":""));
+  }
   function changeScene(id:ScenarioId) {
     if (id===project.active) return;
-    try{replace(switchScene(project,id));}catch(error){setMessage(errorText(error));}
+    try{const next=switchScene(project,id);if(replacementQuestion("要切换场景吗？"))replace(next);}catch(error){setMessage(errorText(error));}
   }
   function copyA() {
-    if(project.b&&!window.confirm("从冻结的 A 恢复 B？B 当前配置和运行记录会被替换。"))return;
+    if(!replacementQuestion(project.b?"从冻结的 A 恢复 B？B 当前配置和运行记录会被替换。":"冻结 A 并复制 B？",Boolean(project.b)))return;
     try{replace(copyBaseline(project));}catch(error){setMessage(errorText(error));}
+  }
+  function updateCanvasNodes(changes:NodeChange[]){
+    if(liveWorkspace.current!==workspace)return;
+    const dimensions=changes.filter(change=>change.type==="dimensions"&&change.dimensions!==undefined);
+    // Controlled React Flow nodes must retain their real measured dimensions.
+    // Otherwise a simulation rerender can discard handle geometry and hide edges.
+    if(dimensions.length)setNodeMeasurements(old=>{
+      if(liveWorkspace.current!==workspace)return old;
+      let next=old;
+      for(const {id,dimensions:size} of dimensions){
+        const previous=old.get(id);
+        if(!size||size.width<=0||size.height<=0||(previous?.width===size.width&&previous.height===size.height))continue;
+        if(next===old)next=new Map(old);
+        next.set(id,size);
+      }
+      return next;
+    });
+    for(const change of changes)if(change.type==="position"&&change.position)move(change.id,change.position);
   }
   function move(id:string, point:Position){
     if(editBlocked)return;
@@ -330,7 +417,7 @@ function App(){
     const id=crypto.randomUUID();
     const capacity=kind==="gpu"?8*GiB:kind==="ram"?16*GiB:kind==="storage"?128*GiB:undefined;
     if(dispatch({type:"CREATE_DEVICE",device:{id,kind,name:names[kind],capacityBytes:capacity,enabled:true}})){
-      setSelected(id);
+      setSelected(id);showSection("device");
       if(point)move(id,point);
     }
   };
@@ -342,24 +429,40 @@ function App(){
     });
   }
   async function save(){
+    if(filing.current)return;
+    filing.current=true;setFileBusy(true);
+    const ticket=fileTicket.current;
     try {
       const text=encodeExperiment(project,includeTrace);
       const result=await window.projectFiles.save(text);
+      if(ticket!==fileTicket.current||liveWorkspace.current!==workspace)return;
       if(result){
         const sourceSchema=JSON.parse(text).schemaVersion as 2|3|4|5|6;
         setProject(old=>activeScene(old).workspace===workspace?{...old,sourceSchema}:old);
       }
       if(result)setMessage(`已保存 ${result}`);
-    } catch(e){setMessage(errorText(e));}
+    } catch(e){if(ticket===fileTicket.current&&liveWorkspace.current===workspace)setMessage(errorText(e));}
+    finally{filing.current=false;setFileBusy(false);}
   }
   async function open(){
-    try {const text=await window.projectFiles.open();if(text!==null){const opened=decodeExperiment(text);replace(opened);setIncludeTrace(Boolean(opened.a.importedTrace||opened.b?.importedTrace));}}catch(e){setMessage(errorText(e));}
+    if(filing.current)return;
+    filing.current=true;setFileBusy(true);
+    const ticket=fileTicket.current;
+    try {
+      const text=await window.projectFiles.open();
+      if(text===null||ticket!==fileTicket.current||liveWorkspace.current!==workspace)return;
+      const opened=decodeExperiment(text);
+      if(!replacementQuestion("打开工程并替换当前工作区？"))return;
+      replace(opened);setIncludeTrace(Boolean(opened.a.importedTrace||opened.b?.importedTrace));
+    }catch(e){if(ticket===fileTicket.current&&liveWorkspace.current===workspace)setMessage(errorText(e));}
+    finally{filing.current=false;setFileBusy(false);}
   }
   function readDraft(form:FormData):FrameworkDraft|undefined{
     const engine=form.get("engine");
     if(!isFrameworkId(engine))return;
     return {engine,engineDeviceId:String(form.get("engineDeviceId")??""),modelDeviceId:String(form.get("modelDeviceId")??""),model:String(form.get("model")??""),context:String(form.get("context")??""),parallel:String(form.get("parallel")??""),sharedPrefixTokens:String(form.get("sharedPrefixTokens")??"0"),gpuLayers:String(form.get("gpuLayers")??""),precision:String(form.get("precision")??"")};
   }
+  React.useLayoutEffect(()=>{const node=deploymentForm.current;if(node)draftBaseline.current=readDraft(new FormData(node));},[formKey]);
   React.useLayoutEffect(()=>{const node=deploymentForm.current;setCandidateDraft(node?readDraft(new FormData(node)):undefined);},[formKey,sweepOpen,editBlocked]);
   React.useLayoutEffect(()=>{if(registration.current?.id!==selected)return;const item=registration.current; registration.current=null;focusControl(item.software ? "[data-register="+JSON.stringify(item.software)+"]" : "#edit-target");},[selected]);
   function setFormField(field:string,value:string){
@@ -437,26 +540,53 @@ function App(){
     dispatch({type:"CONFIGURE_DEPLOYMENT",raw,settings:checked.settings},snapshot.revision);
   }
   const defaults:Record<string,Position>={host:{x:205,y:0},engine:{x:668,y:0},cpu:{x:0,y:220},gpu:{x:166,y:270},ram:{x:332,y:220},os:{x:498,y:270},model:{x:710,y:220}};
-  const nodes=snapshot.devices.map((d,i)=>({id:d.id,data:{label:<span data-role={d.kind} data-caption={names[d.kind].toLowerCase()===d.name.toLowerCase()?undefined:names[d.kind]}>{label(d)}{d.enabled?"":"（禁用）"}</span>},type:"default",position:positions.get(d.id)??(snapshot.devices.find(o=>o.kind===d.kind)===d?defaults[d.kind]:undefined)??{x:(i%4)*180,y:390+Math.floor(i/4)*100},selected:d.id===selected,className:highlight?.ids.includes(d.id)?"located":""}));
+  const nodes=snapshot.devices.map((d,i)=>({id:d.id,data:{label:<span data-role={d.kind} data-caption={names[d.kind].toLowerCase()===d.name.toLowerCase()?undefined:names[d.kind]}>{label(d)}{d.enabled?"":"（禁用）"}</span>},type:"default",measured:nodeMeasurements.get(d.id),position:positions.get(d.id)??(snapshot.devices.find(o=>o.kind===d.kind)===d?defaults[d.kind]:undefined)??{x:(i%4)*180,y:390+Math.floor(i/4)*100},selected:d.id===selected,className:highlight?.ids.includes(d.id)?"located":""}));
   const labels=snapshot.connections.map(e=>{
     const active=highlight?.edges.some(a=>a.id===e.id&&a.from===e.from&&a.to===e.to&&a.kind===e.kind);
     const color=active?"#ffcc6c":"#8ab8db";
     return {id:e.id,source:e.from,target:e.to,label:e.kind,style:{stroke:color,strokeWidth:active?4:2},className:active?"located-edge":"",markerEnd:{type:MarkerType.ArrowClosed,color},labelBgStyle:{fill:'#142334'},labelStyle:{fill:'#e4eff7',fontSize:14,fontWeight:600},domAttributes:{"data-edge-id":e.id,"data-from":e.from,"data-to":e.to,"data-relation":e.kind}};
   });
   const samplingBlocked=sweepOpen||reviewOpen||deployment?.status==="running"||deployment?.status==="paused";
+  const readiness=resolveDeployment(snapshot);
+  const currentStatus=deployment?.status??"unconfigured";
+  const lastDiagnosis=history.at(-1);
+  const currentRun=currentStatus==="ready"||currentStatus==="failed"?lastDiagnosis:undefined;
+  const failure=deployment?.status==="failed"?lastDiagnosis?.events.at(-1):undefined;
+  const appliedModel=modelOptions([...models,...snapshot.customModels]).find(entry=>entry.id===deployment?.model)?.label??deployment?.model;
+  const statusCaption=({unconfigured:"未配置",idle:"空闲",running:"正在模拟",paused:"已暂停",ready:"模拟就绪",failed:"模拟失败",deploying:"正在部署"} as const)[currentStatus];
+  const reviewBlocked=sweepOpen||deployment?.status==="deploying"||deployment?.status==="paused";
+  const toolBlockReason=sweepOpen?"请先退出批量实验。":reviewOpen||samplingOpen?"请先退出当前实验工具。":"请先结束正在运行或暂停的部署。";
   const adapterBlocked=samplingOpen||sweepOpen||reviewOpen||deployment?.status==="deploying"||deployment?.status==="running"||deployment?.status==="paused";
-  return <>{adapterOpen&&<AdapterPanel onClose={()=>{restoreAdapterFocus.current=true;setAdapterOpen(false);}}/>}{samplingOpen&&<SamplingPanel onClose={()=>{restoreSamplingFocus.current=true;setSamplingOpen(false);}}/>}{reviewOpen&&<ReportReviewPanel onClose={()=>setReviewOpen(false)}/>}<main className={reviewOpen||samplingOpen||adapterOpen?"app-review-hidden":sweepOpen?"sweep-mode":undefined} inert={reviewOpen||samplingOpen||adapterOpen}>
-    <header className="top"><div><h1>LLM Deployment Lab</h1><small>本地部署仿真 · 不启动推理引擎</small></div><span className="pill">Simulation</span><span className="grow"/><button onClick={()=>{if(window.confirm("新建实验并替换当前工作区？")){setIncludeTrace(false);replace(initial(false));}}}>新建</button><button onClick={()=>{if(window.confirm("加载参考实验并替换当前工作区？")){setIncludeTrace(false);replace(initial(true));}}}>参考实验</button><button onClick={open}>打开</button><label><input type="checkbox" aria-label="保存时附带轨迹" checked={includeTrace} onChange={e=>setIncludeTrace(e.target.checked)}/>保存时附带轨迹</label><button onClick={save}>保存 / 另存为</button></header>
-    <section className="toolbar"><input value={project.name} maxLength={120} aria-label="项目名称" onChange={e=>setProject({...project,name:e.target.value})}/>
-      <button disabled={blockedCandidate} onClick={()=>dispatch({type:"START_SIMULATION"})}>Run</button><button disabled={blockedCandidate} onClick={()=>dispatch({type:"STEP_SIMULATION"})}>Step</button><button onClick={()=>dispatch({type:"PAUSE_SIMULATION"})}>Pause</button><button onClick={()=>dispatch({type:"RESUME_SIMULATION"})}>Resume</button><button onClick={()=>dispatch({type:"STOP_SIMULATION"})}>Stop</button><button onClick={()=>dispatch({type:"RESET_SIMULATION"})}>Reset</button>
+  return <>{adapterOpen&&<AdapterPanel onClose={()=>{restoreAdapterFocus.current=true;setAdapterOpen(false);}}/>}{samplingOpen&&<SamplingPanel onClose={()=>{restoreSamplingFocus.current=true;setSamplingOpen(false);}}/>}{reviewOpen&&<ReportReviewPanel onClose={()=>{restoreReviewFocus.current=true;setReviewOpen(false);}}/>}<main className={reviewOpen||samplingOpen||adapterOpen?"app-review-hidden":sweepOpen?"sweep-mode":undefined} inert={reviewOpen||samplingOpen||adapterOpen}>
+    <header className="top workbench-top"><nav className="workbench-skip" aria-label="跳转到工作台区域">{!sweepOpen&&<><button type="button" onClick={()=>focusControl("#workbench-canvas")}>跳到拓扑</button><button type="button" onClick={()=>focusControl(".workbench-sections [aria-pressed=true]")}>跳到当前分区</button><button type="button" onClick={()=>focusControl("#workspace-shell h2")}>跳到 Shell</button><button type="button" onClick={()=>focusControl("[data-testid=timeline] h2")}>跳到事件</button></>}</nav><h1>LLM Deployment Lab</h1><span className="pill">Simulation</span>
+      <input value={project.name} maxLength={120} aria-label="项目名称" title={project.name} onChange={e=>setProject({...project,name:e.target.value})}/>
+      <div className="workbench-popover" onKeyDown={e=>{if(e.key==="Escape"&&!e.nativeEvent.isComposing&&filesOpen){e.stopPropagation();setFilesOpen(false);filesEntry.current?.focus();}}}><button type="button" ref={filesEntry} aria-expanded={filesOpen} aria-controls="workbench-files" aria-busy={fileBusy} onClick={()=>{setToolsOpen(false);setFilesOpen(!filesOpen);}}>工程</button><div id="workbench-files" className="workbench-popup" hidden={!filesOpen} onClick={e=>{if((e.target as HTMLElement).closest("button")){setFilesOpen(false);filesEntry.current?.focus();}}}><button onClick={()=>{if(replacementQuestion("新建实验并替换当前工作区？",true)){setIncludeTrace(false);replace(initial(false));}}}>新建</button><button onClick={()=>{if(replacementQuestion("加载参考实验并替换当前工作区？",true)){setIncludeTrace(false);replace(initial(true));}}}>参考实验</button><button onClick={open} disabled={fileBusy}>打开</button><label><input type="checkbox" aria-label="保存时附带轨迹" checked={includeTrace} onChange={e=>setIncludeTrace(e.target.checked)}/>保存时附带轨迹</label><button onClick={save} disabled={fileBusy}>保存 / 另存为</button></div></div>
       <button aria-pressed={project.active==="A"} onClick={()=>changeScene("A")}>场景 A</button><button aria-pressed={project.active==="B"} disabled={!project.b} onClick={()=>changeScene("B")}>场景 B</button>
       <button onClick={copyA}>{project.b?"恢复 B":"冻结 A 并复制 B"}</button><span data-testid="scenario-active">{project.active}{workspace.inputsFrozen?" · 冻结":""}</span>
-      <button data-testid="toggle-review" disabled={sweepOpen||deployment?.status==="deploying"||deployment?.status==="paused"} onClick={()=>setReviewOpen(true)}>{'\u62a5\u544a\u590d\u6838 \u00b7 Simulation'}</button>
-      <button ref={samplingEntry} data-testid="toggle-sampling" disabled={samplingBlocked} onClick={()=>setSamplingOpen(true)}>采样实验室 · Simulation</button>
-      <button id="open-adapter" ref={adapterEntry} disabled={adapterBlocked} onClick={()=>setAdapterOpen(true)}>微调资源 · Simulation</button>
-      {samplingBlocked&&<small>请先结束正在运行或暂停的部署，或返回当前工作区。</small>}
-      <button data-testid="toggle-sweep" aria-expanded={sweepOpen} onClick={()=>setSweepOpen(v=>!v)}>{sweepOpen?"返回工作区":"批量实验 · Simulation"}</button>
-      <span data-testid="simulation-status" className={deployment?.status==="failed"?"warn":"pill"}>{deployment?.status??"unconfigured"}</span><small className="message" role="status">{message}</small>
+      <div className="workbench-popover" onKeyDown={e=>{if(e.key==="Escape"&&!e.nativeEvent.isComposing&&toolsOpen){e.stopPropagation();setToolsOpen(false);toolsEntry.current?.focus();}}}><button type="button" ref={toolsEntry} aria-expanded={toolsOpen} aria-controls="workbench-tools" onClick={()=>{setFilesOpen(false);setToolsOpen(!toolsOpen);}}>实验工具</button><div id="workbench-tools" className="workbench-popup" hidden={!toolsOpen} onClick={e=>{if((e.target as HTMLElement).closest("button")){setToolsOpen(false);toolsEntry.current?.focus();}}}>      <button data-testid="toggle-review" aria-describedby="tool-review-hint" disabled={reviewBlocked} onClick={()=>setReviewOpen(true)} title="打开已有实验报告进行只读比较">报告复核 · Simulation</button>
+      <small id="tool-review-hint">打开已有报告进行只读比较。{reviewBlocked&&" "+toolBlockReason}</small>
+      <button ref={samplingEntry} data-testid="toggle-sampling" aria-describedby="tool-sampling-hint" disabled={samplingBlocked} onClick={()=>setSamplingOpen(true)} title="比较合成采样分布与轨迹">采样实验室 · Simulation</button>
+      <small id="tool-sampling-hint">使用合成分布比较采样参数与轨迹。{samplingBlocked&&" "+toolBlockReason}</small>
+      <button id="open-adapter" ref={adapterEntry} aria-describedby="tool-adapter-hint" disabled={adapterBlocked} onClick={()=>setAdapterOpen(true)} title="估算合成 LoRA / QLoRA 微调资源">微调资源 · Simulation</button>
+      <small id="tool-adapter-hint">使用合成配置估算 LoRA / QLoRA 资源。{adapterBlocked&&" "+toolBlockReason}</small>
+      <button data-testid="toggle-sweep" aria-describedby="tool-sweep-hint" aria-expanded={sweepOpen} onClick={()=>setSweepOpen(v=>!v)} title="以当前场景构建离线单变量对照">{sweepOpen?"返回工作区":"批量实验 · Simulation"}</button>
+      <small id="tool-sweep-hint">{sweepOpen?"返回时取消尚未完成的批量实验。":"读取当前工程场景，构建离线单变量对照。"}</small>
+</div></div>
+      {sweepOpen&&<button type="button" onClick={()=>{setSweepOpen(false);toolsEntry.current?.focus();}}>返回工作区</button>}
+    </header>
+    <section className="toolbar workbench-toolbar"><div className="workbench-run">      <button disabled={blockedCandidate} onClick={()=>dispatch({type:"START_SIMULATION"})}>Run</button><button disabled={blockedCandidate} onClick={()=>dispatch({type:"STEP_SIMULATION"})}>Step</button><button onClick={()=>dispatch({type:"PAUSE_SIMULATION"})}>Pause</button><button onClick={()=>dispatch({type:"RESUME_SIMULATION"})}>Resume</button><button onClick={()=>dispatch({type:"STOP_SIMULATION"})}>Stop</button><button onClick={()=>dispatch({type:"RESET_SIMULATION"})}>Reset</button>
+        <span data-testid="simulation-status" className={deployment?.status==="failed"?"warn":"pill"}>{currentStatus}</span><small role="status" aria-atomic="true">{statusCaption}{currentStatus==="paused"?" · 可单步或继续":currentStatus==="idle"&&lastDiagnosis&&deployment&&!snapshot.allocations.some(a=>a.ownerId===deployment.engineDeviceId)?" · 无本轮活动分配":""}</small>
+        {!readiness.ok&&(currentStatus==="idle"||currentStatus==="unconfigured")&&<button type="button" className="workbench-preflight" title={readiness.issue.hint} onClick={()=>showSection("diagnosis","#preflight")}>启动检查 · {readiness.issue.missing?.kind??readiness.issue.device?.name??readiness.issue.message}</button>}
+          {deployment?.status==="failed"&&<>
+          <button type="button" id="workbench-failure" onClick={()=>showSection("diagnosis","#outcome")}>当前诊断{failure?" · "+diagnosisCaption(failure.type):""}{repairTarget?" · 缺 "+exactBytes(repairTarget.shortfallBytes):""}</button>
+          {failure?.ids.length&&!lastDiagnosis?.stale?<button id="workbench-failure-device" type="button" onClick={e=>locate(repairTarget?.link??failure,e.currentTarget)}>定位故障设备</button>:null}
+          {failure&&(!lastDiagnosis?.binding.storage.length||lastDiagnosis.storageUnknown)&&<small id="workbench-failure-scope">存储未验证</small>}
+          {failure&&<button id="workbench-failure-evidence" type="button" onClick={e=>inspect({event:lastDiagnosis?.check??failure.id},e.currentTarget)}>检查依据</button>}
+          </>}
+        {deployment?.status==="ready"&&<button type="button" onClick={()=>showSection("resources","#deployment-ledger")}>查看本轮账本</button>}
+      </div><div className="workbench-applied"><small>{deployment?<>已应用 · {deployment.engine} · {appliedModel} · 上下文 {deployment.context} · 并发 {deployment.parallel} · GPU {deployment.gpuLayers} 层 · {deployment.precision.toUpperCase()}</>:"尚未配置部署"}</small>
+      {draftPending&&<button className="warn" type="button" onClick={()=>showSection("deploy","[name=context]")}>{blockedCandidate?"草稿需处理":"Run 使用已应用配置"}{candidateDraft?.context!==String(deployment?.context)?" · 草稿 "+candidateDraft?.context:""}</button>}
+      {message&&<details className="workbench-message"><summary title={message}>{message}</summary><small className="workbench-message-detail">{message}</small></details>}<span className="message workbench-announcement" role="status">{message}</span></div>
     </section>
     <SweepPanel project={project} session={configSession} visible={sweepOpen} includeTrace={includeTrace}/>
     <div className="layout" hidden={sweepOpen}>
@@ -473,38 +603,48 @@ function App(){
           <button disabled={editBlocked||!snapshot.connections.length}>断开连接</button>
         </form>
       </aside>
-      <div className="canvas" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const kind=e.dataTransfer.getData("application/x-llmlab-device");const area=e.currentTarget.getBoundingClientRect();if(Object.hasOwn(names,kind))add(kind as DeviceKind,{x:e.clientX-area.left,y:e.clientY-area.top});}}>
+      <div className="canvas" id="workbench-canvas" role="region" aria-label="虚拟拓扑" tabIndex={-1} onClickCapture={e=>{
+        const target=e.target as HTMLElement;
+        const node=target.closest<HTMLElement>(".react-flow__node[data-id]");
+        if(e.button===0&&node?.dataset.id&&!target.closest(".react-flow__handle"))selectCanvasDevice(node.dataset.id,node);
+      }} onKeyDownCapture={e=>{
+        if(e.repeat||e.nativeEvent.isComposing||(e.key!=="Enter"&&e.key!==" "))return;
+        const node=e.target as HTMLElement;
+        if(!node.matches(".react-flow__node[data-id]")||!node.dataset.id)return;
+        e.preventDefault();e.stopPropagation();selectCanvasDevice(node.dataset.id,node);
+      }} onDragOver={e=>{if(!editBlocked&&e.dataTransfer.types.includes("application/x-llmlab-device")){e.preventDefault();e.dataTransfer.dropEffect="copy";}}} onDrop={e=>{e.preventDefault();if(editBlocked)return;const kind=e.dataTransfer.getData("application/x-llmlab-device");const point=flow.current?.screenToFlowPosition({x:e.clientX,y:e.clientY});if(point&&Object.hasOwn(names,kind))add(kind as DeviceKind,point);}}>
         <ReactFlow onInit={instance=>{flow.current=instance}} key={configSession} nodes={nodes} edges={labels} minZoom={0.25} maxZoom={2} fitView nodesDraggable={!editBlocked}
-          onNodeClick={(e,n)=>{const node=(e.target as HTMLElement).closest<HTMLElement>(".react-flow__node");
-          targetOrigin.current=node;viewport.current=flow.current?.getViewport();
-          canvasOrigin.current=node?{node,id:n.id,view:viewport.current}:undefined;setSelected(n.id);setRepairing(false);setCapacityEdit(undefined);setHighlight({ids:[n.id],edges:[]});}} onNodesChange={changes=>{for(const change of changes){if(change.type==="position"&&change.position){move(change.id,change.position);}}}}
+          onNodesChange={updateCanvasNodes}
           onConnect={e=>{if(e.source&&e.target)dispatch({type:"CONNECT_DEVICES",connection:{id:crypto.randomUUID(),from:e.source,to:e.target,kind:edgeType}});}}
           onEdgesDelete={list=>{for(const edge of list)dispatch({type:"DISCONNECT_DEVICES",target:edge.id});}} nodesConnectable={!editBlocked} deleteKeyCode={null}><Background/><Controls/></ReactFlow>
       </div>
       <aside className="panel" id="inspector">
-        <DiagnosisPanel key={configSession} snapshot={snapshot} history={history} locate={locate}
+        <nav className="workbench-sections" aria-label="工作台分区">{([["device","设备"],["deploy","部署"],["diagnosis","诊断"],["resources","资源"]] as const).map(([id,label])=><button key={id} type="button" aria-controls={"workbench-"+id} aria-pressed={section===id} onClick={()=>showSection(id)}>{label}</button>)}</nav>
+        <div key={"diagnosis-section-"+configSession} className="workbench-section" id="workbench-diagnosis" data-workbench-section="diagnosis" hidden={section!=="diagnosis"} inert={section!=="diagnosis"}>
+        <h2>部署诊断</h2>
+        <DiagnosisPanel key={configSession} snapshot={snapshot} history={history} locate={locate} showResourceRules={()=>showSection("resources","[data-testid=resource-evidence] summary")}
           compareRepair={repairTarget ? ()=>{
             const next=openRepairComparison(workspace);
             if(!next){setMessage("比较不可用：无法复核原失败证据，请重新运行");return;}
             setRepairSession(next);
-            requestAnimationFrame(()=>focusControl("#repair-title"));
+            afterNavigation(()=>focusControl("#repair-title"));
           } : undefined} repairCapacity={repairTarget&&!editBlocked ? origin=>{
-          locate(repairTarget.link,origin);
+          locate(repairTarget.link,origin,"#device-config [name=size]");
           setCapacityEdit({workspace,revision:snapshot.revision,serial:repairTarget.serial,deviceId:repairTarget.deviceId});
-        } : undefined} inspect={(event,origin)=>{canvasOrigin.current=undefined;inspect({event},origin)}} connect={m=>{
+        } : undefined} inspect={(event,origin)=>{canvasOrigin.current=undefined;inspect({event},origin)}} connect={(m,origin)=>{
           const from=document.querySelector<HTMLSelectElement>("[name=sourceNode]")!,to=document.querySelector<HTMLSelectElement>("[name=targetNode]")!;
           if((from.selectedIndex>0||to.selectedIndex>0||edgeType!=="CONTAINS")&&!window.confirm("用启动检查的端点替换当前连线选择？"))return;
-          targetOrigin.current=document.activeElement as HTMLElement;viewport.current=undefined;setHighlight(undefined);setRepairing(true);
+          targetOrigin.current=origin;viewport.current=undefined;setHighlight(undefined);setRepairing(true);
           setEdgeType(m.kind);setEndpoints(m);focusControl("[name=edgeType]");
         }}/>
         {repairSession&&<RepairComparison key={configSession+":"+repairSession.serial+":"+repairSession.revision}
           session={repairSession} scene={project.active} stale={!repairCurrent(repairSession,workspace)}
-          close={()=>{setRepairSession(undefined);requestAnimationFrame(()=>focusControl(document.querySelector("#compare-repair")?"#compare-repair":"#outcome"));}}
+          close={()=>{setRepairSession(undefined);afterNavigation(()=>focusControl(document.querySelector("#compare-repair")?"#compare-repair":"#outcome"));}}
           conflict={repairConflict} submit={candidate=>{
             const result=commitRepair(repairSession,workspace,candidate,Boolean(repairConflict(candidate.change)));
             if(!result.receipt)return result.reason;
             setRepairSession(undefined);setRepairReceipt(result.receipt);setRestoreConfirm(false);
-            requestAnimationFrame(()=>focusControl("#repair-result-title"));
+            afterNavigation(()=>focusControl("#repair-result-title"));
             return null;
           }}/>}
         {activeReceipt&&<section className="diagnosis divider phase24" id="repair-result">
@@ -516,20 +656,24 @@ function App(){
               <p>{mismatch ? "预计与实际不同："+mismatch.field+" · 预计 "+String(mismatch.expected)+" · 实际 "+String(mismatch.actual) :
                 "预计与实际的已检查字节和分配一致。"}{actualRepair.scope==="memory-only"&&" 存储未验证。"}</p>
               {actualRepair.rows.filter(row=>row.range==="checked").map(row=><div key={row.pool}>{row.pool.toUpperCase()} · 实际需求 {row.required===null?"未知":exactBytes(row.required)} · 实际新增 {exactBytes(row.added)}</div>)}
-              <button type="button" onClick={()=>{const bill=document.querySelector<HTMLDetailsElement>("#check-bill");if(bill)bill.open=true;focusControl(bill?"#check-bill summary":"#prior");}}>查看运行账本</button>
+              <button id="repair-runtime-ledger" type="button" onClick={e=>{targetOrigin.current=e.currentTarget;viewport.current=undefined;showSection("resources","#deployment-ledger");}}>查看运行账本</button>
             </>}
           <div>{canRestore ? restoreConfirm ? <>
               <p>确认恢复：{repairChangeLabel(activeReceipt.selected,true)}。只恢复输入，保持空闲。</p>
               <button type="button" id="confirm-restore-repair" onClick={()=>{
                 const result=restoreRepair(activeReceipt,workspace,Boolean(repairConflict(activeReceipt.selected.change)));
-                if(result.restored){setRepairReceipt(undefined);setRestoreConfirm(false);setMessage("已恢复修复前配置，等待手动运行");focusControl(".toolbar button[aria-pressed]");}
+                if(result.restored){setRepairReceipt(undefined);setRestoreConfirm(false);setMessage("已恢复修复前配置，等待手动运行");focusControl('.workbench-top button[aria-pressed="true"]');}
                 else setMessage(result.reason);
               }}>确认恢复</button>{" "}
-              <button type="button" onClick={()=>{setRestoreConfirm(false);requestAnimationFrame(()=>focusControl("#restore-repair"));}}>取消恢复</button>
-            </> : <button id="restore-repair" type="button" onClick={()=>{setRestoreConfirm(true);requestAnimationFrame(()=>focusControl("#confirm-restore-repair"));}}>恢复修复前配置</button>
+              <button type="button" onClick={()=>{setRestoreConfirm(false);afterNavigation(()=>focusControl("#restore-repair"));}}>取消恢复</button>
+            </> : <button id="restore-repair" type="button" onClick={()=>{setRestoreConfirm(true);afterNavigation(()=>focusControl("#confirm-restore-repair"));}}>恢复修复前配置</button>
             : <p>恢复仅适用于本次修复。请先 Stop；若配置、草稿或运行已更改则不可恢复。</p>}</div>
         </section>}
-        <h2>配置</h2>
+        <FaultPanel key={"fault-panel-"+configSession} workspace={workspace} snapshot={snapshot} busy={editBlocked}/>
+        </div>
+        <div key={"device-section-"+configSession} className="workbench-section" id="workbench-device" data-workbench-section="device" hidden={section!=="device"} inert={section!=="device"}>
+        <h2>设备属性</h2>
+        {!current&&<p>在拓扑画布选中一个设备，查看或编辑属性。</p>}
         {current&&<section id="located" tabIndex={-1} data-selected={current.id}>
           <b>{names[current.kind].toLowerCase()===current.name.toLowerCase()?"":names[current.kind]+" · "}{label(current)}{current.enabled?"":"（禁用）"}</b>
           {highlight&&<><div>已定位 · {highlight.edges.map(e=>e.kind+" "+caption(tags,e.from)+" → "+caption(tags,e.to)).join(" / ")}</div><button id="back-origin" onClick={()=>back(targetOrigin)}>返回来源</button></>}
@@ -557,48 +701,66 @@ function App(){
           <div className="row"><button disabled={editBlocked}>应用设备</button><button type="button" disabled={editBlocked} onClick={()=>dispatch({type:"UPDATE_DEVICE",target:current.id,patch:{enabled:!current.enabled}})}>{current.enabled?"禁用":"启用"}</button><button type="button" disabled={editBlocked} onClick={()=>dispatch({type:"DELETE_DEVICE",target:current.id})}>删除</button></div>
           {activeCapacityRepair&&<button id="apply-capacity-retry" type="button" disabled={editBlocked||repairDraftBlocked} onClick={e=>retryWithCapacity(e.currentTarget.form)}>应用容量并重新部署</button>}
           {current.kind==="os"&&<div className="row">{(["windows","linux"] as const).map(platform=><button key={platform} type="button" disabled={editBlocked} onClick={()=>dispatch({type:"CONFIGURE_VIRTUAL_OS",target:current.id,platform,hostname:"lab",version:null})}>{platform}</button>)}
-          {(["llama.cpp","ollama","vllm","sglang"] as const).map(software=><button key={software} data-register={software} type="button" disabled={editBlocked} onClick={()=>dispatch({type:"INSTALL_VIRTUAL_SOFTWARE",target:current.id,software})}>登记 {software}</button>)}{candidateDraft&&<button type="button" onClick={()=>focusControl("[name=engine]")}>返回推理框架</button>}</div>}
+          {(["llama.cpp","ollama","vllm","sglang"] as const).map(software=><button key={software} data-register={software} type="button" disabled={editBlocked} onClick={()=>dispatch({type:"INSTALL_VIRTUAL_SOFTWARE",target:current.id,software})}>登记 {software}</button>)}{candidateDraft&&<button type="button" data-return-framework onClick={()=>showSection("deploy","[name=engine]")}>返回推理框架</button>}</div>}
         </form>}
+        </div>
+        <div key={"deploy-section-"+configSession} className="workbench-section" id="workbench-deploy" data-workbench-section="deploy" hidden={section!=="deploy"} inert={section!=="deploy"}>
+        {schedulingOrigin&&<button id="workbench-return-schedule" type="button" onClick={()=>{setSchedulingRequest(n=>n+1);setSchedulingOrigin(null);const origin=schedulingOrigin;afterNavigation(()=>{if(origin.isConnected&&!origin.closest("[hidden],[inert]")){origin.focus({preventScroll:true});origin.scrollIntoView({block:"nearest"});}});}}>返回调度实验</button>}
+        {draftPending&&<p className="warn">有未应用的部署草稿。{blockedCandidate?"请先处理框架或前缀设置。":"Run 将使用已应用配置。"}</p>}
         <form ref={deploymentForm} className="fields divider" key={formKey} onChange={e=>setCandidateDraft(readDraft(new FormData(e.currentTarget)))} onSubmit={e=>{e.preventDefault();configure(new FormData(e.currentTarget));}}>
           <h2>部署方案</h2>
           <Target snapshot={snapshot} candidates={engineDevices} name="engineDeviceId" title="引擎设备" initial={selectedEngine}/>
           <Target snapshot={snapshot} candidates={modelDevices} name="modelDeviceId" title="模型设备" initial={selectedModel}/>
           <label>推理框架<select name="engine" aria-label="推理框架" disabled={editBlocked} defaultValue={deployment?.engine??"llama.cpp"}>{frameworkCatalog.map(row=><option key={row.id} value={row.id}>{row.label}</option>)}</select></label>
           {candidateDraft&&currentPreview&&<FrameworkPanel result={currentPreview} key={configSession+":"+candidateDraft.engine} state={snapshot} draft={candidateDraft} locked={editBlocked} locateField={field=>focusControl("[name="+JSON.stringify(field)+"]")} cancel={()=>setFormField("engine",deployment?.engine??"llama.cpp")} repair={(field,value)=>{
-            if(field==="kvLayout"){const panel=document.querySelector<HTMLDetailsElement>("[data-testid=phase3-resources]");if(panel)panel.open=true;focusControl("[aria-label="+JSON.stringify("K/V 布局")+"]");}
+            if(field==="kvLayout"){showSection("resources","[aria-label="+JSON.stringify("K/V 布局")+"]");}
             else setFormField(field,value);
-          }} locate={(id,software)=>{registration.current={id,software};if(selected===id){registration.current=null;focusControl(software?"[data-register="+JSON.stringify(software)+"]":"#edit-target");}else setSelected(id);}}/>}
+          }} locate={(id,software)=>{registration.current={id,software};showSection("device",software?"[data-register="+JSON.stringify(software)+"]":"#edit-target");if(selected===id)registration.current=null;else setSelected(id);}}/>}
           <Metadata initial={deployment?.model??"gqa"} models={[...models,...snapshot.customModels]}/>
-          <ModelArchitecturePanel state={snapshot} draft={candidateDraft} preview={currentPreview}/>
           <label>上下文<input name="context" type="text" inputMode="numeric" defaultValue={deployment?.context??4096}/></label>
           <label>并发<input name="parallel" type="text" inputMode="numeric" defaultValue={deployment?.parallel??1}/></label>
+          <label>GPU 层<input name="gpuLayers" type="text" inputMode="numeric" defaultValue={deployment?.gpuLayers??32}/></label>
+          <label>精度<select name="precision" defaultValue={deployment?.precision}><option>fp16</option><option>int8</option></select></label><button disabled={editBlocked||currentPreview?.kind==="reference"||Boolean(currentPreview?.kind==="simulation"&&currentPreview.issues.length)||!snapshot.devices.some(d=>d.kind==="engine")||!snapshot.devices.some(d=>d.kind==="model")}>应用部署</button>
+          <h3 className="workbench-group">公共前缀与模型架构</h3>
           <label>公共前缀 Token 数<input name="sharedPrefixTokens" type="text" inputMode="numeric" defaultValue={deployment?.sharedPrefixTokens??0}/></label>
           <small role="status" aria-live="polite">公共前缀草稿 {candidateDraft?.sharedPrefixTokens||"空"}</small>
           {currentPreview?.kind==="reference"&&candidateDraft?.sharedPrefixTokens!=="0"&&<p role="status">当前框架仅预检，不接受公共前缀；正式设置未变。</p>}
           {(currentPreview?.kind==="simulation"&&currentPreview.issues.some(i=>i.field==="sharedPrefixTokens")||currentPreview?.kind==="reference"&&candidateDraft?.sharedPrefixTokens!=="0")&&<div className="row"><button type="button" disabled={editBlocked} onClick={()=>setFormField("sharedPrefixTokens","0")}>关闭共享</button>{candidateDraft && /^(vllm|sglang)$/.test(candidateDraft.engine) && /^\d+$/.test(candidateDraft.context) && <button type="button" disabled={editBlocked} onClick={()=>setFormField("sharedPrefixTokens",candidateDraft.context)}>将前缀改为当前上下文</button>}</div>}
-          {currentPreview?.kind==="simulation"&&<SharedPrefixPanel key={JSON.stringify([configSession,snapshot.revision,candidateDraft])} state={snapshot} result={currentPreview} locked={editBlocked} applyDraft={setFormField} inspectLedger={()=>focusControl("#deployment-ledger")}/>}
-          <label>GPU 层<input name="gpuLayers" type="text" inputMode="numeric" defaultValue={deployment?.gpuLayers??32}/></label>
-          <label>精度<select name="precision" defaultValue={deployment?.precision}><option>fp16</option><option>int8</option></select></label><button disabled={editBlocked||currentPreview?.kind==="reference"||Boolean(currentPreview?.kind==="simulation"&&currentPreview.issues.length)||!snapshot.devices.some(d=>d.kind==="engine")||!snapshot.devices.some(d=>d.kind==="model")}>应用部署</button>
+          {currentPreview?.kind==="simulation"&&<SharedPrefixPanel key={JSON.stringify([configSession,snapshot.revision,candidateDraft])} state={snapshot} result={currentPreview} locked={editBlocked} applyDraft={setFormField} inspectLedger={()=>showSection("resources","#deployment-ledger")}/>}
+          <ModelArchitecturePanel state={snapshot} draft={candidateDraft} preview={currentPreview}/>
         </form>
-        <form className="fields divider" onSubmit={e=>{e.preventDefault();try {const metadata=JSON.parse(String(new FormData(e.currentTarget).get("modelJson")));dispatch({type:"REGISTER_MODEL",metadata});}catch(problem){setMessage(errorText(problem));}}}>
+        <form key={"metadata-"+configSession} className="fields divider" onSubmit={e=>{e.preventDefault();try {const metadata=JSON.parse(String(new FormData(e.currentTarget).get("modelJson")));dispatch({type:"REGISTER_MODEL",metadata});}catch(problem){setMessage(errorText(problem));}}}>
           <label>登记本地模型元数据<textarea name="modelJson" maxLength={8192} rows={3} placeholder="粘贴本地 JSON；不读取权重"/></label><button disabled={editBlocked}>登记模型</button>
         </form>
         <ConfigEditor key={"config-editor-"+configSession} workspace={workspace} snapshot={snapshot} busy={editBlocked}/>
-        <FaultPanel key={"fault-panel-"+configSession} workspace={workspace} snapshot={snapshot} busy={editBlocked}/>
+        </div>
+        <div key={"resources-section-"+configSession} className="workbench-section" id="workbench-resources" data-workbench-section="resources" hidden={section!=="resources"} inert={section!=="resources"}>
+        <div className="resources divider" id="deployment-ledger" tabIndex={-1} data-gpu-allocated={snapshot.allocations.filter(a=>snapshot.devices.some(d=>d.id===a.deviceId&&d.kind==="gpu")).reduce((n,a)=>n+a.allocatedBytes,0)}><h2>资源账本</h2>{snapshot.devices.filter(d=>d.capacityBytes!==undefined).map(d=><div key={d.id}>{label(d)}: {bytes(snapshot.allocations.filter(a=>a.deviceId===d.id).reduce((n,a)=>n+a.allocatedBytes,0))} / {bytes(d.capacityBytes??0)}</div>)}{deployment?.status === "ready" && !deployment.events.at(-1)?.after.capacity?.storage && <small>已建模内存项通过，存储未验证</small>}<small>理论估算；吞吐和真实运行时开销未知</small></div>
+        {targetOrigin.current?.id==="repair-runtime-ledger"&&<button type="button" onClick={()=>back(targetOrigin)}>返回本次修复</button>}
+        {currentRun&&<section className="divider" aria-label="本轮资源核对" data-run-ledger={currentRun.serial}>
+          <h3>运行 {currentRun.serial} · 资源核对</h3>
+          <p>{currentRun.status==="failed"?"模拟失败，未提交本轮分配":"模拟就绪，以下为本轮实际新增分配"}</p>
+          {currentRun.accounts.map(account=><div key={account.pool} data-run-pool={account.pool}>
+            <b>{account.pool.toUpperCase()}</b>{account.device&&<> · {account.device.name}</>}
+            {account.result?<p>检查需求 {exactBytes(account.result.requiredBytes)} · 检查可用 {exactBytes(account.result.availableBytes)}</p>:<p>{poolStatus(account,currentRun.storageUnknown)}，无法确认需求和检查可用量。</p>}
+            <p>本轮实际新增 {exactBytes(account.added)}</p>
+          </div>)}
+        </section>}
+        <h3 className="workbench-group">估算与对照</h3>
         <ComparisonPanel key={"comparison-"+configSession} project={project}/>
         <ResourcePanel key={"resource-"+configSession} snapshot={snapshot}/>
         <Phase3ResourcePanel key={"phase3-"+configSession} workspace={workspace} snapshot={snapshot} busy={editBlocked}/>
         <TeachingManifest key={"manifest-"+configSession} value={scene.teachingManifest} freeze={editBlocked} onSave={saveExercise}/>
-        <div className="resources divider" id="deployment-ledger" tabIndex={-1} data-gpu-allocated={snapshot.allocations.filter(a=>snapshot.devices.some(d=>d.id===a.deviceId&&d.kind==="gpu")).reduce((n,a)=>n+a.allocatedBytes,0)}><h2>资源账本</h2>{snapshot.devices.filter(d=>d.capacityBytes!==undefined).map(d=><div key={d.id}>{label(d)}: {bytes(snapshot.allocations.filter(a=>a.deviceId===d.id).reduce((n,a)=>n+a.allocatedBytes,0))} / {bytes(d.capacityBytes??0)}</div>)}{deployment?.status === "ready" && !deployment.events.at(-1)?.after.capacity?.storage && <small>已建模内存项通过，存储未验证</small>}<small>理论估算；吞吐和真实运行时开销未知</small></div>
+        </div>
       </aside>
       <WorkspaceSplitter axis="x" className="split-palette" label="调整设备库宽度" controls="device-palette" variable="--palette-user" min={100} max={size=>size*.32}/>
       <WorkspaceSplitter axis="x" className="split-inspector" label="调整配置面板宽度" controls="inspector" variable="--inspector-user" direction={-1} min={200} max={size=>size*.45}/>
     </div>
     <div className="scheduling-slot" id="scheduling-slot" hidden={sweepOpen}>
       <WorkspaceSplitter axis="y" className="split-scheduling" label="调整调度面板高度" controls="scheduling-slot" variable="--scheduling-user" direction={-1} outer min={112} max={size=>size*.63}/>
-      <RequestSchedulingPanel key={"scheduling-"+configSession+":"+project.active} snapshot={snapshot} draftPending={draftPending} workspace={project.projectId} scene={project.active} returnToDeployment={()=>focusControl("[name=engine]")}/>
+      <RequestSchedulingPanel key={"scheduling-"+configSession+":"+project.active} snapshot={snapshot} draftPending={draftPending} workspace={project.projectId} scene={project.active} openRequest={schedulingRequest} returnToDeployment={origin=>{setSchedulingOrigin(origin);showSection("deploy","[name=engine]");}}/>
     </div>
-    <div className="foot" id="workspace-foot"><section className="panel" id="workspace-shell"><h2>Deployment Shell</h2><Console workspace={workspace}/></section>
+    <div className="foot" id="workspace-foot"><section className="panel" id="workspace-shell"><h2 tabIndex={-1}>Deployment Shell</h2><Console workspace={workspace}/></section>
       <TimelinePanel request={request?.epoch===epoch?request:undefined} locate={locate} back={()=>back(eventOrigin)} key={"timeline-"+configSession+"-"+epoch} scene={scene} snapshot={snapshot}/>
       <WorkspaceSplitter axis="x" className="split-shell" label="调整 Shell 与事件区宽度" controls="workspace-shell" variable="--shell-user" min={190} max={size=>size-190}/>
       <WorkspaceSplitter axis="y" className="split-foot" label="调整 Shell 与事件区高度" controls="workspace-foot" variable="--foot-user" direction={-1} outer min={105} max={size=>size*.44}/>
