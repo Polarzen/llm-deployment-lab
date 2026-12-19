@@ -84,7 +84,11 @@ async function main() {
     const row=named(recordName);
     await tabTo(row,"新记录行");
     key("Tab",["shift"]);
-    assert.notEqual(await run("document.activeElement.textContent.trim()"),recordName);
+    // Input delivery and Chromium focus updates are asynchronous on Windows.
+    // Require a different in-document control before sending the forward Tab.
+    await until(`document.hasFocus() && document.activeElement !== document.body
+      && document.activeElement !== (${row}) && document.activeElement.matches(":focus-visible")`,
+      "Shift+Tab moves to a different visible focus target");
     const before=await run("document.activeElement.textContent.trim()");
     key("Tab");await until("document.activeElement===("+row+")","Shift+Tab followed by Tab returns to row");
     key("Space");
