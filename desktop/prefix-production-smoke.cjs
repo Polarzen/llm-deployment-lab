@@ -82,19 +82,28 @@ async function main() {
     async function engineeringKey(label) {
       // Bring the production page forward after a native file modal or restart.
       await cdp("Page.bringToFront");
+      // A closed Win32 picker can leave the WebContents temporarily inactive
+      // on a hosted desktop. Route CDP keyboard input to this test page; this
+      // changes no element focus, visibility, or application/renderer state.
+      await cdp("Emulation.setFocusEmulationEnabled",{enabled:true});
+      await js("(()=>{window.__p25KeyEvents=[];if(window.__p25KeyProbe)return;window.__p25KeyProbe=true;for(const name of ['keydown','keyup','click'])document.addEventListener(name,e=>{if(!window.__p25KeyEvents)return;const t=e.target;window.__p25KeyEvents.push([name,e.key,t?.id||t?.getAttribute?.('aria-controls')||t?.tagName,document.hasFocus()]);if(window.__p25KeyEvents.length>20)window.__p25KeyEvents.shift();},true)})()");
       const focus=[];
       const sendKey=async (name,code)=>{
         const key=name==="Space"?" ":name;
-        const modifiers={key,code:name,windowsVirtualKeyCode:code,nativeVirtualKeyCode:code};
-        await cdp("Input.dispatchKeyEvent",{type:"rawKeyDown",...modifiers});
-        if(name==="Space")await cdp("Input.dispatchKeyEvent",{type:"char",...modifiers,text:" ",unmodifiedText:" "});
-        await cdp("Input.dispatchKeyEvent",{type:"keyUp",...modifiers});
+        const event={key,code:name,windowsVirtualKeyCode:code,nativeVirtualKeyCode:code};
+        await cdp("Input.dispatchKeyEvent",{type:"rawKeyDown",...event});
+        const text=name==="Space"?" ":name==="Enter"?"\r":"";
+        if(text)await cdp("Input.dispatchKeyEvent",{type:"char",...event,text,unmodifiedText:text});
+        await cdp("Input.dispatchKeyEvent",{type:"keyUp",...event});
       };
-      async function navigate(expression){
+      async function navigate(expression,activation="Space"){
         for(let i=0;i<160;i++){
           const target=await js("(()=>{const a=document.activeElement;return {reached:a==="+expression+",label:a?.id||a?.name||a?.getAttribute('aria-label')||a?.innerText?.trim()?.slice(0,40)||a?.tagName};})()");
           focus.push(target.label);
-          if(target.reached){await sendKey("Space",32);return;}
+          if(target.reached){
+            await wait(()=>js("document.hasFocus()&&document.activeElement==="+expression),"focused control before "+activation+" for "+label);
+            await sendKey(activation,activation==="Enter"?13:32);return;
+          }
           await sendKey("Tab",9);
         }
         throw new Error("Cannot reach engineering command by keyboard: "+label);
@@ -102,8 +111,9 @@ async function main() {
       const menu="document.querySelector('[aria-controls=workbench-files]')";
       let count=1;
       if(await js("document.getElementById('workbench-files').hidden")){
-        await navigate(menu);
-        await wait(()=>js("!document.getElementById('workbench-files').hidden"),"file menu by keyboard");
+        await navigate(menu,"Enter");
+        try{await wait(()=>js("!document.getElementById('workbench-files').hidden"),"file menu by keyboard");}
+        catch(error){console.error(JSON.stringify({label,focus,actual:await js("({focused:document.hasFocus(),active:document.activeElement?.outerHTML?.slice(0,200),expanded:document.querySelector('[aria-controls=workbench-files]')?.getAttribute('aria-expanded'),events:window.__p25KeyEvents})")}));throw error;}
         count++;
       }
       const item="Array.from(document.querySelectorAll('#workbench-files button')).find(e=>!e.disabled&&e.getClientRects().length&&e.textContent.trim()==="+JSON.stringify(label)+")";
@@ -140,7 +150,7 @@ async function main() {
         console.log(label, status.stdout.trim());
         if(workbench)await wait(()=>js("document.querySelector('[aria-controls=workbench-files]')?.getAttribute('aria-busy')==='false'"),"file operation finished: "+label);
       } catch(e) {
-        console.log(JSON.stringify({label,pid,nativeError:[e.stdout,e.stderr,e.signal,e.code].filter(Boolean).join(' ').slice(0,3500),renderer:await js('document.querySelector(".message")?.innerText').catch(()=>null)}));
+        console.log(JSON.stringify({label,pid,nativeError:[e.message,e.stdout,e.stderr,e.signal,e.code].filter(Boolean).join(' ').slice(0,3500),renderer:await js('document.querySelector(".message")?.innerText').catch(()=>null)}));
         throw new Error(label+' native dialog failed');
       }
     }
@@ -201,7 +211,8 @@ async function main() {
       await wait(()=>confirmations.some(c=>c.message.startsWith("从冻结的 A 恢复 B")&&!c.accepted),"explicit cancel restore B");
       assert.equal(await field("context"),"8192");
       await input("context",4500); await button("应用部署"); await button("Run"); await status("ready"); await button("Stop"); await status("idle");
-      const beforeGraph=await graph(); await dialog("保存 / 另存为");
+      const beforeGraph=await wait(async()=>{const encoded=await graph();const state=JSON.parse(encoded);return state.nodes.length===7&&state.edges.length===6&&state.nodes.every(([,position])=>position.includes("translate"))?encoded:null;},"seven positioned nodes and six directed edges before saving").catch(async error=>{console.error(JSON.stringify({beforeSave:JSON.parse(await graph()),layout:await js("({page:document.visibilityState,viewport:document.querySelector('.react-flow__viewport')?.outerHTML?.slice(0,300),renderedEdgeWrappers:document.querySelectorAll('.react-flow__edge').length,handles:Array.from(document.querySelectorAll('.react-flow__handle')).map(h=>[h.dataset.nodeid,h.style.display,h.getBoundingClientRect().width])})")}));throw error;});
+      await dialog("保存 / 另存为");
       const bytes=await wait(async()=>{try{return await fs.readFile(file,"utf8");}catch(error){if(error.code==="ENOENT")return null;throw error;}},"saved workbench project");
       const project=JSON.parse(bytes); assert.equal(project.a.workspace.deployment.context,4096); assert.equal(project.b.workspace.deployment.context,4500);
       const stableState=()=>js("JSON.stringify({revision:document.querySelector('.diagnosis')?.dataset.revision, applied:document.querySelector('.workbench-applied > small')?.textContent, ledger:document.querySelector('#deployment-ledger')?.textContent, events:document.querySelector('.events')?.textContent, history:document.querySelector('#history-list')?.textContent})");
@@ -224,7 +235,7 @@ async function main() {
       await wait(async()=>(await scene())==="B","reopened active B");
       await wait(async()=>(await field("context"))==="4500","reopened B");
       await status("idle");
-      await wait(async()=>(await graph())===beforeGraph,"all reopened node positions and six directed edges are rendered");
+      await wait(async()=>(await graph())===beforeGraph,"all reopened node positions and six directed edges are rendered").catch(async error=>{console.error(JSON.stringify({expectedGraph:JSON.parse(beforeGraph),actualGraph:JSON.parse(await graph())}));throw error;});
       assert.equal(await js("!!document.querySelector('#repair-comparison,#repair-result,#outcome')"),false);
       await shot("reopened","[name=context]","p25-production-");
       await button("Run");await status("ready");
@@ -253,7 +264,8 @@ async function main() {
           assert(path&&path.activationCount<=2,label+" "+method+" reaches the original UI within two activations");
         }
       }
-      await fs.writeFile(path.join(out,"phase25-production.json"),JSON.stringify({entry:"npm.cmd run desktop",pids:[firstPid,pid],nativeDialogs:true,identicalAfterNavigation:true,invalidImportPreservedDraft:true,cancelOpenAndSave:true,runningAndPausedSceneSwitchRefused:true,stoppedATickLeavesFailedBUnchanged:true,delayedBLocatorLeavesFrozenAFocusUnchanged:true,contextA:4096,contextB:4500,gpuBytes:8589824000,graph:JSON.parse(beforeGraph),engineeringPaths,confirmations},null,2));
+      const {stdout:revision}=await exec("git",["rev-parse","HEAD"]);
+      await fs.writeFile(path.join(out,"phase25-production.json"),JSON.stringify({sha:revision.trim(),entry:"npm.cmd run desktop",pids:[firstPid,pid],nativeDialogs:true,identicalAfterNavigation:true,invalidImportPreservedDraft:true,cancelOpenAndSave:true,runningAndPausedSceneSwitchRefused:true,stoppedATickLeavesFailedBUnchanged:true,delayedBLocatorLeavesFrozenAFocusUnchanged:true,contextA:4096,contextB:4500,gpuBytes:8589824000,graph:JSON.parse(beforeGraph),engineeringPaths,confirmations},null,2));
       return;
     }
     if (repairing) {

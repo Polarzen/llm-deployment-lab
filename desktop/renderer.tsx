@@ -13,7 +13,7 @@ import {Identity,Target,Links,Metadata,caption,full} from "./identity.tsx";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { DiagnosisPanel, CurrentLedger, diagnosisCaption, focusControl,type Link } from "./diagnosis-panel.tsx";
-import { Background, Controls, MarkerType, type ReactFlowInstance, ReactFlow } from "@xyflow/react";
+import { Background, Controls, MarkerType, type NodeChange, type ReactFlowInstance, ReactFlow } from "@xyflow/react";
 import { Terminal } from "@xterm/xterm";
 import "@xyflow/react/dist/style.css";
 import "@xterm/xterm/css/xterm.css";
@@ -186,6 +186,7 @@ function App(){
   const [message,setMessage]=useState("");
   const [includeTrace,setIncludeTrace]=useState(false);
   const [configSession,setConfigSession]=useState(0);
+  const [nodeMeasurements,setNodeMeasurements]=useState(new Map<string,{width:number;height:number}>());
   const [sweepOpen,setSweepOpen]=useState(false);
   const [section,setSection]=useState<"device"|"deploy"|"diagnosis"|"resources">("deploy");
   const [toolsOpen,setToolsOpen]=useState(false);
@@ -350,6 +351,7 @@ function App(){
     ++navigationTicket.current;
     sectionScroll.current.clear();
     setSchedulingOrigin(null);
+    setNodeMeasurements(new Map());
     setSamplingOpen(false);setToolsOpen(false);setFilesOpen(false);setSection("deploy");
     setRepairSession(undefined);setRepairReceipt(undefined);setRestoreConfirm(false);
     liveWorkspace.current=activeScene(next).workspace;
@@ -377,6 +379,24 @@ function App(){
   function copyA() {
     if(!replacementQuestion(project.b?"从冻结的 A 恢复 B？B 当前配置和运行记录会被替换。":"冻结 A 并复制 B？",Boolean(project.b)))return;
     try{replace(copyBaseline(project));}catch(error){setMessage(errorText(error));}
+  }
+  function updateCanvasNodes(changes:NodeChange[]){
+    if(liveWorkspace.current!==workspace)return;
+    const dimensions=changes.filter(change=>change.type==="dimensions"&&change.dimensions!==undefined);
+    // Controlled React Flow nodes must retain their real measured dimensions.
+    // Otherwise a simulation rerender can discard handle geometry and hide edges.
+    if(dimensions.length)setNodeMeasurements(old=>{
+      if(liveWorkspace.current!==workspace)return old;
+      let next=old;
+      for(const {id,dimensions:size} of dimensions){
+        const previous=old.get(id);
+        if(!size||size.width<=0||size.height<=0||(previous?.width===size.width&&previous.height===size.height))continue;
+        if(next===old)next=new Map(old);
+        next.set(id,size);
+      }
+      return next;
+    });
+    for(const change of changes)if(change.type==="position"&&change.position)move(change.id,change.position);
   }
   function move(id:string, point:Position){
     if(editBlocked)return;
@@ -513,7 +533,7 @@ function App(){
     dispatch({type:"CONFIGURE_DEPLOYMENT",raw,settings:checked.settings},snapshot.revision);
   }
   const defaults:Record<string,Position>={host:{x:205,y:0},engine:{x:668,y:0},cpu:{x:0,y:220},gpu:{x:166,y:270},ram:{x:332,y:220},os:{x:498,y:270},model:{x:710,y:220}};
-  const nodes=snapshot.devices.map((d,i)=>({id:d.id,data:{label:<span data-role={d.kind} data-caption={names[d.kind].toLowerCase()===d.name.toLowerCase()?undefined:names[d.kind]}>{label(d)}{d.enabled?"":"（禁用）"}</span>},type:"default",position:positions.get(d.id)??(snapshot.devices.find(o=>o.kind===d.kind)===d?defaults[d.kind]:undefined)??{x:(i%4)*180,y:390+Math.floor(i/4)*100},selected:d.id===selected,className:highlight?.ids.includes(d.id)?"located":""}));
+  const nodes=snapshot.devices.map((d,i)=>({id:d.id,data:{label:<span data-role={d.kind} data-caption={names[d.kind].toLowerCase()===d.name.toLowerCase()?undefined:names[d.kind]}>{label(d)}{d.enabled?"":"（禁用）"}</span>},type:"default",measured:nodeMeasurements.get(d.id),position:positions.get(d.id)??(snapshot.devices.find(o=>o.kind===d.kind)===d?defaults[d.kind]:undefined)??{x:(i%4)*180,y:390+Math.floor(i/4)*100},selected:d.id===selected,className:highlight?.ids.includes(d.id)?"located":""}));
   const labels=snapshot.connections.map(e=>{
     const active=highlight?.edges.some(a=>a.id===e.id&&a.from===e.from&&a.to===e.to&&a.kind===e.kind);
     const color=active?"#ffcc6c":"#8ab8db";
@@ -583,7 +603,7 @@ function App(){
         e.preventDefault();e.stopPropagation();selectCanvasDevice(node.dataset.id,node);
       }} onDragOver={e=>{if(!editBlocked&&e.dataTransfer.types.includes("application/x-llmlab-device")){e.preventDefault();e.dataTransfer.dropEffect="copy";}}} onDrop={e=>{e.preventDefault();if(editBlocked)return;const kind=e.dataTransfer.getData("application/x-llmlab-device");const point=flow.current?.screenToFlowPosition({x:e.clientX,y:e.clientY});if(point&&Object.hasOwn(names,kind))add(kind as DeviceKind,point);}}>
         <ReactFlow onInit={instance=>{flow.current=instance}} key={configSession} nodes={nodes} edges={labels} minZoom={0.25} maxZoom={2} fitView nodesDraggable={!editBlocked}
-          onNodeClick={(e,n)=>selectCanvasDevice(n.id,(e.target as HTMLElement).closest<HTMLElement>(".react-flow__node"))} onNodesChange={changes=>{for(const change of changes){if(change.type==="position"&&change.position){move(change.id,change.position);}}}}
+          onNodeClick={(e,n)=>selectCanvasDevice(n.id,(e.target as HTMLElement).closest<HTMLElement>(".react-flow__node"))} onNodesChange={updateCanvasNodes}
           onConnect={e=>{if(e.source&&e.target)dispatch({type:"CONNECT_DEVICES",connection:{id:crypto.randomUUID(),from:e.source,to:e.target,kind:edgeType}});}}
           onEdgesDelete={list=>{for(const edge of list)dispatch({type:"DISCONNECT_DEVICES",target:edge.id});}} nodesConnectable={!editBlocked} deleteKeyCode={null}><Background/><Controls/></ReactFlow>
       </div>

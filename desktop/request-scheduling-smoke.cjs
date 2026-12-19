@@ -481,7 +481,13 @@ module.exports = async ({win,content,profile,js,el,all,until,get,val,text,key,fo
   await edit("[name=context]",16384);
   await edit("[name=parallel]",1);
   await change("应用部署");
-  await named("重新读取部署");
+  const refresh=all("button")+".find(e=>e.textContent.trim()==='重新读取部署'&&e.getClientRects().length)";
+  const refreshPoint=await js("(()=>{const b="+refresh+";b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return b.contains(document.elementFromPoint(x,y))?{x,y}:null})()");
+  assert(refreshPoint,"visible scheduling refresh at the edited deployment");
+  const zoom=content.getZoomFactor(),x=Math.round(refreshPoint.x*zoom),y=Math.round(refreshPoint.y*zoom);
+  content.sendInputEvent({type:"mouseMove",x,y});
+  for(const type of ["mouseDown","mouseUp"])content.sendInputEvent({type,x,y,button:"left",clickCount:1});
+  await until(el("[data-testid=schedule-source]")+"?.textContent.includes('16384 Token / 1 并发') && !"+el("[data-testid=schedule-compare]")+".disabled","updated scheduling source: 16384 tokens, concurrency 1").catch(async error=>{console.error(JSON.stringify(await js("({source:"+el("[data-testid=schedule-source]")+"?.textContent,problem:"+el("[data-testid=request-scheduling] [role=status]")+"?.textContent,context:"+el("[name=context]")+"?.value,parallel:"+el("[name=parallel]")+"?.value,applicationMessage:"+el(".message")+"?.textContent})")));throw error;});
   await choose(mode,"prefill");
   await edit(tokenBudget,1);
   const identities=await js(all(editor+" tbody th")+".map(x=>x.textContent)");

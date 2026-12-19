@@ -175,7 +175,8 @@ async function run() {
       "const ring=e.id==='located'?c.outlineStyle==='solid'&&parseFloat(c.outlineWidth)>=2:e.matches(':focus-visible');" +
       "return ring&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth})()";
     await until(condition, "visible keyboard focus: " + s);
-    return js(condition);
+    // Use the observed visible-focus sample, not a second check racing scroll.
+    return true;
   }
   async function tabTo(s) {
     await reveal(s);
@@ -760,7 +761,9 @@ async function run() {
     assert((await text("#repair-comparison")).includes("19,509,248 B"));
     assert.equal(await revision(),restoredRevision);
     await clickKey("#repair-review");
+    await focusIs('#repair-confirm');
     await clickKey('#repair-comparison button[id=repair-confirm] + button');
+    await focusIs('#repair-review');
     const back='[id="repair-comparison"] > button';
     await clickKey(back);
     await focusIs("#compare-repair");
