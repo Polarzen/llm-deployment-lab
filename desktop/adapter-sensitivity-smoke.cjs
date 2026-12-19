@@ -453,7 +453,7 @@ async function run() {
     await expectAttr(target,"aria-pressed",true);
     await expectAttr(panel+" [data-sensitivity-scope]","data-sensitivity-scope",kind);
   };
-  const startSequence = async () => {
+  const startSequence = async ({ reenterByKeyboard = false } = {}) => {
     try {
       // This legacy fixture can be above the scroll viewport after restoring
       // the narrow adapter panel. Focus it and send a real Space activation.
@@ -472,7 +472,12 @@ async function run() {
     assert.equal(await tally(),7);
     await expectAttr(tx("toggle"),"aria-expanded",false);
     assert(!await shown(panel), "No analysis from a previous sequence/process may open automatically");
-    await click(tx("toggle"));
+    // Re-entering after the modal and narrow layout have been restored can
+    // shift the pointer target as the scroll container settles. Use the real
+    // focused button activation for this route, preserving pointer coverage
+    // on the initial route and the exact expanded-state assertions on both.
+    if (reenterByKeyboard) await press(tx("toggle"));
+    else await click(tx("toggle"));
     await expectAttr(tx("toggle"),"aria-expanded",true);
     await until(el(unknown)+" && "+el(scratch),"Phase 10 controls mounted");
     assert.equal(await checked(unknown),true);
@@ -480,7 +485,8 @@ async function run() {
     await expectAttr(sx("toggle"),"aria-expanded",false);
     assert(!await shown(chart));
     await expectNoPreview();
-    await click(sx("toggle"));
+    if (reenterByKeyboard) await press(sx("toggle"));
+    else await click(sx("toggle"));
     await expectAttr(sx("toggle"),"aria-expanded",true);
     await expectAttr(scope("full"),"aria-pressed",true);
   };
@@ -798,7 +804,7 @@ async function run() {
   // Leave an active local preview and custom value at normal-process shutdown.
   // The same-profile restart must nonetheless start at the original defaults.
   await click("#open-adapter");
-  await startSequence();
+  await startSequence({ reenterByKeyboard:true });
   await pick(6);
   await chooseScope("adjacent");
   await press(unknown);
