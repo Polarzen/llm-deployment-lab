@@ -54,6 +54,8 @@ async function run() {
   assert.equal(await js("window.open('https://example.invalid') === null"),true);
   assert.equal(await js("fetch('https://example.invalid').then(()=>false,()=>true)"),true);
   assert.equal(await js("JSON.stringify(Object.keys(window.projectFiles).sort())"),'["open","save"]');
+  assert.equal(await js("JSON.stringify(Object.keys(window.schedulingClose))"),'["setDirty"]');
+  assert.equal(await js("(()=>{try{window.schedulingClose.setDirty('false');return false}catch(error){return error.message.includes('Invalid scheduling dirty flag')}})()"),true);
   await click("Run");
   await until(status("ready"));
   await capture("01-ready.png");

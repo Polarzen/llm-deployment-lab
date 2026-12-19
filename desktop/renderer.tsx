@@ -1,3 +1,4 @@
+import type { SchedulingRecord } from "../src/scheduling-record.ts";
 import { canRestoreRepair, commitRepair, compareRepairEvidence, openRepairComparison, repairCurrent, repairRunEvidence, restoreRepair, type RepairChange, type RepairReceipt, type RepairSession } from "../src/deployment-repair.ts";
 import { RepairComparison, repairChangeLabel } from "./repair-comparison.tsx";
 import { capacityRepairTarget, poolStatus } from "../src/deployment-diagnosis.ts";
@@ -37,11 +38,11 @@ import { resolveDeployment } from "../src/deployment-binding.ts";
 import { workspaceModels as models } from "../src/model-registry.ts";
 import { createReferenceWorkspace } from "../src/reference-workspace.ts";
 import type { Position } from "../src/project-file.ts";
-import { activeScene, copyBaseline, decodeExperiment, encodeExperiment, switchScene, type Experiment, type ScenarioId } from "../src/experiment.ts";
+import { activeScene, copyBaseline, decodeExperiment, encodeExperiment, projectWriteSchema, switchScene, type Experiment, type ScenarioId } from "../src/experiment.ts";
 import { type Action, type ConnectionKind, type DeviceKind, Workspace } from "../src/workspace.ts";
 import { WorkspaceShell } from "../src/workspace-shell.ts";
 
-declare global { interface Window { projectFiles: {open():Promise<string|null>;save(text:string):Promise<string|null>}; } }
+declare global { interface Window { schedulingClose: {setDirty(dirty:boolean):void};projectFiles: {open():Promise<string|null>;save(text:string):Promise<string|null>}; } }
 type Input<T = Action> = T extends Action ? Omit<T,"id"|"source"|"expectedRevision"> : never;
 const names: Record<DeviceKind,string> = {host:"虚拟主机",cpu:"CPU",gpu:"GPU",ram:"RAM",storage:"存储",os:"操作系统",backend:"后端",engine:"引擎",model:"模型",endpoint:"虚拟端点",client:"客户端","request-generator":"请求发生器"};
 const edges: ConnectionKind[] = ["CONTAINS","ATTACHED_TO","RUNS_ON","USES","LOADS","EXPOSES","CONNECTS_TO"];
@@ -164,6 +165,11 @@ function ConfigEditor({workspace, snapshot, busy}: {
 
 function App(){
   const [project,setProject]=useState(()=>initial(true));
+  const [savedScheduling,setSavedScheduling]=useState("[]");
+  const schedulingSignature=JSON.stringify(project.schedulingRecords??[]);
+  const schedulingDirty=schedulingSignature!==savedScheduling;
+  React.useLayoutEffect(()=>{window.schedulingClose.setDirty(schedulingDirty);},[schedulingDirty]);
+
   const [revision,setRevision]=useState(0);
   const flow=useRef<ReactFlowInstance|null>(null);
   const targetOrigin=useRef<HTMLElement|null>(null);
@@ -192,6 +198,7 @@ function App(){
   const [toolsOpen,setToolsOpen]=useState(false);
   const [filesOpen,setFilesOpen]=useState(false);
   const [schedulingRequest,setSchedulingRequest]=useState(0);
+  const [savedExperimentsRequest,showSavedExperiments]=useState(0);
   const [schedulingOrigin,setSchedulingOrigin]=useState<HTMLElement|null>(null);
   const toolsEntry=useRef<HTMLButtonElement>(null);
   const filesEntry=useRef<HTMLButtonElement>(null);
@@ -353,7 +360,8 @@ function App(){
     },260);
     return ()=>clearTimeout(timer);
   },[workspace,deployment?.status,revision]);
-  function replace(next:typeof project){
+  function replace(next:typeof project,preserveSchedulingEdits=false){
+    if(!preserveSchedulingEdits)setSavedScheduling(JSON.stringify(next.schedulingRecords??[]));
     ++fileTicket.current;
     ++navigationTicket.current;
     sectionScroll.current.clear();
@@ -375,17 +383,20 @@ function App(){
     if(fault){const f=new FormData(fault);const input=[f.get("faultKind"),f.get("faultId"),f.get("faultTarget"),f.get("faultParameter")??""];if(JSON.stringify(input)!==fault.dataset.faultDraft)pending.push("故障计划");}
     return pending;
   }
-  function replacementQuestion(action:string,always=false){
+  function replacementQuestion(action:string,always=false,replaceProject=false){
     const pending=pendingEdits();
-    return (!always&&!pending.length)||window.confirm(action+(pending.length?" 以下未应用编辑不会保存："+pending.join("、")+"。":""));
+    const unsaved=replaceProject&&schedulingDirty;
+    return (!always&&!pending.length&&!unsaved)||window.confirm(action+
+      (pending.length?" 以下未应用编辑不会保存："+pending.join("、")+"。":"")+
+      (unsaved?" 调度实验改动尚未写入工程文件。":""));
   }
   function changeScene(id:ScenarioId) {
     if (id===project.active) return;
-    try{const next=switchScene(project,id);if(replacementQuestion("要切换场景吗？"))replace(next);}catch(error){setMessage(errorText(error));}
+    try{const next=switchScene(project,id);if(replacementQuestion("要切换场景吗？"))replace(next,true);}catch(error){setMessage(errorText(error));}
   }
   function copyA() {
     if(!replacementQuestion(project.b?"从冻结的 A 恢复 B？B 当前配置和运行记录会被替换。":"冻结 A 并复制 B？",Boolean(project.b)))return;
-    try{replace(copyBaseline(project));}catch(error){setMessage(errorText(error));}
+    try{replace(copyBaseline(project),true);}catch(error){setMessage(errorText(error));}
   }
   function updateCanvasNodes(changes:NodeChange[]){
     if(liveWorkspace.current!==workspace)return;
@@ -428,6 +439,11 @@ function App(){
       return {...old,[old.active==="B"?"b":"a"]:{...activeScene(old),teachingManifest}};
     });
   }
+  function updateScheduling(records:readonly SchedulingRecord[]){
+    const next={...project,schedulingRecords:records};
+    encodeExperiment(next,false);
+    setProject(next);
+  }
   async function save(){
     if(filing.current)return;
     filing.current=true;setFileBusy(true);
@@ -437,8 +453,10 @@ function App(){
       const result=await window.projectFiles.save(text);
       if(ticket!==fileTicket.current||liveWorkspace.current!==workspace)return;
       if(result){
-        const sourceSchema=JSON.parse(text).schemaVersion as 2|3|4|5|6;
-        setProject(old=>activeScene(old).workspace===workspace?{...old,sourceSchema}:old);
+        setSavedScheduling(schedulingSignature);
+        const sourceSchema=projectWriteSchema(project,includeTrace);
+        const fileSchema=project.schedulingRecords?.length?7 as const:undefined;
+        setProject(old=>activeScene(old).workspace===workspace?{...old,sourceSchema,fileSchema}:old);
       }
       if(result)setMessage(`已保存 ${result}`);
     } catch(e){if(ticket===fileTicket.current&&liveWorkspace.current===workspace)setMessage(errorText(e));}
@@ -452,7 +470,7 @@ function App(){
       const text=await window.projectFiles.open();
       if(text===null||ticket!==fileTicket.current||liveWorkspace.current!==workspace)return;
       const opened=decodeExperiment(text);
-      if(!replacementQuestion("打开工程并替换当前工作区？"))return;
+      if(!replacementQuestion("打开工程并替换当前工作区？",false,true))return;
       replace(opened);setIncludeTrace(Boolean(opened.a.importedTrace||opened.b?.importedTrace));
     }catch(e){if(ticket===fileTicket.current&&liveWorkspace.current===workspace)setMessage(errorText(e));}
     finally{filing.current=false;setFileBusy(false);}
@@ -560,7 +578,7 @@ function App(){
   return <>{adapterOpen&&<AdapterPanel onClose={()=>{restoreAdapterFocus.current=true;setAdapterOpen(false);}}/>}{samplingOpen&&<SamplingPanel onClose={()=>{restoreSamplingFocus.current=true;setSamplingOpen(false);}}/>}{reviewOpen&&<ReportReviewPanel onClose={()=>{restoreReviewFocus.current=true;setReviewOpen(false);}}/>}<main className={reviewOpen||samplingOpen||adapterOpen?"app-review-hidden":sweepOpen?"sweep-mode":undefined} inert={reviewOpen||samplingOpen||adapterOpen}>
     <header className="top workbench-top"><nav className="workbench-skip" aria-label="跳转到工作台区域">{!sweepOpen&&<><button type="button" onClick={()=>focusControl("#workbench-canvas")}>跳到拓扑</button><button type="button" onClick={()=>focusControl(".workbench-sections [aria-pressed=true]")}>跳到当前分区</button><button type="button" onClick={()=>focusControl("#workspace-shell h2")}>跳到 Shell</button><button type="button" onClick={()=>focusControl("[data-testid=timeline] h2")}>跳到事件</button></>}</nav><h1>LLM Deployment Lab</h1><span className="pill">Simulation</span>
       <input value={project.name} maxLength={120} aria-label="项目名称" title={project.name} onChange={e=>setProject({...project,name:e.target.value})}/>
-      <div className="workbench-popover" onKeyDown={e=>{if(e.key==="Escape"&&!e.nativeEvent.isComposing&&filesOpen){e.stopPropagation();setFilesOpen(false);filesEntry.current?.focus();}}}><button type="button" ref={filesEntry} aria-expanded={filesOpen} aria-controls="workbench-files" aria-busy={fileBusy} onClick={()=>{setToolsOpen(false);setFilesOpen(!filesOpen);}}>工程</button><div id="workbench-files" className="workbench-popup" hidden={!filesOpen} onClick={e=>{if((e.target as HTMLElement).closest("button")){setFilesOpen(false);filesEntry.current?.focus();}}}><button onClick={()=>{if(replacementQuestion("新建实验并替换当前工作区？",true)){setIncludeTrace(false);replace(initial(false));}}}>新建</button><button onClick={()=>{if(replacementQuestion("加载参考实验并替换当前工作区？",true)){setIncludeTrace(false);replace(initial(true));}}}>参考实验</button><button onClick={open} disabled={fileBusy}>打开</button><label><input type="checkbox" aria-label="保存时附带轨迹" checked={includeTrace} onChange={e=>setIncludeTrace(e.target.checked)}/>保存时附带轨迹</label><button onClick={save} disabled={fileBusy}>保存 / 另存为</button></div></div>
+      <div className="workbench-popover" onKeyDown={e=>{if(e.key==="Escape"&&!e.nativeEvent.isComposing&&filesOpen){e.stopPropagation();setFilesOpen(false);filesEntry.current?.focus();}}}><button type="button" ref={filesEntry} aria-expanded={filesOpen} aria-controls="workbench-files" aria-busy={fileBusy} onClick={()=>{setToolsOpen(false);setFilesOpen(!filesOpen);}}>工程</button><div id="workbench-files" className="workbench-popup" hidden={!filesOpen} onClick={e=>{if((e.target as HTMLElement).closest("button")){setFilesOpen(false);filesEntry.current?.focus();}}}><button onClick={()=>{if(replacementQuestion("新建实验并替换当前工作区？",true,true)){setIncludeTrace(false);replace(initial(false));}}}>新建</button><button onClick={()=>{if(replacementQuestion("加载参考实验并替换当前工作区？",true,true)){setIncludeTrace(false);replace(initial(true));}}}>参考实验</button><button onClick={open} disabled={fileBusy}>打开</button><label><input type="checkbox" aria-label="保存时附带轨迹" checked={includeTrace} onChange={e=>setIncludeTrace(e.target.checked)}/>保存时附带轨迹</label><button onClick={save} disabled={fileBusy}>保存 / 另存为</button>{schedulingDirty&&<small role="status">调度实验有改动，尚未写入工程文件。</small>}</div></div>
       <button aria-pressed={project.active==="A"} onClick={()=>changeScene("A")}>场景 A</button><button aria-pressed={project.active==="B"} disabled={!project.b} onClick={()=>changeScene("B")}>场景 B</button>
       <button onClick={copyA}>{project.b?"恢复 B":"冻结 A 并复制 B"}</button><span data-testid="scenario-active">{project.active}{workspace.inputsFrozen?" · 冻结":""}</span>
       <div className="workbench-popover" onKeyDown={e=>{if(e.key==="Escape"&&!e.nativeEvent.isComposing&&toolsOpen){e.stopPropagation();setToolsOpen(false);toolsEntry.current?.focus();}}}><button type="button" ref={toolsEntry} aria-expanded={toolsOpen} aria-controls="workbench-tools" onClick={()=>{setFilesOpen(false);setToolsOpen(!toolsOpen);}}>实验工具</button><div id="workbench-tools" className="workbench-popup" hidden={!toolsOpen} onClick={e=>{if((e.target as HTMLElement).closest("button")){setToolsOpen(false);toolsEntry.current?.focus();}}}>      <button data-testid="toggle-review" aria-describedby="tool-review-hint" disabled={reviewBlocked} onClick={()=>setReviewOpen(true)} title="打开已有实验报告进行只读比较">报告复核 · Simulation</button>
@@ -570,6 +588,7 @@ function App(){
       <button id="open-adapter" ref={adapterEntry} aria-describedby="tool-adapter-hint" disabled={adapterBlocked} onClick={()=>setAdapterOpen(true)} title="估算合成 LoRA / QLoRA 微调资源">微调资源 · Simulation</button>
       <small id="tool-adapter-hint">使用合成配置估算 LoRA / QLoRA 资源。{adapterBlocked&&" "+toolBlockReason}</small>
       <button data-testid="toggle-sweep" aria-describedby="tool-sweep-hint" aria-expanded={sweepOpen} onClick={()=>setSweepOpen(v=>!v)} title="以当前场景构建离线单变量对照">{sweepOpen?"返回工作区":"批量实验 · Simulation"}</button>
+      <button type="button" data-testid="open-saved-experiments" disabled={sweepOpen} onClick={()=>showSavedExperiments(n=>n+1)}>已保存实验</button>
       <small id="tool-sweep-hint">{sweepOpen?"返回时取消尚未完成的批量实验。":"读取当前工程场景，构建离线单变量对照。"}</small>
 </div></div>
       {sweepOpen&&<button type="button" onClick={()=>{setSweepOpen(false);toolsEntry.current?.focus();}}>返回工作区</button>}
@@ -758,7 +777,9 @@ function App(){
     </div>
     <div className="scheduling-slot" id="scheduling-slot" hidden={sweepOpen}>
       <WorkspaceSplitter axis="y" className="split-scheduling" label="调整调度面板高度" controls="scheduling-slot" variable="--scheduling-user" direction={-1} outer min={112} max={size=>size*.63}/>
-      <RequestSchedulingPanel key={"scheduling-"+configSession+":"+project.active} snapshot={snapshot} draftPending={draftPending} workspace={project.projectId} scene={project.active} openRequest={schedulingRequest} returnToDeployment={origin=>{setSchedulingOrigin(origin);showSection("deploy","[name=engine]");}}/>
+      {schedulingDirty&&<p data-testid="scheduling-dirty" role="status">调度实验有改动，尚未写入文件。使用「工程 → 保存 / 另存为」。</p>}
+      {Boolean(project.schedulingRecords?.length)&&<p data-testid="scheduling-file-version">附带实验将写为工程 v7，旧客户端无法打开；可用另存为保留旧文件。{project.fileSchema===7?" 当前已打开或保存的文件为 v7。":""}</p>}
+      <RequestSchedulingPanel records={project.schedulingRecords??[]} schedulingDirty={schedulingDirty} updateRecords={updateScheduling} key={"scheduling-"+configSession+":"+project.active} snapshot={snapshot} draftPending={draftPending} workspace={project.projectId} scene={project.active} openRequest={schedulingRequest} historyRequest={savedExperimentsRequest} returnToDeployment={origin=>{setSchedulingOrigin(origin);showSection("deploy","[name=engine]");}}/>
     </div>
     <div className="foot" id="workspace-foot"><section className="panel" id="workspace-shell"><h2 tabIndex={-1}>Deployment Shell</h2><Console workspace={workspace}/></section>
       <TimelinePanel request={request?.epoch===epoch?request:undefined} locate={locate} back={()=>back(eventOrigin)} key={"timeline-"+configSession+"-"+epoch} scene={scene} snapshot={snapshot}/>

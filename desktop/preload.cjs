@@ -1,4 +1,11 @@
 const { contextBridge, ipcRenderer } = require("electron");
+contextBridge.exposeInMainWorld("schedulingClose", Object.freeze({
+  setDirty: (dirty) => {
+    if (typeof dirty !== "boolean") throw new TypeError("Invalid scheduling dirty flag");
+    if (ipcRenderer.sendSync("project:scheduling-dirty", dirty) !== true)
+      throw new Error("Scheduling close guard did not accept the flag");
+  },
+}));
 contextBridge.exposeInMainWorld("projectFiles", Object.freeze({
   open: () => ipcRenderer.invoke("project:open"),
   save: (content) => {

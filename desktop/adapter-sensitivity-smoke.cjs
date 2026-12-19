@@ -174,17 +174,27 @@ async function run() {
   async function activateExpression(expression) {
     await revealWorkbenchControl(js,view,expression);
     await until(expression + "?.getClientRects().length && !" + expression + ".disabled");
-    await js("void " + expression + ".scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})");
+    win.focus();
+    view.focus();
+    const scrollToControl = "void (("+expression+")?.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}))";
+    await js(scrollToControl);
     // After opening the workbench or moving focus, the first layout can still
     // be changing. Wait for a genuinely hittable control, then click once.
     const geometry = "(()=>{const e=" + expression + ";if(!e||e.disabled)return null;const r=e.getBoundingClientRect();const x=Math.floor((Math.max(r.left,0)+Math.min(r.right,innerWidth))/2);const y=Math.floor((Math.max(r.top,0)+Math.min(r.bottom,innerHeight))/2);const hit=document.elementFromPoint(x,y);return {point:e.contains(hit)?[x,y]:null,rect:r.toJSON(),hit:hit&&[hit.tagName,hit.id,hit.getAttribute('data-action')],viewport:[innerWidth,innerHeight]}})()";
-    try { await until(geometry+"?.point","clickable "+expression); }
-    catch (error) { console.error("Pointer target diagnostics", expression, await js(geometry)); throw error; }
-    const point = (await js(geometry))?.point;
-    assert(point, "Control moved immediately before click: " + expression);
+    let point;
+    for (let i=0;i<160;i++) {
+      point=(await js(geometry))?.point;
+      if(point) break;
+      // Details panels and the scratch controls can reflow after focus.
+      // Re-center the live target, then require a real DOM hit before input.
+      await js(scrollToControl);
+      await sleep(35);
+    }
+    if(!point){
+      console.error("Pointer target diagnostics", expression, await js(geometry));
+      throw Error("Expected UI state: clickable "+expression);
+    }
     const [x,y] = point;
-    win.focus();
-    view.focus();
     view.sendInputEvent({ type: "mouseMove", x, y });
     for (const type of ["mouseDown", "mouseUp"])
       view.sendInputEvent({ type, button: "left", clickCount: 1, x, y });
@@ -453,7 +463,7 @@ async function run() {
     await expectAttr(target,"aria-pressed",true);
     await expectAttr(panel+" [data-sensitivity-scope]","data-sensitivity-scope",kind);
   };
-  const startSequence = async () => {
+  const startSequence = async ({ reenterByKeyboard = false } = {}) => {
     try {
       // This legacy fixture can be above the scroll viewport after restoring
       // the narrow adapter panel. Focus it and send a real Space activation.
@@ -472,7 +482,12 @@ async function run() {
     assert.equal(await tally(),7);
     await expectAttr(tx("toggle"),"aria-expanded",false);
     assert(!await shown(panel), "No analysis from a previous sequence/process may open automatically");
-    await click(tx("toggle"));
+    // Re-entering after the modal and narrow layout have been restored can
+    // shift the pointer target as the scroll container settles. Use the real
+    // focused button activation for this route, preserving pointer coverage
+    // on the initial route and the exact expanded-state assertions on both.
+    if (reenterByKeyboard) await press(tx("toggle"));
+    else await click(tx("toggle"));
     await expectAttr(tx("toggle"),"aria-expanded",true);
     await until(el(unknown)+" && "+el(scratch),"Phase 10 controls mounted");
     assert.equal(await checked(unknown),true);
@@ -480,7 +495,8 @@ async function run() {
     await expectAttr(sx("toggle"),"aria-expanded",false);
     assert(!await shown(chart));
     await expectNoPreview();
-    await click(sx("toggle"));
+    if (reenterByKeyboard) await press(sx("toggle"));
+    else await click(sx("toggle"));
     await expectAttr(sx("toggle"),"aria-expanded",true);
     await expectAttr(scope("full"),"aria-pressed",true);
   };
@@ -576,7 +592,10 @@ async function run() {
   await click(tx("scratch-example"));
   await expectScratch("320",false);
   assert.equal(await value(scratch),"320");
-  await previewControl(sx("current"),320);
+  // On a fresh process the restored panel can leave the current mark
+  // below its scroll viewport after the scratch row reflows. Activate the
+  // same control with a real Space event; the first process still clicks it.
+  await previewControl(sx("current"),320,restart);
   out.local320 = await readPreview("local",320);
   assert.equal(out.local320["release-first"].maximum.peakBytes,7980195840);
   assert.equal(out.local320["allocate-first"].maximum.peakBytes,8091344896);
@@ -798,7 +817,7 @@ async function run() {
   // Leave an active local preview and custom value at normal-process shutdown.
   // The same-profile restart must nonetheless start at the original defaults.
   await click("#open-adapter");
-  await startSequence();
+  await startSequence({ reenterByKeyboard:true });
   await pick(6);
   await chooseScope("adjacent");
   await press(unknown);

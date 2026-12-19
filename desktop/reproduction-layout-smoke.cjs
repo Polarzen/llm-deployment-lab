@@ -1,0 +1,221 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs/promises");
+const { mkdtempSync } = require("node:fs");
+const { tmpdir } = require("node:os");
+const path = require("node:path");
+const { app, dialog, screen } = require("electron");
+const { start } = require("./main.cjs");
+
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+const out = path.resolve("dist/desktop-smoke");
+async function main() {
+  assert.equal(process.platform, "win32");
+  app.setPath("userData", mkdtempSync(path.join(tmpdir(), "llmlab-p26-layout-")));
+  app.commandLine.appendSwitch("disable-renderer-backgrounding");
+  app.commandLine.appendSwitch("disable-features", "CalculateNativeWinOcclusion");
+  app.disableHardwareAcceleration();
+  const win = await start({ offline:true });
+  const wc = win.webContents;
+  const run = script => wc.executeJavaScript(script);
+  const q = selector => `document.querySelector(${JSON.stringify(selector)})`;
+  const tid = id => q(`[data-testid="${id}"]`);
+  const named = name => `[...document.querySelectorAll("button")].find(e=>!e.disabled&&e.getClientRects().length&&e.textContent.trim()===${JSON.stringify(name)})`;
+  async function until(expression,label) {
+    for (let i=0;i<150;i++) {
+      if(await run(`Boolean(${expression})`))return;
+      await pause(30);
+    }
+    const context=await run(`(()=>{const panel=${tid("request-scheduling")};
+      return {focus:document.activeElement?.textContent?.trim().slice(0,80),requests:panel?.dataset.experimentRequests,
+        alerts:[...panel?.querySelectorAll('[role="alert"]')??[]].map(node=>node.textContent)};})()`);
+    throw new Error("Did not reach: "+label+" "+JSON.stringify(context));
+  }
+  function key(keyCode,modifiers=[]) {
+    for(const type of ["keyDown","keyUp"])wc.sendInputEvent({type,keyCode,modifiers});
+  }
+  function click(expression) { return run(`void (${expression})?.click()`); }
+  async function setInput(name,value) {
+    const expr=q(`[name="${name}"]`);
+    await run(`(()=>{const e=${expr},isSelect=e instanceof HTMLSelectElement;const proto=isSelect?HTMLSelectElement.prototype:HTMLInputElement.prototype;
+      Object.getOwnPropertyDescriptor(proto,"value").set.call(e,${JSON.stringify(String(value))});
+      e.dispatchEvent(new Event(isSelect?"change":"input",{bubbles:true}));})()`);
+  }
+  const keys=[];
+  async function tabTo(expression,label) {
+    for(let i=0;i<250;i++) {
+      if(await run(`document.activeElement===(${expression})`)){
+        assert(await run("document.activeElement.matches(':focus-visible')"),"visible focus for "+label);
+        keys.push({label,tabs:i});return;
+      }
+      key("Tab");await pause(9);
+    }
+    throw new Error("Unreachable via Tab: "+label);
+  }
+  async function activate(expression,label,activation="Space") {
+    await tabTo(expression,label);key(activation);keys.at(-1).activation=activation;
+  }
+  async function setup() {
+    await click(q("[aria-controls=workbench-deploy]"));
+    await setInput("engine","sglang");
+    await click(named("定位登记操作系统"));await click(named("登记 sglang"));await click(named("返回推理框架"));
+    await setInput("model","lab:moe-mla-4b");await setInput("context",8192);
+    await setInput("parallel",2);await setInput("sharedPrefixTokens",384);
+    await click(named("应用部署"));
+    await until(tid("shared-prefix-summary")+'?.dataset.prefix==="384"',"applied offline fixture");
+  }
+  try {
+    await fs.mkdir(out,{recursive:true});await setup();
+    win.focus();wc.focus();
+    const scheduling=tid("request-scheduling"), list=tid("schedule-records");
+    await activate(scheduling+"?.querySelector('summary')","请求调度入口","Enter");
+    await until(scheduling+"?.open","scheduling opens by keyboard");
+    await activate(tid("schedule-sample"),"载入四请求示例");
+    await until(scheduling+'?.dataset.experimentRequests==="4"',"four rows by keyboard");
+    await activate(tid("schedule-compare"),"比较调度");
+    await until(tid("scheduling-result"),"current comparison");
+    await activate(tid("schedule-save-record"),"打开实验保存表单");
+    const recordName="键盘验收 · 中文输入";
+    await tabTo(q('[aria-label="实验名称"]'),"实验名称输入");
+    // Chromium text insertion verifies Unicode handling, not an OS-level IME.
+    await wc.insertText(recordName);
+    await until(q('[aria-label="实验名称"]')+"?.value==="+JSON.stringify(recordName),"Unicode name");
+    await activate(named("收录到工程"),"收录到工程");
+    await until(list+"?.innerText.includes("+JSON.stringify(recordName)+")","saved record appears");
+    const row=named(recordName);
+    await tabTo(row,"新记录行");
+    key("Tab",["shift"]);
+    // Input delivery and Chromium focus updates are asynchronous on Windows.
+    // Require a different in-document control before sending the forward Tab.
+    await until(`document.hasFocus() && document.activeElement !== document.body
+      && document.activeElement !== (${row}) && document.activeElement.matches(":focus-visible")`,
+      "Shift+Tab moves to a different visible focus target");
+    const before=await run("document.activeElement.textContent.trim()");
+    key("Tab");await until("document.activeElement===("+row+")","Shift+Tab followed by Tab returns to row");
+    key("Space");
+    await activate(tid("schedule-reproduce"),"按原条件复算");
+    await until(tid("schedule-record-review")+'?.innerText.includes("已复核一致")',"review evidence");
+    await activate(tid("schedule-load-record"),"载入到当前场景");
+    await until("document.activeElement==="+tid("schedule-load-confirm"),"preview focus");
+    key("Escape");
+    await until("document.activeElement==="+tid("schedule-load-record"),"cancel restores focus");
+    assert(await run("Boolean("+tid("scheduling-result")+")"),"cancel preserves active result");
+    const sizes=[];
+    for(const [width,height,zoom] of [[1380,900,1],[1040,760,1],[1040,760,1.25],[960,680,1]]){
+      win.setSize(width,height);wc.setZoomFactor(zoom);
+      await until("Math.abs(innerWidth-"+win.getContentSize()[0]/zoom+")<=2","viewport convergence");
+      await run("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))");
+      const rowSize={requested:[width,height],window:win.getBounds(),content:win.getContentBounds(),
+        displayScale:screen.getDisplayMatching(win.getBounds()).scaleFactor,zoom:wc.getZoomFactor()};
+      rowSize.page=await run(`(()=>{const list=${list}, root=document.documentElement;
+        return {viewport:[innerWidth,innerHeight],documentWidth:root.scrollWidth,archiveWidth:list.getBoundingClientRect().width,
+          recordCount:list.querySelectorAll("li > button").length, localScroll:${scheduling}.scrollHeight>${scheduling}.clientHeight,
+          queueWidth:document.querySelector('[aria-label="编辑请求表"]').clientWidth};})()`);
+      assert.deepEqual([rowSize.window.width,rowSize.window.height],[width,height]);
+      assert(rowSize.page.documentWidth<=rowSize.page.viewport[0]+1,"root does not overflow");
+      assert(rowSize.page.archiveWidth>0&&rowSize.page.recordCount===1&&rowSize.page.queueWidth>0,"list and queue exist");
+      await run(`${list}.scrollIntoView({block:"start"})`);
+      const file=path.join(out,`p26-layout-${width}x${height}-${Math.round(zoom*100)}.png`);
+      await fs.writeFile(file,(await wc.capturePage()).toPNG());sizes.push(rowSize);
+    }
+    // Full renderer -> preload -> IPC -> Windows filesystem; only the
+    // picker selection is controlled to force a deterministic write failure.
+    win.setSize(1380,900);wc.setZoomFactor(1);
+    const block=path.join(app.getPath("userData"),"blocked.llmlab");
+    await fs.mkdir(block);
+    const marker=path.join(block,"original.txt");
+    await fs.writeFile(marker,"original data");
+    const originalPicker=dialog.showSaveDialog;
+    const fileMenu=q("[aria-controls=workbench-files]");
+    const fileBusy=fileMenu+"?.getAttribute('aria-busy')";
+    const dirty=tid("scheduling-dirty");
+    const review=tid("schedule-record-review");
+    const selectedBefore=await run(review+"?.textContent");
+    const originalList=await run(list+".textContent");
+    // Make the current queue observably different, then verify that the
+    // confirmed load replaces only the experiment inputs and never runs it.
+    await click(q('[aria-label="删除 D"]'));
+    await until(scheduling+'?.dataset.experimentRequests==="3"',"temporarily remove the fourth request");
+    await click(tid("schedule-compare"));
+    await until(tid("scheduling-result"),"changed queue has a comparison");
+    const sourceBefore=await run(tid("schedule-source")+"?.textContent");
+    await click(tid("schedule-load-record"));
+    await until(tid("schedule-load-confirm"),"reopened load preview");
+    await click(named("确认载入"));
+    await until(scheduling+'?.dataset.experimentRequests==="4" && !'+tid("scheduling-result"),"record inputs loaded without running");
+    assert.equal(await run(tid("schedule-source")+"?.textContent"),sourceBefore);
+    assert.equal(await run(review+"?.textContent"),selectedBefore);
+    assert.equal(await run(list+".textContent"),originalList);
+    assert(await run("document.activeElement==="+tid("schedule-load-record")),"confirmed load returns focus");
+    await click(tid("schedule-compare"));
+    await until(tid("scheduling-result"),"loaded inputs compare only after explicit action");
+    const save=async()=>{
+      if(await run(fileMenu+"?.getAttribute('aria-expanded')")!=="true")await click(fileMenu);
+      await click(named("保存 / 另存为"));
+    };
+    let saveFailedPreserved=false, staleSavePreserved=false;
+    try {
+      assert(await run("Boolean("+dirty+")"),"record starts with unpersisted edits");
+      dialog.showSaveDialog=async()=>({canceled:false,filePath:block});
+      await save();
+      await until(fileBusy+"==='false' && "+q(".workbench-announcement")+"?.textContent.includes('previous file was not replaced')","failed filesystem write is shown");
+      assert(await run("Boolean("+dirty+")"),"failed save must not clear the dirty state");
+      assert.equal(await run(review+"?.textContent"),selectedBefore);
+      assert.equal(await run(list+".textContent"),originalList);
+      assert.equal(await fs.readFile(marker,"utf8"),"original data");
+      assert.equal((await fs.readdir(app.getPath("userData"))).some(name=>/^\.llmlab-.*\.tmp$/.test(name)),false);
+      saveFailedPreserved=true;
+
+      const dest=path.join(app.getPath("userData"),"delayed.llmlab");
+      let completeSelection;
+      dialog.showSaveDialog=()=>new Promise(resolve=>{completeSelection=resolve;});
+      await save();
+      await until(fileBusy+"==='true'","save still pending");
+      for(let i=0;!completeSelection&&i<80;i++)await pause(25);
+      assert(completeSelection,"the existing file picker must have been reached");
+      await click(named("重命名"));
+      const rename=q('form[aria-label="重命名记录"] input');
+      await run(`(()=>{const e=${rename};Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(e,"保存期间改名");
+        e.dispatchEvent(new Event("input",{bubbles:true}));})()`);
+      await click(named("确认改名"));
+      await until(list+"?.innerText.includes('保存期间改名')","edit after save start");
+      completeSelection({canceled:false,filePath:dest});
+      await until(fileBusy+"==='false' && "+q(".workbench-announcement")+"?.textContent.includes('已保存')","earlier snapshot written");
+      assert.equal(JSON.parse(await fs.readFile(dest,"utf8")).scheduling.records[0].name,recordName);
+      assert(await run("Boolean("+dirty+") && "+list+"?.innerText.includes('保存期间改名')"),"earlier save response cannot clear later edits");
+      staleSavePreserved=true;
+    } finally { dialog.showSaveDialog=originalPicker; }
+    // Keep the real IPC and filesystem read; delay only the picker result
+    // until the active scene has changed. An obsolete result must not even ask
+    // to replace the newly selected workspace.
+    const originalOpenPicker=dialog.showOpenDialog;
+    try {
+      await click(named("冻结 A 并复制 B"));
+      const scenario=tid("scenario-active");
+      await until(scenario+"?.textContent.startsWith('B')","copied B is active");
+      let finishOpen;
+      dialog.showOpenDialog=()=>new Promise(resolve=>{finishOpen=resolve;});
+      if(await run(fileMenu+"?.getAttribute('aria-expanded')")!=="true")await click(fileMenu);
+      await click(named("打开"));
+      for(let i=0;!finishOpen&&i<80;i++)await pause(25);
+      assert(finishOpen,"native project picker was reached");
+      await click(named("场景 A"));
+      await until(scenario+"?.textContent.startsWith('A')","switched to frozen A while opening");
+      // Return a cloneable primitive from executeJavaScript, not the
+      // function value assigned to window.confirm.
+      await run("void (()=>{window.__unexpectedReplacementPrompts=0;window.confirm=()=>{window.__unexpectedReplacementPrompts++;return true;};})()");
+      const pathBefore=await fs.readFile(path.join(app.getPath("userData"),"delayed.llmlab"));
+      finishOpen({canceled:false,filePaths:[path.join(app.getPath("userData"),"delayed.llmlab")]});
+      await until(fileBusy+"==='false'","obsolete file open completed");
+      assert.equal(await run("window.__unexpectedReplacementPrompts"),0);
+      assert(await run(scenario+"?.textContent.startsWith('A')"),"obsolete file must not replace active A");
+      assert(await run("Boolean("+dirty+")"),"scene switch and obsolete open must preserve unsaved record");
+      assert.deepEqual(await fs.readFile(path.join(app.getPath("userData"),"delayed.llmlab")),pathBefore);
+    } finally { dialog.showOpenDialog=originalOpenPicker; }
+    await fs.writeFile(path.join(out,"phase26-layout.json"),JSON.stringify({
+      process:process.pid,platform:process.platform,sizes,tabNavigation:keys,shiftTabPrevious:before,
+      keyboardCancelRestoredFocus:true,confirmedLoadPreservedSource:true,saveFailedPreserved,staleSavePreserved,staleOpenPreserved:true,unicodeInsertion:true,osImeExercised:false,
+    },null,2));
+    console.log("Phase 26 Windows layout and keyboard PASS");
+  } finally {win.destroy();}
+}
+main().then(()=>app.exit(0),error=>{console.error(error);app.exit(1);});
