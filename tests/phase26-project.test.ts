@@ -6,6 +6,7 @@ import { decodeExperiment, type Experiment, encodeExperiment } from "../src/expe
 import { inferenceRules } from "../src/inference-frameworks.ts";
 import { prefillReference, prefixReuseReference } from "../src/prefill-scheduling.ts";
 import { readReviewReport } from "../src/report-review.ts";
+import { phase3ResourceRules } from "../src/resource-evidence.ts";
 import { referenceRequests, schedulingSource } from "../src/request-scheduling.ts";
 import { readSchedulingInput } from "../src/scheduling-evidence.ts";
 import {
@@ -14,7 +15,6 @@ import {
   schedulingRecordName,
 } from "../src/scheduling-record.ts";
 import { captureSchedulingFacts } from "../src/scheduling-source.ts";
-import { phase3ResourceRules } from "../src/resource-evidence.ts";
 import { readSweepPlan } from "../src/sweep-plan.ts";
 import { sweepReportJson } from "../src/sweep-report.ts";
 import { bindSweep } from "../src/sweep-run.ts";
@@ -363,13 +363,14 @@ test("P26-11: plan envelopes follow the base project schema, never the v7 wrappe
       () => readSweepPlan(JSON.stringify({ ...candidate, projectSchema: version === 4 ? 5 : 6 })),
       /version:/,
     );
-    if (projectSchema !== 6)
+    if (projectSchema !== 6) {
       assert.throws(() => bindSweep(project, JSON.stringify(candidate), 0), /schema/i);
-    else
+    } else {
       assert.throws(
         () => readSweepPlan(JSON.stringify({ ...candidate, projectSchema: 7 })),
         /projectSchema:/,
       );
+    }
   }
 });
 
