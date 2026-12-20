@@ -201,6 +201,7 @@ export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,op
   const reproduceButton=useRef<HTMLButtonElement>(null),loadButton=useRef<HTMLButtonElement>(null),loadConfirmation=useRef<HTMLElement>(null);
   const [historyStep,setHistoryStep]=useState(0),[historySelected,setHistorySelected]=useState(""),[historyPhase,setHistoryPhase]=useState<KvObservation>("start");
   const historyButton=useRef<HTMLButtonElement>(null),saveButton=useRef<HTMLButtonElement>(null);
+  const renameButton=useRef<HTMLButtonElement>(null);
   const recordButtons=useRef(new Map<string,HTMLButtonElement>());
   const lastHistoryRequest=useRef(historyRequest);
   useEffect(()=>{
@@ -277,6 +278,11 @@ export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,op
       updateRecords([...records,created]);setSaveName(null);setHistoryOpen(true);setRecordId(created.id);
       requestAnimationFrame(()=>recordButtons.current.get(created.id)?.focus());
     });
+  }
+  function finishRename(){
+    setRename(null);
+    setHistoryError("");
+    renameButton.current?.focus();
   }
   function remove(row:SchedulingRecord){
     if(!window.confirm(`删除实验「${row.name}」？`))return;
@@ -386,7 +392,7 @@ export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,op
     {historyError&&<p role="alert">{historyError}</p>}
     {historyOpen&&<section data-testid="schedule-records" tabIndex={-1} onKeyDown={e=>{
       if(e.key==="Escape"&&!e.nativeEvent.isComposing){
-        if(pendingLoad)cancelLoad();else if(rename!==null)setRename(null);else if(review){setReviewClosed(true);reproduceButton.current?.focus();}else{setHistoryOpen(false);historyButton.current?.focus();}
+        if(pendingLoad)cancelLoad();else if(rename!==null)finishRename();else if(review){setReviewClosed(true);reproduceButton.current?.focus();}else{setHistoryOpen(false);historyButton.current?.focus();}
       }
     }}>
       <h3>工程中的调度实验</h3>
@@ -404,13 +410,13 @@ export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,op
         <details><summary>文件中的预期值（不代表已复核）</summary><pre className="schedule-scroll" tabIndex={0}>{JSON.stringify(record.expected,null,2)}</pre></details>
         <div className="row"><button type="button" data-testid="schedule-reproduce" ref={reproduceButton} onClick={()=>inspect(record)}>按原条件复算</button>
           <button type="button" data-testid="schedule-load-record" ref={loadButton} onClick={()=>previewLoad(record)}>载入到当前场景</button>
-          <button type="button" onClick={()=>setRename(record.name)}>重命名</button>
+          <button type="button" ref={renameButton} onClick={()=>{setHistoryError("");setRename(record.name);}}>重命名</button>
           <button type="button" onClick={()=>remove(record)}>删除记录</button></div>
         {rename!==null&&<form aria-label="重命名记录" onSubmit={e=>{e.preventDefault();reportHistory(()=>{
           const name=schedulingRecordName(rename);
           if(records.some(row=>row.id!==record.id&&row.name===name))throw new Error("同名实验已存在，请改名。");
-          updateRecords(records.map(row=>row.id===record.id?{...row,name}:row));setRename(null);
-        });}}><label>新名称 <input autoFocus value={rename} onChange={e=>setRename(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&e.nativeEvent.isComposing)e.preventDefault();}}/></label><button>确认改名</button><button type="button" onClick={()=>setRename(null)}>取消</button></form>}
+          updateRecords(records.map(row=>row.id===record.id?{...row,name}:row));finishRename();
+        });}}><label>新名称 <input autoFocus value={rename} onChange={e=>setRename(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&e.nativeEvent.isComposing)e.preventDefault();}}/></label><button>确认改名</button><button type="button" onClick={finishRename}>取消</button></form>}
         {pendingLoad&&<section data-testid="schedule-load-confirm" ref={loadConfirmation} tabIndex={-1}>
           <h5>历史来源与当前已应用来源 · 场景 {scene}</h5>
           <p>确认后只替换调度输入；旧比较清除，必须重新点「比较调度」。未应用的部署草稿不会修改。</p>
