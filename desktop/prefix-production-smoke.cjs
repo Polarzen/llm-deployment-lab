@@ -286,8 +286,11 @@ async function main() {
       assert.deepEqual(await canvasCard(g1),["17","32","不足"]);
       await shot("16-16-failed",'[aria-label="本轮逐卡检查与实际新增"]',"p27-production-");
       const cardSelector='[data-card-ledger='+JSON.stringify(g1)+']';
-      const diagnosisSummary='document.querySelector('+JSON.stringify('#workbench-diagnosis '+cardSelector+' summary')+')';
-      const resourceOrigin='document.querySelector('+JSON.stringify('#workbench-diagnosis '+cardSelector+' [data-card-resource]')+')';
+      // The history and current diagnosis deliberately render the same stable GPU IDs.
+      // Use the current run's ledger, not the first matching row in a collapsed history comparison.
+      const liveDiagnosis='#workbench-diagnosis .gpu-card-ledger[aria-label="本轮逐卡检查与实际新增"] '+cardSelector;
+      const diagnosisSummary='document.querySelector('+JSON.stringify(liveDiagnosis+' > summary')+')';
+      const resourceOrigin='document.querySelector('+JSON.stringify(liveDiagnosis+' [data-card-resource]')+')';
       await reveal(diagnosisSummary);
       if(!await js(diagnosisSummary+'.parentElement.open'))await keyboard(diagnosisSummary,"Space");
       await keyboard(resourceOrigin);

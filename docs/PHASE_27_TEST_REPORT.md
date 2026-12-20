@@ -6,6 +6,8 @@ Windows 首轮选卡失败。第二轮定位到选中 GPU 后未填层数、预�
 
 [第四轮实窗 CI 50643220134](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50643220134) 发现画布组件 v13 的事件是 Changeset 而不是数组，尺寸回调因此抛异常；并发现显式单卡勾选后草稿未成功提交。候选改为读取类型化画布事件，并由状态控制表单中持久的分片值。布局脚本使用真实 Electron 的按键分发，按 Enter 后必须验证顺序确实变化。
 
+[第五轮实窗 CI 50643729272](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50643729272) 中，Windows 布局／按键矩阵通过；生产窗口已跑完 M01，并验证 M02 的 GPU 缺口和画布层段。继续检查焦点时，测试先匹配了隐藏的历史账本；历史与本轮账本复用同一设备 ID。改为只在本轮账本选取目标，资源定位和返回仍须实际复验。
+
 - 基线公共测试：315 通过。修复空层数草稿后的候选本地公共测试：327 通过；Ubuntu 作业 156266181936 通过。记录与提交绑定，不替代后续提交的双平台检查。
 - 新专项代码：`tests/gpu-sharding.test.ts`，公开例子 `npm run example:phase27`。
 - Windows 候选自动化：`npm run desktop:smoke:gpu-sharding-production`，包含原生保存、进程退出、重开及重放，结果只在实际运行后认定。
