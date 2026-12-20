@@ -390,6 +390,8 @@ function App(){
       (pending.length?" 以下未应用编辑不会保存："+pending.join("、")+"。":"")+
       (unsaved?" 调度实验改动尚未写入工程文件。":""));
   }
+  const latestReplacementQuestion=useRef(replacementQuestion);
+  React.useLayoutEffect(()=>{latestReplacementQuestion.current=replacementQuestion;});
   function changeScene(id:ScenarioId) {
     if (id===project.active) return;
     try{const next=switchScene(project,id);if(replacementQuestion("要切换场景吗？"))replace(next,true);}catch(error){setMessage(errorText(error));}
@@ -470,7 +472,7 @@ function App(){
       const text=await window.projectFiles.open();
       if(text===null||ticket!==fileTicket.current||liveWorkspace.current!==workspace)return;
       const opened=decodeExperiment(text);
-      if(!replacementQuestion("打开工程并替换当前工作区？",false,true))return;
+      if(!latestReplacementQuestion.current("打开工程并替换当前工作区？",false,true))return;
       replace(opened);setIncludeTrace(Boolean(opened.a.importedTrace||opened.b?.importedTrace));
     }catch(e){if(ticket===fileTicket.current&&liveWorkspace.current===workspace)setMessage(errorText(e));}
     finally{filing.current=false;setFileBusy(false);}

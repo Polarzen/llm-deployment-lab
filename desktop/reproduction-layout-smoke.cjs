@@ -346,6 +346,39 @@ async function main() {
     // until the active scene has changed. An obsolete result must not even ask
     // to replace the newly selected workspace.
     const originalOpenPicker=dialog.showOpenDialog;
+    let lateSameSceneEditPreserved=false;
+    try {
+      const userData=app.getPath("userData");
+      const olderFile=path.join(userData,"delayed.llmlab");
+      const savedFile=path.join(userData,"before-pending-open.llmlab");
+      try {
+        dialog.showSaveDialog=async()=>({canceled:false,filePath:savedFile});
+        await save();
+        await until(fileBusy+"==='false' && !"+dirty,"current rename is persisted before open");
+      } finally {dialog.showSaveDialog=originalPicker;}
+      let completeSameSceneOpen;
+      dialog.showOpenDialog=()=>new Promise(resolve=>{completeSameSceneOpen=resolve;});
+      if(await run(fileMenu+"?.getAttribute('aria-expanded')")!=="true")await click(fileMenu);
+      await click(named("打开"));
+      for(let i=0;!completeSameSceneOpen&&i<80;i++)await pause(25);
+      assert(completeSameSceneOpen,"project picker opened from a clean scene");
+      await click(named("重命名"));
+      const lateRename=q('form[aria-label="重命名记录"] input');
+      await run(`(()=>{const e=${lateRename};Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(e,"打开期间改名");
+        e.dispatchEvent(new Event("input",{bubbles:true}));})()`);
+      await click(named("确认改名"));
+      await until("Boolean("+dirty+") && "+list+"?.innerText.includes('打开期间改名')","same-scene edit during open");
+      await run("void (()=>{window.__sameSceneOpenPrompt=null;window.confirm=message=>{window.__sameSceneOpenPrompt=message;return false;};})()");
+      const earlierDisk=await fs.readFile(olderFile);
+      const savedDisk=await fs.readFile(savedFile);
+      completeSameSceneOpen({canceled:false,filePaths:[olderFile]});
+      await until(fileBusy+"==='false'","delayed open completed in same scene");
+      assert.match(await run("window.__sameSceneOpenPrompt"),/调度实验改动尚未写入/);
+      assert(await run("Boolean("+dirty+") && "+list+"?.innerText.includes('打开期间改名')"),"cancelling replacement preserves the later edit");
+      assert.deepEqual(await fs.readFile(olderFile),earlierDisk);
+      assert.deepEqual(await fs.readFile(savedFile),savedDisk);
+      lateSameSceneEditPreserved=true;
+    } finally {dialog.showOpenDialog=originalOpenPicker;}
     try {
       await click(named("冻结 A 并复制 B"));
       const scenario=tid("scenario-active");
@@ -372,7 +405,7 @@ async function main() {
     await fs.writeFile(path.join(out,"phase26-layout.json"),JSON.stringify({
       process:process.pid,platform:process.platform,requestedSystemScale:osScale??null,sizes,tabNavigation:keys,shiftTabPrevious:before,
       inputAndSourceInvalidatedSave:{row:true,budget:true,source:true},prefixEditInvalidatedSave:true,temporaryPrefix:4,appliedPrefix:384,
-      keyboardCancelRestoredFocus:true,confirmedLoadPreservedSource:true,saveFailedPreserved,staleSavePreserved,staleOpenPreserved:true,unicodeInsertion:!manualIme,osImeExercised:imeEvidence!==null,imeEvidence:imeEvidence&&"phase26-ime-events.json",
+      keyboardCancelRestoredFocus:true,confirmedLoadPreservedSource:true,saveFailedPreserved,staleSavePreserved,staleOpenPreserved:true,lateSameSceneEditPreserved,unicodeInsertion:!manualIme,osImeExercised:imeEvidence!==null,imeEvidence:imeEvidence&&"phase26-ime-events.json",
     },null,2));
     console.log("Phase 26 Windows layout and keyboard PASS");
   } finally {win.destroy();}
