@@ -459,6 +459,17 @@ async function main() {
       assert.deepEqual(project.scheduling.records.map(row=>row.scene),["A","A","A","B"]);
       assert.equal(project.active,"B");assert.equal(project.a.trace,undefined);
       assert.deepEqual(project.scheduling,traced.scheduling);
+      const e03=project.scheduling.records[2].expected;
+      const cache=e03.right.reuse;
+      assert.deepEqual([e03.left.summary.input,e03.right.summary.input], [18,10]);
+      assert.deepEqual([e03.left.summary.last,e03.right.summary.last], [10,7]);
+      assert.deepEqual(cache.publication,{id:"A",step:2});
+      assert.deepEqual(cache.lookups.filter(row=>row.hit>0).map(row=>[row.id,row.step,row.hit,row.work]),
+        [["B",5,4,2],["C",5,4,2]]);
+      assert.deepEqual([cache.idleSteps,cache.idleBytes,cache.clearedAt,cache.finalReserved],
+        [2,147456,7,0]);
+      let e03AfterRestart;
+
 
       const firstPid=pid;
       const closeScript=await fs.readFile(path.resolve("desktop/prefix-production-dialog.ps1"),"utf8");
@@ -505,6 +516,20 @@ async function main() {
           })()`);
           assert.deepEqual(requestC,name==="少一字节"?{admission:"7",completion:"9"}:{admission:"5",completion:"7"});
           reopenedAdmission[name]={request:"C",admission:Number(requestC.admission),completion:Number(requestC.completion)};
+          if(name==="重复文档边界"){
+            const cold=from(review,"prefill-cold"),warm=from(review,"prefill-warm");
+            const lifecycle=from(warm,"reuse-summary");
+            assert.deepEqual(await js(`[${cold}.dataset.input,${warm}.dataset.input,${cold}.dataset.last,${warm}.dataset.last,${warm}.dataset.hits]`),
+              ["18","10","10","7","8"]);
+            assert.match(await js(lifecycle+".textContent"),/请求命中 2 \/ 3/);
+            assert.match(await js(lifecycle+".textContent"),/空闲保留 147,456 B \/ 2 步/);
+            await button("首次发布 · A · t = 2");
+            await wait(()=>js(`${warm}.dataset.retained==="4"`),"E03 re-opened cache publication");
+            await button("实验清空 · t = 7");
+            await wait(()=>js(`${warm}.dataset.retained==="0"`),"E03 re-opened cache release");
+            e03AfterRestart=true;
+          }
+
         }
       }
       assert.equal(await js(hasActive),false);
@@ -671,7 +696,7 @@ async function main() {
       assert.equal(await fs.readFile(file,"utf8"),data);
       await fs.writeFile(path.join(out,"phase26-production.json"),JSON.stringify({
         entry:"npm.cmd run desktop", platform:process.platform, pids:[firstPid,pid],
-        nativeDialogs:true, savedSize:Buffer.byteLength(data), afterRestart:results, reopenedAdmission,
+        nativeDialogs:true, savedSize:Buffer.byteLength(data), afterRestart:results, reopenedAdmission, e03Cache:{publication:cache.publication,lookups:cache.lookups,idleBytes:cache.idleBytes,idleSteps:cache.idleSteps,clearedAt:cache.clearedAt,finalReserved:cache.finalReserved,afterRestart:e03AfterRestart},
         noActiveRun:true, beforeReviewUnreviewed:true, originalFileUnchanged:true, discrepancy, resavedDifferenceReproduced:true, invalidFilePreservedCurrentReview:true, rejectedArchiveVariants, legalDifferenceVariants, nativeByteBoundary, cleanCloseBeforeRestart:true, nativeDirtyClosePreserved:true, traceOnOff:true, traceVerdict, restoreBKeptEvidence:true, renameCancelDeleteAndV6:true, engineeringPaths, confirmations,
       },null,2));
       console.log("Phase 26 Windows native file and independent restart PASS",pid);
