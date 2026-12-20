@@ -6,8 +6,8 @@ import { decodeExperiment, type Experiment, encodeExperiment } from "../src/expe
 import { inferenceRules } from "../src/inference-frameworks.ts";
 import { prefillReference, prefixReuseReference } from "../src/prefill-scheduling.ts";
 import { readReviewReport } from "../src/report-review.ts";
-import { phase3ResourceRules } from "../src/resource-evidence.ts";
 import { referenceRequests, schedulingSource } from "../src/request-scheduling.ts";
+import { phase3ResourceRules } from "../src/resource-evidence.ts";
 import { readSchedulingInput } from "../src/scheduling-evidence.ts";
 import {
   createSchedulingRecord,
