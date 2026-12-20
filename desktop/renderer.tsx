@@ -176,6 +176,7 @@ function App(){
   const flow=useRef<ReactFlowInstance|null>(null);
   const targetOrigin=useRef<HTMLElement|null>(null);
   const eventOrigin=useRef<HTMLElement|null>(null);
+  const shardingResourceOrigin=useRef<{epoch:number;node:HTMLElement}|null>(null);
   const viewport=useRef<ReturnType<ReactFlowInstance["getViewport"]>>();
   const canvasOrigin=useRef<{node:HTMLElement;id:string;view?:ReturnType<ReactFlowInstance["getViewport"]>}>();
   const [highlight,setHighlight]=useState<Link & {software?:string}>();
@@ -323,6 +324,7 @@ function App(){
     }
   }
   React.useLayoutEffect(()=>{
+    shardingResourceOrigin.current=null;
     if(targetOrigin.current||eventOrigin.current){
       setMessage("原定位已失效，已返回当前工作区");
       const focused=document.activeElement;
@@ -576,16 +578,33 @@ function App(){
     dispatch({type:"CONFIGURE_DEPLOYMENT",raw,settings:checked.settings},snapshot.revision);
   }
   const defaults:Record<string,Position>={host:{x:205,y:0},engine:{x:668,y:0},cpu:{x:0,y:220},gpu:{x:166,y:270},ram:{x:332,y:220},os:{x:498,y:270},model:{x:710,y:220}};
-  const nodes=snapshot.devices.map((d,i)=>({id:d.id,data:{label:<span data-role={d.kind} data-caption={names[d.kind].toLowerCase()===d.name.toLowerCase()?undefined:names[d.kind]}>{label(d)}{d.enabled?"":"（禁用）"}{d.kind==="gpu"&&deployment?.gpuPlacement?<small className="gpu-canvas-role">{deployment.gpuPlacement.shards.find(r=>r.deviceId===d.id)?.layers??"未参与"}{deployment.gpuPlacement.shards.some(r=>r.deviceId===d.id)?" 层":""}</small>:null}</span>},type:"default",measured:nodeMeasurements.get(d.id),position:positions.get(d.id)??(snapshot.devices.find(o=>o.kind===d.kind)===d?defaults[d.kind]:undefined)??{x:(i%4)*180,y:390+Math.floor(i/4)*100},selected:d.id===selected,className:highlight?.ids.includes(d.id)?"located":""}));
+  const readiness=resolveDeployment(snapshot);
+  const currentStatus=deployment?.status??"unconfigured";
+  const lastDiagnosis=history.at(-1);
+  const assignedLayers=new Map<string,{first:number;last:number}>();
+  let nextLayer=1;
+  for(const row of deployment?.gpuPlacement?.shards??[]){
+    assignedLayers.set(row.deviceId,{first:nextLayer,last:nextLayer+row.layers-1});
+    nextLayer+=row.layers;
+  }
+  const nodes=snapshot.devices.map((d,i)=>{
+    const layers=assignedLayers.get(d.id);
+    const isAllocated=Boolean(deployment&&snapshot.allocations.some(a=>a.deviceId===d.id&&a.ownerId===deployment.engineDeviceId));
+    const failedCard=currentStatus==="failed"&&!lastDiagnosis?.stale&&lastDiagnosis?.gpuShards.find(r=>r.deviceId===d.id&&!r.fits);
+    const cardState=!layers?"未参与":!d.enabled||failedCard&&failedCard.unavailable?"不可用":isAllocated?"已分配":
+      failedCard?"不足":currentStatus==="failed"?"未提交":currentStatus==="running"||currentStatus==="paused"?"待完成":"未分配";
+    return {id:d.id,data:{label:<span data-role={d.kind} data-caption={names[d.kind].toLowerCase()===d.name.toLowerCase()?undefined:names[d.kind]}>{label(d)}{d.enabled?"":"（禁用）"}
+      {d.kind==="gpu"&&deployment?.gpuPlacement?<small className="gpu-canvas-role" data-card-state={cardState} data-first-layer={layers?.first} data-last-layer={layers?.last}>
+        {layers?`层 ${layers.first}–${layers.last} · `:""}{cardState}
+      </small>:null}
+    </span>},type:"default",measured:nodeMeasurements.get(d.id),position:positions.get(d.id)??(snapshot.devices.find(o=>o.kind===d.kind)===d?defaults[d.kind]:undefined)??{x:(i%4)*180,y:390+Math.floor(i/4)*100},selected:d.id===selected,className:highlight?.ids.includes(d.id)?"located":""};
+  });
   const labels=snapshot.connections.map(e=>{
     const active=highlight?.edges.some(a=>a.id===e.id&&a.from===e.from&&a.to===e.to&&a.kind===e.kind);
     const color=active?"#ffcc6c":"#8ab8db";
     return {id:e.id,source:e.from,target:e.to,label:e.kind,style:{stroke:color,strokeWidth:active?4:2},className:active?"located-edge":"",markerEnd:{type:MarkerType.ArrowClosed,color},labelBgStyle:{fill:'#142334'},labelStyle:{fill:'#e4eff7',fontSize:14,fontWeight:600},domAttributes:{"data-edge-id":e.id,"data-from":e.from,"data-to":e.to,"data-relation":e.kind}};
   });
   const samplingBlocked=sweepOpen||reviewOpen||deployment?.status==="running"||deployment?.status==="paused";
-  const readiness=resolveDeployment(snapshot);
-  const currentStatus=deployment?.status??"unconfigured";
-  const lastDiagnosis=history.at(-1);
   const currentRun=currentStatus==="ready"||currentStatus==="failed"?lastDiagnosis:undefined;
   const failure=deployment?.status==="failed"?lastDiagnosis?.events.at(-1):undefined;
   const appliedModel=modelOptions([...models,...snapshot.customModels]).find(entry=>entry.id===deployment?.model)?.label??deployment?.model;
@@ -676,6 +695,11 @@ function App(){
         }}/>
         {lastDiagnosis?.gpuShards.length ? <>
           <CardLedger title="本轮逐卡检查与实际新增" rows={lastDiagnosis.gpuShards} selected={selected} choose={lastDiagnosis.stale?undefined:chooseShard}
+            resource={!lastDiagnosis.stale&&currentRun ? (id,origin)=>{
+              shardingResourceOrigin.current={epoch,node:origin};
+              setSelected(id);
+              showSection("resources",'#workbench-resources [data-card-ledger="'+CSS.escape(id)+'"] summary');
+            }:undefined}
             event={lastDiagnosis.check&&!lastDiagnosis.stale?()=>inspect({event:lastDiagnosis.check},document.activeElement as HTMLElement):undefined}/>
           {!lastDiagnosis.stale&&<button type="button" onClick={()=>showSection("deploy","#gpu-sharding")}>调整分片后重新部署</button>}
           <p>多卡方案不使用旧单卡修复确认。调整后需重新应用并运行。</p>
@@ -788,6 +812,14 @@ function App(){
         {targetOrigin.current?.id==="repair-runtime-ledger"&&<button type="button" onClick={()=>back(targetOrigin)}>返回本次修复</button>}
         {currentRun&&<section className="divider" aria-label="本轮资源核对" data-run-ledger={currentRun.serial}>
           <h3>运行 {currentRun.serial} · 资源核对</h3>
+          {shardingResourceOrigin.current?.epoch===epoch&&<button type="button" onClick={()=>{
+            const source=shardingResourceOrigin.current;shardingResourceOrigin.current=null;
+            showSection("diagnosis",source?.node.isConnected?undefined:"#outcome");
+            if(source)afterNavigation(()=>{if(source.epoch===workspace.runEpoch&&source.node.isConnected&&!source.node.closest("[inert]")){
+              source.node.focus({preventScroll:true});source.node.scrollIntoView({block:"nearest"});
+            }});
+          }}>返回逐卡诊断</button>}
+          <CardLedger rows={currentRun.gpuShards} selected={selected} title="本轮逐卡资源账本"/>
           <p>{currentRun.status==="failed"?"模拟失败，未提交本轮分配":"模拟就绪，以下为本轮实际新增分配"}</p>
           {currentRun.accounts.map(account=><div key={account.pool} data-run-pool={account.pool}>
             <b>{account.pool.toUpperCase()}</b>{account.device&&<> · {account.device.name}</>}

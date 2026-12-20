@@ -6,8 +6,8 @@ import type {WorkspaceSnapshot} from "../src/workspace.ts";
 type Row = {deviceId: string; layers: string};
 const B = (n:number|null|undefined) => n == null ? "未知" : n.toLocaleString("en-US")+" B";
 const short = (id:string) => id.length>14 ? id.slice(0,8)+"…"+id.slice(-4) : id;
-export function CardLedger({rows, choose, selected, title, event}: {
-  rows: (ShardCapacity & {addedBytes?:number})[]; choose?: (id:string,origin?:HTMLElement)=>void; selected?: string; title:string; event?: ()=>void;
+export function CardLedger({rows, choose, selected, title, event, resource}: {
+  rows: (ShardCapacity & {addedBytes?:number})[]; choose?: (id:string,origin?:HTMLElement)=>void; selected?: string; title:string; event?: ()=>void; resource?: (id:string,origin:HTMLElement)=>void;
 }) {
   if (!rows.length) return null;
   const failed=rows.filter(r=>r.unavailable||!r.fits).sort((a,b)=>Number(b.unavailable)-Number(a.unavailable));
@@ -23,6 +23,7 @@ export function CardLedger({rows, choose, selected, title, event}: {
       <div>完整 ID：{r.deviceId}{r.faultIds.length?" · 故障 "+r.faultIds.join("、"):""}</div>
       {r.addedBytes!==undefined&&<div>实际新增 {B(r.addedBytes)}</div>}
       {choose&&<button type="button" onClick={e=>choose(r.deviceId,e.currentTarget)}>定位 {short(r.deviceId)}</button>}
+      {resource&&<button type="button" data-card-resource onClick={e=>resource(r.deviceId,e.currentTarget)}>查看 {short(r.deviceId)} 资源账本</button>}
       {event&&<button type="button" onClick={event}>查看资源检查事件</button>}
     </details>)}
   </section>;
