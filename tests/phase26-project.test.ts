@@ -325,3 +325,68 @@ test("A v7 project backed by v6 still binds and emits Phase 18 version-4 sweep r
   );
   assert.deepEqual(project.schedulingRecords, records);
 });
+
+test("P26-18: v7 keeps empty peaks, zero-byte observations and rejected rows distinct", () => {
+  const { base } = fixture();
+  const workspace = schedulingReference("sglang", 16384, 3, "lab:moe-mla-4b", 0);
+  const facts = captureSchedulingFacts(workspace.snapshot);
+  const identity = { createdAt: base.createdAt, scene: "A" as const };
+  const records = [
+    createSchedulingRecord(
+      { ...identity, id: "empty", name: "全部拒绝" },
+      facts,
+      { view: "batch", rows: [request("A", 16004, 1, 5)], prefix: 0 },
+      { side: "left", requestId: "A", step: 1 },
+    ),
+    createSchedulingRecord(
+      { ...identity, id: "mixed", name: "成功与迟到拒绝" },
+      facts,
+      {
+        view: "batch",
+        rows: [request("A", 16004, 1), request("B", 1000, 1, 1), request("C", 16004, 1, 9)],
+        prefix: 0,
+      },
+      { side: "right", requestId: "C", step: 9 },
+    ),
+    createSchedulingRecord(
+      { ...identity, id: "fifo", name: "队首阻塞" },
+      facts,
+      {
+        view: "batch",
+        rows: [request("A", 9000, 2), request("B", 8000, 1), request("C", 1000, 1)],
+        prefix: 0,
+      },
+      { side: "right", requestId: "C", step: 0 },
+    ),
+  ];
+  const project = { ...base, a: { ...base.a, workspace }, schedulingRecords: records };
+  const encoded = encodeExperiment(project, false);
+  const raw = JSON.parse(encoded);
+  const [empty, mixed, fifo] = raw.scheduling.records.map(
+    (row: { expected: unknown }) => row.expected,
+  );
+  for (const side of [empty.left, empty.right]) {
+    assert.equal(side.summary.rejected, 1);
+    assert.equal(side.summary.peak, null);
+    assert.equal(side.summary.last, null);
+  }
+  assert.equal(empty.checkpoint.bill.required, 0);
+  assert.equal(empty.checkpoint.bill.weights, 0);
+  assert.equal(mixed.right.summary.rejected, 2);
+  assert.equal(mixed.right.summary.last, 2);
+  assert.equal(mixed.checkpoint.bill.required, 0);
+  assert.equal(fifo.checkpoint.waiting.ahead, "B");
+  const loaded = decodeExperiment(encoded);
+  assert.deepEqual(loaded.schedulingRecords, records);
+  for (const row of loaded.schedulingRecords ?? [])
+    assert.equal(reproduceSchedulingRecord(row).difference, null);
+
+  empty.checkpoint.bill.required = 1;
+  const changed = decodeExperiment(JSON.stringify(raw)).schedulingRecords?.[0];
+  assert(changed);
+  assert.deepEqual(reproduceSchedulingRecord(changed).difference, {
+    path: "expected.checkpoint.bill.required",
+    file: 1,
+    actual: 0,
+  });
+});
