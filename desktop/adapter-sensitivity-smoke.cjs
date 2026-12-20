@@ -178,26 +178,32 @@ async function run() {
     view.focus();
     const scrollToControl = "void (("+expression+")?.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}))";
     await js(scrollToControl);
-    // After opening the workbench or moving focus, the first layout can still
-    // be changing. Wait for a genuinely hittable control, then click once.
+    // A DOM hit can lead the compositor after a nested scroll or layout
+    // change. Wait for a painted hit, then await real pointer input in CSS px.
     const geometry = "(()=>{const e=" + expression + ";if(!e||e.disabled)return null;const r=e.getBoundingClientRect();const x=Math.floor((Math.max(r.left,0)+Math.min(r.right,innerWidth))/2);const y=Math.floor((Math.max(r.top,0)+Math.min(r.bottom,innerHeight))/2);const hit=document.elementFromPoint(x,y);return {point:e.contains(hit)?[x,y]:null,rect:r.toJSON(),hit:hit&&[hit.tagName,hit.id,hit.getAttribute('data-action')],viewport:[innerWidth,innerHeight]}})()";
-    let point;
-    for (let i=0;i<160;i++) {
-      point=(await js(geometry))?.point;
-      if(point) break;
-      // Details panels and the scratch controls can reflow after focus.
-      // Re-center the live target, then require a real DOM hit before input.
-      await js(scrollToControl);
-      await sleep(35);
-    }
-    if(!point){
+    const paint = () => js("Promise.race([new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true)))),new Promise(r=>setTimeout(()=>r(false),200))])");
+    const samePoint = (a,b) => a && b && a[0] === b[0] && a[1] === b[1];
+    const cdp = view.debugger;
+    cdp.attach();
+    try {
+      for (let i=0;i<40;i++) {
+        const first = (await js(geometry))?.point;
+        if (!first) await js(scrollToControl);
+        if (!await paint()) continue;
+        const point = (await js(geometry))?.point;
+        if (!samePoint(first, point)) continue;
+        const [x,y] = point;
+        await cdp.sendCommand("Input.dispatchMouseEvent",{type:"mouseMoved",x,y});
+        if (!await paint() || !samePoint(point,(await js(geometry))?.point)) continue;
+        await cdp.sendCommand("Input.dispatchMouseEvent",{type:"mousePressed",button:"left",buttons:1,clickCount:1,x,y});
+        await cdp.sendCommand("Input.dispatchMouseEvent",{type:"mouseReleased",button:"left",buttons:0,clickCount:1,x,y});
+        return;
+      }
       console.error("Pointer target diagnostics", expression, await js(geometry));
       throw Error("Expected UI state: clickable "+expression);
+    } finally {
+      cdp.detach();
     }
-    const [x,y] = point;
-    view.sendInputEvent({ type: "mouseMove", x, y });
-    for (const type of ["mouseDown", "mouseUp"])
-      view.sendInputEvent({ type, button: "left", clickCount: 1, x, y });
   }
   const click = s => activateExpression(el(s));
   const button = label => activateExpression("(" + els("button") + ".find(b=>!b.disabled&&b.textContent.trim()===" + JSON.stringify(label) + "))");
@@ -247,7 +253,13 @@ async function run() {
   const expectNoPreview = () => until("!(" + el(preview) + "?.getClientRects().length)", "no stale preview");
   const previewControl = async (selector, mib, keyboard = false) => {
     await (keyboard ? press(selector) : click(selector));
-    await expectAttr(preview, "data-mib", mib);
+    try {
+      await expectAttr(preview, "data-mib", mib);
+    } catch (error) {
+      const actual = await js("(()=>{const e="+el(selector)+";const p="+el(preview)+";const a=document.activeElement;return {target:e?.outerHTML.slice(0,350),active:a?.outerHTML.slice(0,350),previewMiB:p?.getAttribute('data-mib')??null,documentFocused:document.hasFocus()}})()");
+      console.error("Preview activation diagnostics", {selector,mib,keyboard,actual});
+      throw error;
+    }
     assert.match(await text(preview), new RegExp("预览[^\\n]*" + format(mib) + "\\s*MiB"));
   };
   const step = delta => preview + " " + attr("data-action", "sensitivity-step") + attr("data-delta", delta);
