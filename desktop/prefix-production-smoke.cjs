@@ -199,25 +199,26 @@ async function main() {
       const count = async () => js("[...document.querySelectorAll('.react-flow__node')].filter(n=>n.querySelector('[data-role=gpu]')).length");
       const active = (title) => "Array.from(document.querySelectorAll('button')).find(e=>!e.disabled&&e.textContent.trim()==="+JSON.stringify(title)+")";
       async function key(name, modifiers = 0) {
-        const codes={Space:32,Enter:13,Tab:9,Escape:27};
-        const n=codes[name], k=name==="Space"?" ":name;
-        const event={key:k,code:name,modifiers,windowsVirtualKeyCode:n,nativeVirtualKeyCode:n};
+        const codes={Space:32,Enter:13,Tab:9,Escape:27,KeyA:65};
+        const digit=/^[0-9]$/.test(name);
+        const n=digit?name.charCodeAt(0):codes[name], k=name==="Space"?" ":name==="KeyA"?"a":name;
+        const event={key:k,code:digit?"Digit"+name:name,modifiers,windowsVirtualKeyCode:n,nativeVirtualKeyCode:n};
         await cdp("Input.dispatchKeyEvent",{type:"rawKeyDown",...event});
-        if(name==="Space"||name==="Enter"){
-          const text=name==="Space"?" ":"\r";
+        if(name==="Space"||name==="Enter"||digit){
+          const text=digit?name:name==="Space"?" ":"\r";
           await cdp("Input.dispatchKeyEvent",{type:"char",...event,text,unmodifiedText:text});
         }
         await cdp("Input.dispatchKeyEvent",{type:"keyUp",...event});
       }
-      const keyboard = async (expr,name="Enter") => {
+      const focusKeyboard = async (expr) => {
         await cdp("Page.bringToFront");
         await cdp("Emulation.setFocusEmulationEnabled",{enabled:true});
         await wait(()=>js("Boolean("+expr+")"),"control: "+expr);
         await reveal(expr);
         await js('(()=>{const e='+expr+';e.scrollIntoView({block:"center"});e.focus()})()');
         await wait(()=>js("document.hasFocus() && document.activeElement===("+expr+")"),"focused "+expr);
-        await key(name);
       };
+      const keyboard=async(expr,name="Enter")=>{await focusKeyboard(expr);await key(name);};
       const selectCard = async id=>{
         const selector='#gpu-sharding fieldset label[title='+JSON.stringify(id)+'] input';
         const checkbox='document.querySelector('+JSON.stringify(selector)+')';
@@ -227,7 +228,9 @@ async function main() {
       };
       const row = (i)=>'document.querySelectorAll("#gpu-sharding [data-shard-device] input")['+i+']';
       const layer = async (i,n)=> {
-        await js('(()=>{const e='+row(i)+';Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(e,'+JSON.stringify(String(n))+');e.dispatchEvent(new Event("input",{bubbles:true}));})()');
+        await focusKeyboard(row(i));await key("KeyA",2);
+        for(const digit of String(n))await key(digit);
+        await wait(()=>js("Number(JSON.parse(document.querySelector('[name=gpuPlacement]').value).shards["+i+"].layers)==="+n),"typed layer count committed in draft "+n);
         assert.equal(await js('('+row(i)+').value'),String(n));
       };
       const results = (title) => js("Array.from(document.querySelectorAll("+JSON.stringify(".gpu-card-ledger[aria-label="+JSON.stringify(title)+"] summary")+")).map(e=>e.textContent)");
@@ -304,9 +307,10 @@ async function main() {
       await keyboard('document.querySelector("#back-origin")');
       await wait(()=>js("document.activeElement?.id==='workbench-failure-device'"),"M02 return to focused diagnosis control");
       await shot("same-name-located",".workbench-toolbar","p27-production-");
-      await stop();await button("部署");
+      await keyboard(active("Stop"));await status("idle");await keyboard(active("部署"));
       await layer(0,20);await layer(1,12);await configured();
-      const other=await run("ready");assert.match(other[1],/余 892,314,112 B/);
+      await keyboard(active("Run"));await status("ready");
+      const other=await results("本轮逐卡检查与实际新增");assert.match(other[1],/余 892,314,112 B/);
       await stop();await button("部署");await layer(0,17);await layer(1,15);await configured();
       const selectedRow=id=>'document.querySelector('+JSON.stringify('#gpu-sharding [data-shard-device='+JSON.stringify(id)+']')+')';
       await keyboard(selectedRow(g1)+'.querySelector("[aria-label^=上移]")',"Space");await configured();
@@ -402,7 +406,6 @@ async function main() {
       assert.match(ramBill,/引擎新增 2,268,435,456 B/);
       await stop();
       productionEvidence.m06={ram,ramBill};await writeEvidence();
-      await selectDevice("os");await button("登记 sglang");await button("登记 vllm");
       await selectDevice("os");await button("登记 sglang");await button("登记 vllm");
       await button("部署");await input("model","lab:moe-mla-4b");
       await input("engine","sglang");await input("parallel",2);await input("gpuLayers",32);

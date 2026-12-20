@@ -8,6 +8,8 @@ Windows 首轮选卡失败。第二轮定位到选中 GPU 后未填层数、预�
 
 [第五轮实窗 CI 50643729272](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50643729272) 中，Windows 布局／按键矩阵通过；生产窗口已跑完 M01，并验证 M02 的 GPU 缺口和画布层段。继续检查焦点时，测试先匹配了隐藏的历史账本；历史与本轮账本复用同一设备 ID。改为只在本轮账本选取目标，资源定位和返回仍须实际复验。
 
+[第六轮实窗 CI 50644631821](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50644631821) 越过设备、账本和来源焦点断言，进入 M02 的 20 / 12 手动分层步骤。该步发现分片子控件先更新草稿，父表单冒泡回调随后读到尚未刷新的隐藏值，可能使预检落后一笔。候选由分片面板单独发布其表单草稿，并改用实际键盘事件录入层数。
+
 - 基线公共测试：315 通过。修复空层数草稿后的候选本地公共测试：327 通过；Ubuntu 作业 156266181936 通过。记录与提交绑定，不替代后续提交的双平台检查。
 - 新专项代码：`tests/gpu-sharding.test.ts`，公开例子 `npm run example:phase27`。
 - Windows 候选自动化：`npm run desktop:smoke:gpu-sharding-production`，包含原生保存、进程退出、重开及重放，结果只在实际运行后认定。

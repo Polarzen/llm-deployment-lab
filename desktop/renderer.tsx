@@ -775,7 +775,12 @@ function App(){
         <div key={"deploy-section-"+configSession} className="workbench-section" id="workbench-deploy" data-workbench-section="deploy" hidden={section!=="deploy"} inert={section!=="deploy"}>
         {schedulingOrigin&&<button id="workbench-return-schedule" type="button" onClick={()=>{setSchedulingRequest(n=>n+1);setSchedulingOrigin(null);const origin=schedulingOrigin;afterNavigation(()=>{if(origin.isConnected&&!origin.closest("[hidden],[inert]")){origin.focus({preventScroll:true});origin.scrollIntoView({block:"nearest"});}});}}>返回调度实验</button>}
         {draftPending&&<p className="warn">有未应用的部署草稿。{blockedCandidate?"请先处理框架或前缀设置。":"Run 将使用已应用配置。"}</p>}
-        <form ref={deploymentForm} className="fields divider" key={formKey} onChange={e=>setCandidateDraft(readDraft(new FormData(e.currentTarget)))} onSubmit={e=>{e.preventDefault();configure(new FormData(e.currentTarget));}}>
+        <form ref={deploymentForm} className="fields divider" key={formKey} onChange={e=>{
+          // The sharding panel publishes its new ordered value synchronously via onDraft.
+          // Its bubbling inputs run before React commits the hidden form value.
+          if(e.target instanceof Element && e.target.closest("#gpu-sharding"))return;
+          setCandidateDraft(readDraft(new FormData(e.currentTarget)));
+        }} onSubmit={e=>{e.preventDefault();configure(new FormData(e.currentTarget));}}>
           <h2>部署方案</h2>
           <Target snapshot={snapshot} candidates={engineDevices} name="engineDeviceId" title="引擎设备" initial={selectedEngine}/>
           <Target snapshot={snapshot} candidates={modelDevices} name="modelDeviceId" title="模型设备" initial={selectedModel}/>
