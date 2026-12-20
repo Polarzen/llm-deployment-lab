@@ -1,6 +1,8 @@
 # Phase 27 验收证据（候选）
 
-成果以最终提交的 CI 和工件为准。以下记录本地 Node/工作区证据及 Windows 欠项。以 Linux 构建通过替代 Windows 实窗不成立。
+成果以最终提交的 CI 和工件为准。以下记录本地 Node/工作区证据及 Windows 欠项。
+
+Windows 首轮选卡失败。第二轮定位到选中 GPU 后未填层数、预检直接调用正式拓扑解析导致的渲染异常；已加空值、非法合计和重复设备草稿回归，等待修正后的 Windows 复验。以 Linux 构建通过替代 Windows 实窗不成立。
 
 - 基线公共测试：315 通过。
 - 新专项代码：`tests/gpu-sharding.test.ts`，公开例子 `npm run example:phase27`。

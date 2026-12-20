@@ -8,6 +8,7 @@ import {
   type Experiment,
   encodeExperiment,
 } from "../src/experiment.ts";
+import { type FrameworkDraft, previewFramework } from "../src/framework-preflight.ts";
 import {
   checkGpuShards,
   equalShardLayers,
@@ -809,4 +810,58 @@ test("P27-07/16 M07: nondivisible custom INT8, Ollama, and asymmetric K/V geomet
     );
     assert(act({ type: "STOP_SIMULATION" }).ok);
   }
+});
+
+test("P27-05/19: live preview handles partially filled and invalid drafts without throwing", () => {
+  const { w, add } = shardedFixture();
+  add("g1", 8 * GiB);
+  const draft = {
+    engine: "llama.cpp",
+    model: "gqa",
+    precision: "fp16",
+    engineDeviceId: "engine",
+    modelDeviceId: "model",
+    context: "8192",
+    parallel: "1",
+    gpuLayers: "32",
+  } as const;
+  const before = w.snapshot;
+  for (const gpuPlacement of [
+    { rule: gpuPlacementRule, shards: [{ deviceId: "gpu", layers: null }] },
+    {
+      rule: gpuPlacementRule,
+      shards: [
+        { deviceId: "gpu", layers: 17 },
+        { deviceId: "g1", layers: 16 },
+      ],
+    },
+    {
+      rule: gpuPlacementRule,
+      shards: [
+        { deviceId: "g1", layers: 16 },
+        { deviceId: "g1", layers: 16 },
+      ],
+    },
+    { rule: gpuPlacementRule },
+    null,
+  ]) {
+    const result = previewFramework(before, { ...draft, gpuPlacement } as FrameworkDraft);
+    assert.equal(result.kind, "simulation");
+    assert(result.issues.some((issue) => issue.field === "gpuPlacement"));
+    assert.deepEqual(result.shardRows, []);
+  }
+  const corrected = previewFramework(before, {
+    ...draft,
+    gpuPlacement: {
+      rule: gpuPlacementRule,
+      shards: [
+        { deviceId: "gpu", layers: 16 },
+        { deviceId: "g1", layers: 16 },
+      ],
+    },
+  });
+  assert.equal(corrected.kind, "simulation");
+  assert.deepEqual(corrected.issues, []);
+  assert.equal(corrected.shardRows.length, 2);
+  assert.deepEqual(w.snapshot, before);
 });

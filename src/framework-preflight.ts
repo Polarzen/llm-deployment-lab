@@ -1,7 +1,7 @@
 import { assertSettings, type DeploymentSettings, simulateDeployment } from "./deployment.ts";
 import { resolveDeployment } from "./deployment-binding.ts";
 import { hasExpandedArchitecture } from "./domain.ts";
-import type { GpuPlacement, ShardCapacity } from "./gpu-sharding.ts";
+import { type GpuPlacement, readGpuPlacement, type ShardCapacity } from "./gpu-sharding.ts";
 import {
   type FrameworkId,
   framework,
@@ -197,7 +197,25 @@ export function previewFramework(state: WorkspaceSnapshot, draft: FrameworkDraft
           sharedPrefixTokens: sharedPrefixTokens ?? 0,
         }
       : null;
-  const binding = settings ? resolveDeployment(state, settings) : undefined;
+  // Selecting a card creates a draft row before the user enters or distributes its layers.
+  // Do not pass incomplete input into the formal topology resolver during a render.
+  let binding: ReturnType<typeof resolveDeployment> | undefined;
+  let sharded = false;
+  if (settings) {
+    try {
+      if (settings.gpuPlacement !== undefined) {
+        const placement = readGpuPlacement(settings.gpuPlacement, settings.gpuLayers);
+        sharded = placement.shards.length > 1;
+      }
+      binding = resolveDeployment(state, settings);
+    } catch (error) {
+      issues.push({
+        field: "gpuPlacement",
+        actual: "当前草稿",
+        expected: error instanceof Error ? error.message : "请输入完整且有效的分片",
+      });
+    }
+  }
   const kvUnknown = {
     slots: null,
     logicalTokens: null,
@@ -245,7 +263,6 @@ export function previewFramework(state: WorkspaceSnapshot, draft: FrameworkDraft
     binding.issue.reason === "gpu"
   )
     issues.push({ field: "gpuPlacement", actual: "当前拓扑", expected: binding.issue.message });
-  const sharded = (settings?.gpuPlacement?.shards.length ?? 0) > 1;
   if (!issues.length && settings?.gpuPlacement && binding?.ok) {
     try {
       const run = simulateDeployment(

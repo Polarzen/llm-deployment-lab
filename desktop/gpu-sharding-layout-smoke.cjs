@@ -1,0 +1,102 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs/promises");
+const { mkdtempSync } = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { app, screen } = require("electron");
+const { start } = require("./main.cjs");
+
+async function main() {
+  assert.equal(process.platform, "win32");
+  app.setPath("userData",mkdtempSync(path.join(os.tmpdir(),"llmlab-p27-layout-")));
+  app.commandLine.appendSwitch("disable-renderer-backgrounding");
+  app.commandLine.appendSwitch("disable-features","CalculateNativeWinOcclusion");
+  app.disableHardwareAcceleration();
+  const win=await start({offline:true}), wc=win.webContents;
+  const js=s=>wc.executeJavaScript(s);
+  const wait=async (expr,label)=>{
+    for(let i=0;i<160;i++) {
+      const value=await js(expr);
+      if(value)return value;
+      await new Promise(resolve=>setTimeout(resolve,35));
+    }
+    throw Error("Phase 27 layout: "+label);
+  };
+  const q=s=>"document.querySelector("+JSON.stringify(s)+")";
+  const named=label=>"[...document.querySelectorAll('button')].find(e=>!e.disabled&&e.textContent.trim()==="+JSON.stringify(label)+")";
+  const click=expr=>js("void ("+expr+").click()");
+  const set=async (name,value)=>{
+    const expr=q('[name="'+name+'"]');
+    await js(`(()=>{const e=${expr},s=e instanceof HTMLSelectElement;
+      Object.getOwnPropertyDescriptor(s?HTMLSelectElement.prototype:HTMLInputElement.prototype,"value").set.call(e,${JSON.stringify(String(value))});
+      e.dispatchEvent(new Event(s?"change":"input",{bubbles:true}));})()`);
+  };
+  const output=path.resolve("dist/desktop-smoke");
+  await fs.mkdir(output,{recursive:true});
+  const rows='[...document.querySelectorAll("#gpu-sharding [data-shard-device]")]';
+  const ids=['gpu'];
+  await click(named("参考实验"));
+  await wait("Boolean("+q('.react-flow__node[data-id=gpu]')+")","reference topology");
+  const long="同名虚拟显卡 · 长名称 · ".repeat(5)+"验收";
+  for(let i=1;i<4;i++){
+    await click(named("GPU"));
+    const id=await wait("(()=>{const id=document.querySelector('#located')?.dataset.selected;return id&&!"+JSON.stringify(ids)+".includes(id)&&id;})()","new selected GPU");
+    ids.push(id);
+    await set("label",long);await set("size",4);await click(named("应用设备"));
+    await set("sourceNode","host");await set("targetNode",id);await click(named("连接设备"));
+  }
+  await click(q("[aria-controls=workbench-deploy]"));
+  for(const id of ids){
+    const checkbox=q("#gpu-sharding label[title="+JSON.stringify(id)+"] input[type=checkbox]");
+    await wait(checkbox+"?.disabled===false","eligible card "+id);await click(checkbox);
+    await wait(checkbox+"?.checked===true","selected "+id);
+  }
+  await click(named("均分层数"));
+  assert.deepEqual(await js(rows+".map(e=>e.querySelector('input').value)"),["8","8","8","8"]);
+  const key=(keyCode,modifiers=[])=>{for(const type of ["keyDown","keyUp"])wc.sendInputEvent({type,keyCode,modifiers});};
+  const frames=[];
+  const measure = () => js(`(()=>{const top=document.documentElement;
+    const shown=[...document.querySelectorAll('#gpu-sharding [data-shard-device]')].map(e=>({
+      id:e.dataset.shardDevice, width:e.getBoundingClientRect().width,
+      scroll:e.scrollWidth, visibleName:e.querySelector('button').textContent}));
+    return {css:[innerWidth,innerHeight],root:[top.clientWidth,top.scrollWidth],shown};})()`);
+  for(const [w,h,zoom] of [[1380,900,1],[1040,760,1],[1040,760,1.25],[960,680,1]]){
+    win.setSize(w,h);wc.setZoomFactor(zoom);
+    await js("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))");
+    assert.deepEqual(win.getSize(),[w,h]);
+    const [cw,ch]=win.getContentSize();
+    await wait(`Math.abs(innerWidth-${cw/zoom})<=2 && Math.abs(innerHeight-${ch/zoom})<=2`,"DIP, zoom and viewport converge");
+    const view=await measure();
+    assert.equal(view.shown.length,4);assert(view.root[1]<=view.root[0]+1);
+    assert(view.shown.every(r=>r.width>0 && r.scroll <= r.width+1));
+    await js(q("#gpu-sharding")+".scrollIntoView({block:'nearest'})");
+    const shot=`p27-layout-${w}x${h}-${zoom*100}.png`;
+    await fs.writeFile(path.join(output,shot),(await wc.capturePage()).toPNG());
+    frames.push({dip:win.getSize(),content:win.getContentSize(),scale:screen.getDisplayMatching(win.getBounds()).scaleFactor,
+      zoom:wc.getZoomFactor(),view,shot});
+  }
+  win.focus();wc.focus();
+  const second=q('#gpu-sharding [data-shard-device='+JSON.stringify(ids[1])+'] [aria-label^="上移"]');
+  const firstInput=q('#gpu-sharding [data-shard-device='+JSON.stringify(ids[0])+'] input');
+  await js(firstInput+".focus()");
+  let reached=false;
+  for(let i=0;i<80;i++){
+    if(await js("document.activeElement===("+second+")")){reached=true;break;}
+    key("Tab");await new Promise(resolve=>setTimeout(resolve,12));
+  }
+  assert(reached);
+  assert(await js("document.activeElement.matches(':focus-visible')"));
+  const focusBefore=await js("document.activeElement.getAttribute('aria-label')");
+  key("Tab",["shift"]);
+  await wait("document.activeElement!==("+second+")","Shift+Tab goes backward");
+  key("Tab");await wait("document.activeElement===("+second+")","Tab returns to move control");
+  key("Space");await wait(rows+"[0]?.dataset.shardDevice==="+JSON.stringify(ids[1]),"keyboard reorders the exact device");
+  const down=q('#gpu-sharding [data-shard-device='+JSON.stringify(ids[1])+'] [aria-label^="下移"]');
+  await js(down+".focus()");key("Enter");
+  await wait(rows+"[0]?.dataset.shardDevice==="+JSON.stringify(ids[0]),"Enter moves card back");
+  await fs.writeFile(path.join(output,"phase27-layout.json"),JSON.stringify({
+    platform:process.platform,frames,longSameNameCount:3,reorderKeys:["Tab","Shift+Tab","Space","Enter"],focusBefore,
+    osImeTested:false
+  },null,2));
+}
+main().then(()=>app.quit(),error=>{console.error(error);app.exit(1);});

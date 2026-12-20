@@ -72,6 +72,8 @@ async function main() {
       await new Promise((resolve,reject)=>{socket.addEventListener("open",resolve,{once:true});socket.addEventListener("error",reject,{once:true});});
       socket.addEventListener("message",({data})=>{
         const m=JSON.parse(data), cb=calls.get(m.id);
+        if(sharding&&m.method==='Runtime.exceptionThrown')
+          console.error("Phase 27 renderer exception",m.params.exceptionDetails.exception?.description??m.params.exceptionDetails.text);
         if(m.method==='Page.javascriptDialogOpening'){
           const accepted=m.params.type==='confirm'&&(m.params.message==='加载参考实验并替换当前工作区？'||((scheduling||workbench)&&m.params.message==='新建实验并替换当前工作区？')||
             (reproduction&&(m.params.message.startsWith("从冻结的 A 恢复 B？")||(allowRecordDeletion&&m.params.message.startsWith("删除实验「")))));
@@ -82,6 +84,7 @@ async function main() {
       });
       socket.addEventListener('close',()=>{for(const [,reject] of calls.values())reject(new Error('Production DevTools connection closed'));calls.clear();});
       await cdp('Page.enable');
+      if(sharding)await cdp('Runtime.enable');
     }
     function cdp(method,params={}){return new Promise((resolve,reject)=>{const id=++seq;const timeout=setTimeout(()=>{calls.delete(id);reject(new Error('Timed out: '+method));},6000);calls.set(id,[(r)=>{clearTimeout(timeout);resolve(r)},(e)=>{clearTimeout(timeout);reject(e)}]);socket.send(JSON.stringify({id,method,params}));});}
     async function js(expression){const r=await cdp("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception?.description??expression);return r.result.value;}
@@ -174,7 +177,7 @@ async function main() {
       try {
         const [, status] = await Promise.all([activation,exec("powershell.exe",["-NoProfile","-EncodedCommand",Buffer.from(command,"utf16le").toString("base64")],{timeout:16000})]);
         console.log(label, status.stdout.trim());
-        if(workbench)await wait(()=>js("document.querySelector('[aria-controls=workbench-files]')?.getAttribute('aria-busy')==='false'"),"file operation finished: "+label);
+        if(workbench||sharding)await wait(()=>js("document.querySelector('[aria-controls=workbench-files]')?.getAttribute('aria-busy')==='false'"),"file operation finished: "+label);
       } catch(e) {
         console.log(JSON.stringify({label,pid,nativeError:[e.message,e.stdout,e.stderr,e.signal,e.code].filter(Boolean).join(' ').slice(0,3500),renderer:await js('document.querySelector(".message")?.innerText').catch(()=>null)}));
         throw new Error(label+' native dialog failed');
@@ -278,7 +281,122 @@ async function main() {
       assert.equal(await fs.readFile(file,"utf8"),nativeBytes);
       const same=await js("document.querySelector('#deployment-ledger').dataset.gpuAllocated");
       assert.equal(same,"0");
-      await fs.writeFile(path.join(out,"phase27-production.json"),JSON.stringify({entry:"npm.cmd run desktop",platform:process.platform,pids:[firstPid,pid],schema:project.schemaVersion,isolatedReplay:replay,nativeDialogs:true,cardId:g1,failed,ready,bill,allocated,afterStop:same,fileUnchanged:true},null,2));
+      const productionEvidence={entry:"npm.cmd run desktop",platform:process.platform,pids:[firstPid,pid],
+        schema:project.schemaVersion,isolatedReplay:replay,nativeDialogs:true,cardId:g1,failed,ready,bill,
+        allocated,afterStop:same,fileUnchanged:true};
+      const writeEvidence=()=>fs.writeFile(path.join(out,"phase27-production.json"),JSON.stringify(productionEvidence,null,2));
+      await writeEvidence();
+      async function selectDevice(id){
+        const node='document.querySelector('+JSON.stringify('.react-flow__node[data-id='+JSON.stringify(id)+']')+')';
+        await wait(()=>js('Boolean('+node+')'),"visible topology device "+id);
+        await keyboard(node);
+        await wait(()=>js("document.querySelector('#located')?.dataset.selected==="+JSON.stringify(id)), "selected "+id);
+      }
+      const configured=async() => keyboard(active("应用部署"));
+      const stop=async()=>{await button("Stop");await status("idle");};
+      const run=async value=>{await button("Run");await status(value);return results("本轮逐卡检查与实际新增");};
+      const gpuAllocated=()=>js("document.querySelector('#deployment-ledger').dataset.gpuAllocated");
+      await selectDevice("gpu");await input("size",4);await button("应用设备");
+      await button("部署");await layer(0,16);await layer(1,16);await configured();
+      await button("固定分片反查最大上下文");
+      await wait(()=>js("document.querySelector('#gpu-sharding')?.innerText.includes('最大可行上下文 4500')"),"M03 fixed-shard inverse 4500");
+      assert((await results("下一点 4501")).every(row=>row.includes("缺 10,240 B")));
+      await button("将最大值填入草稿");await configured();
+      const at4500=await run("ready");
+      assert.equal(at4500.length,2);assert(at4500.every(row=>row.includes("余 55,296 B")));
+      await stop();await button("部署");await input("context",4501);await configured();
+      const at4501=await run("failed");
+      assert.equal(at4501.length,2);assert(at4501.every(row=>row.includes("缺 10,240 B")));
+      assert.equal(await gpuAllocated(),"0");
+      productionEvidence.m03={max:4500,next:4501,at4500,at4501};await writeEvidence();
+      await stop();await button("部署");await input("context",4500);await configured();
+      const fault='document.querySelector("[data-testid=fault-panel] summary")';
+      await reveal(fault);
+      if(!await js('('+fault+').parentElement.open'))await keyboard(fault,"Space");
+      async function pressure(bytes){
+        await input("faultId","p27-native-pressure");await input("faultTarget",g1);
+        await input("faultParameter",bytes);await button("添加虚拟故障");
+        await wait(()=>js("!!document.querySelector('[data-fault-id=p27-native-pressure]')"),"M04 committed target pressure "+bytes);
+      }
+      await pressure(55296);
+      const exact=await run("ready");
+      assert.match(exact[0],/余 55,296 B/);assert.match(exact[1],/余 0 B/);
+      await stop();await button("清除故障");await pressure(55297);
+      const gap=await run("failed");
+      assert.match(gap[0],/余 55,296 B/);assert.match(gap[1],/缺 1 B/);
+      assert.equal(await gpuAllocated(),"0");
+      await shot("one-byte-pressure",'[aria-label="本轮逐卡检查与实际新增"]',"p27-production-");
+      productionEvidence.m04={equivalentPressureOnly:true,target:g1,exact,gap};await writeEvidence();
+      await stop();await button("清除故障");await button("部署");
+      await input("context",8192);await input("gpuLayers",24);await layer(0,12);await layer(1,12);await configured();
+      const ram=await run("ready");
+      assert.equal(await gpuAllocated(),"6805306368");
+      const ramBill=await js("document.querySelector('#check-bill [data-account=ram]')?.textContent");
+      assert.match(ramBill,/引擎新增 2,268,435,456 B/);
+      await stop();
+      productionEvidence.m06={ram,ramBill};await writeEvidence();
+      await selectDevice("os");await button("登记 sglang");await button("登记 vllm");
+      await button("部署");await input("model","lab:moe-mla-4b");
+      await input("engine","sglang");await input("parallel",2);await input("gpuLayers",32);
+      await input("sharedPrefixTokens",381);await layer(0,16);await layer(1,16);await configured();
+      const frameworkEvidence=[];
+      for(const [framework,prefix,expected,slots,margin] of [
+        ["sglang",381,"ready","16003","余 0 B"],
+        ["vllm",381,"failed","16016","缺 239,616 B"],
+        ["vllm",384,"ready","16000","余 55,296 B"],
+      ]){
+        if(frameworkEvidence.length){
+          await button("部署");await input("engine",framework);await input("sharedPrefixTokens",prefix);
+          await configured();
+        }
+        const cards=await run(expected);
+        assert.equal(cards.length,2);assert(cards.every(card=>card.includes(margin)));
+        const check=await js("document.querySelector('#check-bill')?.textContent");
+        assert(check?.includes("槽位 "+slots));
+        frameworkEvidence.push({framework,prefix,expected,slots,margin,cards});
+        await stop();
+      }
+      productionEvidence.m08=frameworkEvidence;await writeEvidence();
+      await button("部署");await input("engine","llama.cpp");await input("model","gqa");
+      await input("parallel",1);await input("sharedPrefixTokens",0);await configured();
+      const g2=await newCard();const g3=await newCard();await button("部署");
+      await selectCard(g2);await selectCard(g3);await keyboard(active("均分层数"),"Space");
+      const layout=await js("[...document.querySelectorAll('#gpu-sharding [data-shard-device]')].map(e=>[e.dataset.shardDevice,e.querySelector('input').value])");
+      assert.deepEqual(layout,[[ "gpu","8" ],[g1,"8"],[g2,"8"],[g3,"8"]]);
+      await configured();
+      const four=await run("ready");assert.equal(four.length,4);
+      await stop();
+      productionEvidence.m05={layout,four};await writeEvidence();
+      await dialog("打开",file,true);
+      assert.equal(await count(),4);
+      const invalid=path.join(dir,"invalid.llmlab");
+      await fs.writeFile(invalid,"{");
+      await dialog("打开",invalid);
+      assert.equal(await count(),4);
+      assert.equal(await fs.readFile(file,"utf8"),nativeBytes);
+      productionEvidence.nativeInvalidAndCancelledPreservedTopology=true;await writeEvidence();
+      await selectDevice("gpu");await input("size",8);await button("应用设备");
+      await button("部署");await button("清空分片草稿");
+      await selectCard("gpu");await selectCard(g1);await button("均分层数");await configured();
+      const scene = (value)=>wait(()=>js("document.querySelector('[data-testid=scenario-active]')?.textContent.startsWith("+JSON.stringify(value)+")"),"scenario "+value);
+      await button("冻结 A 并复制 B");await scene("B");
+      await button("部署");await layer(0,17);await layer(1,15);await configured();
+      const sceneB=await run("ready");assert.match(sceneB[1],/余 41,650,816 B/);await stop();
+      await button("场景 A");await scene("A");
+      const sceneA=await run("failed");assert.match(sceneA[1],/缺 241,903,616 B/);await stop();
+      await button("场景 B");await scene("B");
+      if(!await js('('+traceCheckbox+').checked')){
+        await reveal(traceCheckbox);await js('void ('+traceCheckbox+').click()');
+      }
+      const ab=path.join(dir,"phase27-ab.llmlab");
+      await dialog("保存 / 另存为",ab);
+      const savedAB=JSON.parse(await readNativeSave(ab,"native two-scene save"));
+      assert.equal(savedAB.schemaVersion,8);
+      assert.deepEqual(savedAB.a.workspace.deployment.gpuPlacement.shards.map(r=>[r.deviceId,r.layers]),[["gpu",16],[g1,16]]);
+      assert.deepEqual(savedAB.b.workspace.deployment.gpuPlacement.shards.map(r=>[r.deviceId,r.layers]),[["gpu",17],[g1,15]]);
+      assert.equal(savedAB.a.trace.versions.schemaVersion,6);
+      assert.equal(savedAB.b.trace.versions.schemaVersion,6);
+      productionEvidence.m09={sceneA,sceneB,traceSchemas:[6,6],bothSceneInputsSaved:true};await writeEvidence();
       return;
     }
     if(workbench){
