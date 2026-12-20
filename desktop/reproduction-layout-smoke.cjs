@@ -8,6 +8,8 @@ const { start } = require("./main.cjs");
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const osScale = process.env.LLMLAB_P26_WINDOWS_SCALE;
+const manualIme = process.env.LLMLAB_P26_MANUAL_IME === "1";
+assert(!manualIme || osScale !== undefined, "Manual IME evidence requires an explicit Windows system scale");
 assert(osScale === undefined || ["100", "125"].includes(osScale), "LLMLAB_P26_WINDOWS_SCALE must be 100 or 125");
 const out = path.resolve("dist/desktop-smoke", osScale ? "system-" + osScale : ".");
 const readScale = win => screen.getDisplayMatching(win.getBounds()).scaleFactor;
@@ -67,7 +69,9 @@ async function main() {
     await until(tid("shared-prefix-summary")+'?.dataset.prefix==="384"',"applied offline fixture");
   }
   try {
-    await fs.mkdir(out,{recursive:true});await setup();
+    await fs.mkdir(out,{recursive:true});
+    if(manualIme)assert.equal(readScale(win),Number(osScale)/100,"Set actual Windows display scaling before running manual IME");
+    await setup();
     win.focus();wc.focus();
     const scheduling=tid("request-scheduling"), list=tid("schedule-records");
     await activate(scheduling+"?.querySelector('summary')","请求调度入口","Enter");
@@ -77,13 +81,51 @@ async function main() {
     await activate(tid("schedule-compare"),"比较调度");
     await until(tid("scheduling-result"),"current comparison");
     await activate(tid("schedule-save-record"),"打开实验保存表单");
-    const recordName="键盘验收 · 中文输入";
-    await tabTo(q('[aria-label="实验名称"]'),"实验名称输入");
-    // Chromium text insertion verifies Unicode handling, not an OS-level IME.
-    await wc.insertText(recordName);
-    await until(q('[aria-label="实验名称"]')+"?.value==="+JSON.stringify(recordName),"Unicode name");
-    await activate(named("收录到工程"),"收录到工程");
-    await until(list+"?.innerText.includes("+JSON.stringify(recordName)+")","saved record appears");
+    const recordName=manualIme ? "实验" : "键盘验收 · 中文输入";
+    const nameField=q('[aria-label="实验名称"]');
+    const archiveButton=named("收录到工程");
+    await tabTo(nameField,"实验名称输入");
+    let imeEvidence=null;
+    if(manualIme){
+      // Only observe the requested field and submit button. Never inject composition.
+      await run(`void (()=>{const input=${nameField}, submit=${archiveButton};
+        const events=[];
+        const capture=e=>{
+          if(e.target!==input&&e.target!==submit)return;
+          if(events.length>=256)return;
+          events.push({type:e.type,target:e.target===input?"name":"archive",trusted:e.isTrusted,
+            composing:e.isComposing??null,key:e.type==="keydown"?e.key:null,data:e.data??null,
+            inputType:e.inputType??null,value:input.value,visibleFocus:e.target.matches(":focus-visible")});
+        };
+        const types=["compositionstart","compositionupdate","compositionend","input","keydown"];
+        for(const type of types)document.addEventListener(type,capture,true);
+        window.__phase26ImeStop=()=>{for(const type of types)document.removeEventListener(type,capture,true);return events;};
+      })()`);
+      console.log("Windows IME: switch to Microsoft Pinyin, use shiyan and choose 实验. Then press Tab until 收录到工程 has focus, and press Enter. Do not paste or click.");
+      const saved=list+"?.innerText.includes("+JSON.stringify(recordName)+")";
+      const deadline=Date.now()+120000;
+      while(Date.now()<deadline && !(await run(`Boolean(${saved})`)))await pause(100);
+      const events=await run("window.__phase26ImeStop()");
+      imeEvidence={kind:"manual-windows-ime",name:recordName,events,saved:await run(`Boolean(${saved})`)};
+      await fs.writeFile(path.join(out,"phase26-ime-events.json"),JSON.stringify(imeEvidence,null,2));
+      const start=events.findIndex(e=>e.type==="compositionstart"&&e.target==="name"&&e.trusted);
+      const update=events.findIndex((e,i)=>i>start&&e.type==="compositionupdate"&&e.target==="name"&&e.trusted);
+      // Chromium can mark compositionend untrusted even after native composition.
+      // Require the native lifecycle, the committed text and the actual keyboard submit.
+      const end=events.findIndex((e,i)=>i>update&&e.type==="compositionend"&&e.target==="name");
+      const tab=events.findIndex((e,i)=>i>end&&e.type==="keydown"&&e.target==="name"&&e.trusted&&e.key==="Tab"&&e.value===recordName);
+      const enter=events.findIndex((e,i)=>i>tab&&e.type==="keydown"&&e.target==="archive"&&e.trusted&&e.key==="Enter"&&e.visibleFocus);
+      assert(start>=0&&update>start&&end>update&&tab>end&&enter>tab,"native composition then Tab and Enter on visible archive control");
+      assert(events.some((e,i)=>i>start&&i<tab&&e.type==="input"&&e.target==="name"&&e.trusted&&e.value===recordName),
+        "native input delivered the committed Chinese text");
+      assert(imeEvidence.saved,"real IME text was saved to the experiment list");
+    }else{
+      // Chromium text insertion verifies Unicode handling, not an OS-level IME.
+      await wc.insertText(recordName);
+      await until(nameField+"?.value==="+JSON.stringify(recordName),"Unicode name");
+      await activate(archiveButton,"收录到工程");
+      await until(list+"?.innerText.includes("+JSON.stringify(recordName)+")","saved record appears");
+    }
     const row=named(recordName);
     await tabTo(row,"新记录行");
     key("Tab",["shift"]);
@@ -301,7 +343,7 @@ async function main() {
     await fs.writeFile(path.join(out,"phase26-layout.json"),JSON.stringify({
       process:process.pid,platform:process.platform,requestedSystemScale:osScale??null,sizes,tabNavigation:keys,shiftTabPrevious:before,
       prefixEditInvalidatedSave:true,temporaryPrefix:4,appliedPrefix:384,
-      keyboardCancelRestoredFocus:true,confirmedLoadPreservedSource:true,saveFailedPreserved,staleSavePreserved,staleOpenPreserved:true,unicodeInsertion:true,osImeExercised:false,
+      keyboardCancelRestoredFocus:true,confirmedLoadPreservedSource:true,saveFailedPreserved,staleSavePreserved,staleOpenPreserved:true,unicodeInsertion:!manualIme,osImeExercised:imeEvidence!==null,imeEvidence:imeEvidence&&"phase26-ime-events.json",
     },null,2));
     console.log("Phase 26 Windows layout and keyboard PASS");
   } finally {win.destroy();}
