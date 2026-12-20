@@ -19,3 +19,9 @@
 |M10 调度存档|旧 E03 复算保留 10 / 7；多卡不启用新的单卡调度比较|
 
 移动层改变设备归属，扩容只改目标设备容量，缩短上下文只改缓存规模，减少 GPU 总层数将剩余层放入 RAM。这些都是合成实验，不是真实性能或硬件保证。命令：`npm run example:phase27`。
+
+## Windows 桌面证据复测
+
+在 Windows 构建桌面应用后，先运行 `npm run desktop:smoke:reproduction-production` 生成由生产入口原生保存并复核的 Phase 26 v7 档案，然后运行 `npm run desktop:smoke:gpu-sharding-production`。CI 缺少该档案时会失败；单独在本机运行分片脚本且缺少前置档案时，不记录 M10。逐步结果与截图位于 `dist/desktop-smoke`。
+
+`npm run desktop:smoke:gpu-sharding-layout` 记录实窗 DIP、内容区、系统比例、页面缩放和键盘结果。自动执行使用 Chromium Unicode 文本插入，仅覆盖中文字符和键盘焦点，不等同 Windows 输入法。若 Windows 已启用微软拼音，在 PowerShell 设置 `$env:LLMLAB_P27_MANUAL_IME='1'` 后运行同一命令，按控制台提示用拼音选字提交「实验」，再按 Tab。脚本要求由系统输入法产生组合事件、提交文字并收到 Tab；未取得此证据时不得把 OS 输入法记成通过。

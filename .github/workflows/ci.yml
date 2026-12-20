@@ -239,9 +239,11 @@ jobs:
         if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
         run: npm run desktop:smoke:reproduction
       - name: Verify ordered GPU sharding in the Windows production entry point
+        timeout-minutes: 6
         if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
         run: npm run desktop:smoke:gpu-sharding-production
       - name: Verify four-card window and keyboard matrix on Windows
+        timeout-minutes: 2
         if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
         run: npm run desktop:smoke:gpu-sharding-layout
       - name: Preserve scheduling desktop evidence

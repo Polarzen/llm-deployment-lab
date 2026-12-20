@@ -2,9 +2,9 @@
 
 成果以最终提交的 CI 和工件为准。以下记录本地 Node/工作区证据及 Windows 欠项。
 
-Windows 首轮选卡失败。第二轮定位到选中 GPU 后未填层数、预检直接调用正式拓扑解析导致的渲染异常；已加空值、非法合计和重复设备草稿回归，等待修正后的 Windows 复验。以 Linux 构建通过替代 Windows 实窗不成立。
+Windows 首轮选卡失败。第二轮定位到选中 GPU 后未填层数、预检直接调用正式拓扑解析导致的渲染异常；已加空值、非法合计和重复设备草稿回归，第三轮 [50642681825](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50642681825) 的 Windows 生产入口仍有失败，完整 Windows 结论待复验。以 Linux 构建通过替代 Windows 实窗不成立。
 
-- 基线公共测试：315 通过。
+- 基线公共测试：315 通过。修复空层数草稿后的候选本地公共测试：327 通过；Ubuntu 作业 156266181936 通过。记录与提交绑定，不替代后续提交的双平台检查。
 - 新专项代码：`tests/gpu-sharding.test.ts`，公开例子 `npm run example:phase27`。
 - Windows 候选自动化：`npm run desktop:smoke:gpu-sharding-production`，包含原生保存、进程退出、重开及重放，结果只在实际运行后认定。
 

@@ -34,7 +34,7 @@ async function main() {
     return child;
   };
   let launch = launchDesktop();
-  const deadline=setTimeout(()=>{console.error('Production validation timed out');process.exitCode=1;launch.kill();socket?.close();},reproduction||sharding?210000:90000);
+  const deadline=setTimeout(()=>{console.error('Production validation timed out');process.exitCode=1;launch.kill();socket?.close();},sharding?310000:reproduction?210000:90000);
   let socket, pid, productionProbe;
   try {
     async function wait(test, label) {
@@ -169,13 +169,21 @@ async function main() {
       const image=await cdp("Page.captureScreenshot",{format:"png"});
       await fs.writeFile(path.join(out,(prefix??(scheduling?"p19-production-":"p18-production-"))+label+".png"),Buffer.from(image.data,"base64"));
     }
-    async function dialog(label,target=file,cancel=false,keyboard=false){
+    async function dialog(label,target=file,cancel=false,keyboard=false,whileOpen){
       // A native modal may stop the renderer while the browser remains responsive.
       const activation=keyboard?engineeringKey(label):button(label);
       const script=await fs.readFile(path.resolve("desktop/prefix-production-dialog.ps1"),"utf8");
       const command="& {\n"+script+"\n} -Owner "+pid+" -File '"+target.replaceAll("'","''")+"'"+(label==="保存 / 另存为"?" -Saving":"")+(cancel?" -Cancel":"");
       try {
-        const [, status] = await Promise.all([activation,exec("powershell.exe",["-NoProfile","-EncodedCommand",Buffer.from(command,"utf16le").toString("base64")],{timeout:16000})]);
+        const select=async()=>{
+          if(whileOpen){
+            await wait(()=>js("document.querySelector('[aria-controls=workbench-files]')?.getAttribute('aria-busy')==='true'"),
+              "native file read pending");
+            await whileOpen();
+          }
+          return exec("powershell.exe",["-NoProfile","-EncodedCommand",Buffer.from(command,"utf16le").toString("base64")],{timeout:16000});
+        };
+        const [, status] = await Promise.all([activation,select()]);
         console.log(label, status.stdout.trim());
         if(workbench||sharding)await wait(()=>js("document.querySelector('[aria-controls=workbench-files]')?.getAttribute('aria-busy')==='false'"),"file operation finished: "+label);
       } catch(e) {
@@ -233,18 +241,42 @@ async function main() {
         await wait(()=>js("Array.from(document.querySelectorAll('[data-edge-id]')).some(e=>e.dataset.from==='host'&&e.dataset.to==="+JSON.stringify(id)+"&&e.dataset.relation==='CONTAINS')"),"host connected to "+id);
         return id;
       };
+      async function selectDevice(id){
+        const node='document.querySelector('+JSON.stringify('.react-flow__node[data-id='+JSON.stringify(id)+']')+')';
+        await wait(()=>js('Boolean('+node+')'),"visible topology device "+id);
+        await keyboard(node);
+        await wait(()=>js("document.querySelector('#located')?.dataset.selected==="+JSON.stringify(id)), "selected "+id);
+      }
+      const configured=async() => keyboard(active("应用部署"));
+      const stop=async()=>{await button("Stop");await status("idle");};
+      const run=async value=>{await button("Run");await status(value);return results("本轮逐卡检查与实际新增");};
+      const gpuAllocated=()=>js("document.querySelector('#deployment-ledger').dataset.gpuAllocated");
+      await run("ready");
+      const baseline=await gpuAllocated();assert.equal(baseline,"8536870912");await stop();
       await input("context",8192);await button("应用部署");
+      await run("failed");assert.equal(await gpuAllocated(),"0");
+      assert.match(await js("document.querySelector('#workbench-failure')?.textContent"),/483,807,232 B/);
+      await stop();
       const g1=await newCard();
-      await input("size",4);await button("应用设备");
+      await wait(()=>js("Boolean(document.querySelector('.workbench-preflight'))"),"M01 no silent selection after a second GPU is attached");
+      await button("Run");await status("idle");
+      await button("部署");
+      await selectCard("gpu");await keyboard(active("均分层数"),"Space");await configured();
+      const explicitSingle=await run("failed");assert.match(explicitSingle[0],/483,807,232 B/);await stop();
+      await button("部署");await selectCard(g1);await keyboard(active("均分层数"),"Space");await configured();
+      const equalDual=await run("ready");
+      assert.equal(equalDual.length,2);assert(equalDual.every(row=>row.includes("余 4,053,063,680 B")));
+      assert.equal(await gpuAllocated(),"9073741824");
+      await stop();assert.equal(await gpuAllocated(),"0");
+      await selectDevice(g1);await input("size",4);await button("应用设备");
       await wait(()=>js("document.querySelector("+JSON.stringify("#gpu-sharding fieldset label[title="+JSON.stringify(g1)+"]")+")?.textContent.includes('4,294,967,296 B')"),"second GPU saved at 4 GiB");
       await button("部署");
-      await selectCard("gpu");await selectCard(g1);await keyboard(active("均分层数"));
       await keyboard(active("应用部署")); await button("Run"); await status("failed");
       const failed=await results("本轮逐卡检查与实际新增");
       assert.match(failed[1],/241,903,616 B/);
       await shot("16-16-failed",'[aria-label="本轮逐卡检查与实际新增"]',"p27-production-");
       await button("定位故障设备");
-      assert.equal(await js("document.querySelector('#located')?.dataset.selected"),g1);
+      await wait(()=>js("document.querySelector('#located')?.dataset.selected==="+JSON.stringify(g1)),"M02 exact fault device");
       await button("Stop");await button("部署");
       await layer(0,17);await layer(1,15);
       await keyboard(active("应用部署"));
@@ -266,12 +298,16 @@ async function main() {
       assert.equal(project.a.trace.versions.schemaVersion,6);
       const bill=project.a.trace.expected.events.find(e=>e.type==="RESOURCE_CHECK_COMPLETED").after.capacity.gpuShards;
       assert.deepEqual(bill.map(r=>r.requiredBytes),[4820425344,4253316480]);
-      const firstPid=pid;
-      await cdp("Browser.close").catch(error=>{if(error.message!=="Production DevTools connection closed")throw error;});
-      await wait(()=>{try{process.kill(firstPid,0);return false;}catch(error){if(error.code==="ESRCH")return true;throw error;}},"first process exited");
-      launch=launchDesktop();pid=undefined;await connect();
-      assert.notEqual(pid,firstPid);
-      await dialog("打开");await status("idle");
+      const reopenInNewProcess=async target=>{
+        const prior=pid;
+        await cdp("Browser.close").catch(error=>{if(error.message!=="Production DevTools connection closed")throw error;});
+        await wait(()=>{try{process.kill(prior,0);return false;}catch(error){if(error.code==="ESRCH")return true;throw error;}},"previous process exited");
+        launch=launchDesktop();pid=undefined;await connect();
+        assert.notEqual(pid,prior);
+        await dialog("打开",target);await status("idle");
+        return [prior,pid];
+      };
+      const initialPids=await reopenInNewProcess(file);
       await wait(async()=>await count()===2,"restored topology");
       assert.equal(await js("document.querySelector('#deployment-ledger').dataset.gpuAllocated"),"0");
       await button("隔离重放轨迹");
@@ -281,21 +317,11 @@ async function main() {
       assert.equal(await fs.readFile(file,"utf8"),nativeBytes);
       const same=await js("document.querySelector('#deployment-ledger').dataset.gpuAllocated");
       assert.equal(same,"0");
-      const productionEvidence={entry:"npm.cmd run desktop",platform:process.platform,pids:[firstPid,pid],
+      const productionEvidence={entry:"npm.cmd run desktop",platform:process.platform,pids:initialPids,
         schema:project.schemaVersion,isolatedReplay:replay,nativeDialogs:true,cardId:g1,failed,ready,bill,
-        allocated,afterStop:same,fileUnchanged:true};
+        allocated,afterStop:same,fileUnchanged:true,m01:{baseline,explicitSingle,equalDual,stopReleasedAll:true}};
       const writeEvidence=()=>fs.writeFile(path.join(out,"phase27-production.json"),JSON.stringify(productionEvidence,null,2));
       await writeEvidence();
-      async function selectDevice(id){
-        const node='document.querySelector('+JSON.stringify('.react-flow__node[data-id='+JSON.stringify(id)+']')+')';
-        await wait(()=>js('Boolean('+node+')'),"visible topology device "+id);
-        await keyboard(node);
-        await wait(()=>js("document.querySelector('#located')?.dataset.selected==="+JSON.stringify(id)), "selected "+id);
-      }
-      const configured=async() => keyboard(active("应用部署"));
-      const stop=async()=>{await button("Stop");await status("idle");};
-      const run=async value=>{await button("Run");await status(value);return results("本轮逐卡检查与实际新增");};
-      const gpuAllocated=()=>js("document.querySelector('#deployment-ledger').dataset.gpuAllocated");
       await selectDevice("gpu");await input("size",4);await button("应用设备");
       await button("部署");await layer(0,16);await layer(1,16);await configured();
       await button("固定分片反查最大上下文");
@@ -359,14 +385,28 @@ async function main() {
       productionEvidence.m08=frameworkEvidence;await writeEvidence();
       await button("部署");await input("engine","llama.cpp");await input("model","gqa");
       await input("parallel",1);await input("sharedPrefixTokens",0);await configured();
-      const g2=await newCard();const g3=await newCard();await button("部署");
-      await selectCard(g2);await selectCard(g3);await keyboard(active("均分层数"),"Space");
+      const addSmallCard=async()=>{const id=await newCard();await selectDevice(id);
+        await input("size",4);await button("应用设备");return id;};
+      const g2=await addSmallCard();await button("部署");
+      await selectCard(g2);await keyboard(active("均分层数"),"Space");
+      const order=()=>js("[...document.querySelectorAll('#gpu-sharding [data-shard-device]')].map(e=>[e.dataset.shardDevice,e.querySelector('input').value])");
+      const trio=await order();assert.deepEqual(trio,[["gpu","11"],[g1,"11"],[g2,"10"]]);
+      await configured();
+      const three=await run("ready");assert.equal(three.length,3);
+      await stop();
+      const g3=await addSmallCard();await button("部署");
+      assert.deepEqual(await order(),trio);
+      await selectCard(g3);await keyboard(active("均分层数"),"Space");
       const layout=await js("[...document.querySelectorAll('#gpu-sharding [data-shard-device]')].map(e=>[e.dataset.shardDevice,e.querySelector('input').value])");
       assert.deepEqual(layout,[[ "gpu","8" ],[g1,"8"],[g2,"8"],[g3,"8"]]);
       await configured();
+      await button("GPU");
+      await wait(()=>js("document.body.textContent.includes('At most four GPUs are supported')"),"M05 fifth GPU rejected");
+      assert.equal(await count(),4);
       const four=await run("ready");assert.equal(four.length,4);
+      assert(four.every(row=>row.includes("余 2,026,531,840 B")));
       await stop();
-      productionEvidence.m05={layout,four};await writeEvidence();
+      productionEvidence.m05={trio,three,layout,four,fifthRejected:true};await writeEvidence();
       await dialog("打开",file,true);
       assert.equal(await count(),4);
       const invalid=path.join(dir,"invalid.llmlab");
@@ -374,7 +414,16 @@ async function main() {
       await dialog("打开",invalid);
       assert.equal(await count(),4);
       assert.equal(await fs.readFile(file,"utf8"),nativeBytes);
-      productionEvidence.nativeInvalidAndCancelledPreservedTopology=true;await writeEvidence();
+      await button("部署");
+      const beforeConfirmations=confirmations.length;
+      await dialog("打开",file,false,false,()=>input("context",4096));
+      const caught=confirmations.slice(beforeConfirmations).find(r=>r.message.includes("打开工程并替换当前工作区？"));
+      assert(caught?.message.includes("以下未应用编辑")&&!caught.accepted);
+      assert.equal(await count(),4);
+      assert.equal(await js("document.querySelector('[name=context]').value"),"4096");
+      await input("context",8192);
+      productionEvidence.nativeInvalidAndCancelledPreservedTopology=true;
+      productionEvidence.nativeLateDraftProtected=true;await writeEvidence();
       await selectDevice("gpu");await input("size",8);await button("应用设备");
       await button("部署");await button("清空分片草稿");
       await selectCard("gpu");await selectCard(g1);await button("均分层数");await configured();
@@ -390,13 +439,65 @@ async function main() {
       }
       const ab=path.join(dir,"phase27-ab.llmlab");
       await dialog("保存 / 另存为",ab);
-      const savedAB=JSON.parse(await readNativeSave(ab,"native two-scene save"));
+      const abBytes=await readNativeSave(ab,"native two-scene save");
+      const savedAB=JSON.parse(abBytes);
       assert.equal(savedAB.schemaVersion,8);
       assert.deepEqual(savedAB.a.workspace.deployment.gpuPlacement.shards.map(r=>[r.deviceId,r.layers]),[["gpu",16],[g1,16]]);
       assert.deepEqual(savedAB.b.workspace.deployment.gpuPlacement.shards.map(r=>[r.deviceId,r.layers]),[["gpu",17],[g1,15]]);
       assert.equal(savedAB.a.trace.versions.schemaVersion,6);
       assert.equal(savedAB.b.trace.versions.schemaVersion,6);
-      productionEvidence.m09={sceneA,sceneB,traceSchemas:[6,6],bothSceneInputsSaved:true};await writeEvidence();
+      const abPids=await reopenInNewProcess(ab);await scene("B");
+      assert.equal(await gpuAllocated(),"0");
+      const reviewTrace=async()=>{
+        await button("隔离重放轨迹");
+        return wait(()=>js('document.querySelector("[data-testid=trace-verdict]")?.innerText.includes("重放一致")&&document.querySelector("[data-testid=trace-verdict]").innerText'),"M09 isolated scene replay");
+      };
+      const bReplay=await reviewTrace();
+      const reopenedB=await run("ready");assert.deepEqual(reopenedB,sceneB);await stop();
+      await button("场景 A");await scene("A");
+      const aReplay=await reviewTrace();
+      const reopenedA=await run("failed");assert.deepEqual(reopenedA,sceneA);await stop();
+      assert.equal(await gpuAllocated(),"0");assert.equal(await fs.readFile(ab,"utf8"),abBytes);
+      productionEvidence.m09={sceneA,sceneB,traceSchemas:[6,6],pids:abPids,aReplay,bReplay,reopenedA,reopenedB,fileUnchanged:true};await writeEvidence();
+      const oldInput=path.resolve(out,"phase27-phase26-source.llmlab");
+      const oldBytes=await fs.readFile(oldInput,"utf8").catch(error=>{
+        if(error.code==="ENOENT"&&!process.env.CI)return null;throw error;
+      });
+      if(oldBytes){
+        const old=JSON.parse(oldBytes);
+        assert.equal(old.schemaVersion,7);
+        const review='document.querySelector("[data-testid=schedule-record-review]")';
+        await dialog("打开",oldInput);await status("idle");
+        await button("已保存实验");await button("重复文档边界");await button("按原条件复算");
+        async function reuse(){
+          return wait(()=>js(`(()=>{const e=${review};
+           if(!e?.innerText.includes("已复核一致"))return null;
+           const c=e.querySelector('[data-testid=prefill-cold]'),w=e.querySelector('[data-testid=prefill-warm]');
+           return c&&w?[c.dataset.input,w.dataset.input,c.dataset.last,w.dataset.last]:null;
+          })()`),"M10 review results");
+        }
+        const original=await reuse();assert.deepEqual(original,["18","10","10","7"]);
+        const next=await newCard();await button("部署");
+        await selectCard("gpu");await selectCard(next);await button("均分层数");await configured();
+        const migrated=path.join(dir,"phase27-mixed.llmlab");
+        const included=await js('('+traceCheckbox+').checked');
+        if(included){await reveal(traceCheckbox);await js('void ('+traceCheckbox+').click()');}
+        await dialog("保存 / 另存为",migrated);
+        const migratedBytes=await readNativeSave(migrated,"M10 mixed scheduling archive");
+        const mixed=JSON.parse(migratedBytes);
+        assert.equal(mixed.schemaVersion,8);
+        assert.deepEqual(mixed.scheduling,old.scheduling);
+        const mixedPids=await reopenInNewProcess(migrated);
+        await button("已保存实验");await button("重复文档边界");await button("按原条件复算");
+        const reopened=await reuse();assert.deepEqual(reopened,original);
+        await button("载入到当前场景");
+        await wait(()=>js("document.body.innerText.includes('当前调度仿真只支持一张已选 GPU')"),"M10 rejects loading old record into multi GPU");
+        assert.equal(await gpuAllocated(),"0");
+        assert.equal(await fs.readFile(oldInput,"utf8"),oldBytes);
+        assert.equal(await fs.readFile(migrated,"utf8"),migratedBytes);
+        productionEvidence.m10={original,reopened,pids:mixedPids,oldVersion:7,mixedVersion:8,archiveUnchanged:true,multiGpuLoadBlocked:true};
+        await writeEvidence();
+      }
       return;
     }
     if(workbench){
@@ -796,6 +897,8 @@ async function main() {
       }
       assert.equal(await js(hasActive),false);
       assert.equal(await fs.readFile(file,"utf8"),data);
+      // Hand the exact native Phase 26 output to the subsequent Phase 27 compatibility check.
+      await fs.writeFile(path.join(out,"phase27-phase26-source.llmlab"),data);
       await shot("reopened", "[data-testid=schedule-record-review]", "p26-production-");
       const changedFile=path.join(dir,"phase26-difference.llmlab");
       const changed=JSON.parse(data);

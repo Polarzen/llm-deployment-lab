@@ -35,7 +35,7 @@ async function main() {
   await fs.mkdir(output,{recursive:true});
   const rows='[...document.querySelectorAll("#gpu-sharding [data-shard-device]")]';
   const ids=['gpu'];
-  await click(named("参考实验"));
+  // The ordinary renderer opens on the reference topology; reloading it would display a modal.
   await wait("Boolean("+q('.react-flow__node[data-id=gpu]')+")","reference topology");
   const long="同名虚拟显卡 · 长名称 · ".repeat(5)+"验收";
   for(let i=1;i<4;i++){
@@ -94,9 +94,47 @@ async function main() {
   const down=q('#gpu-sharding [data-shard-device='+JSON.stringify(ids[1])+'] [aria-label^="下移"]');
   await js(down+".focus()");key("Enter");
   await wait(rows+"[0]?.dataset.shardDevice==="+JSON.stringify(ids[0]),"Enter moves card back");
+  const files=q('[aria-controls="workbench-files"]');
+  const open=q('#workbench-files button');
+  await js(files+".focus()");key("Enter");
+  await wait(files+".getAttribute('aria-expanded')==='true'","keyboard opens file menu");
+  key("Tab");await wait("document.activeElement===("+open+")","Tab enters file menu");
+  key("Escape");await wait("document.activeElement===("+files+") && "+files+".getAttribute('aria-expanded')==='false'","Escape closes the file menu and restores focus");
+
+  const device=q('.react-flow__node[data-id="gpu"]');
+  await js(device+".focus()");key("Enter");
+  const label=q('#device-config [name="label"]');
+  await wait(label+"?.getClientRects().length","card name input is visible");
+  const expectedName="实验";
+  await js(`(()=>{const e=${label},events=[];
+    const types=["compositionstart","compositionupdate","compositionend","input","keydown"];
+    const capture=event=>{if(event.target===e&&events.length<128)events.push({
+      type:event.type,key:event.key??null,trusted:event.isTrusted,composing:event.isComposing??null,value:e.value});};
+    for(const type of types)document.addEventListener(type,capture,true);
+    window.__p27FinishInput=()=>{for(const type of types)document.removeEventListener(type,capture,true);return events;};
+    e.focus();e.select();})()`);
+  const manualIme=process.env.LLMLAB_P27_MANUAL_IME==="1";
+  if(manualIme)console.log("Use Microsoft Pinyin to type and commit 实验 in the focused card name field, then press Tab. Do not paste.");
+  else {await wc.insertText(expectedName);key("Tab");}
+  for(let i=0;i<(manualIme?1200:60);i++){
+    if(await js(`${label}?.value===${JSON.stringify(expectedName)} && document.activeElement!==(${label})`))break;
+    await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  const inputEvents=await js("window.__p27FinishInput()");
+  assert.equal(await js(label+".value"),expectedName);
+  assert(inputEvents.some(e=>e.type==="input" && e.value===expectedName));
+  if(manualIme){
+    const start=inputEvents.findIndex(e=>e.type==="compositionstart"&&e.trusted);
+    const update=inputEvents.findIndex((e,i)=>i>start&&e.type==="compositionupdate"&&e.trusted);
+    const end=inputEvents.findIndex((e,i)=>i>update&&e.type==="compositionend");
+    const tab=inputEvents.findIndex((e,i)=>i>end&&e.type==="keydown"&&e.key==="Tab"&&e.trusted&&e.value===expectedName);
+    assert(start>=0&&update>start&&end>update&&tab>end,"verified native Chinese composition and keyboard exit");
+  }
   await fs.writeFile(path.join(output,"phase27-layout.json"),JSON.stringify({
     platform:process.platform,frames,longSameNameCount:3,reorderKeys:["Tab","Shift+Tab","Space","Enter"],focusBefore,
-    osImeTested:false
+    escapeReturnsFileMenuFocus:true,inputMethod:manualIme?"Windows IME":"Chromium Unicode insertion",inputEvents,osImeTested:manualIme
   },null,2));
 }
-main().then(()=>app.quit(),error=>{console.error(error);app.exit(1);});
+const deadline=setTimeout(()=>{console.error("Phase 27 Windows layout timed out");app.exit(1);},
+  process.env.LLMLAB_P27_MANUAL_IME==="1"?180000:55000);
+main().then(()=>{clearTimeout(deadline);app.quit();},error=>{clearTimeout(deadline);console.error(error);app.exit(1);});
