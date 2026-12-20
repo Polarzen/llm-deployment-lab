@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 5,
+  "rules": {
+    "experiment": "offline-experiment/4",
+    "config": "offline-config/1",
+    "faults": "offline-faults/1",
+    "engines": {
+      "llama.cpp": "v1.1.1",
+      "ollama": "v0.40.22",
+      "vllm": "v0.35.0",
+      "sglang": "v1.0.0"
+    },
+    "resource": "phase3-resource-v1",
+    "historicalResource": "phase2-resource-v1",
+    "inference": {
+      "vllm": "vllm-block16-v1",
+      "sglang": "sglang-token-v1"
+    },
+    "architecture": {
+      "weights": "moe-full-resident-v1",
+      "cache": "mla-latent-rope-fp16-v1"
+    }
+  },
+  "active": "A",
+  "a": {
+    "workspace": {
+      "schemaVersion": 1,
+      "projectId": "historical-v5",
+      "name": "Historical writer v5",
+      "createdAt": "2000-01-01T00:00:00.000Z",
+      "updatedAt": "2000-01-01T00:00:00.000Z",
+      "devices": [
+        {
+          "id": "host",
+          "kind": "host",
+          "name": "host",
+          "enabled": true
+        },
+        {
+          "id": "cpu",
+          "kind": "cpu",
+          "name": "cpu",
+          "enabled": true
+        },
+        {
+          "id": "gpu",
+          "kind": "gpu",
+          "capacityBytes": 8589934592,
+          "name": "gpu",
+          "enabled": true
+        },
+        {
+          "id": "ram",
+          "kind": "ram",
+          "capacityBytes": 17179869184,
+          "name": "ram",
+          "enabled": true
+        },
+        {
+          "id": "os",
+          "kind": "os",
+          "name": "os",
+          "enabled": true
+        },
+        {
+          "id": "engine",
+          "kind": "engine",
+          "name": "engine",
+          "enabled": true
+        },
+        {
+          "id": "model",
+          "kind": "model",
+          "name": "model",
+          "enabled": true
+        }
+      ],
+      "connections": [
+        {
+          "id": "has-cpu",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "cpu"
+        },
+        {
+          "id": "has-gpu",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "gpu"
+        },
+        {
+          "id": "has-ram",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "ram"
+        },
+        {
+          "id": "has-os",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "os"
+        },
+        {
+          "id": "runs-on",
+          "kind": "RUNS_ON",
+          "from": "engine",
+          "to": "os"
+        },
+        {
+          "id": "loads",
+          "kind": "LOADS",
+          "from": "engine",
+          "to": "model"
+        }
+      ],
+      "environments": [
+        {
+          "deviceId": "os",
+          "platform": "windows",
+          "version": "11",
+          "hostname": "lab",
+          "variables": [],
+          "software": [
+            {
+              "id": "llama.cpp",
+              "status": "INSTALLED",
+              "support": "configuration-only"
+            },
+            {
+              "id": "sglang",
+              "status": "INSTALLED",
+              "support": "metadata-only"
+            }
+          ]
+        }
+      ],
+      "files": [],
+      "customModels": [],
+      "deployment": {
+        "engineDeviceId": "engine",
+        "modelDeviceId": "model",
+        "engine": "sglang",
+        "model": "lab:moe-mla-4b",
+        "context": 4096,
+        "parallel": 1,
+        "gpuLayers": 32,
+        "precision": "fp16"
+      },
+      "positions": []
+    },
+    "configOrigin": {
+      "rule": "offline-config/1",
+      "engineVersion": "v1.0.0",
+      "fields": [
+        {
+          "field": "engine",
+          "kind": "Shell",
+          "location": "engine",
+          "input": "sglang",
+          "normalized": "sglang"
+        },
+        {
+          "field": "model",
+          "kind": "Shell",
+          "location": "model",
+          "input": "lab:moe-mla-4b",
+          "normalized": "lab:moe-mla-4b"
+        },
+        {
+          "field": "context",
+          "kind": "Shell",
+          "location": "context",
+          "input": "4096",
+          "normalized": 4096
+        },
+        {
+          "field": "parallel",
+          "kind": "Reference",
+          "location": "parallel",
+          "input": 1,
+          "normalized": 1
+        },
+        {
+          "field": "gpuLayers",
+          "kind": "Reference",
+          "location": "gpuLayers",
+          "input": 32,
+          "normalized": 32
+        },
+        {
+          "field": "precision",
+          "kind": "Reference",
+          "location": "precision",
+          "input": "fp16",
+          "normalized": "fp16"
+        }
+      ]
+    },
+    "faults": []
+  }
+}
