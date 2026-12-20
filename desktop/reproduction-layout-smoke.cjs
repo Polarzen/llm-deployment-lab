@@ -277,15 +277,16 @@ async function main() {
     assert(await run("document.activeElement==="+tid("schedule-load-record")),"confirmed load returns focus");
     await click(tid("schedule-compare"));
     await until(tid("scheduling-result"),"loaded inputs compare only after explicit action");
+    const currentResult=`(${tid("scheduling-result")} || ${tid("prefill-result")})`;
     const editNumeric=async(label,value)=>{
       const input=q('[aria-label="'+label+'"]');
       await tabTo(input,label);key("A",["control"]);await wc.insertText(value);
-      await until(input+"?.value==="+JSON.stringify(value)+" && !"+tid("scheduling-result")+" && !"+tid("schedule-save-record"),
+      await until(input+"?.value==="+JSON.stringify(value)+" && !"+currentResult+" && !"+tid("schedule-save-record"),
         label+" invalidates current comparison and save command");
     };
     const compareAgain=async(label)=>{
       await click(tid("schedule-compare"));
-      await until(tid("scheduling-result")+" && "+tid("schedule-save-record"),label);
+      await until(currentResult+" && "+tid("schedule-save-record"),label);
     };
     await editNumeric("A 到达步","1");
     await compareAgain("changed request accepts a fresh comparison");
@@ -299,7 +300,7 @@ async function main() {
     await click(tid("schedule-locate-deployment"));
     await setInput("context",4096);
     await click(named("应用部署"));
-    await until(scheduling+"?.textContent.includes('部署来源已变化') && !"+tid("scheduling-result")+" && !"+tid("schedule-save-record")+
+    await until(scheduling+"?.textContent.includes('部署来源已变化') && !"+currentResult+" && !"+tid("schedule-save-record")+
       " && "+tid("schedule-compare")+"?.disabled","applied deployment change invalidates current comparison");
     await setInput("context",8192);
     await click(named("应用部署"));
