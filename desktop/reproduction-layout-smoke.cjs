@@ -7,7 +7,10 @@ const { app, dialog, screen } = require("electron");
 const { start } = require("./main.cjs");
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-const out = path.resolve("dist/desktop-smoke");
+const osScale = process.env.LLMLAB_P26_WINDOWS_SCALE;
+assert(osScale === undefined || ["100", "125"].includes(osScale), "LLMLAB_P26_WINDOWS_SCALE must be 100 or 125");
+const out = path.resolve("dist/desktop-smoke", osScale ? "system-" + osScale : ".");
+const readScale = win => screen.getDisplayMatching(win.getBounds()).scaleFactor;
 async function main() {
   assert.equal(process.platform, "win32");
   app.setPath("userData", mkdtempSync(path.join(tmpdir(), "llmlab-p26-layout-")));
@@ -119,9 +122,23 @@ async function main() {
     await openRename();await activate(renameSubmit,"确认改名");
     await expectRenameExit("rename submit returns focus");
     const sizes=[];
-    for(const [width,height,zoom] of [[1380,900,1],[1040,760,1],[1040,760,1.25],[960,680,1]]){
+    const matrix = osScale === "125" ? [[1040,760,1]] : osScale === "100"
+      ? [[1380,900,1],[1040,760,1],[960,680,1]]
+      : [[1380,900,1],[1040,760,1],[1040,760,1.25],[960,680,1]];
+    for(const [width,height,zoom] of matrix){
+      if(osScale) assert.equal(readScale(win), Number(osScale)/100, "Set actual Windows display scaling before running");
       win.setSize(width,height);wc.setZoomFactor(zoom);
-      await until("Math.abs(innerWidth-"+win.getContentSize()[0]/zoom+")<=2","viewport convergence");
+      if(osScale){
+        // Account for native frame rounding, but never accept an approximate result.
+        for(let i=0;i<4;i++){
+          await run("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))");
+          const [w,h]=win.getSize();
+          if(w===width&&h===height)break;
+          win.setSize(width+(width-w),height+(height-h));
+        }
+      }
+      const [cw,ch]=win.getContentSize();
+      await until("Math.abs(innerWidth-"+cw/zoom+")<=2 && Math.abs(innerHeight-"+ch/zoom+")<=2","viewport convergence");
       await run("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))");
       const rowSize={requested:[width,height],window:win.getBounds(),content:win.getContentBounds(),
         displayScale:screen.getDisplayMatching(win.getBounds()).scaleFactor,zoom:wc.getZoomFactor()};
@@ -129,7 +146,18 @@ async function main() {
         return {viewport:[innerWidth,innerHeight],documentWidth:root.scrollWidth,archiveWidth:list.getBoundingClientRect().width,
           recordCount:list.querySelectorAll("li > button").length, localScroll:${scheduling}.scrollHeight>${scheduling}.clientHeight,
           queueWidth:document.querySelector('[aria-label="编辑请求表"]').clientWidth};})()`);
-      assert.deepEqual([rowSize.window.width,rowSize.window.height],[width,height]);
+      assert.deepEqual([rowSize.window.width,rowSize.window.height],[width,height],"exact outer window DIP");
+      if(osScale){
+        assert.equal(rowSize.displayScale,Number(osScale)/100);
+        assert.equal(rowSize.zoom,1);
+        await tabTo(row,"记录行："+width+"×"+height);
+        await tabTo(tid("schedule-reproduce"),"复算入口："+width+"×"+height);
+        await activate(tid("schedule-load-record"),"载入确认："+width+"×"+height);
+        await until("document.activeElement==="+tid("schedule-load-confirm"),"confirmation at this size");
+        key("Escape");
+        await until("document.activeElement==="+tid("schedule-load-record"),"return focus at this size");
+        await tabTo(q('[aria-label="编辑请求表"]'),"请求队列："+width+"×"+height);
+      }
       assert(rowSize.page.documentWidth<=rowSize.page.viewport[0]+1,"root does not overflow");
       assert(rowSize.page.archiveWidth>0&&rowSize.page.recordCount===1&&rowSize.page.queueWidth>0,"list and queue exist");
       await run(`${list}.scrollIntoView({block:"start"})`);
@@ -156,12 +184,22 @@ async function main() {
     await until(scheduling+'?.dataset.experimentRequests==="3"',"temporarily remove the fourth request");
     await click(tid("schedule-compare"));
     await until(tid("scheduling-result"),"changed queue has a comparison");
+    const formalPrefix=tid("shared-prefix-summary")+"?.dataset.prefix";
+    const temporaryPrefix=q('[aria-label="实验公共前缀"]');
+    await tabTo(temporaryPrefix,"临时公共前缀");
+    key("A",["control"]);await wc.insertText("4");
+    await until(scheduling+'?.dataset.experimentPrefix==="4" && !'+tid("scheduling-result")+" && !"+tid("schedule-save-record"),
+      "changing temporary S invalidates the result and the save command");
+    assert.equal(await run(formalPrefix),"384","temporary S does not mutate applied deployment S");
+    await click(tid("schedule-compare"));
+    await until(tid("scheduling-result"),"recompute with temporary S=4");
     const sourceBefore=await run(tid("schedule-source")+"?.textContent");
     await click(tid("schedule-load-record"));
     await until(tid("schedule-load-confirm"),"reopened load preview");
     await click(named("确认载入"));
     await until(scheduling+'?.dataset.experimentRequests==="4" && !'+tid("scheduling-result"),"record inputs loaded without running");
     assert.equal(await run(tid("schedule-source")+"?.textContent"),sourceBefore);
+    assert.equal(await run(formalPrefix),"384","loading saved inputs does not mutate applied deployment S");
     assert.equal(await run(review+"?.textContent"),selectedBefore);
     assert.equal(await run(list+".textContent"),originalList);
     assert(await run("document.activeElement==="+tid("schedule-load-record")),"confirmed load returns focus");
@@ -231,7 +269,8 @@ async function main() {
       assert.deepEqual(await fs.readFile(path.join(app.getPath("userData"),"delayed.llmlab")),pathBefore);
     } finally { dialog.showOpenDialog=originalOpenPicker; }
     await fs.writeFile(path.join(out,"phase26-layout.json"),JSON.stringify({
-      process:process.pid,platform:process.platform,sizes,tabNavigation:keys,shiftTabPrevious:before,
+      process:process.pid,platform:process.platform,requestedSystemScale:osScale??null,sizes,tabNavigation:keys,shiftTabPrevious:before,
+      prefixEditInvalidatedSave:true,temporaryPrefix:4,appliedPrefix:384,
       keyboardCancelRestoredFocus:true,confirmedLoadPreservedSource:true,saveFailedPreserved,staleSavePreserved,staleOpenPreserved:true,unicodeInsertion:true,osImeExercised:false,
     },null,2));
     console.log("Phase 26 Windows layout and keyboard PASS");
