@@ -10,6 +10,8 @@ Windows 首轮选卡失败。第二轮定位到选中 GPU 后未填层数、预�
 
 [第六轮实窗 CI 50644631821](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50644631821) 越过设备、账本和来源焦点断言，进入 M02 的 20 / 12 手动分层步骤。该步发现分片子控件先更新草稿，父表单冒泡回调随后读到尚未刷新的隐藏值，可能使预检落后一笔。候选由分片面板单独发布其表单草稿，并改用实际键盘事件录入层数。
 
+[第七轮实窗 CI 50645035786](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50645035786) 已完成 M01、M02（手动录入分层和本轮焦点返回）、双卡原生保存和独立重开，并到达 M04；M03 已通过 4500 / 4501 的窗口断言。故障步骤未能展开面板，改为沿用现有控制的点击路径，并在录入前后断言属性及故障行。M04 与其后仍待复验。
+
 - 基线公共测试：315 通过。修复空层数草稿后的候选本地公共测试：327 通过；Ubuntu 作业 156266181936 通过。记录与提交绑定，不替代后续提交的双平台检查。
 - 新专项代码：`tests/gpu-sharding.test.ts`，公开例子 `npm run example:phase27`。
 - Windows 候选自动化：`npm run desktop:smoke:gpu-sharding-production`，包含原生保存、进程退出、重开及重放，结果只在实际运行后认定。

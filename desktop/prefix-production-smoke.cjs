@@ -381,10 +381,18 @@ async function main() {
       assert.equal(await gpuAllocated(),"0");
       productionEvidence.m03={max:4500,next:4501,at4500,at4501};await writeEvidence();
       await stop();await button("部署");await input("context",4500);await configured();
-      const fault='document.querySelector("[data-testid=fault-panel] summary")';
-      await reveal(fault);
-      if(!await js('('+fault+').parentElement.open'))await keyboard(fault,"Space");
+      const faultPanel='document.querySelector("[data-testid=fault-panel]")';
+      async function showFaultPanel(){
+        await reveal(faultPanel);
+        if(!await js(faultPanel+'.open'))await js('void '+faultPanel+'.querySelector("summary").click()');
+        await wait(()=>js(faultPanel+'.open && '+faultPanel+'.getClientRects().length>0'),"M04 visible virtual fault controls");
+      }
+      async function clearPressure(){
+        await showFaultPanel();await button("清除故障");
+        await wait(()=>js("!document.querySelector('[data-fault-id=p27-native-pressure]')"),"M04 removed targeted pressure");
+      }
       async function pressure(bytes){
+        await showFaultPanel();
         await input("faultId","p27-native-pressure");await input("faultTarget",g1);
         await input("faultParameter",bytes);await button("添加虚拟故障");
         await wait(()=>js("!!document.querySelector('[data-fault-id=p27-native-pressure]')"),"M04 committed target pressure "+bytes);
@@ -392,13 +400,13 @@ async function main() {
       await pressure(55296);
       const exact=await run("ready");
       assert.match(exact[0],/余 55,296 B/);assert.match(exact[1],/余 0 B/);
-      await stop();await button("清除故障");await pressure(55297);
+      await stop();await clearPressure();await pressure(55297);
       const gap=await run("failed");
       assert.match(gap[0],/余 55,296 B/);assert.match(gap[1],/缺 1 B/);
       assert.equal(await gpuAllocated(),"0");
       await shot("one-byte-pressure",'[aria-label="本轮逐卡检查与实际新增"]',"p27-production-");
       productionEvidence.m04={equivalentPressureOnly:true,target:g1,exact,gap};await writeEvidence();
-      await stop();await button("清除故障");await button("部署");
+      await stop();await clearPressure();await button("部署");
       await input("context",8192);await input("gpuLayers",24);await layer(0,12);await layer(1,12);await configured();
       const ram=await run("ready");
       assert.equal(await gpuAllocated(),"6805306368");
