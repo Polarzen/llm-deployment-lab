@@ -1,17 +1,9 @@
-# Phase 26 · 交付状态
+# Phase 26 · 离线调度实验存档与复算交付
 
-结论：**PARTIAL（已有 Windows 实窗证据，尚未完成全部 P0）**。
+基线为 Phase 25 PR #29 的 `6539ba0d816d83e66c662a238b093714f5472259`；[独立 PR #30](https://github.com/Polarzen/llm-deployment-lab/pull/30)。随 PR 交付 [30 项 P0 测试索引](PHASE_26_TEST_REPORT.md)、[复现实验手册](PHASE_26_EXPERIMENTS.md)与任务书。此仓库为虚拟部署及调度仿真，不进行真实推理、训练、宿主命令或性能测量。
 
-基线为主分支 PR #29 合并提交 `6539ba0d816d83e66c662a238b093714f5472259`。本阶段在 `codex/phase-26-experiment-reproduction` 分支开发。基础能力包括 A/B 复制兼容修复、v7 记档、三种视角独立复算、按当前条件重新比较和待保存保护。
-
-已在 Linux 上验证 TypeScript、代码检查、领域及工程回归和 Electron 打包入口。这里的打包不代表实际 Electron 窗口验证。[提交 3b6a1ef 的 Windows 工件](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50457466880/artifacts/17297486704) 已核实常规入口原生保存、取消、独立重启、原文件保护及 1 B 精确差异；并包含真实窗口尺寸、键盘导航和 125% 页面缩放。该批早期工件未覆盖系统级 125% 或真实中文输入法。[Windows 归档生命周期工件](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50459617513/artifacts/17298442275) 另外验证恢复 B 后仍可按历史条件复算、轨迹开关及独立重放、改名、取消删除和删空回到 v6。参阅[实验手册](PHASE_26_EXPERIMENTS.md)及[测试证据索引](PHASE_26_TEST_REPORT.md)。不合并、不发布、不启动下一阶段。
-
-[提交 f417df1](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50465086190) 的 Ubuntu、Windows 全量及 Windows 调度全部通过；[同次 Windows 工件](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50465086190/artifacts/17300761445) 已下载复核。
-
-[提交 031d1c1 的三项 CI](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50487117152) 均通过，[同提交工件](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50487117152/artifacts/17309730734) 已核对独立进程重开、原生退出保护、Windows 文件系统拒写保留原件及延迟保存期间保留新改动。该批早期工件不包含真实系统缩放和输入法的定向验证。
-
-## Windows 实窗复验
-
-精确提交 `66911217196f84c65dde58afdd5daa9ee4d448f2`：[Ubuntu、Windows 全量及 Windows 调度 CI](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50599221470) 三项通过。原生 Electron 实测系统 125%、页面 100% 时外窗 1040×760 DIP，真实微软拼音同一键盘链路完成收录、复算、取消与焦点归位；系统 100% 三个尺寸通过。原生保存及独立重开 PID 18744 → 55760。系统已还原 150%。本地证据包校验值、失败和复验细节见[测试索引](PHASE_26_TEST_REPORT.md)。
-
-[PR #30](https://github.com/Polarzen/llm-deployment-lab/pull/30) 保持草稿。当前实窗门槛已有证据；复制失败回滚、完整输入和来源组合、以及并发／迟到路径等仍按 P0 表逐项核对。
+- 未主动收录保持旧格式；v7 的实验证据可原生落盘、独立复算和按字段比较，重开不自动恢复运行。原条件复算和当前场景重跑分离。旧版迁移及计划／报告覆盖 v1–v6 真实历史夹具。
+- [f0d35e2 的三项 CI](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50607587582) 实际测试候选 `7762930`（包含主线 `77f1b07`），Windows 全量、Windows 调度、Ubuntu 均成功，315 项核心测试成功。[原生桌面与独立调度工件](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50607587582/artifacts/17358512974) 包含独立重开、前缀复用 E03、1 B 边界、真实文件保护及键盘操作证据；最终提交以 PR 检查和该提交工件为准。
+- Windows 实机证据来自 `66911217196f84c65dde58afdd5daa9ee4d448f2` 的 Electron 45.7.0：系统 125%、页面 100%、1040×760 DIP，同一焦点链路真实微软拼音输入、收录、复算、取消及确认载入；系统 100% 三种外窗尺寸通过。常规入口独立进程 PID 18744 → 55760。后续改动限于测试、测试命令、夹具与文档，不把实机 ZIP 归作后续提交生成。原 150% 系统缩放已恢复。早期错误尺寸、100% 手动输入未完成和重跑如实保留在索引。
+- 待保存覆盖取消另存、Windows 实际拒写、正常另存、删除至空、替换和退出取消。窗口和工程文件读写机制保持隔离；入口校验、数据白名单及原件保护见测试索引。
+- 不发布，不启动下一阶段。合并由仓库所有者或已获授权的审查流程在终态检查后执行。

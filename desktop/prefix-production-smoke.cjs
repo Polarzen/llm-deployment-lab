@@ -394,6 +394,8 @@ async function main() {
       assert.equal(legacyData.schemaVersion,6);assert.equal(legacyData.scheduling,undefined);
       await settleFile();
       await toggleSchedule();await button("载入四请求示例");await button("比较调度");
+      const batchResult=test("scheduling-result");
+      assert.equal(await js(`Boolean(${batchResult}?.querySelector('[data-testid^="kv-"]'))`),false,"E01 has no invented KV trajectory");
       await saveRecord("批次四请求");
 
       await input("parallel",3);await input("sharedPrefixTokens",0);await button("应用部署");
@@ -406,6 +408,10 @@ async function main() {
       await button("写入后、释放前");
       await button("查看请求 C");
       await saveRecord("预填充预算");
+      await button("到结束");
+      await wait(()=>js(test("schedule-next")+'?.disabled===true'),"E02 terminal disables next step");
+      assert.equal(await js(test("prefill-result")+'.dataset.step'),"7");
+      const e02TerminalNoNext=true;
 
       await input("parallel",2);await input("sharedPrefixTokens",384);await button("应用部署");
       await pressure("phase26-limit",589492224);
@@ -437,8 +443,22 @@ async function main() {
       await button("恢复 B");
       await wait(()=>confirmations.some(item=>item.accepted&&item.message.startsWith("从冻结的 A 恢复 B？")),"accepted B restore");
       await wait(()=>js(`!document.querySelector('[data-fault-id="phase26-extra-byte"]')`),"restored B excludes extra pressure");
+      const contextBefore=await js('document.querySelector("[name=context]").value');
+      await input("context",123);
+      const formalState=()=>js(`JSON.stringify({
+        draft:document.querySelector("[name=context]").value,
+        status:${test("simulation-status")}.textContent,
+        ledger:document.querySelector("#deployment-ledger")?.textContent,
+        events:[...document.querySelectorAll(".events li")].map(e=>e.textContent),
+        faults:[...document.querySelectorAll("[data-fault-id]")].map(e=>[e.dataset.faultId,e.textContent])
+      })`);
+      const beforeHistoricalReview=await formalState();
+      assert.equal(JSON.parse(beforeHistoricalReview).draft,"123");
       await button("已保存实验");await button("少一字节");await button("按原条件复算");
       await wait(()=>js(from(review,"prefill-warm")+'?.dataset.last==="9"'),"B keeps prior evidence after restore");
+      assert.equal(await formalState(),beforeHistoricalReview,"historical review must not change the live ledger, events, draft or faults");
+      const historicalReviewIsolated=true;
+      await input("context",contextBefore);
       await button("场景 A");
       await wait(()=>js(test("scenario-active")+'?.textContent.includes("冻结")'),"A stays frozen");
       await button("Run");
@@ -459,6 +479,8 @@ async function main() {
       assert.deepEqual(project.scheduling.records.map(row=>row.scene),["A","A","A","B"]);
       assert.equal(project.active,"B");assert.equal(project.a.trace,undefined);
       assert.deepEqual(project.scheduling,traced.scheduling);
+      assert.deepEqual(project.scheduling.records[1].checkpoint,{side:"right",requestId:"C",step:2,phase:"write"});
+      let e02Reopened;
       const e03=project.scheduling.records[2].expected;
       const cache=e03.right.reuse;
       assert.deepEqual([e03.left.summary.input,e03.right.summary.input], [18,10]);
@@ -506,6 +528,28 @@ async function main() {
         await wait(()=>js(from(review,side)+'?.dataset.last==='+JSON.stringify(String(end))),"reopened "+name);
         assert(await js(review+'?.innerText.includes("已复核一致")'));
         results.push({name,end});
+        if(name==="预填充预算"){
+          const coverage=from(review,"kv-coverage"), right=from(coverage,"kv-chunked");
+          await setLabel("复算跳转 t",0);
+          await button("跳转到复算逻辑步");
+          await wait(()=>js(review+'.querySelector("input[type=range]").value==="0"'),"E02 moved away from stored checkpoint");
+          await button("回到记录中的观察点");
+          await wait(()=>js(review+'.querySelector("input[type=range]").value==="2"'),"E02 restored saved t=2");
+          if(!await js(coverage+".open"))await js('void '+coverage+'.querySelector("summary").click()');
+          const readCoverage=()=>js(`[${right}.dataset.reserved,${right}.dataset.touched,${right}.dataset.written,${right}.dataset.phase]`);
+          const write=await readCoverage();
+          assert.deepEqual(write,["17","11","11","write"]);
+          assert.equal(await js(`${right}.querySelector('[data-kv-row="C"] button')?.getAttribute("aria-pressed")`),"true");
+          assert.match(await js(from(right,"kv-change")+".textContent"),/释放 C：预留 −2 槽\s*\/\s*73,728 B/);
+          await button("进入本步");
+          const start=await readCoverage();
+          assert.deepEqual(start,["17","8","8","start"]);
+          await button("释放后、补位前");
+          const release=await readCoverage();
+          assert.deepEqual(release,["15","10","10","release"]);
+          assert.equal(await js(`Boolean(${right}.querySelector('[data-kv-row="C"]'))`),false);
+          e02Reopened={checkpoint:project.scheduling.records[1].checkpoint,start,write,release};
+        }
         if(name==="重复文档边界"||name==="少一字节"){
           const requestC=await js(`(()=>{
             const table=${from(review,side)}?.querySelector("table");
@@ -696,8 +740,8 @@ async function main() {
       assert.equal(await fs.readFile(file,"utf8"),data);
       await fs.writeFile(path.join(out,"phase26-production.json"),JSON.stringify({
         entry:"npm.cmd run desktop", platform:process.platform, pids:[firstPid,pid],
-        nativeDialogs:true, savedSize:Buffer.byteLength(data), afterRestart:results, reopenedAdmission, e03Cache:{publication:cache.publication,lookups:cache.lookups,idleBytes:cache.idleBytes,idleSteps:cache.idleSteps,clearedAt:cache.clearedAt,finalReserved:cache.finalReserved,afterRestart:e03AfterRestart},
-        noActiveRun:true, beforeReviewUnreviewed:true, originalFileUnchanged:true, discrepancy, resavedDifferenceReproduced:true, invalidFilePreservedCurrentReview:true, rejectedArchiveVariants, legalDifferenceVariants, nativeByteBoundary, cleanCloseBeforeRestart:true, nativeDirtyClosePreserved:true, traceOnOff:true, traceVerdict, restoreBKeptEvidence:true, renameCancelDeleteAndV6:true, engineeringPaths, confirmations,
+        nativeDialogs:true, savedSize:Buffer.byteLength(data), afterRestart:results, e02Checkpoint:{...e02Reopened,terminalNoNext:e02TerminalNoNext,batchHasNoKv:true}, reopenedAdmission, e03Cache:{publication:cache.publication,lookups:cache.lookups,idleBytes:cache.idleBytes,idleSteps:cache.idleSteps,clearedAt:cache.clearedAt,finalReserved:cache.finalReserved,afterRestart:e03AfterRestart},
+        noActiveRun:true, beforeReviewUnreviewed:true, originalFileUnchanged:true, discrepancy, resavedDifferenceReproduced:true, invalidFilePreservedCurrentReview:true, rejectedArchiveVariants, legalDifferenceVariants, nativeByteBoundary, cleanCloseBeforeRestart:true, nativeDirtyClosePreserved:true, traceOnOff:true, traceVerdict, restoreBKeptEvidence:true,historicalReviewIsolated, renameCancelDeleteAndV6:true, engineeringPaths, confirmations,
       },null,2));
       console.log("Phase 26 Windows native file and independent restart PASS",pid);
       return;
