@@ -119,3 +119,47 @@ test("Phase 26 pins model definitions and independently verifies known and unkno
   assert.equal(isolated.weights, 500000000);
   assert.equal(isolated.fileBytes, null);
 });
+
+test("P26-05/06: serialized bindings and independent pool charges survive reconstruction", () => {
+  const workspace = schedulingReference("vllm", 64, 1, "gqa", 0);
+  new WorkspaceShell(workspace).execute("fault add vram-pressure pressure gpu 101");
+  const captured = captureSchedulingFacts(workspace.snapshot);
+  const bytes = captured.fileProof.bytes;
+  assert(bytes !== null && bytes > 0);
+  const baseline = deriveSchedulingSource(captured, null);
+  const historical = {
+    ...captured,
+    settings: {
+      ...captured.settings,
+      engineDeviceId: "archived-engine",
+      modelDeviceId: "archived-model",
+    },
+    gpu: { ...captured.gpu, reserved: 103, other: 107 },
+    ram: { ...captured.ram, reserved: 109, other: 113 },
+    storage: { id: "archive-disk", capacity: bytes + 127 + 131, reserved: 127, other: 131 },
+  };
+  const roundTrip = (value: unknown) =>
+    deriveSchedulingSource(readSchedulingFacts(JSON.parse(JSON.stringify(value))), null);
+  const rebuilt = roundTrip(historical);
+  assert.deepEqual(rebuilt.binding, { engine: "archived-engine", model: "archived-model" });
+  assert.equal(rebuilt.device, captured.gpu.id);
+  assert.equal(rebuilt.gpuReserved, 103);
+  assert.equal(rebuilt.gpuOther, 107);
+  assert.equal(rebuilt.gpuPressure, 101);
+  assert.equal(rebuilt.budget, captured.gpu.capacity - 103 - 107 - 101);
+  assert.equal(rebuilt.budget, baseline.budget - 103 - 107);
+  assert.equal(rebuilt.config.hardware.ram, captured.ram.capacity - 109 - 113);
+  assert.equal(rebuilt.scope, "modeled-pools");
+  assert.equal(rebuilt.config.hardware.storage, bytes);
+  assert.equal(rebuilt.fileBytes, bytes);
+  assert.throws(
+    () =>
+      roundTrip({
+        ...historical,
+        storage: { ...historical.storage, capacity: historical.storage.capacity - 1 },
+      }),
+    /storage requirement/,
+  );
+  assert.throws(() => roundTrip({ ...historical, fileProof: null }), /fileProof/);
+  assert.equal(roundTrip({ ...historical, storage: null }).scope, "memory-only");
+});
