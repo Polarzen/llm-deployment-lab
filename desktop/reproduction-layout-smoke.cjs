@@ -127,14 +127,43 @@ async function main() {
       : [[1380,900,1],[1040,760,1],[1040,760,1.25],[960,680,1]];
     for(const [width,height,zoom] of matrix){
       if(osScale) assert.equal(readScale(win), Number(osScale)/100, "Set actual Windows display scaling before running");
-      win.setSize(width,height);wc.setZoomFactor(zoom);
+      wc.setZoomFactor(zoom);
+      const resizeAttempts=[];
+      win.setSize(width,height);
       if(osScale){
-        // Account for native frame rounding, but never accept an approximate result.
-        for(let i=0;i<4;i++){
-          await run("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))");
-          const [w,h]=win.getSize();
-          if(w===width&&h===height)break;
-          win.setSize(width+(width-w),height+(height-h));
+        // A fractional DPI can round HWND edges independently. Test nearby
+        // requests on the same display instead of oscillating between two sizes.
+        const initial=win.getBounds();
+        const display=screen.getDisplayMatching(initial);
+        const paint=()=>run("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))");
+        const record=(method,requested)=>{
+          const actual=win.getBounds();
+          const matched=screen.getDisplayMatching(actual).id===display.id;
+          resizeAttempts.push({method,requested,actual,sameDisplay:matched});
+          return matched&&actual.width===width&&actual.height===height;
+        };
+        await paint();
+        let exact=record("setSize",{width,height});
+        const offsets=[0,-1,1,-2,2,-3,3];
+        const pairs=offsets.flatMap(dx=>offsets.map(dy=>[dx,dy]))
+          .sort((a,b)=>Math.abs(a[0])+Math.abs(a[1])-Math.abs(b[0])-Math.abs(b[1]));
+        for(const [originX,originY] of [[0,0],[1,0],[0,1],[1,1]]){
+          if(exact)break;
+          for(const [dx,dy] of pairs){
+            const bounds={x:initial.x+originX,y:initial.y+originY,width:width+dx,height:height+dy};
+            const area=display.workArea;
+            if(bounds.x<area.x||bounds.y<area.y||
+              bounds.x+bounds.width>area.x+area.width||bounds.y+bounds.height>area.y+area.height)continue;
+            win.setBounds(bounds);
+            await paint();
+            exact=record("setBounds",bounds);
+            if(exact)break;
+          }
+        }
+        if(!exact){
+          await fs.writeFile(path.join(out,`p26-layout-${width}x${height}-resize-failure.json`),
+            JSON.stringify({size:[width,height],systemScale:readScale(win),zoom:wc.getZoomFactor(),resizeAttempts},null,2));
+          assert.fail(`No exact ${width}×${height} DIP window on the target display after ${resizeAttempts.length} requests`);
         }
       }
       const [cw,ch]=win.getContentSize();
@@ -142,6 +171,7 @@ async function main() {
       await run("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))");
       const rowSize={requested:[width,height],window:win.getBounds(),content:win.getContentBounds(),
         displayScale:screen.getDisplayMatching(win.getBounds()).scaleFactor,zoom:wc.getZoomFactor()};
+      if(osScale)rowSize.resizeAttempts=resizeAttempts;
       rowSize.page=await run(`(()=>{const list=${list}, root=document.documentElement;
         return {viewport:[innerWidth,innerHeight],documentWidth:root.scrollWidth,archiveWidth:list.getBoundingClientRect().width,
           recordCount:list.querySelectorAll("li > button").length, localScroll:${scheduling}.scrollHeight>${scheduling}.clientHeight,
