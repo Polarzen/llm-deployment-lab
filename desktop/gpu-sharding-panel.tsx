@@ -18,6 +18,7 @@ export function CardLedger({rows, choose, selected, title, event}: {
       <summary title={r.deviceId}>{r.name} [{short(r.deviceId)}] · 层 {r.firstLayer}–{r.lastLayer} · {r.unavailable?"不可用":r.fits?"余 "+B(r.marginBytes):"缺 "+B(-(r.marginBytes??0))}</summary>
       <div>权重 {B(r.weightBytes)} · KV {B(r.kvBytes)} · 需求 {B(r.requiredBytes)} · 可用 {B(r.availableBytes)}</div>
       <div>总量 {B(r.capacityBytes)} · 预留 {B(r.reservedBytes)} · 其他占用 {B(r.otherBytes)} · 压力 {r.pressureBytes} B</div>
+      {(r.kBytes!==null||r.vBytes!==null)&&<div>K {B(r.kBytes)} · V {B(r.vBytes)}</div>}
       {(r.latentBytes!==null||r.ropeKeyBytes!==null)&&<div>潜在向量 {B(r.latentBytes)} · 位置键 {B(r.ropeKeyBytes)}</div>}
       <div>完整 ID：{r.deviceId}{r.faultIds.length?" · 故障 "+r.faultIds.join("、"):""}</div>
       {r.addedBytes!==undefined&&<div>实际新增 {B(r.addedBytes)}</div>}

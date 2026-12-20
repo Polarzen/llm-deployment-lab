@@ -281,7 +281,7 @@ test("P27-21/22/23/24 M09: strict v8 and isolated v6, v1-v7 guard, copy and down
   row.allocatedBytes--;
   assert.match(
     replayTrace(bad).ok ? "" : JSON.stringify(replayTrace(bad)),
-    /allocations.+allocatedBytes/,
+    /allocations.+allocatedBytes.+device: g1/,
   );
   assert.deepEqual(w.snapshot, active);
   const exp: Experiment = {
@@ -726,4 +726,87 @@ test("P27-25/26 M10: immutable legacy E03 inside v8; scheduling follows explicit
   assert.equal(facts.gpu.id, "g1");
   assert.equal(facts.gpu.capacity, 12 * GiB);
   assert(!Object.hasOwn(facts.settings, "gpuPlacement"));
+});
+
+test("P27-07/16 M07: nondivisible custom INT8, Ollama, and asymmetric K/V geometry", () => {
+  const { w, act, add, settings } = shardedFixture();
+  add("g1", 8 * GiB);
+  const custom = { ...models[1], id: "nondivisible", parameters: 101, layers: 7 };
+  assert(act({ type: "REGISTER_MODEL", metadata: custom }).ok);
+  assert(act({ type: "INSTALL_VIRTUAL_SOFTWARE", target: "os", software: "ollama" }).ok);
+  const initial = {
+    ...settings(100, [
+      ["gpu", 2],
+      ["g1", 3],
+    ]),
+    engine: "ollama" as const,
+    model: custom.id,
+    precision: "int8" as const,
+    gpuLayers: 5,
+  };
+  assert(act({ type: "CONFIGURE_DEPLOYMENT", settings: initial }).ok);
+  assert(act({ type: "RUN_SIMULATION" }).ok);
+  assert.equal(w.snapshot.deployment?.status, "ready");
+  assert.deepEqual(
+    w.diagnoses.at(-1)?.gpuShards.map((r) => [r.weightBytes, r.kBytes, r.vBytes]),
+    [
+      [28, 409_600, 409_600],
+      [44, 614_400, 614_400],
+    ],
+  );
+  const file = encodeExperiment(
+    {
+      a: { workspace: w, positions: new Map() },
+      name: "M07 INT8",
+      projectId: "m07",
+      createdAt: "2026-12-20T00:00:00.000Z",
+      active: "A",
+    },
+    true,
+  );
+  const reopened = decodeExperiment(file).a;
+  assert.deepEqual(reopened.workspace.snapshot.deployment?.gpuPlacement, initial.gpuPlacement);
+  assert(reopened.importedTrace && replayTrace(reopened.importedTrace).ok);
+  assert(act({ type: "STOP_SIMULATION" }).ok);
+  for (const [model, kRow, vRow] of [
+    ["dense", 4352, 8192],
+    ["gqa", 1088, 2048],
+    ["synthetic-mqa", 136, 256],
+  ] as const) {
+    const current = {
+      ...settings(100, [
+        ["g1", 16],
+        ["gpu", 16],
+      ]),
+      model,
+      precision: "int8" as const,
+    };
+    assert(act({ type: "CONFIGURE_DEPLOYMENT", settings: current }).ok);
+    assert(
+      act({
+        type: "SET_RESOURCE_PROFILE",
+        profile: {
+          rule: "phase3-resource-v1",
+          kvLayout: "q8_0-f16",
+          source: "GUI",
+          location: "kvLayout",
+        },
+      }).ok,
+    );
+    assert(act({ type: "RUN_SIMULATION" }).ok);
+    assert.equal(w.snapshot.deployment?.status, "ready");
+    assert.deepEqual(
+      w.diagnoses
+        .at(-1)
+        ?.gpuShards.map((r) => [r.deviceId, r.weightBytes, r.kBytes, r.vBytes, r.kvBytes]),
+      ["g1", "gpu"].map((id) => [
+        id,
+        2_000_000_000,
+        1600 * kRow,
+        1600 * vRow,
+        1600 * (kRow + vRow),
+      ]),
+    );
+    assert(act({ type: "STOP_SIMULATION" }).ok);
+  }
 });

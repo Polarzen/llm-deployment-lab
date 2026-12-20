@@ -35,7 +35,7 @@ async function main() {
   };
   let launch = launchDesktop();
   const deadline=setTimeout(()=>{console.error('Production validation timed out');process.exitCode=1;launch.kill();socket?.close();},reproduction||sharding?210000:90000);
-  let socket, pid;
+  let socket, pid, productionProbe;
   try {
     async function wait(test, label) {
       for (let i=0;i<120;i++) {
@@ -85,6 +85,7 @@ async function main() {
     }
     function cdp(method,params={}){return new Promise((resolve,reject)=>{const id=++seq;const timeout=setTimeout(()=>{calls.delete(id);reject(new Error('Timed out: '+method));},6000);calls.set(id,[(r)=>{clearTimeout(timeout);resolve(r)},(e)=>{clearTimeout(timeout);reject(e)}]);socket.send(JSON.stringify({id,method,params}));});}
     async function js(expression){const r=await cdp("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception?.description??expression);return r.result.value;}
+    productionProbe=js;
     async function reveal(expression) {
       const id=await js("("+expression+")?.closest('[hidden].workbench-popup,[hidden][data-workbench-section]')?.id??null");
       if(!id)return false;
@@ -98,7 +99,7 @@ async function main() {
       const revealed=await reveal('Array.from(document.querySelectorAll("button")).find(e=>e.textContent.trim()==='+JSON.stringify(label)+')');
       const node='Array.from(document.querySelectorAll("button")).find(e=>!e.disabled&&e.getClientRects().length&&e.innerText.trim()==='+JSON.stringify(label)+')';
       await wait(()=>js('Boolean('+node+')'),label);
-      if(!workbench&&!(reproduction&&["打开","保存 / 另存为","参考实验"].includes(label))){await js('void ('+node+').click()');return;}
+      if(!workbench&&!((reproduction||sharding)&&["打开","保存 / 另存为","参考实验"].includes(label))){await js('void ('+node+').click()');return;}
       const point=await js("(()=>{const b="+node+";b.scrollIntoView({block:'nearest',inline:'nearest'});const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;return b.contains(document.elementFromPoint(x,y))?{x,y}:null})()");
       assert(point,"visible native pointer target: "+label);
       for(const type of ["mousePressed","mouseReleased"])await cdp("Input.dispatchMouseEvent",{type,...point,button:"left",clickCount:1});
@@ -186,31 +187,55 @@ async function main() {
       const status = async value => wait(()=>js("document.querySelector('[data-testid=simulation-status]')?.textContent==="+JSON.stringify(value)),value);
       const count = async () => js("[...document.querySelectorAll('.react-flow__node')].filter(n=>n.querySelector('[data-role=gpu]')).length");
       const active = (title) => "Array.from(document.querySelectorAll('button')).find(e=>!e.disabled&&e.textContent.trim()==="+JSON.stringify(title)+")";
-      const keyboard = async (expr,key="Enter") => {
+      async function key(name, modifiers = 0) {
+        const codes={Space:32,Enter:13,Tab:9,Escape:27};
+        const n=codes[name], k=name==="Space"?" ":name;
+        const event={key:k,code:name,modifiers,windowsVirtualKeyCode:n,nativeVirtualKeyCode:n};
+        await cdp("Input.dispatchKeyEvent",{type:"rawKeyDown",...event});
+        if(name==="Space"||name==="Enter"){
+          const text=name==="Space"?" ":"\r";
+          await cdp("Input.dispatchKeyEvent",{type:"char",...event,text,unmodifiedText:text});
+        }
+        await cdp("Input.dispatchKeyEvent",{type:"keyUp",...event});
+      }
+      const keyboard = async (expr,name="Enter") => {
+        await cdp("Page.bringToFront");
+        await cdp("Emulation.setFocusEmulationEnabled",{enabled:true});
+        await wait(()=>js("Boolean("+expr+")"),"control: "+expr);
         await reveal(expr);
         await js('(()=>{const e='+expr+';e.scrollIntoView({block:"center"});e.focus()})()');
-        assert(await js("document.activeElement===("+expr+")"));
-        const n=key==="Space"?32:13;
-        for (const type of ["keyDown","keyUp"]) await cdp("Input.dispatchKeyEvent",{type,key:key==="Space"?" ":key,code:key,windowsVirtualKeyCode:n,nativeVirtualKeyCode:n});
+        await wait(()=>js("document.hasFocus() && document.activeElement===("+expr+")"),"focused "+expr);
+        await key(name);
       };
-      const selectCard = async i=>keyboard('document.querySelectorAll("#gpu-sharding fieldset input")['+i+']',"Space");
+      const selectCard = async id=>{
+        const selector='#gpu-sharding fieldset label[title='+JSON.stringify(id)+'] input';
+        const checkbox='document.querySelector('+JSON.stringify(selector)+')';
+        await wait(()=>js(checkbox+'?.disabled===false'),"connected and eligible GPU "+id);
+        await keyboard(checkbox,"Space");
+        await wait(()=>js(checkbox+'?.checked===true'),"checked GPU "+id);
+      };
       const row = (i)=>'document.querySelectorAll("#gpu-sharding [data-shard-device] input")['+i+']';
       const layer = async (i,n)=> {
         await js('(()=>{const e='+row(i)+';Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(e,'+JSON.stringify(String(n))+');e.dispatchEvent(new Event("input",{bubbles:true}));})()');
         assert.equal(await js('('+row(i)+').value'),String(n));
       };
       const results = (title) => js("Array.from(document.querySelectorAll("+JSON.stringify(".gpu-card-ledger[aria-label="+JSON.stringify(title)+"] summary")+")).map(e=>e.textContent)");
+      const cards = () => js("[...document.querySelectorAll('.react-flow__node')].filter(n=>n.querySelector('[data-role=gpu]')).map(n=>n.dataset.id)");
       const newCard=async()=>{
-        const before=await count();
-        await button("GPU");await wait(async()=>await count()===before+1,"GPU added");
-        const id=await js("[...document.querySelectorAll('.react-flow__node')].filter(n=>n.querySelector('[data-role=gpu]')).at(-1).dataset.id");
-        await input("sourceNode","host");await input("targetNode",id);await button("连接设备");return id;
+        const before=await cards();
+        await button("GPU");
+        const id=await wait(async()=> (await cards()).find(id=>!before.includes(id)),"new GPU identity");
+        await wait(()=>js("document.querySelector('#located')?.dataset.selected==="+JSON.stringify(id)),"new GPU selected");
+        await input("sourceNode","host");await input("targetNode",id);await button("连接设备");
+        await wait(()=>js("Array.from(document.querySelectorAll('[data-edge-id]')).some(e=>e.dataset.from==='host'&&e.dataset.to==="+JSON.stringify(id)+"&&e.dataset.relation==='CONTAINS')"),"host connected to "+id);
+        return id;
       };
       await input("context",8192);await button("应用部署");
       const g1=await newCard();
-      await input("size",4);await js("document.querySelector('#device-config').requestSubmit()");
+      await input("size",4);await button("应用设备");
+      await wait(()=>js("document.querySelector("+JSON.stringify("#gpu-sharding fieldset label[title="+JSON.stringify(g1)+"]")+")?.textContent.includes('4,294,967,296 B')"),"second GPU saved at 4 GiB");
       await button("部署");
-      await selectCard(0);await selectCard(1);await keyboard(active("均分层数"));
+      await selectCard("gpu");await selectCard(g1);await keyboard(active("均分层数"));
       await keyboard(active("应用部署")); await button("Run"); await status("failed");
       const failed=await results("本轮逐卡检查与实际新增");
       assert.match(failed[1],/241,903,616 B/);
@@ -1030,6 +1055,17 @@ async function main() {
     const evidence={entry:"npm.cmd run desktop",pid,rows,min,reverse,project:project.schemaVersion,replay,confirmations,nativeDialogs:true};
     await fs.writeFile(path.join(out,"phase18-production.json"),JSON.stringify(evidence,null,2));
     console.log("Phase 18 Windows production PASS",pid);
+  } catch (error) {
+    if(sharding && socket?.readyState===WebSocket.OPEN){
+      console.error("Phase 27 controls",await productionProbe(`({
+        message:document.querySelector('.message')?.textContent,
+        section:document.querySelector('.workbench-sections button[aria-pressed=true]')?.textContent,
+        active:document.activeElement?.outerHTML?.slice(0,200),
+        cards:[...document.querySelectorAll('#gpu-sharding fieldset label')].map(l=>({title:l.title, label:l.textContent, selected:l.firstChild?.checked, disabled:l.firstChild?.disabled})),
+        deployment:document.querySelector('.workbench-applied')?.innerText
+      })`).catch(()=>null));
+    }
+    throw error;
   } finally {
     clearTimeout(deadline);
     socket?.close();

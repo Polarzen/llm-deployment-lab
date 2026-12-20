@@ -453,6 +453,7 @@ export class Lab {
           active,
           this.#sharding,
           this.#frameworkEngine,
+          this.#kvProfile,
         );
         this.#state = { ...state, capacity };
         if (unavailable) this.#queue.push("GPU_DEVICE_UNAVAILABLE");

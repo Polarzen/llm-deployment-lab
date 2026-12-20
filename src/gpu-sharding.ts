@@ -23,6 +23,8 @@ export type ShardCapacity = GpuPool &
   LayerCost & {
     pressureBytes: string;
     faultIds: string[];
+    kBytes: number | null;
+    vBytes: number | null;
     latentBytes: number | null;
     ropeKeyBytes: number | null;
     availableBytes: number | null;
@@ -127,7 +129,7 @@ export function checkGpuShards(
   weights: number,
   kv: number,
   active: readonly Fault[],
-  components?: { latentBytes: number; ropeKeyBytes: number },
+  components?: { kBytes: number; vBytes: number } | { latentBytes: number; ropeKeyBytes: number },
 ) {
   const costs = splitLayerCosts(
     totalLayers,
@@ -135,15 +137,22 @@ export function checkGpuShards(
     weights,
     kv,
   );
-  const parts =
-    components &&
-    components.latentBytes % totalLayers === 0 &&
-    components.ropeKeyBytes % totalLayers === 0
-      ? {
-          latent: components.latentBytes / totalLayers,
-          rope: components.ropeKeyBytes / totalLayers,
-        }
-      : undefined;
+  const perLayer = (a: number, b: number) =>
+    Number.isSafeInteger(a) &&
+    Number.isSafeInteger(b) &&
+    a >= 0 &&
+    b >= 0 &&
+    a + b === kv &&
+    a % totalLayers === 0 &&
+    b % totalLayers === 0
+      ? ([a / totalLayers, b / totalLayers] as const)
+      : null;
+  const traditional =
+    components && "kBytes" in components ? perLayer(components.kBytes, components.vBytes) : null;
+  const latent =
+    components && "latentBytes" in components
+      ? perLayer(components.latentBytes, components.ropeKeyBytes)
+      : null;
   return input.pools.map((pool, index): ShardCapacity => {
     const targeted = new Map(
       active
@@ -174,8 +183,10 @@ export function checkGpuShards(
       ...costs.gpu[index],
       pressureBytes: pressure.toString(),
       faultIds: [...targeted.keys()],
-      latentBytes: parts ? parts.latent * pool.layers : null,
-      ropeKeyBytes: parts ? parts.rope * pool.layers : null,
+      kBytes: traditional ? traditional[0] * pool.layers : null,
+      vBytes: traditional ? traditional[1] * pool.layers : null,
+      latentBytes: latent ? latent[0] * pool.layers : null,
+      ropeKeyBytes: latent ? latent[1] * pool.layers : null,
       availableBytes,
       marginBytes,
       fits: marginBytes !== null && marginBytes >= 0,

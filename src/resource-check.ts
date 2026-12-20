@@ -2,6 +2,8 @@ import { allocate, type Config, type ModelProfile } from "./domain.ts";
 import type { Fault } from "./faults.ts";
 import { checkGpuShards, type ShardCapacity, type ShardingInput } from "./gpu-sharding.ts";
 import { frameworkKv, type NewEngine } from "./inference-frameworks.ts";
+import { estimateKv } from "./kv-layout.ts";
+import type { Phase3KvProfile } from "./lab.ts";
 
 export type PoolCheck = { requiredBytes: number; availableBytes: number; fits: boolean };
 export type CapacityCheck = {
@@ -25,21 +27,23 @@ export function checkResources(
   active: readonly Fault[],
   sharding?: ShardingInput,
   frameworkEngine?: NewEngine,
+  kvProfile?: Phase3KvProfile,
 ): { capacity: CapacityCheck; gpuUnavailable: boolean } {
   const demand = allocate(config, model, weightBytes, kvBytes);
-  const geometry =
-    sharding && frameworkEngine && model.architecture === "mla"
+  const components = sharding
+    ? frameworkEngine
       ? frameworkKv(frameworkEngine, config, model)
-      : undefined;
-  const components =
-    geometry &&
-    "latentBytes" in geometry &&
-    "ropeKeyBytes" in geometry &&
-    typeof geometry.latentBytes === "number" &&
-    typeof geometry.ropeKeyBytes === "number" &&
-    geometry.latentBytes + geometry.ropeKeyBytes === kvBytes
-      ? { latentBytes: geometry.latentBytes, ropeKeyBytes: geometry.ropeKeyBytes }
-      : undefined;
+      : model.architecture !== "mla"
+        ? estimateKv({
+            layers: model.layers,
+            kvHeads: model.kvHeads,
+            headDim: model.headDim,
+            context: config.context,
+            parallel: config.parallel,
+            ...(kvProfile ?? { layout: "f16-f16", basis: "unverified" }),
+          })
+        : undefined
+    : undefined;
   const shards = sharding
     ? checkGpuShards(sharding, model.layers, weightBytes, kvBytes, active, components)
     : undefined;

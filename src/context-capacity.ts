@@ -130,6 +130,7 @@ function solveContextCapacity(
         faults,
         input.sharding,
         frameworkEngine,
+        kvProfile,
       );
       const limitingPools: Reason[] = [];
       if (!capacity.gpu.fits) limitingPools.push("gpu");

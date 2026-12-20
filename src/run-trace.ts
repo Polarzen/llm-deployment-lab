@@ -415,6 +415,36 @@ export function validateTrace(input: unknown): StoredTrace {
 export type TraceResult =
   | { ok: true; events: number; actions: number; status: string; allocations: number }
   | { ok: false; at: string; reason: string };
+function replayMismatch(trace: StoredTrace, at: string, actual: unknown): TraceResult {
+  const reason = "Recorded evidence differs from recomputation";
+  if (trace.versions.schemaVersion !== 6) return { ok: false, at, reason };
+  // The comparison path is one-based. Walk only the path computed by this module;
+  // identify the nearest corresponding card (or allocation) in observed evidence.
+  const parts = at.split(/\.|(?=\[)/);
+  const readCard = (root: unknown) => {
+    let node = root;
+    let id: string | undefined;
+    for (const part of parts) {
+      if (Array.isArray(node) && /^\[[1-9]\d*\]$/.test(part))
+        node = node[Number(part.slice(1, -1)) - 1];
+      else if (node && typeof node === "object" && Object.hasOwn(node, part))
+        node = (node as Dict)[part];
+      else break;
+      if (node && typeof node === "object" && typeof (node as Dict).deviceId === "string")
+        id = (node as Dict).deviceId as string;
+    }
+    return id;
+  };
+  const observed = readCard(actual);
+  const expected = readCard(trace.expected);
+  const detail =
+    expected && observed && expected !== observed
+      ? ` (stored device: ${expected}; recomputed device: ${observed})`
+      : expected || observed
+        ? ` (device: ${observed ?? expected})`
+        : "";
+  return { ok: false, at, reason: reason + detail };
+}
 export function replayTrace(input: StoredTrace): TraceResult {
   const trace = validateTrace(input);
   const workspace = workspaceFromTrace(trace as unknown as Dict, trace.versions.schemaVersion);
@@ -442,8 +472,7 @@ export function replayTrace(input: StoredTrace): TraceResult {
         actual,
         "events",
       );
-      if (first)
-        return { ok: false, at: first, reason: "Recorded evidence differs from recomputation" };
+      if (first) return replayMismatch(trace, first, { events: actual });
     }
   }
   const result = workspace.lastRun?.result;
@@ -453,8 +482,7 @@ export function replayTrace(input: StoredTrace): TraceResult {
     firstDifference(trace.expected.events, observed.events, "events") ??
     firstDifference(trace.expected.allocations, observed.allocations, "allocations") ??
     firstDifference(trace.expected.status, observed.status, "status");
-  if (delta)
-    return { ok: false, at: delta, reason: "Recorded evidence differs from recomputation" };
+  if (delta) return replayMismatch(trace, delta, observed);
   return {
     ok: true,
     events: observed.events.length,
