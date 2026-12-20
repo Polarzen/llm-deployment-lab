@@ -277,6 +277,34 @@ async function main() {
     assert(await run("document.activeElement==="+tid("schedule-load-record")),"confirmed load returns focus");
     await click(tid("schedule-compare"));
     await until(tid("scheduling-result"),"loaded inputs compare only after explicit action");
+    const editNumeric=async(label,value)=>{
+      const input=q('[aria-label="'+label+'"]');
+      await tabTo(input,label);key("A",["control"]);await wc.insertText(value);
+      await until(input+"?.value==="+JSON.stringify(value)+" && !"+tid("scheduling-result")+" && !"+tid("schedule-save-record"),
+        label+" invalidates current comparison and save command");
+    };
+    const compareAgain=async(label)=>{
+      await click(tid("schedule-compare"));
+      await until(tid("scheduling-result")+" && "+tid("schedule-save-record"),label);
+    };
+    await editNumeric("A 到达步","1");
+    await compareAgain("changed request accepts a fresh comparison");
+    const view=q('[aria-label="对照视角"]');
+    await tabTo(view,"对照视角");
+    key("End");key("Enter");
+    await until(scheduling+'?.dataset.experimentMode==="prefill"',"prefill view by keyboard");
+    await compareAgain("prefill comparison before editing budget");
+    await editNumeric("每步预算 T","5");
+    await compareAgain("updated budget accepts a fresh comparison");
+    await click(tid("schedule-locate-deployment"));
+    await setInput("context",4096);
+    await click(named("应用部署"));
+    await until(scheduling+"?.textContent.includes('部署来源已变化') && !"+tid("scheduling-result")+" && !"+tid("schedule-save-record")+
+      " && "+tid("schedule-compare")+"?.disabled","applied deployment change invalidates current comparison");
+    await setInput("context",8192);
+    await click(named("应用部署"));
+    await click(named("重新读取部署"));
+    await compareAgain("new comparison after rereading applied deployment");
     const save=async()=>{
       if(await run(fileMenu+"?.getAttribute('aria-expanded')")!=="true")await click(fileMenu);
       await click(named("保存 / 另存为"));
@@ -342,7 +370,7 @@ async function main() {
     } finally { dialog.showOpenDialog=originalOpenPicker; }
     await fs.writeFile(path.join(out,"phase26-layout.json"),JSON.stringify({
       process:process.pid,platform:process.platform,requestedSystemScale:osScale??null,sizes,tabNavigation:keys,shiftTabPrevious:before,
-      prefixEditInvalidatedSave:true,temporaryPrefix:4,appliedPrefix:384,
+      inputAndSourceInvalidatedSave:{row:true,budget:true,source:true},prefixEditInvalidatedSave:true,temporaryPrefix:4,appliedPrefix:384,
       keyboardCancelRestoredFocus:true,confirmedLoadPreservedSource:true,saveFailedPreserved,staleSavePreserved,staleOpenPreserved:true,unicodeInsertion:!manualIme,osImeExercised:imeEvidence!==null,imeEvidence:imeEvidence&&"phase26-ime-events.json",
     },null,2));
     console.log("Phase 26 Windows layout and keyboard PASS");
