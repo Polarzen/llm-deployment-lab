@@ -117,6 +117,8 @@ export function captureSchedulingFacts(state: WorkspaceSnapshot): SchedulingFact
     throw new Error("请先通过部署页释放引擎已有分配。");
   const prepared = prepareDeployment(state, plan);
   const engine = prepared.frameworkEngine;
+  if ((prepared.sharding?.pools.length ?? 0) > 1)
+    throw new Error("当前调度仿真只支持一张已选 GPU；仍可按原条件复算旧记录。");
   if (!engine || !prepared.gpu) throw new Error("请求调度仅支持已应用的 vLLM 或 SGLang 模拟。");
   const pool = (device: Device): SchedulingPool => ({
     id: device.id,
@@ -126,7 +128,7 @@ export function captureSchedulingFacts(state: WorkspaceSnapshot): SchedulingFact
       .filter((entry) => entry.deviceId === device.id)
       .reduce((total, entry) => total + entry.allocatedBytes, 0),
   });
-  const { status: _, events: __, ...settings } = plan;
+  const { status: _, events: __, gpuPlacement: _placement, ...settings } = plan;
   return structuredClone({
     settings: { ...settings, engine, sharedPrefixTokens: settings.sharedPrefixTokens ?? 0 },
     model: modelGeometry(prepared.model),

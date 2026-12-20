@@ -1,6 +1,7 @@
 import { assertSettings, type DeploymentSettings, simulateDeployment } from "./deployment.ts";
 import { resolveDeployment } from "./deployment-binding.ts";
 import { hasExpandedArchitecture } from "./domain.ts";
+import type { GpuPlacement, ShardCapacity } from "./gpu-sharding.ts";
 import {
   type FrameworkId,
   framework,
@@ -133,6 +134,7 @@ export type FrameworkDraft = Omit<
   sharedPrefixTokens?: string;
   gpuLayers: string;
   precision: string;
+  gpuPlacement?: GpuPlacement;
 };
 
 export function previewFramework(state: WorkspaceSnapshot, draft: FrameworkDraft) {
@@ -174,7 +176,7 @@ export function previewFramework(state: WorkspaceSnapshot, draft: FrameworkDraft
   if (!model) issues.push({ field: "model", actual: draft.model, expected: "登记模型元数据" });
   if (model) {
     if (hasExpandedArchitecture(model) && !isNewEngine(engine))
-      issues.push({ field: "engine", actual: engine, expected: "vLLM / SGLang（单卡全层 FP16）" });
+      issues.push({ field: "engine", actual: engine, expected: "vLLM / SGLang（全层 FP16）" });
     for (const issue of frameworkLimits(
       { engine, gpuLayers: gpuLayers ?? model.layers, precision: precision ?? "fp16" },
       model,
@@ -234,6 +236,36 @@ export function previewFramework(state: WorkspaceSnapshot, draft: FrameworkDraft
       });
     }
   }
+  let shardRows: ShardCapacity[] = [];
+  if (
+    settings &&
+    (settings.gpuPlacement || state.devices.filter((d) => d.kind === "gpu").length > 1) &&
+    binding &&
+    !binding.ok &&
+    binding.issue.reason === "gpu"
+  )
+    issues.push({ field: "gpuPlacement", actual: "当前拓扑", expected: binding.issue.message });
+  const sharded = (settings?.gpuPlacement?.shards.length ?? 0) > 1;
+  if (!issues.length && settings?.gpuPlacement && binding?.ok) {
+    try {
+      const run = simulateDeployment(
+        {
+          ...state,
+          allocations: state.allocations.filter((row) => row.ownerId !== settings.engineDeviceId),
+        },
+        settings,
+      );
+      shardRows =
+        run.events.find((e) => e.type === "RESOURCE_CHECK_COMPLETED")?.after.capacity?.gpuShards ??
+        [];
+    } catch (e) {
+      issues.push({
+        field: "gpuPlacement",
+        actual: "当前草稿",
+        expected: e instanceof Error ? e.message : "逐卡证据未知",
+      });
+    }
+  }
   if (!issues.length && settings && isNewEngine(engine) && model) {
     const obscured = (state.faults ?? []).some(
       (fault) =>
@@ -250,6 +282,7 @@ export function previewFramework(state: WorkspaceSnapshot, draft: FrameworkDraft
         issues,
         binding,
         evidence,
+        shardRows,
         note: "适用的虚拟故障隐藏了模型元数据；权重、缓存及预算未知。可运行以定位故障。",
       } as const;
     const kv = frameworkKv(engine, settings, model);
@@ -267,7 +300,7 @@ export function previewFramework(state: WorkspaceSnapshot, draft: FrameworkDraft
       kv: kv.kvBytes,
       required: weights + kv.kvBytes,
     };
-    if (binding?.ok && !ownerBusy && binding.gpu?.capacityBytes !== undefined) {
+    if (!sharded && binding?.ok && !ownerBusy && binding.gpu?.capacityBytes !== undefined) {
       try {
         const run = simulateDeployment(state, settings);
         const gpu = run.events.find((e) => e.type === "RESOURCE_CHECK_COMPLETED")?.after.capacity
@@ -286,8 +319,18 @@ export function previewFramework(state: WorkspaceSnapshot, draft: FrameworkDraft
       }
     }
     if (ownerBusy) note = "当前运行仍占用资源；停止后可得到新的预算估算。";
-    if (engine === "sglang")
+    if (engine === "sglang" && !sharded)
       evidence.tokenBudget = tokenBudget(evidence.available, weights, kv.bytesPerTokenPerSequence);
   }
-  return { kind: "simulation", engine, settings, issues, binding, evidence, note } as const;
+  if (sharded) note = "逐卡判定；总量不能抵消任何单卡缺口。";
+  return {
+    kind: "simulation",
+    engine,
+    settings,
+    issues,
+    binding,
+    evidence,
+    shardRows,
+    note,
+  } as const;
 }

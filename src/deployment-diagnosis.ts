@@ -15,20 +15,26 @@ export function eventLink(event: SimulationEvent, b: Binding) {
   const { host, cpu, gpu, ram, engine, os, modelDevice, storage } = b;
   const input = event.diagnostic.inputs as { poolTarget?: string; fault?: Fault };
   const fault = event.type === "FAULT_APPLIED" ? input.fault : undefined;
+  const selected = b.selectedGpus.map((row) => row.device);
+  const selectedTarget = (id?: string) =>
+    selected.find((d) => d.id === id) ?? (selected.length <= 1 ? gpu : undefined);
   const hardware = (resource?: Device) => (resource ? [resource, host] : []);
   function targets() {
     switch (event.type) {
       case "GPU_MEMORY_EXCEEDED":
       case "GPU_DEVICE_UNAVAILABLE":
-        return hardware(gpu);
+        return hardware(selectedTarget(input.poolTarget ?? event.target));
       case "SYSTEM_MEMORY_EXCEEDED":
         return hardware(ram);
       case "STORAGE_CAPACITY_EXCEEDED":
         return hardware(storage[0]);
       case "RESOURCE_CHECK_COMPLETED":
-        return [gpu, ram, event.after.capacity?.storage ? storage[0] : undefined, host].filter(
-          (d) => d !== undefined,
-        );
+        return [
+          ...(selected.length ? selected : [gpu]),
+          ram,
+          event.after.capacity?.storage ? storage[0] : undefined,
+          host,
+        ].filter((d) => d !== undefined);
       case "ENGINE_PROFILE_CONFLICT":
         return [engine, os];
       case "CONFIG_VALIDATED":
@@ -42,7 +48,7 @@ export function eventLink(event: SimulationEvent, b: Binding) {
         if (!fault) return [];
         if (fault.kind === "engine-conflict") return [engine, os];
         if (fault.kind === "metadata-missing") return [modelDevice, engine];
-        return hardware(fault.kind === "ram-pressure" ? ram : gpu);
+        return hardware(fault.kind === "ram-pressure" ? ram : selectedTarget(fault.target));
       case "SIMULATED_SERVICE_READY":
         return [engine, modelDevice, os];
     }
@@ -114,9 +120,11 @@ function capture(
     (a) =>
       a.ownerId === settings.engineDeviceId && !before.allocations.some((old) => old.id === a.id),
   );
+  const gpuShards = check?.after.capacity?.gpuShards ?? [];
   const accounts = pools.map((pool) => {
-    const device = pool === "storage" ? binding.storage[0] : binding[pool];
-    const result = check?.after.capacity?.[pool];
+    const splitGpu = pool === "gpu" && binding.selectedGpus.length > 1;
+    const device = splitGpu ? undefined : pool === "storage" ? binding.storage[0] : binding[pool];
+    const result = splitGpu ? undefined : check?.after.capacity?.[pool];
     const unavailable = pool === "gpu" && events.some((e) => e.type === "GPU_DEVICE_UNAVAILABLE");
     const commits = additions
       .filter((a) => a.deviceId === device?.id)
@@ -129,8 +137,8 @@ function capture(
       unavailable,
       margin:
         device && result && !unavailable ? result.availableBytes - result.requiredBytes : null,
-      weights: pool === "storage" ? undefined : splitWeights?.[pool],
-      kv: pool === "storage" ? undefined : splitKv?.[pool],
+      weights: splitGpu || pool === "storage" ? undefined : splitWeights?.[pool],
+      kv: splitGpu || pool === "storage" ? undefined : splitKv?.[pool],
       commits,
       added: commits.reduce((n, a) => n + a.allocatedBytes, 0),
     };
@@ -142,6 +150,10 @@ function capture(
     binding,
     events,
     accounts,
+    gpuShards: gpuShards.map((row) => {
+      const commits = additions.filter((a) => a.deviceId === row.deviceId);
+      return { ...row, addedBytes: commits.reduce((n, a) => n + a.allocatedBytes, 0) };
+    }),
     labels: deviceLabels(before.devices),
     lostEdges: [] as string[],
     stale: false,
@@ -314,8 +326,14 @@ function discontinuity(a: Diagnosis, b: Diagnosis, left: Account, right: Account
 export function compareDiagnosis(a: Diagnosis, b: Diagnosis) {
   const aa = { ...a.settings, sharedPrefixTokens: a.settings.sharedPrefixTokens ?? 0 };
   const bb = { ...b.settings, sharedPrefixTokens: b.settings.sharedPrefixTokens ?? 0 };
-  const changes = Object.entries(aa)
-    .filter(([k, v]) => bb[k as keyof typeof bb] !== v)
+  const entries: [string, (typeof aa)[keyof typeof aa]][] = Object.entries(aa);
+  if (!aa.gpuPlacement && bb.gpuPlacement) entries.push(["gpuPlacement", undefined]);
+  const changes = entries
+    .filter(([k, v]) =>
+      k === "gpuPlacement"
+        ? JSON.stringify(bb.gpuPlacement) !== JSON.stringify(v)
+        : bb[k as keyof typeof bb] !== v,
+    )
     .map(([k, v]) => [k, v, bb[k as keyof typeof bb]]);
   const differences = a.accounts.map((left, i) => {
     const right = b.accounts[i];

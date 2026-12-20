@@ -124,6 +124,7 @@ export function openRepairComparison(workspace: Workspace) {
   const diagnosis = workspace.diagnoses.at(-1);
   const record = workspace.lastRun;
   const plan = state.deployment;
+  if ((plan?.gpuPlacement?.shards.length ?? 0) > 1) return null;
   if (!plan || !diagnosis || !record || !capacityRepairTarget(state, diagnosis)) return null;
   if (
     plan.events.some(
