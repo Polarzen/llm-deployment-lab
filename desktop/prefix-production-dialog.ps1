@@ -1,4 +1,4 @@
-param([int]$Owner,[string]$File,[switch]$Saving,[switch]$Cancel)
+param([int]$Owner,[string]$File,[switch]$Saving,[switch]$Cancel,[switch]$KeepDirty)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
 Add-Type @"
@@ -18,6 +18,35 @@ public static class Phase18Dialogs {
   [DllImport("user32.dll")] private static extern IntPtr GetParent(IntPtr h);
   [DllImport("user32.dll")] private static extern bool IsWindowEnabled(IntPtr h);
   [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);
+  public static bool CloseWindow(IntPtr h){return PostMessage(h,0x0010,IntPtr.Zero,IntPtr.Zero);}
+  public static string Caption(IntPtr h){
+    var text=new StringBuilder(1024);
+    ReadText(h,0xD,new IntPtr(text.Capacity),text);
+    return text.ToString().Replace("&","").Trim();
+  }
+  public static string ChildCaptions(IntPtr dialog){
+    var items=new List<string>();
+    EnumChildWindows(dialog,delegate(IntPtr h,IntPtr d){
+      if(IsWindowVisible(h)){
+        var name=Caption(h);
+        if(name.Length>0)items.Add(Class(h)+": "+name);
+      }
+      return true;
+    },IntPtr.Zero);
+    return string.Join("; ",items);
+  }
+  public static bool KeepEditing(IntPtr dialog,string keep,string discard){
+    var keepButtons=new List<IntPtr>(); var discardButtons=new List<IntPtr>();
+    EnumChildWindows(dialog,delegate(IntPtr h,IntPtr d){
+      if(IsWindowVisible(h)&&IsWindowEnabled(h)&&Class(h)=="Button"){
+        var label=Caption(h);
+        if(label==keep)keepButtons.Add(h);
+        if(label==discard)discardButtons.Add(h);
+      }
+      return true;
+    },IntPtr.Zero);
+    return keepButtons.Count==1&&discardButtons.Count==1&&PostMessage(keepButtons[0],0x00F5,IntPtr.Zero,IntPtr.Zero);
+  }
   public static string Class(IntPtr h){var s=new StringBuilder(100);GetClassName(h,s,s.Capacity);return s.ToString();}
   private static int FilenameScore(IntPtr edit,IntPtr dialog){
     for(IntPtr p=edit;p!=IntPtr.Zero&&p!=dialog;p=GetParent(p)){
@@ -85,6 +114,56 @@ public static class Phase18Dialogs {
   }
 }
 "@
+if($KeepDirty.IsPresent){
+  $candidates=@([Phase18Dialogs]::Owned($Owner) | Where-Object {
+    [Phase18Dialogs]::Class($_) -eq 'Chrome_WidgetWin_1' -and
+    [Phase18Dialogs]::IsWindowVisible($_) -and
+    [Phase18Dialogs]::Caption($_) -like 'LLM Deployment Lab*'
+  })
+  if($candidates.Count -ne 1){throw "Expected exactly one visible LLM Deployment Lab window for PID $Owner, found $($candidates.Count)"}
+  $main=$candidates[0]
+  if(![Phase18Dialogs]::CloseWindow($main)){throw 'Could not post WM_CLOSE to the verified Electron main window'}
+  $keep='继续编辑'
+  $discard='退出并放弃'
+  $observed=@()
+  for($i=0;$i -lt 55;$i++){
+    foreach($h in [Phase18Dialogs]::Owned($Owner)){
+      try{
+        if($h -eq $main -or [Phase18Dialogs]::Class($h) -ne '#32770' -or ![Phase18Dialogs]::IsWindowVisible($h)){continue}
+        # On the hosted Windows desktop the modal can be captioned just
+        # "Electron". Require both unique action labels on this owned
+        # dialog, and never activate an unknown or discard button.
+        if([Phase18Dialogs]::KeepEditing($h,$keep,$discard)){
+          Write-Output 'Native dirty close: verified the owned warning dialog and chose Continue editing (Win32)'
+          exit 0
+        }
+        $dialog=[Windows.Automation.AutomationElement]::FromHandle($h)
+        if(!$dialog){continue}
+        $found=@{}
+        $accessible=@()
+        $buttons=$dialog.FindAll([Windows.Automation.TreeScope]::Descendants,
+          [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty,[Windows.Automation.ControlType]::Button))
+        foreach($button in $buttons){
+          $label=($button.Current.Name -replace '&','').Trim()
+          $accessible+=$label
+          if($button.Current.IsEnabled -and $label -in @($keep,$discard)){
+            if($found.ContainsKey($label)){$found[$label]=$null}else{$found[$label]=$button}
+          }
+        }
+        $target=$found[$keep];$invoke=$null
+        if($target -and $found[$discard] -and $target.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern,[ref]$invoke)){
+          $invoke.Invoke()
+          Write-Output 'Native dirty close: verified the owned warning dialog and chose Continue editing (UIA)'
+          exit 0
+        }
+        $surface=$dialog.Current.Name+' / Win32: '+[Phase18Dialogs]::ChildCaptions($h)+' / UIA buttons: '+($accessible -join ', ')
+        if($surface -notin $observed){$observed+=$surface}
+      }catch [Windows.Automation.ElementNotAvailableException]{continue}
+    }
+    Start-Sleep -Milliseconds 150
+  }
+  throw ('Dirty close dialog was not operable. Observed: '+($observed -join '; ')+'; main visible: '+[Phase18Dialogs]::IsWindowVisible($main))
+}
 $known=@();$classes=@()
 for($i=0;$i -lt 50;$i++){
   foreach($h in [Phase18Dialogs]::Owned($Owner)){

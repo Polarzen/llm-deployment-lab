@@ -97,6 +97,51 @@ async function start({offline=false}={}) {
     webPreferences:{ session:isolated, preload:path.join(__dirname,"preload.cjs"), sandbox:true,
       contextIsolation:true, nodeIntegration:false, webSecurity:true, webviewTag:false, backgroundThrottling:!offline },
   });
+  // Synchronize just the dirty flag from the trusted main frame before
+  // the edit becomes visible. Native window close never waits on Chromium.
+  const guardWindow = window;
+  let schedulingDirty = false;
+  let closePromptOpen = false;
+  let allowClose = false;
+  const reportCloseState = (event, dirty) => {
+    let accepted = false;
+    try {
+      checkSender(event);
+      if (typeof dirty === "boolean") {
+        schedulingDirty = dirty;
+        accepted = true;
+      }
+    } catch {
+      // An untrusted frame must not change the flag.
+    } finally {
+      event.returnValue = accepted;
+    }
+  };
+  ipcMain.on("project:scheduling-dirty", reportCloseState);
+  guardWindow.on("closed", () => ipcMain.removeListener("project:scheduling-dirty", reportCloseState));
+  guardWindow.on("close", event => {
+    if (allowClose) return;
+    if (dialogPending || closePromptOpen) { event.preventDefault(); return; }
+    if (!schedulingDirty) return;
+    event.preventDefault();
+    closePromptOpen = true;
+    dialog.showMessageBox(guardWindow, {
+      type:"warning",
+      title:"调度实验尚未保存",
+      message:"调度实验有未写入文件的改动。要退出并放弃这些改动吗？",
+      buttons:["继续编辑","退出并放弃"],
+      defaultId:0,
+      cancelId:0,
+      noLink:true,
+    }).then(choice => {
+      if (choice.response === 1 && !guardWindow.isDestroyed()) {
+        allowClose = true;
+        guardWindow.close();
+      }
+    }).catch(error => {
+      console.error("Cannot display the unsaved scheduling warning.", error);
+    }).finally(() => { closePromptOpen = false; });
+  });
   window.webContents.setWindowOpenHandler(() => ({action:"deny"}));
   window.webContents.on("will-navigate",(event)=>event.preventDefault());
   window.webContents.on("will-attach-webview",(event)=>event.preventDefault());

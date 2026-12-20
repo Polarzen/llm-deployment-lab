@@ -11,6 +11,7 @@ const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const scheduling = process.argv.includes("--scheduling");
 const repairing = process.argv.includes("--repair-options");
 const workbench = process.argv.includes("--workbench");
+const reproduction = process.argv.includes("--reproduction");
 
 async function main() {
   assert.equal(process.platform, "win32");
@@ -22,9 +23,17 @@ async function main() {
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const port = server.address().port;
   await new Promise((resolve) => server.close(resolve));
-  const launchDesktop = () => spawn("cmd.exe", ["/d", "/c", 'npm.cmd run desktop -- --user-data-dir="'+dir+'" --remote-debugging-port='+port], { stdio:"ignore", windowsHide:true });
+  const applicationLog=[];
+  const launchDesktop = () => {
+    const child=spawn("cmd.exe", ["/d", "/c", 'npm.cmd run desktop -- --user-data-dir="'+dir+'" --remote-debugging-port='+port],
+      { stdio:reproduction?["ignore","pipe","pipe"]:"ignore", windowsHide:true });
+    for(const stream of [child.stdout,child.stderr]){
+      stream?.on("data",chunk=>{applicationLog.push(String(chunk));if(applicationLog.length>100)applicationLog.shift();});
+    }
+    return child;
+  };
   let launch = launchDesktop();
-  const deadline=setTimeout(()=>{console.error('Production validation timed out');process.exitCode=1;launch.kill();socket?.close();},90000);
+  const deadline=setTimeout(()=>{console.error('Production validation timed out');process.exitCode=1;launch.kill();socket?.close();},reproduction?210000:90000);
   let socket, pid;
   try {
     async function wait(test, label) {
@@ -35,8 +44,22 @@ async function main() {
       }
       throw new Error("Production window did not reach "+label);
     }
+    // A native save can still hold a Windows file handle when the picker
+    // returns. Retry transient reads without weakening the content assertions.
+    const readNativeSave = async (target, label) => {
+      const result = await wait(async () => {
+        try {
+          return { bytes: await fs.readFile(target, "utf8") };
+        } catch (error) {
+          if (error.code === "ENOENT" || error.code === "EBUSY") return null;
+          throw error;
+        }
+      }, label);
+      return result.bytes;
+    };
     let seq=0;
     const calls=new Map(), confirmations=[], engineeringPaths=[];
+    let allowRecordDeletion=false;
     async function connect(){
       const url = await wait(async()=> {
         try { const targets=await (await fetch("http://127.0.0.1:"+port+"/json/list")).json();return targets.find(x=>x.type==="page"&&x.url.startsWith("file:"))?.webSocketDebuggerUrl; }catch{return null;}
@@ -49,7 +72,8 @@ async function main() {
       socket.addEventListener("message",({data})=>{
         const m=JSON.parse(data), cb=calls.get(m.id);
         if(m.method==='Page.javascriptDialogOpening'){
-          const accepted=m.params.type==='confirm'&&(m.params.message==='加载参考实验并替换当前工作区？'||((scheduling||workbench)&&m.params.message==='新建实验并替换当前工作区？'));
+          const accepted=m.params.type==='confirm'&&(m.params.message==='加载参考实验并替换当前工作区？'||((scheduling||workbench)&&m.params.message==='新建实验并替换当前工作区？')||
+            (reproduction&&(m.params.message.startsWith("从冻结的 A 恢复 B？")||(allowRecordDeletion&&m.params.message.startsWith("删除实验「")))));
           confirmations.push({message:m.params.message,accepted});
           void cdp('Page.handleJavaScriptDialog',{accept:accepted}).catch(()=>{});
         }
@@ -73,7 +97,7 @@ async function main() {
       const revealed=await reveal('Array.from(document.querySelectorAll("button")).find(e=>e.textContent.trim()==='+JSON.stringify(label)+')');
       const node='Array.from(document.querySelectorAll("button")).find(e=>!e.disabled&&e.getClientRects().length&&e.innerText.trim()==='+JSON.stringify(label)+')';
       await wait(()=>js('Boolean('+node+')'),label);
-      if(!workbench){await js('void ('+node+').click()');return;}
+      if(!workbench&&!(reproduction&&["打开","保存 / 另存为","参考实验"].includes(label))){await js('void ('+node+').click()');return;}
       const point=await js("(()=>{const b="+node+";b.scrollIntoView({block:'nearest',inline:'nearest'});const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;return b.contains(document.elementFromPoint(x,y))?{x,y}:null})()");
       assert(point,"visible native pointer target: "+label);
       for(const type of ["mousePressed","mouseReleased"])await cdp("Input.dispatchMouseEvent",{type,...point,button:"left",clickCount:1});
@@ -322,6 +346,406 @@ async function main() {
     await input("engine","sglang");
     await button("定位登记操作系统"); await button("登记 sglang"); await button("返回推理框架");
     await input("model","lab:moe-mla-4b");await input("context",8192);await input("parallel",scheduling?3:2);
+    if (reproduction) {
+      const test = id => 'document.querySelector("[data-testid='+id+']")';
+      const schedule = test("request-scheduling");
+      const hasActive = 'Boolean('+test("prefill-result")+'||'+test("scheduling-result")+')';
+      const from = (root, id) => root+'?.querySelector("[data-testid='+id+']")';
+      const setLabel = async (label,value) => {
+        const node='document.querySelector('+JSON.stringify('[aria-label="'+label+'"]')+')';
+        await js(`(()=>{const e=${node};const p=e instanceof HTMLSelectElement?HTMLSelectElement.prototype:HTMLInputElement.prototype;
+          Object.getOwnPropertyDescriptor(p,"value").set.call(e,${JSON.stringify(String(value))});
+          e.dispatchEvent(new Event(e instanceof HTMLSelectElement?"change":"input",{bubbles:true}));})()`);
+        await wait(()=>js(node+'.value==='+JSON.stringify(String(value))),label);
+      };
+      const toggleSchedule=async()=>{
+        if(!await js(schedule+'.open'))await js('void '+schedule+'.querySelector("summary").click()');
+      };
+      const setTrace=async enabled=>{
+        const checkbox=`document.querySelector('[aria-label="保存时附带轨迹"]')`;
+        await reveal(checkbox);
+        if(await js(checkbox+'.checked')!==enabled)await js('void '+checkbox+'.click()');
+        await wait(()=>js(checkbox+'.checked==='+enabled),"save trace option "+enabled);
+      };
+      const settleFile=()=>wait(()=>js("document.querySelector('[aria-controls=workbench-files]')?.getAttribute('aria-busy')==='false'"),"native project operation complete");
+      const readFile=target=>readNativeSave(target,target);
+      const saveRecord=async name=>{
+        await button("保存实验");await setLabel("实验名称",name);await button("收录到工程");
+        await wait(()=>js(test("schedule-records")+'?.innerText.includes('+JSON.stringify(name)+')'),"record "+name);
+        await wait(()=>js('Boolean('+test("scheduling-dirty")+')'),"pending write");
+      };
+      const pressure=async (id,bytes)=>{
+        const panel=test("fault-panel");
+        await reveal(panel);
+        if(!await js(panel+'.open'))await js('void '+panel+'.querySelector("summary").click()');
+        await input("faultId",id);await input("faultParameter",bytes);await button("添加虚拟故障");
+        await wait(()=>js('Boolean(document.querySelector('+JSON.stringify('[data-fault-id="'+id+'"]')+'))'),"virtual pressure "+bytes);
+      };
+      await input("sharedPrefixTokens",384);
+      await button("应用部署");
+      await wait(()=>js(summary+'?.dataset.prefix==="384"'),"applied batch configuration");
+      await toggleSchedule();
+      await button("载入四请求示例");await button("比较调度");
+      await wait(()=>js(test("schedule-fixed")+'?.dataset.last==="6"'),"batch result");
+      await button("退出并清空实验");
+      const legacy=path.join(dir,"phase26-legacy.llmlab");
+      await dialog("保存 / 另存为",legacy);
+      const legacyData=JSON.parse(await readFile(legacy));
+      assert.equal(legacyData.schemaVersion,6);assert.equal(legacyData.scheduling,undefined);
+      await settleFile();
+      await toggleSchedule();await button("载入四请求示例");await button("比较调度");
+      const batchResult=test("scheduling-result");
+      assert.equal(await js(`Boolean(${batchResult}?.querySelector('[data-testid^="kv-"]'))`),false,"E01 has no invented KV trajectory");
+      await saveRecord("批次四请求");
+
+      await input("parallel",3);await input("sharedPrefixTokens",0);await button("应用部署");
+      await button("重新读取部署");
+      await setLabel("对照视角","prefill");await button("载入三请求示例");await setLabel("实验公共前缀",0);
+      await button("比较调度");
+      await wait(()=>js(test("prefill-chunked")+'?.dataset.last==="5"'),"prefill result");
+      await button("下一步");await button("下一步");
+      await js('void '+test("kv-coverage")+'.querySelector("summary").click()');
+      await button("写入后、释放前");
+      await button("查看请求 C");
+      await saveRecord("预填充预算");
+      await button("到结束");
+      await wait(()=>js(test("schedule-next")+'?.disabled===true'),"E02 terminal disables next step");
+      assert.equal(await js(test("prefill-result")+'.dataset.step'),"7");
+      const e02TerminalNoNext=true;
+
+      await input("parallel",2);await input("sharedPrefixTokens",384);await button("应用部署");
+      await pressure("phase26-limit",589492224);
+      await button("重新读取部署");
+      await setLabel("对照视角","prefill");await setLabel("预填充比较对象","reuse");await button("载入重复文档示例");
+      await button("比较调度");
+      await wait(()=>js(from(test("prefill-result"),"prefill-warm")+'?.dataset.last==="7"'),"exact-capacity reuse");
+      assert.equal(await js(from(test("prefill-result"),"prefill-warm")+'.dataset.peak'),"8000442368");
+      await saveRecord("重复文档边界");
+      await shot("saved", "[data-testid=schedule-records]", "p26-production-");
+      await dialog("保存 / 另存为",file,true);await settleFile();
+      assert(await js('Boolean('+test("scheduling-dirty")+')'));
+      await assert.rejects(fs.access(file),(e)=>e.code==="ENOENT");
+
+      await button("冻结 A 并复制 B");
+      await wait(()=>js(test("scenario-active")+'?.textContent==="B"'),"A copied to B");
+      await pressure("phase26-extra-byte",1);
+      await button("已保存实验");await button("重复文档边界");
+      await button("载入到当前场景");
+      await wait(()=>js(test("schedule-load-confirm")+'?.innerText.includes("8,000,442,367")'),"exact 1-byte source difference");
+      await button("按原条件复算");
+      const review=test("schedule-record-review");
+      await wait(()=>js(from(review,"prefill-warm")+'?.dataset.last==="7"'),"historical isolation");
+      await button("取消替换");await button("载入到当前场景");await button("确认载入");
+      assert.equal(await js(hasActive),false);
+      await button("比较调度");
+      await wait(()=>js(from(test("prefill-result"),"prefill-warm")+'?.dataset.last==="9"'),"current result at minus one byte");
+      await saveRecord("少一字节");
+      await button("恢复 B");
+      await wait(()=>confirmations.some(item=>item.accepted&&item.message.startsWith("从冻结的 A 恢复 B？")),"accepted B restore");
+      await wait(()=>js(`!document.querySelector('[data-fault-id="phase26-extra-byte"]')`),"restored B excludes extra pressure");
+      const contextBefore=await js('document.querySelector("[name=context]").value');
+      await input("context",123);
+      const formalState=()=>js(`JSON.stringify({
+        draft:document.querySelector("[name=context]").value,
+        status:${test("simulation-status")}.textContent,
+        ledger:document.querySelector("#deployment-ledger")?.textContent,
+        events:[...document.querySelectorAll(".events li")].map(e=>e.textContent),
+        faults:[...document.querySelectorAll("[data-fault-id]")].map(e=>[e.dataset.faultId,e.textContent])
+      })`);
+      const beforeHistoricalReview=await formalState();
+      assert.equal(JSON.parse(beforeHistoricalReview).draft,"123");
+      await button("已保存实验");await button("少一字节");await button("按原条件复算");
+      await wait(()=>js(from(review,"prefill-warm")+'?.dataset.last==="9"'),"B keeps prior evidence after restore");
+      assert.equal(await formalState(),beforeHistoricalReview,"historical review must not change the live ledger, events, draft or faults");
+      const historicalReviewIsolated=true;
+      await input("context",contextBefore);
+      await button("场景 A");
+      await wait(()=>js(test("scenario-active")+'?.textContent.includes("冻结")'),"A stays frozen");
+      await button("Run");
+      await wait(()=>js('["ready","failed"].includes('+test("simulation-status")+'?.textContent)'),"A simulated deployment reaches a terminal result");
+      await button("Stop");
+      await wait(()=>js(test("simulation-status")+'?.textContent==="idle"'),"A stopped");
+      await button("场景 B");
+      await wait(()=>js(test("scenario-active")+'?.textContent==="B"'),"B active again");
+      const withTrace=path.join(dir,"phase26-with-trace.llmlab");
+      await setTrace(true);await dialog("保存 / 另存为",withTrace);await settleFile();
+      const traced=JSON.parse(await readFile(withTrace));
+      assert.equal(traced.schemaVersion,7);assert.equal(traced.baseSchemaVersion,6);assert(traced.a.trace);
+      await setTrace(false);
+      await dialog("保存 / 另存为",file);await settleFile();
+      const data=await readFile(file), project=JSON.parse(data);
+      assert.equal(project.schemaVersion,7);assert.equal(project.baseSchemaVersion,6);
+      assert.deepEqual(project.scheduling.records.map(row=>row.expected.right.summary.last),[4,5,7,9]);
+      assert.deepEqual(project.scheduling.records.map(row=>row.scene),["A","A","A","B"]);
+      assert.equal(project.active,"B");assert.equal(project.a.trace,undefined);
+      assert.deepEqual(project.scheduling,traced.scheduling);
+      assert.deepEqual(project.scheduling.records[1].checkpoint,{side:"right",requestId:"C",step:2,phase:"write"});
+      let e02Reopened;
+      const e03=project.scheduling.records[2].expected;
+      const cache=e03.right.reuse;
+      assert.deepEqual([e03.left.summary.input,e03.right.summary.input], [18,10]);
+      assert.deepEqual([e03.left.summary.last,e03.right.summary.last], [10,7]);
+      assert.deepEqual(cache.publication,{id:"A",step:2});
+      assert.deepEqual(cache.lookups.filter(row=>row.hit>0).map(row=>[row.id,row.step,row.hit,row.work]),
+        [["B",5,4,2],["C",5,4,2]]);
+      assert.deepEqual([cache.idleSteps,cache.idleBytes,cache.clearedAt,cache.finalReserved],
+        [2,147456,7,0]);
+      let e03AfterRestart;
+
+
+      const firstPid=pid;
+      const closeScript=await fs.readFile(path.resolve("desktop/prefix-production-dialog.ps1"),"utf8");
+      assert.equal(await js('Boolean('+test("scheduling-dirty")+')'),false,"clean process shutdown after confirmed save");
+      await cdp("Browser.close").catch(error=>{if(error.message!=="Production DevTools connection closed")throw error;});
+      try {
+        await wait(()=>{try{process.kill(firstPid,0);return false;}catch(error){if(error.code==="ESRCH")return true;throw error;}},"first reproduction process exit");
+      } catch (error) {
+        console.error("Production close state", await js('({dirty:!!document.querySelector("[data-testid=scheduling-dirty]"),busy:document.querySelector("[aria-controls=workbench-files]")?.getAttribute("aria-busy")})').catch(()=>null),applicationLog.join("").slice(-4500));
+        throw error;
+      }
+      launch=launchDesktop();pid=undefined;await connect();
+      assert.notEqual(pid,firstPid);
+      await dialog("打开",legacy);await settleFile();
+      await button("已保存实验");
+      assert(await js(test("schedule-records")+'?.innerText.includes("尚未主动收录实验")'));
+      assert.equal(await js(hasActive),false);
+      await dialog("打开",withTrace);await settleFile();
+      await button("已保存实验");await button("少一字节");await button("按原条件复算");
+      await wait(()=>js(from(review,"prefill-warm")+'?.dataset.last==="9"'),"trace-bearing file independently reproduces B record");
+      await button("场景 A");
+      await wait(()=>js(test("scenario-active")+'?.textContent.includes("冻结")'),"trace-bearing file restores frozen A");
+      await button("隔离重放轨迹");
+      const traceVerdict=await wait(()=>js(test("trace-verdict")+'?.innerText.includes("重放一致")&&'+test("trace-verdict")+'.innerText'),"A imported deployment trace independently replays");
+      await dialog("打开",file);await settleFile();
+      assert.equal(await js(hasActive),false);
+      assert(await js('Array.from(document.querySelectorAll("[data-testid=timeline] button")).some(button=>button.innerText.trim()==="隔离重放轨迹"&&button.disabled)'),"no deployment trace after opening untraced B");
+      await button("已保存实验");
+      await wait(()=>js(test("schedule-records")+'?.innerText.match(/未复核/g)?.length===4'),"all records unreviewed on disk read");
+      const results=[];
+      const reopenedAdmission = {};
+      for(const [name,side,end] of [["批次四请求","schedule-continuous",4],["预填充预算","prefill-chunked",5],["重复文档边界","prefill-warm",7],["少一字节","prefill-warm",9]]){
+        await button(name);await button("按原条件复算");
+        await wait(()=>js(from(review,side)+'?.dataset.last==='+JSON.stringify(String(end))),"reopened "+name);
+        assert(await js(review+'?.innerText.includes("已复核一致")'));
+        results.push({name,end});
+        if(name==="预填充预算"){
+          const coverage=from(review,"kv-coverage"), right=from(coverage,"kv-chunked");
+          await setLabel("复算跳转 t",0);
+          await button("跳转到复算逻辑步");
+          await wait(()=>js(review+'.querySelector("input[type=range]").value==="0"'),"E02 moved away from stored checkpoint");
+          await button("回到记录中的观察点");
+          await wait(()=>js(review+'.querySelector("input[type=range]").value==="2"'),"E02 restored saved t=2");
+          if(!await js(coverage+".open"))await js('void '+coverage+'.querySelector("summary").click()');
+          const readCoverage=()=>js(`[${right}.dataset.reserved,${right}.dataset.touched,${right}.dataset.written,${right}.dataset.phase]`);
+          const write=await readCoverage();
+          assert.deepEqual(write,["17","11","11","write"]);
+          assert.equal(await js(`${right}.querySelector('[data-kv-row="C"] button')?.getAttribute("aria-pressed")`),"true");
+          assert.match(await js(from(right,"kv-change")+".textContent"),/释放 C：预留 −2 槽\s*\/\s*73,728 B/);
+          await button("进入本步");
+          const start=await readCoverage();
+          assert.deepEqual(start,["17","8","8","start"]);
+          await button("释放后、补位前");
+          const release=await readCoverage();
+          assert.deepEqual(release,["15","10","10","release"]);
+          assert.equal(await js(`Boolean(${right}.querySelector('[data-kv-row="C"]'))`),false);
+          e02Reopened={checkpoint:project.scheduling.records[1].checkpoint,start,write,release};
+        }
+        if(name==="重复文档边界"||name==="少一字节"){
+          const requestC=await js(`(()=>{
+            const table=${from(review,side)}?.querySelector("table");
+            const headers=Array.from(table?.tHead?.rows[0]?.cells??[],cell=>cell.textContent.trim());
+            const row=Array.from(table?.tBodies[0]?.rows??[]).find(candidate=>candidate.cells[0]?.textContent.trim()==="C");
+            return {admission:row?.cells[headers.indexOf("开始")]?.textContent.trim(),
+              completion:row?.cells[headers.indexOf("完成")]?.textContent.trim()};
+          })()`);
+          assert.deepEqual(requestC,name==="少一字节"?{admission:"7",completion:"9"}:{admission:"5",completion:"7"});
+          reopenedAdmission[name]={request:"C",admission:Number(requestC.admission),completion:Number(requestC.completion)};
+          if(name==="重复文档边界"){
+            const cold=from(review,"prefill-cold"),warm=from(review,"prefill-warm");
+            const lifecycle=from(warm,"reuse-summary");
+            assert.deepEqual(await js(`[${cold}.dataset.input,${warm}.dataset.input,${cold}.dataset.last,${warm}.dataset.last,${warm}.dataset.hits]`),
+              ["18","10","10","7","8"]);
+            assert.match(await js(lifecycle+".textContent"),/请求命中 2 \/ 3/);
+            assert.match(await js(lifecycle+".textContent"),/空闲保留 147,456 B \/ 2 步/);
+            await button("首次发布 · A · t = 2");
+            await wait(()=>js(`${warm}.dataset.retained==="4"`),"E03 re-opened cache publication");
+            await button("实验清空 · t = 7");
+            await wait(()=>js(`${warm}.dataset.retained==="0"`),"E03 re-opened cache release");
+            e03AfterRestart=true;
+          }
+
+        }
+      }
+      assert.equal(await js(hasActive),false);
+      assert.equal(await fs.readFile(file,"utf8"),data);
+      await shot("reopened", "[data-testid=schedule-record-review]", "p26-production-");
+      const changedFile=path.join(dir,"phase26-difference.llmlab");
+      const changed=JSON.parse(data);
+      changed.scheduling.records[2].expected.right.summary.peak.bill.required++;
+      await fs.writeFile(changedFile,JSON.stringify(changed));
+      await dialog("打开",changedFile);await settleFile();
+      await button("已保存实验");await button("重复文档边界");await button("按原条件复算");
+      const discrepancy=await wait(()=>js(test("schedule-record-difference")+'?.innerText'),"legal checksum difference");
+      assert.match(discrepancy,/expected\.right\.summary\.peak\.bill\.required/);
+      assert(discrepancy.includes("8,000,442,369")&&discrepancy.includes("8,000,442,368"));
+      const corruptFile=path.join(dir,"phase26-invalid.llmlab");
+      await fs.writeFile(corruptFile,data.replace('"schemaVersion": 7','"schemaVersion": 7, "schemaVersion": 7'));
+      await dialog("打开",corruptFile);await settleFile();
+      assert.match(await js('document.querySelector(".workbench-announcement").textContent'),/duplicate/i);
+      assert.equal(await js(test("schedule-record-difference")+'?.innerText'),discrepancy);
+      assert.equal(await fs.readFile(file,"utf8"),data);
+      await shot("1-byte-difference", "[data-testid=schedule-record-difference]", "p26-production-");
+      const resavedDifference=path.join(dir,"phase26-difference-resaved.llmlab");
+      await dialog("保存 / 另存为",resavedDifference);await settleFile();
+      const resaved=JSON.parse(await readFile(resavedDifference));
+      assert.deepEqual(resaved.scheduling,changed.scheduling);
+      await dialog("打开",resavedDifference);await settleFile();
+      await button("已保存实验");await button("重复文档边界");
+      const selectedRecord=test("schedule-records")+'.querySelector(\'[aria-pressed="true"]\')';
+      await wait(()=>js(selectedRecord+'?.closest("li").innerText.includes("未复核") && !'+review),"resaved selected record starts unreviewed with no old result");
+      await button("按原条件复算");
+      await wait(()=>js(test("schedule-record-difference")+'?.innerText==='+JSON.stringify(discrepancy)),"resaved mismatch reproduces exact byte difference");
+      assert.deepEqual(JSON.parse(await fs.readFile(changedFile,"utf8")),changed);
+      const legalDifferenceVariants=[];
+      for(const [kind,index,mutate,expectedPath] of [
+        ["changed-arrival",2,row=>{row.input.rows[1].arrivalStep++;},/^expected\.(left|right)\.(summary|requests)/],
+        ["changed-fifo-order",2,row=>{
+          assert.equal(row.input.rows[1].arrivalStep,row.input.rows[2].arrivalStep);
+          for(const rows of [row.input.rows,row.expected.left.requests,row.expected.right.requests]){
+            [rows[1],rows[2]]=[rows[2],rows[1]];
+          }
+        },/^expected\.(left|right)\.requests\[/],
+        ["changed-hit",2,row=>{row.expected.right.reuse.lookups[1].hit++;},/^expected\.right\.reuse\.lookups\[1\]\.hit ·/],
+        ["changed-observation",1,row=>{assert(row.expected.checkpoint);row.expected.checkpoint.written++;},/^expected\.checkpoint\.written ·/],
+      ]){
+        const variant=JSON.parse(data);
+        const record=variant.scheduling.records[index];
+        mutate(record);
+        const variantPath=path.join(dir,"phase26-"+kind+".llmlab");
+        const variantData=JSON.stringify(variant);
+        await fs.writeFile(variantPath,variantData);
+        await dialog("打开",variantPath);await settleFile();
+        await button("已保存实验");await button(record.name);
+        await wait(()=>js(selectedRecord+'?.closest("li").innerText.includes("未复核") && !'+review),kind+" starts unreviewed");
+        await button("按原条件复算");
+        const result=await wait(()=>js(test("schedule-record-difference")+'?.innerText'),kind+" legal mismatch");
+        assert.match(result,expectedPath,kind);
+        assert.equal(await fs.readFile(variantPath,"utf8"),variantData);
+        assert.equal(await fs.readFile(file,"utf8"),data);
+        await shot(kind,"[data-testid=schedule-record-difference]","p26-production-");
+        legalDifferenceVariants.push({kind,result});
+      }
+      const rejectedArchiveVariants=[];
+      const workspaceEvidence=()=>js(`JSON.stringify({
+        name:document.querySelector('[aria-label="项目名称"]').value,
+        scene:${test("scenario-active")}.textContent,
+        records:${test("schedule-records")}.innerText,
+        selected:${selectedRecord}?.innerText,
+        dirty:Boolean(${test("scheduling-dirty")}),
+        active:${hasActive},
+        discrepancy:${test("schedule-record-difference")}?.textContent
+      })`);
+      const beforeInvalid=await workspaceEvidence();
+      for(const [kind,mutate,error] of [
+        ["duplicate-request-id",raw=>{const rows=raw.scheduling.records[2].input.rows;rows[1].id=rows[0].id;},/重复/],
+        ["out-of-range-t",raw=>{raw.scheduling.records[2].input.budget=32769;},/每步预算 T/],
+        ["invalid-checkpoint-side",raw=>{const row=raw.scheduling.records[2];row.checkpoint={side:"center",requestId:row.input.rows[0].id,step:0,phase:"start"};},/checkpoint/],
+        ["unsupported-rule",raw=>{raw.scheduling.records[2].rules.scheduling="unknown-test-rule";},/rules\.scheduling/],
+        ["unsupported-base-version",raw=>{raw.baseSchemaVersion=1;},/Unsupported experiment schema version/],
+        ["unknown-record-field",raw=>{raw.scheduling.records[2].unknownRecordField=true;},/unknownRecordField/],
+        ["excessive-depth",raw=>{
+          raw.scheduling.records[2].extra=Array.from({length:21}).reduce(value=>[value],null);
+        },/JSON nesting limit exceeded/i],
+        ["broken-request-reference",raw=>{
+          const row=raw.scheduling.records[1];
+          assert(row.checkpoint);
+          row.checkpoint.requestId="missing-test-request";
+        },/checkpoint/],
+      ]){
+        const raw=JSON.parse(data);
+        mutate(raw);
+        const badPath=path.join(dir,"phase26-"+kind+".llmlab");
+        await fs.writeFile(badPath,JSON.stringify(raw));
+        await dialog("打开",badPath);await settleFile();
+        const message=await js('document.querySelector(".workbench-announcement").textContent');
+        assert.match(message,error,kind);
+        assert.equal(await workspaceEvidence(),beforeInvalid,kind+" must preserve workspace and prior review");
+        assert.equal(await fs.readFile(file,"utf8"),data,kind+" must preserve original archive");
+        rejectedArchiveVariants.push({kind,message});
+      }
+      // Native picker/IPC boundary on the same UTF-8 project. A separate
+      // project test constructs the boundary using legal Chinese file content.
+      const ceiling=1024*1024;
+      const boundaryPath=path.join(dir,"phase26-at-size-limit.llmlab");
+      const oversizedPath=path.join(dir,"phase26-over-size-limit.llmlab");
+      assert(Buffer.byteLength(data)<ceiling);
+      const boundaryData=data+" ".repeat(ceiling-Buffer.byteLength(data));
+      await fs.writeFile(boundaryPath,boundaryData);
+      await fs.writeFile(oversizedPath,boundaryData+" ");
+      const nativeByteBoundary={exact:(await fs.stat(boundaryPath)).size,over:(await fs.stat(oversizedPath)).size};
+      assert.deepEqual(nativeByteBoundary,{exact:ceiling,over:ceiling+1});
+      await dialog("打开",boundaryPath);await settleFile();
+      await button("已保存实验");
+      await wait(()=>js(test("schedule-records")+'?.innerText.match(/未复核/g)?.length===4'),"exactly 1 MiB archive preserves all four records");
+      await button("重复文档边界");await button("按原条件复算");
+      await wait(()=>js(review+'?.innerText.includes("已复核一致")'),"exactly 1 MiB archive recomputes");
+      const beforeOversized=await workspaceEvidence();
+      await dialog("打开",oversizedPath);await settleFile();
+      nativeByteBoundary.rejection=await js('document.querySelector(".workbench-announcement").textContent');
+      assert.match(nativeByteBoundary.rejection,/Project exceeds 1 MiB/i);
+      assert.equal(await workspaceEvidence(),beforeOversized,"excess byte must preserve workspace and prior review");
+      assert.equal(await fs.readFile(boundaryPath,"utf8"),boundaryData);
+      assert.equal(await fs.readFile(oversizedPath,"utf8"),boundaryData+" ");
+      assert.equal(await fs.readFile(file,"utf8"),data);
+      await dialog("打开",file);await settleFile();
+      await button("已保存实验");await button("批次四请求");await button("重命名");
+      const rename=`document.querySelector('form[aria-label="重命名记录"] input')`;
+      await js(`(()=>{const e=${rename};Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(e,"批次改名");
+        e.dispatchEvent(new Event("input",{bubbles:true}));})()`);
+      await button("确认改名");
+      await wait(()=>js(test("schedule-records")+'?.innerText.includes("批次改名")'),"renamed experiment");
+      await dialog("打开",legacy);await settleFile();
+      assert(confirmations.some(item=>!item.accepted&&item.message.startsWith("打开工程并替换当前工作区？")&&item.message.includes("调度实验改动尚未写入")));
+      assert(await js(test("schedule-records")+'?.innerText.includes("批次改名")'));
+      assert(await js('Boolean('+test("scheduling-dirty")+')'));
+      const beforeDirtyClose=await workspaceEvidence();
+      const closeCommand="& {\n"+closeScript+"\n} -Owner "+pid+" -KeepDirty";
+      await fs.writeFile(path.join(out,"phase26-native-archive-boundaries.json"),JSON.stringify({
+        platform:process.platform,pid,rejectedArchiveVariants,nativeByteBoundary,
+      },null,2));
+      assert.equal(await js("navigator.userActivation.hasBeenActive"),true,"native close requires prior user interaction");
+      let dirtyClose;
+      try {
+        dirtyClose=await exec("powershell.exe",["-NoProfile","-EncodedCommand",Buffer.from(closeCommand,"utf16le").toString("base64")],{timeout:16500});
+      } catch (error) {
+        const details=String(error.stderr??error.stdout??error.code).slice(0,4200)+"\n"+applicationLog.join("").slice(-3000);
+        throw new Error("Native dirty-close driver failed: "+details);
+      }
+      assert.match(dirtyClose.stdout,/Native dirty close: verified the owned warning dialog/);
+      assert.equal(await workspaceEvidence(),beforeDirtyClose,"cancelling native close preserves the unsaved rename and workspace");
+      assert.equal(await fs.readFile(file,"utf8"),data);
+      await button("删除记录");
+      await wait(()=>confirmations.some(item=>item.message.includes("删除实验「批次改名」")&&!item.accepted),"cancelled named delete");
+      assert(await js(test("schedule-records")+'?.innerText.includes("批次改名")'));
+      allowRecordDeletion=true;
+      for(let left=3;left>=0;left--){
+        await button("删除记录");
+        await wait(()=>js(test("schedule-records")+'?.querySelectorAll("li > button").length==='+left),"remaining records "+left);
+      }
+      assert(await js('Boolean('+test("scheduling-dirty")+')'));
+      const empty=path.join(dir,"phase26-empty.llmlab");
+      await dialog("保存 / 另存为",empty);await settleFile();
+      const emptied=JSON.parse(await readFile(empty));
+      assert.equal(emptied.schemaVersion,6);assert.equal(emptied.scheduling,undefined);
+      assert.equal(await fs.readFile(file,"utf8"),data);
+      await fs.writeFile(path.join(out,"phase26-production.json"),JSON.stringify({
+        entry:"npm.cmd run desktop", platform:process.platform, pids:[firstPid,pid],
+        nativeDialogs:true, savedSize:Buffer.byteLength(data), afterRestart:results, e02Checkpoint:{...e02Reopened,terminalNoNext:e02TerminalNoNext,batchHasNoKv:true}, reopenedAdmission, e03Cache:{publication:cache.publication,lookups:cache.lookups,idleBytes:cache.idleBytes,idleSteps:cache.idleSteps,clearedAt:cache.clearedAt,finalReserved:cache.finalReserved,afterRestart:e03AfterRestart},
+        noActiveRun:true, beforeReviewUnreviewed:true, originalFileUnchanged:true, discrepancy, resavedDifferenceReproduced:true, invalidFilePreservedCurrentReview:true, rejectedArchiveVariants, legalDifferenceVariants, nativeByteBoundary, cleanCloseBeforeRestart:true, nativeDirtyClosePreserved:true, traceOnOff:true, traceVerdict, restoreBKeptEvidence:true,historicalReviewIsolated, renameCancelDeleteAndV6:true, engineeringPaths, confirmations,
+      },null,2));
+      console.log("Phase 26 Windows native file and independent restart PASS",pid);
+      return;
+    }
     if (scheduling) {
       const panel = 'document.querySelector("[data-testid=request-scheduling]")';
       const result = 'document.querySelector("[data-testid=scheduling-result]")';
@@ -421,14 +845,14 @@ async function main() {
       const coverageBefore=await inspectCoverage();
       await shot("active-save","[data-testid=kv-chunked]","p21-production-");
       await dialog("保存 / 另存为",activeFile);
-      const liveBytes=await wait(async()=>{try {return await fs.readFile(activeFile,"utf8");}catch(e){if(e.code==="ENOENT")return null;throw e;}},"active experiment file");
+      const liveBytes=await readNativeSave(activeFile,"active experiment file");
       const liveProject=JSON.parse(liveBytes);
       assert.deepEqual(liveProject,project);
       const reuseFile=path.join(dir,"phase22-active.llmlab");
       const reuseBefore=await runReuse();
       await shot("active-save","[data-testid=kv-warm]","p22-production-");
       await dialog("保存 / 另存为",reuseFile);
-      const reuseBytes=await wait(async()=>{try{return await fs.readFile(reuseFile,"utf8");}catch(e){if(e.code==="ENOENT")return null;throw e;}},"Phase 22 saved project");
+      const reuseBytes=await readNativeSave(reuseFile,"Phase 22 saved project");
       assert.equal(reuseBytes,liveBytes);
       const firstPid=pid;
       // Close the real production window and wait for the owning process to exit.

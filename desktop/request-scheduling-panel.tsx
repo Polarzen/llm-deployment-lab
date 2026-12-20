@@ -1,3 +1,6 @@
+import {firstSchedulingDifference,readSchedulingInput,type SchedulingCheckpoint,type SchedulingInput} from "../src/scheduling-evidence.ts";
+import {createSchedulingRecord,reproduceSchedulingRecord,schedulingRecordLimit,schedulingRecordName,type SchedulingRecord} from "../src/scheduling-record.ts";
+import {captureSchedulingFacts,deriveSchedulingSource,type SchedulingFacts} from "../src/scheduling-source.ts";
 import React,{useEffect,useRef,useState} from "react";
 import {compareScheduling,referenceRequests,scheduleAt,waitingIntervals,schedulingRule,schedulingSource,SchedulingInputError,sameArrivalNeighbor,
   type RequestRow,type Schedule,type ScheduleBill,type SchedulingComparison,type SchedulingSource} from "../src/request-scheduling.ts";
@@ -141,7 +144,33 @@ function PrefillSide({run,step,end,selected,select,jump,comparisonSide}:{run:Pre
   </section>;
 }
 
-export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,openRequest,returnToDeployment}:{snapshot:WorkspaceSnapshot;scene:string;workspace:string;draftPending:boolean;openRequest:number;returnToDeployment:(origin:HTMLButtonElement)=>void}){
+function formatEvidence(value:unknown){
+  if(value===null||value===undefined)return "无";
+  if(typeof value==="number")return n(value);
+  return typeof value==="string"?value:JSON.stringify(value);
+}
+const viewLabel={batch:"批次调度",prefill:"预填充预算",reuse:"前缀复用"} as const;
+function byteEvidence(path:string){
+  return /(?:Bytes|\.bill\.(?:cache|weights|required|remaining)|\.retainedBytes)$/.test(path);
+}
+function SourceDifferences({saved,current}:{saved:SchedulingFacts;current:SchedulingFacts}){
+  const view=(facts:SchedulingFacts)=>{
+    const source=deriveSchedulingSource(facts,null);
+    return {
+      "推理框架":facts.settings.engine,"模型":facts.model,"引擎设备":facts.settings.engineDeviceId,"模型设备":facts.settings.modelDeviceId,
+      "上下文":facts.settings.context,"并发":facts.settings.parallel,"正式前缀":source.prefix,
+      "GPU":facts.gpu.id,"GPU 容量 B":facts.gpu.capacity,"GPU 预留 B":facts.gpu.reserved,"GPU 其他占用 B":facts.gpu.other,
+      "有效 GPU 预算 B":source.budget,"RAM":facts.ram,"显存与内存故障":facts.faults,
+      "存储检查":source.scope,"存储资源":facts.storage,"文件证据 B":source.fileBytes,"文件规则":facts.fileProof.rule,"模型目录版本":facts.modelRevision,"KV 布局":facts.kvLayout,
+    };
+  };
+  const before=view(saved),after=view(current);
+  const changes=(Object.keys(before) as (keyof typeof before)[]).filter(key=>firstSchedulingDifference(before[key],after[key]));
+  return changes.length?<ul>{changes.map(key=><li key={key}>{key}：{formatEvidence(before[key])} → {formatEvidence(after[key])}</li>)}</ul>:<p>原条件与当前已应用来源相同。</p>;
+}
+
+export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,openRequest,historyRequest,returnToDeployment,records,schedulingDirty,updateRecords}:{snapshot:WorkspaceSnapshot;scene:"A"|"B";workspace:string;draftPending:boolean;openRequest:number;historyRequest:number;returnToDeployment:(origin:HTMLButtonElement)=>void;records:readonly SchedulingRecord[];schedulingDirty:boolean;updateRecords:(records:readonly SchedulingRecord[])=>void}){
+
   const entry=useRef<HTMLElement>(null), sequence=useRef(0), visited=useRef(false);
   const [open,setOpen]=useState(false);
   const lastOpenRequest=useRef(openRequest);
@@ -157,11 +186,46 @@ export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,op
   const [prefill,setPrefill]=useState<PrefillComparison|null>(null);
   const [comparison,setComparison]=useState<SchedulingComparison|null>(null);
   const [step,setStep]=useState(0),[goto,setGoto]=useState("0"),[selected,setSelected]=useState(""),[error,setError]=useState("");
+  const [evaluated,setEvaluated]=useState<{source:SchedulingFacts;input:SchedulingInput}|null>(null);
+  const [saveName,setSaveName]=useState<string|null>(null);
+  const [checkpointSide,setCheckpointSide]=useState<"left"|"right">("right");
+  const [storePoint,setStorePoint]=useState(true);
+  const [historyOpen,setHistoryOpen]=useState(false);
+  const [recordId,setRecordId]=useState("");
+  const [rename,setRename]=useState<string|null>(null);
+  const [pendingLoad,setPendingLoad]=useState<{id:string;revision:number;source:SchedulingFacts;input:SchedulingInput;draftSignature:string}|null>(null);
+  const [reviewed,setReviewed]=useState<Record<string,ReturnType<typeof reproduceSchedulingRecord>>>({});
+  const [historyError,setHistoryError]=useState("");
+  const [reviewClosed,setReviewClosed]=useState(false);
+  const [historyGoto,setHistoryGoto]=useState("0");
+  const reproduceButton=useRef<HTMLButtonElement>(null),loadButton=useRef<HTMLButtonElement>(null),loadConfirmation=useRef<HTMLElement>(null);
+  const [historyStep,setHistoryStep]=useState(0),[historySelected,setHistorySelected]=useState(""),[historyPhase,setHistoryPhase]=useState<KvObservation>("start");
+  const historyButton=useRef<HTMLButtonElement>(null),saveButton=useRef<HTMLButtonElement>(null);
+  const renameButton=useRef<HTMLButtonElement>(null);
+  const recordButtons=useRef(new Map<string,HTMLButtonElement>());
+  const lastHistoryRequest=useRef(historyRequest);
+  useEffect(()=>{
+    if(lastHistoryRequest.current===historyRequest)return;
+    lastHistoryRequest.current=historyRequest;
+    setOpen(true);setHistoryOpen(true);
+    requestAnimationFrame(()=>{historyButton.current?.focus();historyButton.current?.scrollIntoView({block:"nearest"});});
+  },[historyRequest]);
+  const record=records.find(row=>row.id===recordId);
+  const review=record&&!reviewClosed?reviewed[record.id]:undefined;
+  const liveDraftSignature=JSON.stringify([draft,prefix,budget,mode,prefillView]);
   const stale=origin.revision!==snapshot.revision;
+
   const timeline=stale?null:(prefill??comparison);
-  function invalidate(){setComparison(null);setPrefill(null);setError("");setStep(0);setGoto("0");setPhase("start");}
+  function invalidate(){setEvaluated(null);setSaveName(null);setComparison(null);setPrefill(null);setError("");setStep(0);setGoto("0");setPhase("start");}
   function reset(){sequence.current=0;setDraft([]);setBudget("4");setPrefix(String(origin.source?.prefix??0));setSelected("");invalidate();}
-  function id(){return String.fromCharCode(65+sequence.current++%26)+(sequence.current>26?String(Math.floor((sequence.current-1)/26)):"");}
+  function id(){
+    let candidate:string;
+    do {
+      const index=sequence.current++;
+      candidate=String.fromCharCode(65+index%26)+(index>=26?String(Math.floor(index/26)):"");
+    } while(draft.some(row=>row.id===candidate));
+    return candidate;
+  }
   function refresh(){
     const next=read();
     if(!origin.source || prefix===String(origin.source.prefix))setPrefix(String(next.source?.prefix??0));
@@ -192,10 +256,83 @@ export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,op
       const request=draft.map(row=>({id:row.id,arrivalStep:parse(row.arrivalStep,"到达步",row.id),
         inputTokens:parse(row.inputTokens,"输入 Token",row.id),outputTokens:parse(row.outputTokens,"输出 Token",row.id)}));
       const s=parse(prefix,"公共前缀"), identity={workspace,scene};
-      if(mode==="prefill")setPrefill((prefillView==="reuse"?comparePrefixReuse:comparePrefill)(origin.source,request,parse(budget,"每步预算 T"),s,identity));
-      else setComparison(compareScheduling(origin.source,request,s,identity));
+      const facts=captureSchedulingFacts(snapshot);
+      const input=readSchedulingInput(mode==="prefill"?{view:prefillView==="reuse"?"reuse":"prefill",rows:request,prefix:s,budget:parse(budget,"每步预算 T")}:{view:"batch",rows:request,prefix:s},origin.source);
+      if(input.view==="batch")setComparison(compareScheduling(origin.source,input.rows,input.prefix,identity));
+      else setPrefill((input.view==="reuse"?comparePrefixReuse:comparePrefill)(origin.source,input.rows,input.budget,input.prefix,identity));
+      setEvaluated({source:facts,input});
       if(!draft.some(row=>row.id===selected))setSelected(draft[0]?.id??"");
     }catch(e){setError(e instanceof Error?e.message:String(e));}
+  }
+  function reportHistory(action:()=>void){
+    try{setHistoryError("");action();}catch(error){setHistoryError(error instanceof Error?error.message:String(error));}
+  }
+  function store(){
+    reportHistory(()=>{
+      if(!timeline||!evaluated||stale||saveName===null)throw new Error("比较已失效，请重新比较后收录。");
+      const name=schedulingRecordName(saveName);
+      if(records.some(row=>row.name===name))throw new Error("同名实验已存在，请改名。");
+      if(records.length>=schedulingRecordLimit)throw new Error(`已经收录 ${records.length}/${schedulingRecordLimit} 条。删除不需要的记录后再保存。`);
+      const checkpoint:SchedulingCheckpoint|null=storePoint&&selected?{side:checkpointSide,requestId:selected,step,...(evaluated.input.view==="batch"?{}:{phase})}:null;
+      const created=createSchedulingRecord({id:crypto.randomUUID(),name,scene,createdAt:new Date().toISOString()},evaluated.source,evaluated.input,checkpoint);
+      updateRecords([...records,created]);setSaveName(null);setHistoryOpen(true);setRecordId(created.id);
+      requestAnimationFrame(()=>recordButtons.current.get(created.id)?.focus());
+    });
+  }
+  function finishRename(){
+    setRename(null);
+    setHistoryError("");
+    renameButton.current?.focus();
+  }
+  function remove(row:SchedulingRecord){
+    if(!window.confirm(`删除实验「${row.name}」？`))return;
+    reportHistory(()=>{
+      const index=records.indexOf(row), next=records[index+1]??records[index-1];
+      updateRecords(records.filter(item=>item.id!==row.id));
+      setReviewed(current=>Object.fromEntries(Object.entries(current).filter(([id])=>id!==row.id)));
+      setRecordId(next?.id??"");setRename(null);setPendingLoad(null);
+      if(next){
+        moveHistory(reviewed[next.id]?.run.end??0,next.checkpoint?.step??0,next.checkpoint?.phase??"start");
+        setHistorySelected(next.checkpoint?.requestId??next.input.rows[0].id);
+      }
+      requestAnimationFrame(()=>{(next?recordButtons.current.get(next.id):historyButton.current)?.focus();});
+    });
+  }
+  function inspect(row:SchedulingRecord){
+    reportHistory(()=>{
+      const result=reproduceSchedulingRecord(row);
+      setReviewed(current=>({...current,[row.id]:result}));setReviewClosed(false);
+      moveHistory(result.run.end,row.checkpoint?.step??0,row.checkpoint?.phase??"start");
+      setHistorySelected(row.checkpoint?.requestId??row.input.rows[0].id);
+    });
+  }
+  function moveHistory(end:number,t:number,at:KvObservation="start"){
+    const bounded=Math.max(0,Math.min(t,end));setHistoryStep(bounded);setHistoryGoto(String(bounded));setHistoryPhase(at);
+  }
+  function previewLoad(row:SchedulingRecord){
+    reportHistory(()=>{
+      const facts=captureSchedulingFacts(snapshot);
+      const input=readSchedulingInput(row.input,deriveSchedulingSource(facts,snapshot.revision));
+      setPendingLoad({id:row.id,revision:snapshot.revision,source:facts,input,draftSignature:liveDraftSignature});
+      requestAnimationFrame(()=>loadConfirmation.current?.focus());
+
+    });
+  }
+  function cancelLoad(){setPendingLoad(null);loadButton.current?.focus();}
+  function applyLoad(){
+    reportHistory(()=>{
+      if(!pendingLoad||!record||record.id!==pendingLoad.id)return;
+      if(pendingLoad.revision!==snapshot.revision||pendingLoad.draftSignature!==liveDraftSignature){
+        setPendingLoad(null);throw new Error("场景、正式来源或临时输入已经变动，请重新预检。");
+      }
+      const next=read();
+      if(!next.source)throw new Error(next.problem);
+      const {input}=pendingLoad;
+      setOrigin(next);setDraft(input.rows.map(summary));setPrefix(String(input.prefix));
+      setMode(input.view==="batch"?"batch":"prefill");setPrefillView(input.view==="reuse"?"reuse":"classic");
+      setBudget(input.view==="batch"?"4":String(input.budget));
+      sequence.current=0;setSelected("");invalidate();cancelLoad();
+    });
   }
   const source=origin.source;
   const currentDelta=comparison===null?null:scheduleAt(comparison.continuous,step).bill.remaining-scheduleAt(comparison.fixed,step).bill.remaining;
@@ -220,7 +357,7 @@ export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,op
     {(stale||origin.problem)&&<p role="status">{stale?"部署来源已变化，旧结果失效；请重新读取。":origin.problem}</p>}
     <div className="row">
       <button type="button" onClick={refresh}>重新读取部署</button><button type="button" data-testid="schedule-locate-deployment" onClick={e=>returnToDeployment(e.currentTarget)}>定位部署设置</button>
-      <button type="button" data-testid="schedule-exit" onClick={()=>{reset();setMode("batch");setPrefillView("classic");visited.current=false;setOpen(false);entry.current?.focus();}}>退出并清空实验</button>
+      <button type="button" data-testid="schedule-exit" onClick={()=>{reset();setMode("batch");setPrefillView("classic");visited.current=false;setOpen(false);setHistoryOpen(false);setRename(null);setPendingLoad(null);entry.current?.focus();}}>退出并清空实验</button>
     </div>
     <label>对照视角 <select aria-label="对照视角" value={mode} onChange={e=>{setMode(e.target.value==="prefill"?"prefill":"batch");invalidate();}}>
       <option value="batch">批次补位</option><option value="prefill">预填充预算</option></select></label>
@@ -241,6 +378,72 @@ export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,op
       <button type="button" aria-label={"删除 "+row.id} onClick={()=>{setDraft(draft.filter(r=>r.id!==row.id));invalidate();}}>删除</button>
       {([-1,1] as const).map(dir=><button key={dir} type="button" aria-label={(dir<0?"上移 ":"下移 ")+row.id} disabled={sameArrivalNeighbor(draft,i,dir)<0} onClick={()=>{const other=sameArrivalNeighbor(draft,i,dir);if(other<0)return;const next=[...draft];[next[i],next[other]]=[next[other],next[i]];setDraft(next);invalidate();}}>{dir<0?"↑":"↓"}</button>)}</div></td></tr>)}</tbody></table></div>
     <button type="button" data-testid="schedule-compare" disabled={!source||stale} onClick={compare}>比较调度</button>
+    <div className="row">
+      {timeline&&evaluated&&<button type="button" ref={saveButton} data-testid="schedule-save-record" onClick={()=>{setStorePoint(Boolean(selected));setSaveName("");setHistoryError("");}}>保存实验</button>}
+      <button type="button" ref={historyButton} data-testid="schedule-history" aria-expanded={historyOpen} onClick={()=>{setHistoryOpen(!historyOpen);setPendingLoad(null);setHistoryError("");}}>已保存实验（{records.length}/{schedulingRecordLimit}）</button>
+    </div>
+    {saveName!==null&&timeline&&<form aria-label="保存实验" onSubmit={e=>{e.preventDefault();if(!e.nativeEvent.isComposing)store();}} onKeyDown={e=>{if(e.key==="Escape"&&!e.nativeEvent.isComposing){setSaveName(null);saveButton.current?.focus();}}}>
+      {evaluated&&<p>来源 {scene} · {viewLabel[evaluated.input.view]} · {evaluated.input.rows.length} 项请求 · 正式前缀 {evaluated.source.settings.sharedPrefixTokens??0} · S = {evaluated.input.prefix}{evaluated.input.view!=="batch"&&` · T = ${evaluated.input.budget}`}{selected&&` · 当前观察 ${selected} / t = ${step} / ${phase}`}</p>}
+      <label>实验名称 <input aria-label="实验名称" autoFocus value={saveName} onChange={e=>setSaveName(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&e.nativeEvent.isComposing)e.preventDefault();}}/></label>
+      <label><input type="checkbox" checked={storePoint} disabled={!selected} onChange={e=>setStorePoint(e.target.checked)}/>随记录保留当前观察点</label>
+      {storePoint&&<label>观察侧 <select aria-label="观察侧" value={checkpointSide} onChange={e=>setCheckpointSide(e.target.value==="left"?"left":"right")}><option value="left">左侧</option><option value="right">右侧</option></select></label>}
+      <button type="submit">收录到工程</button> <button type="button" onClick={()=>{setSaveName(null);saveButton.current?.focus();}}>取消</button>
+    </form>}
+    {historyError&&<p role="alert">{historyError}</p>}
+    {historyOpen&&<section data-testid="schedule-records" tabIndex={-1} onKeyDown={e=>{
+      if(e.key==="Escape"&&!e.nativeEvent.isComposing){
+        if(pendingLoad)cancelLoad();else if(rename!==null)finishRename();else if(review){setReviewClosed(true);reproduceButton.current?.focus();}else{setHistoryOpen(false);historyButton.current?.focus();}
+      }
+    }}>
+      <h3>工程中的调度实验</h3>
+      {schedulingDirty&&<p role="status">实验改动尚未写入文件。</p>}
+      {records.length===0?<p>尚未主动收录实验。</p>:<ul>{records.map(row=><li key={row.id}>
+        <button type="button" aria-pressed={recordId===row.id} ref={node=>{if(node)recordButtons.current.set(row.id,node);else recordButtons.current.delete(row.id);}} onClick={()=>{setRecordId(row.id);setReviewClosed(false);setRename(null);setPendingLoad(null);setHistoryError("");moveHistory(reviewed[row.id]?.run.end??0,row.checkpoint?.step??0,row.checkpoint?.phase??"start");setHistorySelected(row.checkpoint?.requestId??row.input.rows[0].id);}}>{row.name}</button>
+        <small> · 场景 {row.scene} · {new Date(row.createdAt).toLocaleString("zh-CN")} · {viewLabel[row.input.view]} · {row.source.settings.engine} · {row.source.model.id} · {row.input.rows.length} 项 · S = {row.input.prefix}{row.input.view!=="batch"&&` · T = ${row.input.budget}`}</small>
+        {" · "}{!reviewed[row.id]?"未复核":reviewed[row.id].difference?"复核不一致":"已复核一致"}
+      </li>)}</ul>}
+      {record&&<section aria-label="记录详情">
+        <h4>{record.name} · 场景 {record.scene}</h4>
+        <p>记录来源：{record.source.settings.engine} · {record.source.model.id} · 正式前缀 {record.source.settings.sharedPrefixTokens??0} · 实验 S = {record.input.prefix} · {record.rules.scheduling}</p>
+        <p>核对范围：来源、两侧摘要、逐行结果及已保存观察点。未保存逐步轨迹。</p>
+        <details><summary>原始请求队列</summary><ol>{record.input.rows.map(row=><li key={row.id}>{row.id} · 到达 {row.arrivalStep} · 输入 {row.inputTokens} · 输出 {row.outputTokens}</li>)}</ol></details>
+        <details><summary>文件中的预期值（不代表已复核）</summary><pre className="schedule-scroll" tabIndex={0}>{JSON.stringify(record.expected,null,2)}</pre></details>
+        <div className="row"><button type="button" data-testid="schedule-reproduce" ref={reproduceButton} onClick={()=>inspect(record)}>按原条件复算</button>
+          <button type="button" data-testid="schedule-load-record" ref={loadButton} onClick={()=>previewLoad(record)}>载入到当前场景</button>
+          <button type="button" ref={renameButton} onClick={()=>{setHistoryError("");setRename(record.name);}}>重命名</button>
+          <button type="button" onClick={()=>remove(record)}>删除记录</button></div>
+        {rename!==null&&<form aria-label="重命名记录" onSubmit={e=>{e.preventDefault();reportHistory(()=>{
+          const name=schedulingRecordName(rename);
+          if(records.some(row=>row.id!==record.id&&row.name===name))throw new Error("同名实验已存在，请改名。");
+          updateRecords(records.map(row=>row.id===record.id?{...row,name}:row));finishRename();
+        });}}><label>新名称 <input autoFocus value={rename} onChange={e=>setRename(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&e.nativeEvent.isComposing)e.preventDefault();}}/></label><button>确认改名</button><button type="button" onClick={finishRename}>取消</button></form>}
+        {pendingLoad&&<section data-testid="schedule-load-confirm" ref={loadConfirmation} tabIndex={-1}>
+          <h5>历史来源与当前已应用来源 · 场景 {scene}</h5>
+          <p>确认后只替换调度输入；旧比较清除，必须重新点「比较调度」。未应用的部署草稿不会修改。</p>
+          <SourceDifferences saved={record.source} current={pendingLoad.source}/>
+          <button type="button" onClick={applyLoad}>确认载入</button> <button type="button" onClick={cancelLoad}>取消替换</button>
+        </section>}
+        {review&&<section aria-label="按原条件复算" data-testid="schedule-record-review">
+          <details><summary>实算证据</summary><pre className="schedule-scroll" tabIndex={0}>{JSON.stringify(review.actual,null,2)}</pre></details>
+          <p role="status">{review.difference?"复核不一致":"已复核一致"}</p>
+          {review.difference&&<p data-testid="schedule-record-difference">{review.difference.path} · 文件 {formatEvidence(review.difference.file)} → 实算 {formatEvidence(review.difference.actual)}{byteEvidence(review.difference.path)?" B":""}</p>}
+          {record.checkpoint&&<button type="button" disabled={record.checkpoint.step>review.run.end} onClick={()=>{const point=record.checkpoint!;moveHistory(review.run.end,point.step,point.phase);setHistorySelected(point.requestId);}}>回到记录中的观察点</button>}
+          <button type="button" onClick={()=>{setReviewClosed(true);reproduceButton.current?.focus();}}>关闭只读复算</button>
+          <form aria-label="复算逻辑步跳转" onSubmit={e=>{e.preventDefault();if(e.nativeEvent.isComposing)return;reportHistory(()=>{
+            const jump=parse(historyGoto,"复算逻辑步");
+            if(jump>review.run.end)throw new Error("逻辑步超出复算范围");
+            moveHistory(review.run.end,jump);
+          });}}><label>复算跳转 t <input inputMode="numeric" aria-label="复算跳转 t" value={historyGoto} onChange={e=>setHistoryGoto(e.target.value)}/></label><button>跳转到复算逻辑步</button></form>
+          <label>复算逻辑步 <input type="range" min={0} max={review.run.end} value={historyStep} onChange={e=>moveHistory(review.run.end,Number(e.target.value))}/>{historyStep}</label>
+          {"fixed" in review.run?<div className="schedule-pair">
+            {[review.run.fixed,review.run.continuous].map(run=><Side key={run.strategy} run={run} step={Math.min(historyStep,run.end)} end={review.run.end} selected={historySelected} select={setHistorySelected} jump={t=>moveHistory(review.run.end,t)}/>)}
+          </div>:<>
+            <KvCoveragePanel comparison={review.run} step={historyStep} phase={historyPhase} setPhase={setHistoryPhase} selected={historySelected} select={setHistorySelected} jump={(t,at)=>moveHistory(review.run.end,t,at)}/>
+            <div className="schedule-pair">{[review.run.whole,review.run.chunked].map((run,index)=>run?<PrefillSide key={index} run={run} comparisonSide={record.input.view==="reuse"?(index===0?"cold":"warm"):undefined} step={Math.min(historyStep,run.end)} end={review.run.end} selected={historySelected} select={setHistorySelected} jump={(t,at)=>moveHistory(review.run.end,t,at)}/>:<p key={index}>整段策略不适用，最低 T = {"wholeUnavailable" in review.run&&review.run.wholeUnavailable?.minimum}</p>)}</div>
+          </>}
+        </section>}
+      </section>}
+    </section>}
     {error&&!stale&&<p role="alert">{error}</p>}
     {timeline&&<section data-testid={prefill?"prefill-result":"scheduling-result"} data-step={step} data-end={timeline.end}>
       {prefill&&<h3>t = {step} / {timeline.end} · {prefill.chunked.reuse?"复用减不复用":"分块减整段"}：平均首个输出等待 {(prefill.difference.first===null?"未计算":n(prefill.difference.first))} · 完成步 {(prefill.difference.last===null?"未计算":n(prefill.difference.last))} · 峰值 {(prefill.difference.peak===null?"未计算":n(prefill.difference.peak))} B</h3>}

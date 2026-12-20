@@ -853,8 +853,15 @@ async function run() {
     assert(transferFailure.includes("83,301,632 B")&&transferFailure.includes("30,237,952 B"));
     assert(await js("!"+el("#repair-review")));
     await evidence("ram-transfer-failure",".repair-compare");
+    // The real close handler restores focus on the next frame. Do not start
+    // editing the deployment until that focus restoration has completed.
+    const returnToDiagnosis=async()=>{
+      await clickKey(back);
+      await until("!"+el("#repair-comparison"),"repair comparison closed");
+      await focusIs("#compare-repair");
+    };
     // The original implementation hid parallel bounds until clicking a row.
-    await clickKey(back);
+    await returnToDiagnosis();
     await edit("[name=context]",4096);
     await edit("[name=parallel]",3);
     await change("应用部署");
@@ -864,7 +871,7 @@ async function run() {
     const parallelList = await text(repairTab("parallel"));
     assert(parallelList.includes("3 → 1"),parallelList);
     await evidence("review-parallel-list",".repair-options");
-    await clickKey(back);
+    await returnToDiagnosis();
     await edit("[name=parallel]",1);
     await change("应用部署");
     const faultPanel = '[data-testid="fault-panel"]';

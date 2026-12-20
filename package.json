@@ -16,7 +16,7 @@
     "test": "node --test \"tests/*.test.ts\"",
     "typecheck": "tsc -p tsconfig.json",
     "format": "biome format --write .",
-    "lint": "biome check .",
+    "lint": "biome check --max-diagnostics=100 .",
     "check": "npm run typecheck && npm run lint && npm test",
     "desktop:build": "node desktop/build.mjs",
     "desktop": "electron desktop/launch.cjs",
@@ -72,7 +72,10 @@
     "desktop:smoke:workbench": "electron desktop/workbench-layout-smoke.cjs",
     "desktop:smoke:workbench-blank": "electron desktop/diagnosis-smoke.cjs --workbench-blank",
     "desktop:smoke:workbench-restart": "electron desktop/workbench-layout-smoke.cjs --workbench-restart",
-    "desktop:smoke:workbench-production": "node desktop/prefix-production-smoke.cjs --workbench"
+    "desktop:smoke:workbench-production": "node desktop/prefix-production-smoke.cjs --workbench",
+    "example:phase26": "node examples/phase26.ts",
+    "desktop:smoke:reproduction-production": "node desktop/prefix-production-smoke.cjs --reproduction",
+    "desktop:smoke:reproduction": "electron desktop/reproduction-layout-smoke.cjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.3.11",
