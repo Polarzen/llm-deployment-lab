@@ -14,6 +14,8 @@ import {
   schedulingRecordName,
 } from "../src/scheduling-record.ts";
 import { captureSchedulingFacts } from "../src/scheduling-source.ts";
+import { phase3ResourceRules } from "../src/resource-evidence.ts";
+import { readSweepPlan } from "../src/sweep-plan.ts";
 import { sweepReportJson } from "../src/sweep-report.ts";
 import { bindSweep } from "../src/sweep-run.ts";
 import { WorkspaceShell } from "../src/workspace-shell.ts";
@@ -325,6 +327,50 @@ test("A v7 project backed by v6 still binds and emits Phase 18 version-4 sweep r
     /prefix/i,
   );
   assert.deepEqual(project.schedulingRecords, records);
+});
+
+test("P26-11: plan envelopes follow the base project schema, never the v7 wrapper", () => {
+  const { base, records } = fixture();
+  const project = decodeExperiment(
+    encodeExperiment({ ...base, schedulingRecords: records }, false),
+  );
+  const common = {
+    kind: "llmlab-sweep",
+    scene: "A",
+    kvLayout: "f16-f16",
+    axis: "context",
+    values: [4096],
+    budget: { maxPoints: 1 },
+  };
+  for (const [projectSchema, version] of [
+    [1, 1],
+    [2, 1],
+    [3, 1],
+    [4, 2],
+    [5, 3],
+    [6, 4],
+  ]) {
+    const candidate = {
+      ...common,
+      projectSchema,
+      version,
+      resourceRule: version === 1 ? phase3ResourceRules : inferenceRules.sglang,
+      ...(version >= 3 ? { architectureRules } : {}),
+      ...(version === 4 ? { sharedPrefixRule: "shared-prefix-v1", sharedPrefixTokens: 384 } : {}),
+    };
+    assert.equal(readSweepPlan(JSON.stringify(candidate)).version, version);
+    assert.throws(
+      () => readSweepPlan(JSON.stringify({ ...candidate, projectSchema: version === 4 ? 5 : 6 })),
+      /version:/,
+    );
+    if (projectSchema !== 6)
+      assert.throws(() => bindSweep(project, JSON.stringify(candidate), 0), /schema/i);
+    else
+      assert.throws(
+        () => readSweepPlan(JSON.stringify({ ...candidate, projectSchema: 7 })),
+        /projectSchema:/,
+      );
+  }
 });
 
 test("P26-18: v7 keeps empty peaks, zero-byte observations and rejected rows distinct", () => {
