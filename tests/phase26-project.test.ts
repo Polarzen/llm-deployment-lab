@@ -6,7 +6,8 @@ import { decodeExperiment, type Experiment, encodeExperiment } from "../src/expe
 import { inferenceRules } from "../src/inference-frameworks.ts";
 import { prefillReference, prefixReuseReference } from "../src/prefill-scheduling.ts";
 import { readReviewReport } from "../src/report-review.ts";
-import { referenceRequests } from "../src/request-scheduling.ts";
+import { referenceRequests, schedulingSource } from "../src/request-scheduling.ts";
+import { readSchedulingInput } from "../src/scheduling-evidence.ts";
 import {
   createSchedulingRecord,
   reproduceSchedulingRecord,
@@ -389,4 +390,59 @@ test("P26-18: v7 keeps empty peaks, zero-byte observations and rejected rows dis
     file: 1,
     actual: 0,
   });
+});
+
+test("P26-03: identical strict input bounds apply to live comparison and v7 files", () => {
+  const { base, records, workspace } = fixture();
+  const source = schedulingSource(workspace.snapshot);
+  const encoded = encodeExperiment({ ...base, schedulingRecords: records }, false);
+  const row = { id: "A", arrivalStep: 0, inputTokens: 2, outputTokens: 1 };
+  const rows = Array.from({ length: 32 }, (_, i) => ({ ...row, id: `R${i}` }));
+  const valid = { view: "prefill", rows: [row], prefix: 0, budget: 4 };
+  const changeRow = (change: Record<string, unknown>) => ({
+    ...valid,
+    rows: [{ ...row, ...change }],
+  });
+  const cases: [string, unknown][] = [
+    ["empty queue", { ...valid, rows: [] }],
+    ["33 rows", { ...valid, rows: [...rows, { ...row, id: "R32" }] }],
+    ["duplicate row ID", { ...valid, rows: [row, row] }],
+    ["negative arrival", changeRow({ arrivalStep: -1 })],
+    ["arrival above bound", changeRow({ arrivalStep: 4097 })],
+    ["fractional input", changeRow({ inputTokens: 1.5 })],
+    ["string input", changeRow({ inputTokens: "2" })],
+    ["unsafe input", changeRow({ inputTokens: Number.MAX_SAFE_INTEGER + 1 })],
+    ["zero input", changeRow({ inputTokens: 0 })],
+    ["zero output", changeRow({ outputTokens: 0 })],
+    ["output above bound", changeRow({ outputTokens: 513 })],
+    ["combined context exceeds 8192", changeRow({ inputTokens: 8192 })],
+    ["prefix above minimum input", { ...valid, prefix: 3 }],
+    ["fractional prefix", { ...valid, prefix: 0.5 }],
+    ["budget in batch view", { ...valid, view: "batch" }],
+    ["missing required budget", { view: "prefill", rows: [row], prefix: 0 }],
+    ["budget below bound", { ...valid, budget: 0 }],
+    ["budget above bound", { ...valid, budget: 32769 }],
+    ["fractional budget", { ...valid, budget: 1.5 }],
+    ["string budget", { ...valid, budget: "4" }],
+  ];
+  for (const [label, input] of cases) {
+    assert.throws(() => readSchedulingInput(input, source), /./, label);
+    const raw = JSON.parse(encoded);
+    raw.scheduling.records[1].input = input;
+    assert.throws(() => decodeExperiment(JSON.stringify(raw)), /records\[2\]/, label);
+  }
+  for (const input of [valid, { ...valid, rows, budget: 32768 }]) {
+    const live = readSchedulingInput(input, source);
+    const { id, name, scene, createdAt } = records[1];
+    const record = createSchedulingRecord(
+      { id, name, scene, createdAt },
+      captureSchedulingFacts(workspace.snapshot),
+      live,
+      null,
+    );
+    const loaded = decodeExperiment(
+      encodeExperiment({ ...base, schedulingRecords: [record] }, false),
+    );
+    assert.deepEqual(loaded.schedulingRecords?.[0]?.input, live);
+  }
 });
