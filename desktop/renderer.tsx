@@ -693,17 +693,17 @@ function App(){
           targetOrigin.current=origin;viewport.current=undefined;setHighlight(undefined);setRepairing(true);
           setEdgeType(m.kind);setEndpoints(m);focusControl("[name=edgeType]");
         }}/>
-        {lastDiagnosis?.gpuShards.length ? <>
-          <CardLedger title="本轮逐卡检查与实际新增" rows={lastDiagnosis.gpuShards} selected={selected} choose={lastDiagnosis.stale?undefined:chooseShard}
-            resource={!lastDiagnosis.stale&&currentRun ? (id,origin)=>{
+        {currentRun?.gpuShards.length ? <>
+          <CardLedger title={currentRun.stale?"本轮逐卡历史证据（只读）":"本轮逐卡检查与实际新增"} rows={currentRun.gpuShards} selected={selected} choose={currentRun.stale?undefined:chooseShard}
+            resource={!currentRun.stale ? (id,origin)=>{
               shardingResourceOrigin.current={epoch,node:origin};
               setSelected(id);
               showSection("resources",'#workbench-resources [data-card-ledger="'+CSS.escape(id)+'"] summary');
             }:undefined}
-            event={lastDiagnosis.check&&!lastDiagnosis.stale?()=>inspect({event:lastDiagnosis.check},document.activeElement as HTMLElement):undefined}/>
-          {!lastDiagnosis.stale&&<button type="button" onClick={()=>showSection("deploy","#gpu-sharding")}>调整分片后重新部署</button>}
+            event={currentRun.check&&!currentRun.stale?()=>inspect({event:currentRun.check},document.activeElement as HTMLElement):undefined}/>
+          {!currentRun.stale&&<button type="button" onClick={()=>showSection("deploy","#gpu-sharding")}>调整分片后重新部署</button>}
           <p>多卡方案不使用旧单卡修复确认。调整后需重新应用并运行。</p>
-        </>:null}
+        </>:lastDiagnosis?.gpuShards.length ? <CardLedger title="上次逐卡检查（只读）" rows={lastDiagnosis.gpuShards}/>:null}
         {repairSession&&<RepairComparison key={configSession+":"+repairSession.serial+":"+repairSession.revision}
           session={repairSession} scene={project.active} stale={!repairCurrent(repairSession,workspace)}
           close={()=>{setRepairSession(undefined);afterNavigation(()=>focusControl(document.querySelector("#compare-repair")?"#compare-repair":"#outcome"));}}

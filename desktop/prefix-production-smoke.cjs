@@ -329,10 +329,12 @@ async function main() {
       assert.deepEqual(await canvasCard(g1),["18","32","已分配"]);
       const allocated=await js("document.querySelector('#deployment-ledger').dataset.gpuAllocated");
       assert.equal(allocated,"9073741824");
+      assert.equal(await js("document.querySelector('#outcome [data-run-committed-bytes]')?.dataset.runCommittedBytes"),allocated);
       await shot("17-15-ready",'[aria-label="本轮逐卡检查与实际新增"]',"p27-production-");
       await button("Stop");await status("idle");
       assert.equal(await js("document.querySelector('#deployment-ledger').dataset.gpuAllocated"),"0");
       assert.deepEqual(await canvasCard(g1),["18","32","未分配"]);
+      assert.equal(await js("Boolean(document.querySelector('#workbench-diagnosis [aria-label=\"上次逐卡检查（只读）\"]')) && !document.querySelector('#workbench-diagnosis [data-card-resource]')"),true);
       const traceCheckbox='document.querySelector("[aria-label=\'保存时附带轨迹\']")';
       await reveal(traceCheckbox);await js('void ('+traceCheckbox+').click()');
       await dialog("保存 / 另存为");
@@ -557,6 +559,64 @@ async function main() {
         productionEvidence.m10={original,reopened,pids:mixedPids,oldVersion:7,mixedVersion:8,archiveUnchanged:true,multiGpuLoadBlocked:true};
         await writeEvidence();
       }
+      // Fresh reference scene after the archive path: independently test inactive
+      // GPU faults, live topology guards, the CPU route, and a real v8 downgrade.
+      await button("参考实验");
+      await wait(async()=>await count()===1,"fresh auxiliary reference workspace");
+      await stop();await status("idle");
+      const auxiliary=await newCard();
+      await button("部署");await input("gpuLayers",0);await configured();
+      await button("Run");await status("ready");assert.equal(await gpuAllocated(),"0");
+      assert.match(await js("document.querySelector('#check-bill [data-account=ram]')?.textContent"),/引擎新增 8,536,870,912 B/);
+      await stop();await button("部署");await input("gpuLayers",32);
+      await selectCard("gpu");await button("均分层数");await configured();
+      await showFaultPanel();
+      await input("faultKind","gpu-unavailable");await input("faultId","p27-unused");
+      await input("faultTarget",auxiliary);await button("添加虚拟故障");
+      await wait(()=>js("!!document.querySelector('[data-fault-id=p27-unused]')"),"M04 unselected card fault");
+      await run("ready");assert.equal(await gpuAllocated(),"8536870912");await stop();
+      await button("部署");await selectCard(auxiliary);await button("均分层数");await configured();
+      const unavailable=await run("failed");assert.match(unavailable[1],/不可用/);
+      assert.equal(await gpuAllocated(),"0");await stop();await showFaultPanel();
+      await button("清除故障");await wait(()=>js("!document.querySelector('[data-fault-id=p27-unused]')"),"M04 clear unavailability");
+      await selectDevice(auxiliary);await button("禁用");
+      await wait(()=>js("document.querySelector('.workbench-preflight')?.textContent.includes('启动检查')"),"disabled selected GPU is preflight-blocked");
+      await button("Run");await status("idle");
+      await wait(()=>js("document.querySelector('.message')?.textContent.includes('Selected GPU is disabled')"),"M04 disabled GPU rejection");
+      assert.equal(await gpuAllocated(),"0");
+      await selectDevice(auxiliary);await button("启用");
+      const link=await js("Array.from(document.querySelectorAll('[data-edge-id]')).find(e=>e.dataset.from==='host'&&e.dataset.to==="+JSON.stringify(auxiliary)+")?.dataset.edgeId");
+      assert(link);await input("linkId",link);await button("断开连接");
+      await button("Run");await status("idle");
+      await wait(()=>js("document.querySelector('.message')?.textContent.includes('Selected GPU is not attached')"),"M04 disconnected GPU rejection");
+      await input("sourceNode","host");await input("targetNode",auxiliary);await button("连接设备");
+      await button("Step");await status("paused");assert.equal(await gpuAllocated(),"0");
+      assert.equal(await js("document.querySelector('#device-palette .palette button')?.disabled"),true);
+      await button("Reset");await status("idle");assert.equal(await gpuAllocated(),"0");
+      await button("Step");await status("paused");await button("Resume");await status("ready");
+      assert.equal(await gpuAllocated(),"8536870912");await stop();assert.equal(await gpuAllocated(),"0");
+      await selectDevice(auxiliary);await button("删除");
+      await wait(()=>js("document.querySelector('.message')?.textContent.includes('Remove the explicit GPU binding')"),"M04 cannot delete a bound card");
+      assert.equal(await count(),2);
+      await button("部署");await button("清空分片草稿");await input("gpuLayers",0);await configured();
+      await selectDevice(auxiliary);await button("删除");await wait(async()=>await count()===1,"M09 unbound GPU removed");
+      await button("部署");await input("gpuLayers",32);await configured();
+      await reveal(traceCheckbox);
+      if(await js('('+traceCheckbox+').checked'))await js('void ('+traceCheckbox+').click()');
+      const downgraded=path.join(dir,"phase27-downgraded.llmlab");
+      await dialog("保存 / 另存为",downgraded);
+      const downgradeBytes=await readNativeSave(downgraded,"native single GPU downgrade");
+      const downgrade=JSON.parse(downgradeBytes);
+      assert(downgrade.schemaVersion>=2&&downgrade.schemaVersion<=6);
+      assert(!downgrade.a.workspace.deployment.gpuPlacement);
+      const downgradePids=await reopenInNewProcess(downgraded);
+      assert.equal(await count(),1);assert.equal(await gpuAllocated(),"0");
+      await button("Run");await status("ready");assert.equal(await gpuAllocated(),"8536870912");
+      await stop();assert.equal(await fs.readFile(downgraded,"utf8"),downgradeBytes);
+      productionEvidence.auxiliary={cpuWithTwoCards:true,unselectedFaultDoesNotBlock:true,unavailable,
+        disabledAndDisconnectedBlocked:true,boundDeleteRejected:true,stepResetResumeAndRelease:true,
+        downgrade:{schemaVersion:downgrade.schemaVersion,pids:downgradePids,fileUnchanged:true}};
+      await writeEvidence();
       return;
     }
     if(workbench){

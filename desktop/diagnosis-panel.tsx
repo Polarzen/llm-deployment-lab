@@ -1,10 +1,11 @@
-import {CardLedger} from "./gpu-sharding-panel.tsx";
+import {CardLedger,CardLedgerDiff} from "./gpu-sharding-panel.tsx";
 import React from "react";
 import { deviceLabels } from "../src/workspace-identity.ts";
 import { Identity, caption, full, relation } from "./identity.tsx";
 import {
   poolStatus,
   compareDiagnosis,
+  diagnosisCommittedBytes,
   ledger,
   type Diagnosis,
 } from "../src/deployment-diagnosis.ts";
@@ -315,7 +316,7 @@ export function DiagnosisPanel({
           {run.status === "failed" ? (
             <div>本次未新增分配（0 B）</div>
           ) : (
-            <div>实际新增分配 {bytes(run.accounts.reduce((sum, a) => sum + a.added, 0))}</div>
+            <div data-run-committed-bytes={diagnosisCommittedBytes(run)}>实际新增分配 {bytes(diagnosisCommittedBytes(run))}</div>
           )}
           {end.reason ? (
             <p>无可确认的设备 · {end.reason}，请核实事件目标与运行绑定。</p>
@@ -413,6 +414,7 @@ export function DiagnosisPanel({
                     <CardLedger title={i ? "本次逐卡账单" : "上次逐卡账单"} rows={r.gpuShards}/>
                   </div>
                 ))}
+                <CardLedgerDiff before={history[0].gpuShards} after={history[1].gpuShards} beforeLabel="上次" afterLabel="本次"/>
                 {diff.differences
                   .map((d, i) => ({
                     d,

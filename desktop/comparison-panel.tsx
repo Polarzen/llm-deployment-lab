@@ -1,4 +1,4 @@
-import {CardLedger} from "./gpu-sharding-panel.tsx";
+import {CardLedger,CardLedgerDiff} from "./gpu-sharding-panel.tsx";
 import React, { useState } from "react";
 import { GiB } from "../src/domain.ts";
 import { activeScene, compareScenarios, previewGpuResize, type Experiment } from "../src/experiment.ts";
@@ -54,12 +54,7 @@ export function ComparisonPanel({project}: {project:Experiment}) {
       </tbody></table>
       <CardLedger title="A · 历史逐卡账单" rows={comparison.a.gpuShards}/>
       <CardLedger title="B · 历史逐卡账单" rows={comparison.b.gpuShards}/>
-      {(comparison.a.gpuShards.length>0||comparison.b.gpuShards.length>0)&&<ul aria-label="逐卡差值（按设备 ID）">
-        {[...new Set([...comparison.a.gpuShards,...comparison.b.gpuShards].map(r=>r.deviceId))].map(id=>{
-          const a=comparison.a.gpuShards.find(r=>r.deviceId===id), b=comparison.b.gpuShards.find(r=>r.deviceId===id);
-          return <li key={id} title={id}>{(b??a)?.name} [{id}] · {a&&b?"需求 B−A "+bytes(b.requiredBytes-a.requiredBytes)+" · 余量 B−A "+bytes(a.marginBytes===null||b.marginBytes===null?null:b.marginBytes-a.marginBytes):"无同一设备的两侧证据，不可比"}</li>;
-        })}
-      </ul>}
+      <CardLedgerDiff before={comparison.a.gpuShards} after={comparison.b.gpuShards} beforeLabel="A" afterLabel="B"/>
       {multi&&<p>多卡请在拓扑中调整指定设备；这里不提供单池扩容。</p>}
       {comparison.inputChanges.length>1&&<small>多项输入同时变化；此比较不能归因于单个字段。</small>}
       <small>首个不同事件：{comparison.difference?[comparison.difference.step,word(comparison.difference.a),word(comparison.difference.b)].join(" / "):"未发现"}。无观测证据的结果显示 Unknown。</small>

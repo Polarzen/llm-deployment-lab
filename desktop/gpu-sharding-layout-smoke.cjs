@@ -66,7 +66,7 @@ async function main() {
     }
     await cdp("Input.dispatchKeyEvent",{type:"keyUp",...event});
   };
-  const frames=[];
+  const frames=[], screenshots=new Map();
   const measure = () => js(`(()=>{const top=document.documentElement;
     const shown=[...document.querySelectorAll('#gpu-sharding [data-shard-device]')].map(e=>({
       id:e.dataset.shardDevice, width:e.getBoundingClientRect().width,
@@ -83,7 +83,18 @@ async function main() {
     assert(view.shown.every(r=>r.width>0 && r.scroll <= r.width+1));
     await js(q("#gpu-sharding")+".scrollIntoView({block:'nearest'})");
     const shot=`p27-layout-${w}x${h}-${zoom*100}.png`;
-    await fs.writeFile(path.join(output,shot),(await wc.capturePage()).toPNG());
+    const sameSize=screenshots.get(w+"x"+h);
+    let pixels;
+    for(let attempt=0;attempt<20;attempt++){
+      // Chromium can report the new viewport before its compositor supplies the resized frame.
+      await js("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))");
+      pixels=(await wc.capturePage()).toPNG();
+      if(pixels.length && (!sameSize || !pixels.equals(sameSize)))break;
+      await new Promise(resolve=>setTimeout(resolve,80));
+    }
+    assert(pixels?.length&&(!sameSize||!pixels.equals(sameSize)),"new bitmap at the same DIP after page zoom changes");
+    screenshots.set(w+"x"+h,pixels);
+    await fs.writeFile(path.join(output,shot),pixels);
     frames.push({dip:win.getSize(),content:win.getContentSize(),scale:screen.getDisplayMatching(win.getBounds()).scaleFactor,
       zoom:wc.getZoomFactor(),view,shot});
   }
@@ -142,11 +153,11 @@ async function main() {
   if(manualIme){
     const start=inputEvents.findIndex(e=>e.type==="compositionstart"&&e.trusted);
     const update=inputEvents.findIndex((e,i)=>i>start&&e.type==="compositionupdate"&&e.trusted);
-    const end=inputEvents.findIndex((e,i)=>i>update&&e.type==="compositionend");
+    const end=inputEvents.findIndex((e,i)=>i>update&&e.type==="compositionend"&&e.trusted);
     const tab=inputEvents.findIndex((e,i)=>i>end&&e.type==="keydown"&&e.key==="Tab"&&e.trusted&&e.value===expectedName);
     assert(start>=0&&update>start&&end>update&&tab>end,"verified native Chinese composition and keyboard exit");
   }
-  await fs.writeFile(path.join(output,"phase27-layout.json"),JSON.stringify({
+  await fs.writeFile(path.join(output,manualIme?"phase27-layout-ime.json":"phase27-layout.json"),JSON.stringify({
     platform:process.platform,frames,longSameNameCount:3,reorderKeys:["Tab","Shift+Tab","Space","Enter"],focusBefore,
     escapeReturnsFileMenuFocus:true,inputMethod:manualIme?"Windows IME":"Chromium Unicode insertion",inputEvents,osImeTested:manualIme
   },null,2));

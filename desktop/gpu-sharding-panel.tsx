@@ -28,6 +28,24 @@ export function CardLedger({rows, choose, selected, title, event, resource}: {
     </details>)}
   </section>;
 }
+export function CardLedgerDiff({before,after,beforeLabel,afterLabel}:{
+  before: ShardCapacity[]; after: ShardCapacity[]; beforeLabel: string; afterLabel: string;
+}) {
+  const previous=new Map(before.map(row=>[row.deviceId,row]));
+  const current=new Map(after.map(row=>[row.deviceId,row]));
+  const ids=[...new Set([...previous.keys(),...current.keys()])];
+  const delta=(n:number|null, m:number|null)=>n===null||m===null?"不可比":(m>n?"+":"")+B(m-n);
+  return ids.length ? <ul aria-label="逐卡差值（按设备 ID）">
+    {ids.map(id=>{
+      const a=previous.get(id), b=current.get(id);
+      return <li key={id} title={id} data-card-diff={id}>
+        {(b??a)?.name} [{short(id)}] · {a&&b
+          ? <>层 {a.firstLayer}–{a.lastLayer} → {b.firstLayer}–{b.lastLayer} · 需求 {delta(a.requiredBytes,b.requiredBytes)} · 预算差 {delta(a.marginBytes,b.marginBytes)}</>
+          : <>{a?afterLabel:beforeLabel}未参与或缺少该卡逐卡证据，不可比</>}
+      </li>;
+    })}
+  </ul>:null;
+}
 export function GpuShardingPanel({state, placement, total, modelLayers, locked, rows, inverse, selected, choose, onDraft, useContext}:{
   state:WorkspaceSnapshot; placement?:GpuPlacement; total?:string; modelLayers?:number;
   locked:boolean; rows:ShardCapacity[]; inverse?: ContextCapacity|string; selected?:string;

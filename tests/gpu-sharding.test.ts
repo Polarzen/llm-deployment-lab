@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type DeploymentSettings, workspaceContextCapacity } from "../src/deployment.ts";
+import { diagnosisCommittedBytes } from "../src/deployment-diagnosis.ts";
 import { allocate, defaultConfig, models } from "../src/domain.ts";
 import {
   copyBaseline,
@@ -256,6 +257,51 @@ test("P27-01/02/03/10/12/16/17/20 M01-M03: real topology, no offset, inverse and
     [-10_240, -10_240],
   );
   assert.deepEqual(w.snapshot, before);
+});
+
+test("P27-08/20: observed commit totals include all GPU cards, with no single-card double count", () => {
+  for (const [placement, total] of [
+    [undefined, 8_536_870_912],
+    [[["gpu", 32]], 8_536_870_912],
+    [
+      [
+        ["gpu", 16],
+        ["g1", 16],
+      ],
+      8_536_870_912,
+    ],
+    [
+      [
+        ["gpu", 12],
+        ["g1", 12],
+      ],
+      8_536_870_912,
+    ],
+  ] as const) {
+    const { w, act, settings, add } = shardedFixture();
+    if (placement?.length === 2) add("g1", 8 * GiB);
+    if (placement) {
+      const rows: [string, number][] = placement.map(([id, layers]) => [id, layers]);
+      assert(
+        act({
+          type: "CONFIGURE_DEPLOYMENT",
+          settings: {
+            ...settings(4096, rows),
+            gpuLayers: rows.reduce((sum, [, layers]) => sum + layers, 0),
+          },
+        }).ok,
+      );
+    }
+    assert(act({ type: "RUN_SIMULATION" }).ok);
+    assert.equal(w.snapshot.deployment?.status, "ready");
+    const run = w.diagnoses.at(-1);
+    assert(run);
+    assert.equal(diagnosisCommittedBytes(run), total);
+    assert.equal(
+      w.snapshot.allocations.reduce((sum, row) => sum + row.allocatedBytes, 0),
+      total,
+    );
+  }
 });
 
 test("P27-21/22/23/24 M09: strict v8 and isolated v6, v1-v7 guard, copy and downgrade", () => {

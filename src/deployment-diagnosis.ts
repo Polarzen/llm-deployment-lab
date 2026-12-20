@@ -189,6 +189,18 @@ function capture(
 }
 export type Diagnosis = ReturnType<typeof capture>;
 
+export function diagnosisCommittedBytes(run: Pick<Diagnosis, "accounts" | "gpuShards">) {
+  // Explicit single-card runs also expose a legacy GPU account; count it only once.
+  return run.accounts.reduce(
+    (sum, account) =>
+      sum +
+      (account.pool === "gpu" && run.gpuShards.length
+        ? run.gpuShards.reduce((total, card) => total + card.addedBytes, 0)
+        : account.added),
+    0,
+  );
+}
+
 export function observeDiagnosis(
   history: Diagnosis[],
   before: WorkspaceSnapshot,
