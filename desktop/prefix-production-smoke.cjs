@@ -394,6 +394,7 @@ async function main() {
       await stop();
       productionEvidence.m06={ram,ramBill};await writeEvidence();
       await selectDevice("os");await button("登记 sglang");await button("登记 vllm");
+      await selectDevice("os");await button("登记 sglang");await button("登记 vllm");
       await button("部署");await input("model","lab:moe-mla-4b");
       await input("engine","sglang");await input("parallel",2);await input("gpuLayers",32);
       await input("sharedPrefixTokens",381);await layer(0,16);await layer(1,16);await configured();
@@ -414,8 +415,14 @@ async function main() {
         frameworkEvidence.push({framework,prefix,expected,slots,margin,cards});
         await stop();
       }
-      productionEvidence.m08=frameworkEvidence;await writeEvidence();
-      await button("部署");await input("engine","llama.cpp");await input("model","gqa");
+      await button("部署");await input("gpuLayers",30);
+      const apply='[...document.querySelectorAll("#workbench-deploy button")].find(e=>e.textContent.trim()==="应用部署")';
+      await wait(()=>js('('+apply+')?.disabled===true'),"M08 incompatible partial offload blocked");
+      await input("gpuLayers",32);await input("precision","int8");
+      await wait(()=>js('('+apply+')?.disabled===true'),"M08 incompatible precision blocked");
+      await input("precision","fp16");
+      productionEvidence.m08={cases:frameworkEvidence,incompatibleLayerCountRejected:true,incompatiblePrecisionRejected:true};await writeEvidence();
+      await input("engine","llama.cpp");await input("model","gqa");
       await input("parallel",1);await input("sharedPrefixTokens",0);await configured();
       const addSmallCard=async()=>{const id=await newCard();await selectDevice(id);
         await input("size",4);await button("应用设备");return id;};
