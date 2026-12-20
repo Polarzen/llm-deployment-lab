@@ -99,6 +99,25 @@ async function main() {
     key("Escape");
     await until("document.activeElement==="+tid("schedule-load-record"),"cancel restores focus");
     assert(await run("Boolean("+tid("scheduling-result")+")"),"cancel preserves active result");
+    const rename=named("重命名");
+    const renameForm=q('[aria-label="重命名记录"]');
+    const renameField=q('[aria-label="重命名记录"] input');
+    const renameCancel=q('[aria-label="重命名记录"] button[type="button"]');
+    const renameSubmit=q('[aria-label="重命名记录"] button:not([type="button"])');
+    const openRename=async()=>{
+      await activate(rename,"重命名");
+      await until("document.activeElement==="+renameField,"rename field focus");
+    };
+    const expectRenameExit=async label=>{
+      await until("!"+renameForm+" && document.activeElement===("+rename+")",label);
+      assert(await run(list+"?.innerText.includes("+JSON.stringify(recordName)+")"),"rename exit preserves the record");
+    };
+    await openRename();key("Escape");
+    await expectRenameExit("rename Escape returns focus");
+    await openRename();await activate(renameCancel,"取消重命名");
+    await expectRenameExit("rename Cancel returns focus");
+    await openRename();await activate(renameSubmit,"确认改名");
+    await expectRenameExit("rename submit returns focus");
     const sizes=[];
     for(const [width,height,zoom] of [[1380,900,1],[1040,760,1],[1040,760,1.25],[960,680,1]]){
       win.setSize(width,height);wc.setZoomFactor(zoom);
