@@ -14,7 +14,7 @@ import {Identity,Target,Links,Metadata,caption,full} from "./identity.tsx";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { DiagnosisPanel, CurrentLedger, diagnosisCaption, focusControl,type Link } from "./diagnosis-panel.tsx";
-import { Background, Controls, MarkerType, type NodeChange, type ReactFlowInstance, ReactFlow } from "@xyflow/react";
+import { Background, Controls, MarkerType, type NodeChangeset, type ReactFlowInstance, ReactFlow } from "@xyflow/react";
 import { Terminal } from "@xterm/xterm";
 import "@xyflow/react/dist/style.css";
 import "@xterm/xterm/css/xterm.css";
@@ -404,9 +404,9 @@ function App(){
     if(!replacementQuestion(project.b?"从冻结的 A 恢复 B？B 当前配置和运行记录会被替换。":"冻结 A 并复制 B？",Boolean(project.b)))return;
     try{replace(copyBaseline(project),true);}catch(error){setMessage(errorText(error));}
   }
-  function updateCanvasNodes(changes:NodeChange[]){
+  function updateCanvasNodes(changes:NodeChangeset){
     if(liveWorkspace.current!==workspace)return;
-    const dimensions=changes.filter(change=>change.type==="dimensions"&&change.dimensions!==undefined);
+    const dimensions=changes.getByType("dimensions");
     // Controlled React Flow nodes must retain their real measured dimensions.
     // Otherwise a simulation rerender can discard handle geometry and hide edges.
     if(dimensions.length)setNodeMeasurements(old=>{
@@ -420,7 +420,7 @@ function App(){
       }
       return next;
     });
-    for(const change of changes)if(change.type==="position"&&change.position)move(change.id,change.position);
+    for(const change of changes.getByType("position"))if(change.position)move(change.id,change.position);
   }
   function move(id:string, point:Position){
     if(editBlocked)return;
@@ -640,7 +640,7 @@ function App(){
           {failure&&<button id="workbench-failure-evidence" type="button" onClick={e=>inspect({event:lastDiagnosis?.check??failure.id},e.currentTarget)}>检查依据</button>}
           </>}
         {deployment?.status==="ready"&&<button type="button" onClick={()=>showSection("resources","#deployment-ledger")}>查看本轮账本</button>}
-      </div><div className="workbench-applied"><small>{deployment?<>已应用 · {deployment.engine} · {appliedModel} · 上下文 {deployment.context} · 并发 {deployment.parallel} · GPU {deployment.gpuLayers} 层 · {deployment.precision.toUpperCase()}</>:"尚未配置部署"}</small>
+      </div><div className="workbench-applied" data-gpu-placement={deployment?.gpuPlacement?JSON.stringify(deployment.gpuPlacement):""}><small>{deployment?<>已应用 · {deployment.engine} · {appliedModel} · 上下文 {deployment.context} · 并发 {deployment.parallel} · GPU {deployment.gpuLayers} 层 · {deployment.precision.toUpperCase()}</>:"尚未配置部署"}</small>
       {draftPending&&<button className="warn" type="button" onClick={()=>showSection("deploy","[name=context]")}>{blockedCandidate?"草稿需处理":"Run 使用已应用配置"}{candidateDraft?.context!==String(deployment?.context)?" · 草稿 "+candidateDraft?.context:""}</button>}
       {message&&<details className="workbench-message"><summary title={message}>{message}</summary><small className="workbench-message-detail">{message}</small></details>}<span className="message workbench-announcement" role="status">{message}</span></div>
     </section>
@@ -791,7 +791,9 @@ function App(){
           <GpuShardingPanel state={snapshot} placement={deployment?.gpuPlacement} total={candidateDraft?.gpuLayers}
             modelLayers={[...models,...snapshot.customModels].find(m=>m.id===candidateDraft?.model)?.layers}
             locked={editBlocked} rows={shardRows} inverse={shardInverse} selected={selected} choose={chooseShard}
-            onDraft={()=>{if(deploymentForm.current)setCandidateDraft(readDraft(new FormData(deploymentForm.current)));}}
+            onDraft={value=>{if(deploymentForm.current){
+              const fields=new FormData(deploymentForm.current);fields.set("gpuPlacement",value);setCandidateDraft(readDraft(fields));
+            }}}
             useContext={value=>setFormField("context",String(value))}/>
           <label>精度<select name="precision" defaultValue={deployment?.precision}><option>fp16</option><option>int8</option></select></label><button disabled={editBlocked||currentPreview?.kind==="reference"||Boolean(currentPreview?.kind==="simulation"&&currentPreview.issues.length)||!snapshot.devices.some(d=>d.kind==="engine")||!snapshot.devices.some(d=>d.kind==="model")}>应用部署</button>
           <h3 className="workbench-group">公共前缀与模型架构</h3>

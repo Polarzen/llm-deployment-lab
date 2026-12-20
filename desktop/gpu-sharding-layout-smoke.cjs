@@ -53,7 +53,19 @@ async function main() {
   }
   await click(named("均分层数"));
   assert.deepEqual(await js(rows+".map(e=>e.querySelector('input').value)"),["8","8","8","8"]);
-  const key=(keyCode,modifiers=[])=>{for(const type of ["keyDown","keyUp"])wc.sendInputEvent({type,keyCode,modifiers});};
+  wc.debugger.attach("1.3");
+  const cdp=(method,params)=>wc.debugger.sendCommand(method,params);
+  await cdp("Emulation.setFocusEmulationEnabled",{enabled:true});
+  const key=async (name,modifiers=0)=>{
+    const code={Tab:9,Space:32,Enter:13,Escape:27}[name];
+    const event={key:name==="Space"?" ":name,code:name,modifiers,windowsVirtualKeyCode:code,nativeVirtualKeyCode:code};
+    await cdp("Input.dispatchKeyEvent",{type:"rawKeyDown",...event});
+    if(name==="Space"||name==="Enter"){
+      const text=name==="Space"?" ":"\r";
+      await cdp("Input.dispatchKeyEvent",{type:"char",...event,text,unmodifiedText:text});
+    }
+    await cdp("Input.dispatchKeyEvent",{type:"keyUp",...event});
+  };
   const frames=[];
   const measure = () => js(`(()=>{const top=document.documentElement;
     const shown=[...document.querySelectorAll('#gpu-sharding [data-shard-device]')].map(e=>({
@@ -82,27 +94,31 @@ async function main() {
   let reached=false;
   for(let i=0;i<80;i++){
     if(await js("document.activeElement===("+second+")")){reached=true;break;}
-    key("Tab");await new Promise(resolve=>setTimeout(resolve,12));
+    await key("Tab");await new Promise(resolve=>setTimeout(resolve,12));
   }
   assert(reached);
   assert(await js("document.activeElement.matches(':focus-visible')"));
   const focusBefore=await js("document.activeElement.getAttribute('aria-label')");
-  key("Tab",["shift"]);
+  await key("Tab",8);
   await wait("document.activeElement!==("+second+")","Shift+Tab goes backward");
-  key("Tab");await wait("document.activeElement===("+second+")","Tab returns to move control");
-  key("Space");await wait(rows+"[0]?.dataset.shardDevice==="+JSON.stringify(ids[1]),"keyboard reorders the exact device");
+  await key("Tab");await wait("document.activeElement===("+second+")","Tab returns to move control");
+  await key("Space");await wait(rows+"[0]?.dataset.shardDevice==="+JSON.stringify(ids[1]),"keyboard reorders the exact device");
   const down=q('#gpu-sharding [data-shard-device='+JSON.stringify(ids[1])+'] [aria-label^="下移"]');
-  await js(down+".focus()");key("Enter");
+  await js(down+".focus()");
+  await wait("document.activeElement===("+down+")","move-back control receives focus");
+  await key("Enter");
   await wait(rows+"[0]?.dataset.shardDevice==="+JSON.stringify(ids[0]),"Enter moves card back");
   const files=q('[aria-controls="workbench-files"]');
   const open=q('#workbench-files button');
-  await js(files+".focus()");key("Enter");
+  await js(files+".focus()");await key("Enter");
   await wait(files+".getAttribute('aria-expanded')==='true'","keyboard opens file menu");
-  key("Tab");await wait("document.activeElement===("+open+")","Tab enters file menu");
-  key("Escape");await wait("document.activeElement===("+files+") && "+files+".getAttribute('aria-expanded')==='false'","Escape closes the file menu and restores focus");
+  await key("Tab");await wait("document.activeElement===("+open+")","Tab enters file menu");
+  await key("Escape");await wait("document.activeElement===("+files+") && "+files+".getAttribute('aria-expanded')==='false'","Escape closes the file menu and restores focus");
 
   const device=q('.react-flow__node[data-id="gpu"]');
-  await js(device+".focus()");key("Enter");
+  await js(device+".focus()");
+  await wait("document.activeElement===("+device+")","canvas card receives focus");
+  await key("Enter");
   const label=q('#device-config [name="label"]');
   await wait(label+"?.getClientRects().length","card name input is visible");
   const expectedName="实验";
@@ -115,7 +131,7 @@ async function main() {
     e.focus();e.select();})()`);
   const manualIme=process.env.LLMLAB_P27_MANUAL_IME==="1";
   if(manualIme)console.log("Use Microsoft Pinyin to type and commit 实验 in the focused card name field, then press Tab. Do not paste.");
-  else {await wc.insertText(expectedName);key("Tab");}
+  else {await wc.insertText(expectedName);await key("Tab");}
   for(let i=0;i<(manualIme?1200:60);i++){
     if(await js(`${label}?.value===${JSON.stringify(expectedName)} && document.activeElement!==(${label})`))break;
     await new Promise(resolve=>setTimeout(resolve,100));

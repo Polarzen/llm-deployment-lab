@@ -247,7 +247,13 @@ async function main() {
         await keyboard(node);
         await wait(()=>js("document.querySelector('#located')?.dataset.selected==="+JSON.stringify(id)), "selected "+id);
       }
-      const configured=async() => keyboard(active("应用部署"));
+      const configured=async()=>{
+        const wire=await js("document.querySelector('[name=gpuPlacement]').value");
+        if(wire)assert(JSON.parse(wire).shards.every(row=>Number.isSafeInteger(row.layers)&&row.layers>0));
+        await keyboard(active("应用部署"));
+        await wait(()=>js("document.querySelector('.workbench-applied')?.dataset.gpuPlacement==="+JSON.stringify(wire)+" && !document.querySelector('.workbench-applied button.warn')"),
+          "explicit deployment configuration applied");
+      };
       const stop=async()=>{await button("Stop");await status("idle");};
       const run=async value=>{await button("Run");await status(value);return results("本轮逐卡检查与实际新增");};
       const gpuAllocated=()=>js("document.querySelector('#deployment-ledger').dataset.gpuAllocated");
@@ -273,7 +279,7 @@ async function main() {
       await selectDevice(g1);await input("label",alias);await input("size",4);await button("应用设备");
       await wait(()=>js("document.querySelector("+JSON.stringify("#gpu-sharding fieldset label[title="+JSON.stringify(g1)+"]")+")?.textContent.includes('4,294,967,296 B')"),"second GPU saved at 4 GiB");
       await button("部署");
-      await keyboard(active("应用部署")); await button("Run"); await status("failed");
+      await configured(); await button("Run"); await status("failed");
       const failed=await results("本轮逐卡检查与实际新增");
       assert.match(failed[1],/241,903,616 B/);
       const canvasCard=id=>js(`(()=>{const e=document.querySelector(${JSON.stringify('.react-flow__node[data-id='+JSON.stringify(id)+'] .gpu-canvas-role')});return e&&[e.dataset.firstLayer,e.dataset.lastLayer,e.dataset.cardState];})()`);
@@ -309,7 +315,7 @@ async function main() {
       await stop();await button("部署");
       await keyboard(selectedRow(g1)+'.querySelector("[aria-label^=下移]")',"Space");
       await layer(0,17);await layer(1,15);
-      await keyboard(active("应用部署"));
+      await configured();
       await button("Run");await status("ready");
       const ready=await results("本轮逐卡检查与实际新增");
       assert.match(ready[1],/41,650,816 B/);

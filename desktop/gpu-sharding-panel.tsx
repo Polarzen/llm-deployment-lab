@@ -1,4 +1,4 @@
-import React, {useRef,useState} from "react";
+import React, {useState} from "react";
 import {type ContextCapacity} from "../src/context-capacity.ts";
 import {equalShardLayers, type GpuPlacement, gpuPlacementRule, type ShardCapacity} from "../src/gpu-sharding.ts";
 import type {WorkspaceSnapshot} from "../src/workspace.ts";
@@ -31,22 +31,22 @@ export function CardLedger({rows, choose, selected, title, event, resource}: {
 export function GpuShardingPanel({state, placement, total, modelLayers, locked, rows, inverse, selected, choose, onDraft, useContext}:{
   state:WorkspaceSnapshot; placement?:GpuPlacement; total?:string; modelLayers?:number;
   locked:boolean; rows:ShardCapacity[]; inverse?: ContextCapacity|string; selected?:string;
-  choose:(id:string)=>void; onDraft:()=>void; useContext:(context:number)=>void;
+  choose:(id:string)=>void; onDraft:(value:string)=>void; useContext:(context:number)=>void;
 }) {
   const [draft,setDraft]=useState<Row[]>(()=>placement?.shards.map(r=>({...r,layers:String(r.layers)}))??[]);
   const [reveal,setReveal]=useState(false);
   const [note,setNote]=useState("");
-  const value=useRef<HTMLInputElement>(null);
   const host=state.devices.find(d=>d.kind==="host"&&d.enabled);
   const candidates=state.devices.filter(d=>d.kind==="gpu");
   const connected=(id:string)=>state.connections.some(e=>e.kind==="CONTAINS"&&e.from===host?.id&&e.to===id);
   const parseLayers=(s:string)=>/^\d+$/.test(s)&&Number.isSafeInteger(Number(s))?Number(s):null;
   const sum=draft.reduce((n,r)=>n+(parseLayers(r.layers)??0),0);
   const target=parseLayers(total??"");
+  const encode=(rows:Row[])=>rows.length?JSON.stringify({
+    rule:gpuPlacementRule,shards:rows.map(({deviceId,layers})=>({deviceId,layers:parseLayers(layers)})),
+  }):"";
   const update=(next:Row[])=>{
-    if(!value.current)return;
-    value.current.value=next.length?JSON.stringify({rule:gpuPlacementRule,shards:next.map(({deviceId,layers})=>({deviceId,layers:parseLayers(layers)}))}):"";
-    setDraft(next);setNote("");setReveal(false);onDraft();
+    setDraft(next);setNote("");setReveal(false);onDraft(encode(next));
   };
   const swap=(at:number,offset:number)=>{
     const next=[...draft], to=at+offset;
@@ -54,7 +54,7 @@ export function GpuShardingPanel({state, placement, total, modelLayers, locked, 
     [next[at],next[to]]=[next[to],next[at]];update(next);
   };
   return <>
-    <input type="hidden" name="gpuPlacement" ref={value} defaultValue={placement?JSON.stringify(placement):""}/>
+    <input type="hidden" name="gpuPlacement" value={encode(draft)} readOnly/>
     {(candidates.length>1||draft.length>0)&&<section className="gpu-sharding-panel" id="gpu-sharding" tabIndex={-1} aria-label="GPU 分片">
       <h3>GPU 分片</h3>
       <p>已应用：{placement?.shards.map(r=>short(r.deviceId)+" / "+r.layers+" 层").join("、")??"未使用显式分片"}</p>
