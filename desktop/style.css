@@ -257,3 +257,15 @@ main:not(.sweep-mode):has(.request-scheduling[open]){grid-template-rows:auto aut
 [data-testid=schedule-records]>ul>li>button{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:start}
 [data-testid=schedule-records]>ul>li>small{display:inline}
 [data-testid=schedule-load-confirm]:focus,[data-testid=schedule-records]:focus{outline:2px solid #ffe69c;outline-offset:2px}
+
+/* Deployment-local: never let long virtual IDs or four ordered rows widen the shell. */
+.gpu-sharding-panel, .gpu-card-ledger { min-width:0; overflow-wrap:anywhere; padding:.5rem; border:1px solid #435168; border-radius:.4rem; }
+.gpu-sharding-panel fieldset { min-width:0; display:grid; gap:.35rem; margin-block:.4rem; }
+.gpu-sharding-panel fieldset label { display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; }
+.gpu-sharding-panel .row { flex-wrap:wrap; align-items:center; padding:.3rem 0; }
+.gpu-sharding-panel .row input { max-width:5em; }
+.gpu-sharding-panel [data-selected="true"] { outline:2px solid #7cc8fe; }
+.gpu-sharding-panel :focus-visible, .gpu-card-ledger :focus-visible { outline:2px solid #c4dcff; outline-offset:2px; }
+.gpu-card-ledger summary { cursor:pointer; font-variant-numeric:tabular-nums; }
+.gpu-card-ledger details { border-top:1px solid #435168; padding:.25rem 0; }
+.gpu-canvas-role { display:block; }

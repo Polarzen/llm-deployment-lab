@@ -12,6 +12,7 @@ const scheduling = process.argv.includes("--scheduling");
 const repairing = process.argv.includes("--repair-options");
 const workbench = process.argv.includes("--workbench");
 const reproduction = process.argv.includes("--reproduction");
+const sharding = process.argv.includes("--gpu-sharding");
 
 async function main() {
   assert.equal(process.platform, "win32");
@@ -33,7 +34,7 @@ async function main() {
     return child;
   };
   let launch = launchDesktop();
-  const deadline=setTimeout(()=>{console.error('Production validation timed out');process.exitCode=1;launch.kill();socket?.close();},reproduction?210000:90000);
+  const deadline=setTimeout(()=>{console.error('Production validation timed out');process.exitCode=1;launch.kill();socket?.close();},reproduction||sharding?210000:90000);
   let socket, pid;
   try {
     async function wait(test, label) {
@@ -181,6 +182,80 @@ async function main() {
     await connect();
     console.log('Production input path started');
     await button("参考实验");
+    if(sharding){
+      const status = async value => wait(()=>js("document.querySelector('[data-testid=simulation-status]')?.textContent==="+JSON.stringify(value)),value);
+      const count = async () => js("[...document.querySelectorAll('.react-flow__node')].filter(n=>n.querySelector('[data-role=gpu]')).length");
+      const active = (title) => "Array.from(document.querySelectorAll('button')).find(e=>!e.disabled&&e.textContent.trim()==="+JSON.stringify(title)+")";
+      const keyboard = async (expr,key="Enter") => {
+        await reveal(expr);
+        await js('(()=>{const e='+expr+';e.scrollIntoView({block:"center"});e.focus()})()');
+        assert(await js("document.activeElement===("+expr+")"));
+        const n=key==="Space"?32:13;
+        for (const type of ["keyDown","keyUp"]) await cdp("Input.dispatchKeyEvent",{type,key:key==="Space"?" ":key,code:key,windowsVirtualKeyCode:n,nativeVirtualKeyCode:n});
+      };
+      const selectCard = async i=>keyboard('document.querySelectorAll("#gpu-sharding fieldset input")['+i+']',"Space");
+      const row = (i)=>'document.querySelectorAll("#gpu-sharding [data-shard-device] input")['+i+']';
+      const layer = async (i,n)=> {
+        await js('(()=>{const e='+row(i)+';Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(e,'+JSON.stringify(String(n))+');e.dispatchEvent(new Event("input",{bubbles:true}));})()');
+        assert.equal(await js('('+row(i)+').value'),String(n));
+      };
+      const results = (title) => js("Array.from(document.querySelectorAll("+JSON.stringify(".gpu-card-ledger[aria-label="+JSON.stringify(title)+"] summary")+")).map(e=>e.textContent)");
+      const newCard=async()=>{
+        const before=await count();
+        await button("GPU");await wait(async()=>await count()===before+1,"GPU added");
+        const id=await js("[...document.querySelectorAll('.react-flow__node')].filter(n=>n.querySelector('[data-role=gpu]')).at(-1).dataset.id");
+        await input("sourceNode","host");await input("targetNode",id);await button("连接设备");return id;
+      };
+      await input("context",8192);await button("应用部署");
+      const g1=await newCard();
+      await input("size",4);await js("document.querySelector('#device-config').requestSubmit()");
+      await button("部署");
+      await selectCard(0);await selectCard(1);await keyboard(active("均分层数"));
+      await keyboard(active("应用部署")); await button("Run"); await status("failed");
+      const failed=await results("本轮逐卡检查与实际新增");
+      assert.match(failed[1],/241,903,616 B/);
+      await shot("16-16-failed",'[aria-label="本轮逐卡检查与实际新增"]',"p27-production-");
+      await button("定位故障设备");
+      assert.equal(await js("document.querySelector('#located')?.dataset.selected"),g1);
+      await button("Stop");await button("部署");
+      await layer(0,17);await layer(1,15);
+      await keyboard(active("应用部署"));
+      await button("Run");await status("ready");
+      const ready=await results("本轮逐卡检查与实际新增");
+      assert.match(ready[1],/41,650,816 B/);
+      const allocated=await js("document.querySelector('#deployment-ledger').dataset.gpuAllocated");
+      assert.equal(allocated,"9073741824");
+      await shot("17-15-ready",'[aria-label="本轮逐卡检查与实际新增"]',"p27-production-");
+      await button("Stop");await status("idle");
+      assert.equal(await js("document.querySelector('#deployment-ledger').dataset.gpuAllocated"),"0");
+      const traceCheckbox='document.querySelector("[aria-label=\'保存时附带轨迹\']")';
+      await reveal(traceCheckbox);await js('void ('+traceCheckbox+').click()');
+      await dialog("保存 / 另存为");
+      const nativeBytes=await readNativeSave(file,"native GPU sharding save");
+      const project=JSON.parse(nativeBytes);
+      assert.equal(project.schemaVersion,8);
+      assert.deepEqual(project.a.workspace.deployment.gpuPlacement.shards.map(r=>[r.deviceId,r.layers]),[["gpu",17],[g1,15]]);
+      assert.equal(project.a.trace.versions.schemaVersion,6);
+      const bill=project.a.trace.expected.events.find(e=>e.type==="RESOURCE_CHECK_COMPLETED").after.capacity.gpuShards;
+      assert.deepEqual(bill.map(r=>r.requiredBytes),[4820425344,4253316480]);
+      const firstPid=pid;
+      await cdp("Browser.close").catch(error=>{if(error.message!=="Production DevTools connection closed")throw error;});
+      await wait(()=>{try{process.kill(firstPid,0);return false;}catch(error){if(error.code==="ESRCH")return true;throw error;}},"first process exited");
+      launch=launchDesktop();pid=undefined;await connect();
+      assert.notEqual(pid,firstPid);
+      await dialog("打开");await status("idle");
+      await wait(async()=>await count()===2,"restored topology");
+      assert.equal(await js("document.querySelector('#deployment-ledger').dataset.gpuAllocated"),"0");
+      await button("隔离重放轨迹");
+      const replay=await wait(()=>js('document.querySelector("[data-testid=trace-verdict]")?.innerText.includes("重放一致")&&document.querySelector("[data-testid=trace-verdict]").innerText'),"isolated replay");
+      await shot("reopened-replay","[data-testid=trace-verdict]","p27-production-");
+      await button("Run");await status("ready");await button("Stop");await status("idle");
+      assert.equal(await fs.readFile(file,"utf8"),nativeBytes);
+      const same=await js("document.querySelector('#deployment-ledger').dataset.gpuAllocated");
+      assert.equal(same,"0");
+      await fs.writeFile(path.join(out,"phase27-production.json"),JSON.stringify({entry:"npm.cmd run desktop",platform:process.platform,pids:[firstPid,pid],schema:project.schemaVersion,isolatedReplay:replay,nativeDialogs:true,cardId:g1,failed,ready,bill,allocated,afterStop:same,fileUnchanged:true},null,2));
+      return;
+    }
     if(workbench){
       const scene=()=>js("document.querySelector('[data-testid=scenario-active]')?.textContent");
       const status=async value=>wait(()=>js("document.querySelector('[data-testid=simulation-status]')?.textContent==="+JSON.stringify(value)),value);

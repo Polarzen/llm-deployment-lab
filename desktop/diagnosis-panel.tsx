@@ -1,3 +1,4 @@
+import {CardLedger} from "./gpu-sharding-panel.tsx";
 import React from "react";
 import { deviceLabels } from "../src/workspace-identity.ts";
 import { Identity, caption, full, relation } from "./identity.tsx";
@@ -398,8 +399,8 @@ export function DiagnosisPanel({
                 {diff.changes.map(([k, a, b]) => (
                   <div key={String(k)}>
                     {k} ·{" "}
-                    {String(k).endsWith("DeviceId") ? caption(history[0].labels, String(a)) : k==="model"?<HistoricalModel id={String(a)}/>:a} →{" "}
-                    {String(k).endsWith("DeviceId") ? caption(history[1].labels, String(b)) : k==="model"?<HistoricalModel id={String(b)}/>:b}
+                    {String(k).endsWith("DeviceId") ? caption(history[0].labels, String(a)) : k==="model"?<HistoricalModel id={String(a)}/>:k==="gpuPlacement"?JSON.stringify(a):String(a??"未设置")} →{" "}
+                    {String(k).endsWith("DeviceId") ? caption(history[1].labels, String(b)) : k==="model"?<HistoricalModel id={String(b)}/>:k==="gpuPlacement"?JSON.stringify(b):String(b??"未设置")}
                   </div>
                 ))}
                 {history.map((r, i) => (
@@ -409,6 +410,7 @@ export function DiagnosisPanel({
                     {r.events
                       .flatMap((e) => (e.fault ? [e.fault.id + " / " + e.fault.kind] : []))
                       .join("、") || "无"}
+                    <CardLedger title={i ? "本次逐卡账单" : "上次逐卡账单"} rows={r.gpuShards}/>
                   </div>
                 ))}
                 {diff.differences
