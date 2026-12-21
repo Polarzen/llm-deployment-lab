@@ -158,16 +158,29 @@ function SourceDifferences({saved,current}:{saved:SchedulingFacts;current:Schedu
   const view=(facts:SchedulingFacts)=>{
     const source=deriveSchedulingSource(facts,null);
     return {
+      cards:source.cards??[{deviceId:facts.gpu.id,layers:facts.settings.gpuLayers,availableBytes:source.budget}],
       "推理框架":facts.settings.engine,"模型":facts.model,"引擎设备":facts.settings.engineDeviceId,"模型设备":facts.settings.modelDeviceId,
       "上下文":facts.settings.context,"并发":facts.settings.parallel,"正式前缀":source.prefix,
-      "卡数":source.cards?.length??1,"有序分片与预算":source.cards?.map(c=>[c.deviceId,c.layers,c.availableBytes])??null,"GPU":facts.gpu.id,"GPU 容量 B":facts.gpu.capacity,"GPU 预留 B":facts.gpu.reserved,"GPU 其他占用 B":facts.gpu.other,
+      "卡数":source.cards?.length??1,"GPU":facts.gpu.id,"GPU 容量 B":facts.gpu.capacity,"GPU 预留 B":facts.gpu.reserved,"GPU 其他占用 B":facts.gpu.other,
       "有效 GPU 预算 B":source.budget,"RAM":facts.ram,"显存与内存故障":facts.faults,
       "存储检查":source.scope,"存储资源":facts.storage,"文件证据 B":source.fileBytes,"文件规则":facts.fileProof.rule,"模型目录版本":facts.modelRevision,"KV 布局":facts.kvLayout,
     };
   };
-  const before=view(saved),after=view(current);
+  const {cards:oldCards,...before}=view(saved),{cards:newCards,...after}=view(current);
+  const describe=(cards:typeof oldCards)=>new Map(cards.map((c,i)=>[c.deviceId,`第 ${i+1} 位 · ${c.layers} 层 · ${c.availableBytes} B`]));
+  const prior=describe(oldCards),next=describe(newCards);
+  const removed=oldCards.filter(c=>!next.has(c.deviceId));
+  const added=newCards.filter(c=>!prior.has(c.deviceId));
   const changes=(Object.keys(before) as (keyof typeof before)[]).filter(key=>firstSchedulingDifference(before[key],after[key]));
-  return changes.length?<ul>{changes.map(key=><li key={key}>{key}：{formatEvidence(before[key])} → {formatEvidence(after[key])}</li>)}</ul>:<p>原条件与当前已应用来源相同。</p>;
+  return <div data-testid="source-card-differences">
+    <ul>{oldCards.filter(c=>next.has(c.deviceId)).map(({deviceId:id})=>
+      <li key={id}>共同卡 {id}：{prior.get(id)} → {next.get(id)}</li>)}</ul>
+    {(removed.length>0||added.length>0)&&<div className="schedule-pair">
+      <section>移除（原实验）{removed.map(({deviceId:id})=><p key={id}>{id}：{prior.get(id)}</p>)}</section>
+      <section>新增（当前场景）{added.map(({deviceId:id})=><p key={id}>{id}：{next.get(id)}</p>)}</section>
+    </div>}
+    {changes.length?<ul>{changes.map(key=><li key={key}>{key}：{formatEvidence(before[key])} → {formatEvidence(after[key])}</li>)}</ul>:!removed.length&&!added.length&&oldCards.every(c=>prior.get(c.deviceId)===next.get(c.deviceId))&&<p>原条件与当前已应用来源相同。</p>}
+  </div>;
 }
 
 export function RequestSchedulingPanel({locateCard,snapshot,scene,workspace,draftPending,openRequest,historyRequest,returnToDeployment,records,schedulingDirty,updateRecords}:{locateCard:(id:string,origin:HTMLElement)=>void;snapshot:WorkspaceSnapshot;scene:"A"|"B";workspace:string;draftPending:boolean;openRequest:number;historyRequest:number;returnToDeployment:(origin:HTMLButtonElement)=>void;records:readonly SchedulingRecord[];schedulingDirty:boolean;updateRecords:(records:readonly SchedulingRecord[])=>void}){
@@ -218,7 +231,7 @@ export function RequestSchedulingPanel({locateCard,snapshot,scene,workspace,draf
   const stale=origin.revision!==snapshot.revision;
 
   const timeline=stale?null:(prefill??comparison);
-  function invalidate(){choose("");setEvaluated(null);setSaveName(null);setComparison(null);setPrefill(null);setError("");setStep(0);setGoto("0");setPhase("start");}
+  function invalidate(){setCheckpointSide("right");choose("");setEvaluated(null);setSaveName(null);setComparison(null);setPrefill(null);setError("");setStep(0);setGoto("0");setPhase("start");}
   function reset(){sequence.current=0;setDraft([]);setBudget("4");setPrefix(String(origin.source?.prefix??0));setSelected("");invalidate();}
   function id(){
     let candidate:string;
@@ -454,7 +467,7 @@ export function RequestSchedulingPanel({locateCard,snapshot,scene,workspace,draf
       </section>}
     </section>}
     {error&&!stale&&<p role="alert">{error}</p>}
-    {timeline&&<SchedulingCards select={setSelected} timeline={timeline} step={step} phase={phase} selected={selected} device={device} choose={choose} jump={jump} locate={locateCard}/>}
+    {timeline&&<SchedulingCards select={setSelected} timeline={timeline} step={step} phase={phase} selected={selected} device={device} choose={choose} jump={jump} onSide={setCheckpointSide} locate={locateCard}/>}
     {timeline&&<section data-testid={prefill?"prefill-result":"scheduling-result"} data-step={step} data-end={timeline.end}>
       {prefill&&<h3>t = {step} / {timeline.end} · {prefill.chunked.reuse?"复用减不复用":"分块减整段"}：平均首个输出等待 {(prefill.difference.first===null?"未计算":n(prefill.difference.first))} · 完成步 {(prefill.difference.last===null?"未计算":n(prefill.difference.last))} · 峰值 {(prefill.difference.peak===null?"未计算":n(prefill.difference.peak))} B</h3>}
       {comparison&&<h3>t = {step} / {comparison.end} · 连续减固定：完成步 {n(comparison.difference.last)} · 总等待 {n(comparison.difference.totalWait)} · 峰值 {n(comparison.difference.peak)} B</h3>}
@@ -471,14 +484,14 @@ export function RequestSchedulingPanel({locateCard,snapshot,scene,workspace,draf
       </div>
       <p>计算来源：{timeline.origin.identity?.scene} · 修订 {timeline.origin.revision} · {timeline.origin.engine} · {timeline.origin.model.id} · 实验 S = {timeline.origin.experimentalPrefix}{prefill&&" · T = "+prefill.budget}</p>
       {comparison&&<><p data-testid="schedule-step-delta" data-remaining-delta={currentDelta}>本步显存余量差（连续减固定）：{n(currentDelta)} B{sameAdmission&&" · 相同：两侧的各请求准入、完成或拒绝均一致。"}</p>
-      <div className="schedule-pair"><Side run={comparison.fixed} step={step} end={comparison.end} selected={selected} select={id=>{choose("");setSelected(id)}} jump={jump}/><Side run={comparison.continuous} step={step} end={comparison.end} selected={selected} select={id=>{choose("");setSelected(id)}} jump={jump}/></div></>}
+      <div className="schedule-pair"><Side run={comparison.fixed} step={step} end={comparison.end} selected={selected} select={id=>{setCheckpointSide("left");choose("");setSelected(id)}} jump={jump}/><Side run={comparison.continuous} step={step} end={comparison.end} selected={selected} select={id=>{setCheckpointSide("right");choose("");setSelected(id)}} jump={jump}/></div></>}
       {prefill?.chunked.reuse&&<p>G = {prefill.chunked.reuse.granularity} · E = {prefill.chunked.reuse.eligible} 槽 · {prefill.chunked.summary.completed?<>实际预填充差 −{prefill.chunked.reuse.hits} Token；少执行 {prefill.chunked.reuse.hits} 个输入 Token{prefill.difference.last===0&&prefill.chunked.reuse.hits>0?"，但两侧最后完成步相同：减少的工作没有跨过最后一个处理区间":""}</>:"无成功样本，工作差及比例未计算"}。</p>}
       {prefill&&<KvCoveragePanel comparison={prefill} step={step} phase={phase} setPhase={setPhase} selected={selected} select={id=>{choose("");setSelected(id)}} jump={jump}/>}
       {prefill&&<div className="schedule-pair">
-        {prefill.whole?<PrefillSide comparisonSide={prefill.chunked.reuse?"cold":undefined} run={prefill.whole} step={step} end={timeline.end} selected={selected} select={id=>{choose("");setSelected(id)}} jump={jump}/>:
+        {prefill.whole?<PrefillSide comparisonSide={prefill.chunked.reuse?"cold":undefined} run={prefill.whole} step={step} end={timeline.end} selected={selected} select={id=>{setCheckpointSide("left");choose("");setSelected(id)}} jump={jump}/>:
           <section className="schedule-side" data-testid="prefill-whole-unavailable"><h3>本预算下无法整段运行</h3>
             <p>最小可行 T = {prefill.wholeUnavailable?.minimum}。{prefill.wholeUnavailable?.rows.map(row=>row.id+" 需要 "+row.needed+" Token").join("；")}。</p><p>两侧差值未计算。</p></section>}
-        <PrefillSide comparisonSide={prefill.chunked.reuse?"warm":undefined} run={prefill.chunked} step={step} end={timeline.end} selected={selected} select={id=>{choose("");setSelected(id)}} jump={jump}/>
+        <PrefillSide comparisonSide={prefill.chunked.reuse?"warm":undefined} run={prefill.chunked} step={step} end={timeline.end} selected={selected} select={id=>{setCheckpointSide("right");choose("");setSelected(id)}} jump={jump}/>
       </div>}
     </section>}
   </details>;

@@ -36,10 +36,11 @@ function make(
   engine: "vllm" | "sglang" = "sglang",
   model = "lab:moe-mla-4b",
   prefix = 384,
+  ids = layers.map((_, i) => i ? "g" + i : "gpu"),
 ) {
   const w = schedulingReference(engine, context, parallel, model, prefix);
   for (let i = 1; i < layers.length; i++) {
-    const id = "g" + i;
+    const id = ids[i];
     assert(
       w.dispatch({
         ...action,
@@ -82,7 +83,7 @@ function make(
           ...settings,
           gpuPlacement: {
             rule: "layer-shard-v1",
-            shards: layers.map((layers, i) => ({ layers, deviceId: i ? "g" + i : "gpu" })),
+            shards: layers.map((layers, i) => ({ layers, deviceId: ids[i] })),
           },
         },
       }).ok,
@@ -181,6 +182,14 @@ function dropSharded(project: Experiment) {
   return JSON.parse(encodeExperiment({ ...project, schedulingRecords }, false)).schemaVersion;
 }
 assert.equal(dropSharded(restored), 7);
+save("reordered", make([12, 9, 11], 2, 8192, 0, "sglang", undefined, 384, ["gpu", "g3", "g1"]), [
+  createSchedulingRecord(
+    identity("alignment", "同名卡换序"),
+    captureSchedulingFacts(make([12, 10, 10]).snapshot),
+    reuse,
+    { side: "left", step: 2, requestId: "C", phase: "start", deviceId: "g2" },
+  ),
+]);
 save("four", make([8, 8, 8, 8]), [old]);
 const tie = make();
 assert(

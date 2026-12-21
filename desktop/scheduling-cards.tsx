@@ -17,6 +17,7 @@ type Props = {
   choose: (id: string) => void;
   select: (id: string) => void;
   jump: (t: number) => void;
+  onSide?: (side: "left" | "right") => void;
   locate?: (id: string, origin: HTMLElement) => void;
 };
 const n = (x: number) => x.toLocaleString("en-US");
@@ -58,6 +59,7 @@ export function SchedulingCards({
   choose,
   select,
   jump,
+  onSide,
   locate,
 }: Props) {
   const { origin } = timeline;
@@ -130,7 +132,7 @@ export function SchedulingCards({
         const peak = run.summary.peak;
         const focus = focused;
         return (
-          <article key={label}>
+          <article key={label} onClickCapture={() => onSide?.(index === 0 ? "left" : "right")}>
             <strong>
               {label} · 显存阻塞 {stats.blocked} 步
             </strong>

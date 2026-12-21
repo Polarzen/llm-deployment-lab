@@ -114,6 +114,7 @@ async function main() {
   await wait("document.activeElement===" + locator);
   await button("保存实验");
   await wait(q('[aria-label="实验名称"]'));
+  assert.equal(await js(q('[aria-label="观察侧"]')+".value"), "left");
   await wc.insertText("双卡观察");
   await wait(q('[aria-label="实验名称"]') + ".value==='双卡观察'");
   key("Escape");
@@ -192,6 +193,22 @@ async function main() {
         /gpu.*required/,
       );
   }
+  await pick("reordered");
+  await button("同名卡换序");
+  await button("按原条件复算");
+  const history = "[data-testid=schedule-record-review] " + cards;
+  await wait(q(history + " [data-device=g2]"));
+  assert.equal(await js(q(history + " [data-device=g3]")), null);
+  assert.equal(await js(q(history + " [data-device] button")), null);
+  await button("载入到当前场景");
+  const diff = "[data-testid=source-card-differences]";
+  await wait(q(diff));
+  const alignment = await js(q(diff)+".innerText");
+  assert.match(alignment,/共同卡 g1：第 2 位 · 10 层 · \d+ B → 第 3 位 · 11 层 · \d+ B/);
+  assert.match(await js(q(diff+" section:first-child")+".innerText"), /移除[^]*g2：/);
+  assert.match(await js(q(diff+" section:last-child")+".innerText"), /新增[^]*g3：/);
+  data.push({alignment, historicalDevice:"g2", historicalLocate:false, returnedSide:"left"});
+  await button("取消替换");
   await pick("single");
   await button("双卡恰满");
   await button("按原条件复算");
