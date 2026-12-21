@@ -7,8 +7,10 @@ import {
   prefillAt,
 } from "./prefill-scheduling.ts";
 import {
+  cardBills,
   compareScheduling,
   maxScheduleStep,
+  memoryStats,
   type RequestRow,
   type Schedule,
   type SchedulingSource,
@@ -22,6 +24,7 @@ export type SchedulingInput =
   | { view: "prefill" | "reuse"; rows: RequestRow[]; prefix: number; budget: number };
 
 export type SchedulingCheckpoint = {
+  deviceId?: string;
   side: "left" | "right";
   requestId: string;
   step: number;
@@ -65,6 +68,49 @@ export function readSchedulingInput(value: unknown, source: SchedulingSource): S
   return { view, rows, prefix, budget };
 }
 
+function shardEvidence(
+  source: SchedulingSource,
+  run: Schedule | PrefillRun,
+  point: SchedulingCheckpoint | null,
+  coverage?: { reserved: number; written: number; touched: number },
+) {
+  if (!source.cards) return null;
+  const { blocked, cards, intervals } = memoryStats(source, run);
+  const peak = run.summary.peak;
+  const frame = point
+    ? "allocations" in run.boundaries[0]
+      ? prefillAt(run as PrefillRun, point.step)
+      : scheduleAt(run as Schedule, point.step)
+    : null;
+  const trial = frame?.waiting.find((w) => w.id === point?.requestId)?.attempt;
+  return {
+    blocked,
+    first: intervals[0] ?? null,
+    cards: cards.map((c, i) => {
+      const s = source.cards![i];
+      return {
+        ...c,
+        perSlot: s.perSlot,
+        budget: s.availableBytes,
+        maxSlots: s.maxSlots,
+        peak: peak ? { step: peak.step, ...cardBills(source, peak.bill)![i] } : null,
+      };
+    }),
+    rejected: run.requests.flatMap((r) =>
+      r.kind === "rejected" ? [{ id: r.id, trial: cardBills(source, r.attempt) }] : [],
+    ),
+    observation: frame
+      ? {
+          actual: cardBills(
+            source,
+            { weights: frame.bill.weights, slots: coverage?.reserved ?? frame.bill.slots },
+            coverage,
+          ),
+          trial: trial ? cardBills(source, trial) : null,
+        }
+      : null,
+  };
+}
 function batchEvidence(run: Schedule) {
   const { averageWait: _, ...summary } = run.summary;
   return {
@@ -163,6 +209,18 @@ export function runSchedulingExperiment(
       run,
       evidence: {
         origin,
+        ...(source.cards
+          ? {
+              shards: {
+                left: shardEvidence(source, run.fixed, point?.side === "left" ? point : null),
+                right: shardEvidence(
+                  source,
+                  run.continuous,
+                  point?.side === "right" ? point : null,
+                ),
+              },
+            }
+          : {}),
         left: batchEvidence(run.fixed),
         right: batchEvidence(run.continuous),
         checkpoint,
@@ -200,6 +258,26 @@ export function runSchedulingExperiment(
     run,
     evidence: {
       origin,
+      ...(source.cards
+        ? {
+            shards: {
+              left: run.whole
+                ? shardEvidence(
+                    source,
+                    run.whole,
+                    point?.side === "left" ? point : null,
+                    checkpoint?.observation,
+                  )
+                : null,
+              right: shardEvidence(
+                source,
+                run.chunked,
+                point?.side === "right" ? point : null,
+                checkpoint?.observation,
+              ),
+            },
+          }
+        : {}),
       left: run.whole ? prefillEvidence(run.whole) : { unavailable: run.wholeUnavailable },
       right: prefillEvidence(run.chunked),
       checkpoint,
@@ -237,7 +315,11 @@ export function firstSchedulingDifference(
     const saved = file as Record<string, unknown>;
     const rebuilt = actual as Record<string, unknown>;
     for (const key of Object.keys(rebuilt)) {
-      const diff = firstSchedulingDifference(saved[key], rebuilt[key], `${path}.${key}`);
+      const diff = firstSchedulingDifference(
+        saved[key],
+        rebuilt[key],
+        `${path}${typeof rebuilt.deviceId === "string" ? `[${rebuilt.deviceId}]` : ""}.${key}`,
+      );
       if (diff) return diff;
     }
     const extra = Object.keys(saved)

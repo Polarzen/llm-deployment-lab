@@ -460,6 +460,38 @@ test("Q01/Q02 heterogeneous joint admission", () => {
     assert.equal(chunked.reuse?.lookups.C.hit, 4);
     if (!bytes) assert.equal(whole?.end, 10);
   }
+  const facts = captureSchedulingFacts(before);
+  const record = createSchedulingRecord(
+    { id: "p28", name: "双卡", createdAt: "2026-12-20T00:00:00.000Z", scene: "A" },
+    facts,
+    { view: "reuse", rows: [...prefixReuseReference], prefix: 4, budget: 4 },
+    { side: "right", step: 5, requestId: "C", phase: "write", deviceId: "g1" },
+  );
+  const project: Experiment = {
+    projectId: "phase28",
+    name: "Phase28",
+    createdAt: record.createdAt,
+    active: "A",
+    a: { workspace: w, positions: new Map() },
+    schedulingRecords: [record],
+  };
+  for (const include of [false, true]) {
+    const encoded = encodeExperiment(project, include);
+    const restored = decodeExperiment(encoded);
+    assert.equal(restored.fileSchema, 9);
+    assert.equal(reproduceSchedulingRecord(restored.schedulingRecords![0]).difference, null);
+    const changed = JSON.parse(encoded);
+    const item = changed.scheduling.records[0].record;
+    const cards = item.expected.shards.right.cards;
+    cards[0].peak.required++;
+    cards[1].peak.required--;
+    const diff = reproduceSchedulingRecord(
+      decodeExperiment(JSON.stringify(changed)).schedulingRecords![0],
+    ).difference;
+    assert.match(diff?.path ?? "", /gpu.*required/);
+    item.checkpoint.deviceId = "missing";
+    assert.throws(() => decodeExperiment(JSON.stringify(changed)));
+  }
   const triple = { ...source, parallel: 3 };
   for (const [t, a, b] of [
     [3, 0, 6],
