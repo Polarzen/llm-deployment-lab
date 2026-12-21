@@ -1,0 +1,521 @@
+{
+  "schemaVersion": 8,
+  "scheduling": {
+    "version": 1,
+    "records": [
+      {
+        "id": "e03",
+        "name": "单卡历史",
+        "createdAt": "2026-12-21T00:00:00.000Z",
+        "scene": "A",
+        "rules": {
+          "framework": "sglang-token-v1",
+          "weights": "moe-full-resident-v1",
+          "cache": "mla-latent-rope-fp16-v1",
+          "faults": "offline-faults/1",
+          "prefix": "shared-prefix-v1",
+          "scheduling": "prefix-reuse-v1",
+          "coverage": "kv-coverage-v1"
+        },
+        "source": {
+          "settings": {
+            "engineDeviceId": "engine",
+            "modelDeviceId": "model",
+            "engine": "sglang",
+            "model": "lab:moe-mla-4b",
+            "context": 8192,
+            "parallel": 2,
+            "sharedPrefixTokens": 384,
+            "gpuLayers": 32,
+            "precision": "fp16"
+          },
+          "model": {
+            "id": "lab:moe-mla-4b",
+            "parameters": 4000000000,
+            "layers": 32,
+            "hidden": 4096,
+            "heads": 32,
+            "maxContext": 32768,
+            "moe": {
+              "expertLayers": 32,
+              "routedExperts": 8,
+              "activeExperts": 2,
+              "parametersPerExpert": 12500000
+            },
+            "architecture": "mla",
+            "kvLatentDim": 512,
+            "ropeKeyDim": 64
+          },
+          "modelRevision": "workspace-models-v1",
+          "fileProof": {
+            "rule": "phase2-resource-v1",
+            "bytes": null
+          },
+          "gpu": {
+            "id": "gpu",
+            "capacity": 8589934592,
+            "reserved": 0,
+            "other": 0
+          },
+          "ram": {
+            "id": "ram",
+            "capacity": 17179869184,
+            "reserved": 0,
+            "other": 0
+          },
+          "storage": null,
+          "kvLayout": null,
+          "faults": []
+        },
+        "input": {
+          "view": "reuse",
+          "rows": [
+            {
+              "id": "A",
+              "arrivalStep": 0,
+              "inputTokens": 6,
+              "outputTokens": 2
+            },
+            {
+              "id": "B",
+              "arrivalStep": 5,
+              "inputTokens": 6,
+              "outputTokens": 2
+            },
+            {
+              "id": "C",
+              "arrivalStep": 5,
+              "inputTokens": 6,
+              "outputTokens": 2
+            }
+          ],
+          "prefix": 4,
+          "budget": 4
+        },
+        "checkpoint": null,
+        "expected": {
+          "origin": {
+            "engine": "sglang",
+            "rule": "sglang-token-v1",
+            "model": "lab:moe-mla-4b",
+            "context": 8192,
+            "parallel": 2,
+            "prefix": 384,
+            "scope": "memory-only",
+            "weights": 8000000000,
+            "bytesPerSlot": 36864,
+            "granularity": 1,
+            "budget": 8589934592
+          },
+          "left": {
+            "summary": {
+              "completed": 3,
+              "rejected": 0,
+              "input": 18,
+              "decode": 3,
+              "output": 6,
+              "unused": 19,
+              "totalQueue": 1,
+              "firstTotal": 8,
+              "maxFirst": 4,
+              "last": 10,
+              "peak": {
+                "step": 6,
+                "bill": {
+                  "logical": 16,
+                  "independent": 16,
+                  "shared": 4,
+                  "private": 8,
+                  "slots": 12,
+                  "padding": 0,
+                  "saved": 4,
+                  "weights": 8000000000,
+                  "cache": 442368,
+                  "required": 8000442368,
+                  "remaining": 589492224
+                }
+              }
+            },
+            "requests": [
+              {
+                "id": "A",
+                "kind": "completed",
+                "start": 0,
+                "first": 2,
+                "end": 3,
+                "queue": 0,
+                "prefill": 2,
+                "firstWait": 2
+              },
+              {
+                "id": "B",
+                "kind": "completed",
+                "start": 5,
+                "first": 7,
+                "end": 8,
+                "queue": 0,
+                "prefill": 2,
+                "firstWait": 2
+              },
+              {
+                "id": "C",
+                "kind": "completed",
+                "start": 6,
+                "first": 9,
+                "end": 10,
+                "queue": 1,
+                "prefill": 3,
+                "firstWait": 4
+              }
+            ],
+            "reuse": null
+          },
+          "right": {
+            "summary": {
+              "completed": 3,
+              "rejected": 0,
+              "input": 10,
+              "decode": 3,
+              "output": 6,
+              "unused": 15,
+              "totalQueue": 0,
+              "firstTotal": 4,
+              "maxFirst": 2,
+              "last": 7,
+              "peak": {
+                "step": 5,
+                "bill": {
+                  "logical": 16,
+                  "independent": 16,
+                  "shared": 4,
+                  "private": 8,
+                  "slots": 12,
+                  "padding": 0,
+                  "saved": 4,
+                  "weights": 8000000000,
+                  "cache": 442368,
+                  "required": 8000442368,
+                  "remaining": 589492224
+                }
+              }
+            },
+            "requests": [
+              {
+                "id": "A",
+                "kind": "completed",
+                "start": 0,
+                "first": 2,
+                "end": 3,
+                "queue": 0,
+                "prefill": 2,
+                "firstWait": 2
+              },
+              {
+                "id": "B",
+                "kind": "completed",
+                "start": 5,
+                "first": 6,
+                "end": 7,
+                "queue": 0,
+                "prefill": 1,
+                "firstWait": 1
+              },
+              {
+                "id": "C",
+                "kind": "completed",
+                "start": 5,
+                "first": 6,
+                "end": 7,
+                "queue": 0,
+                "prefill": 1,
+                "firstWait": 1
+              }
+            ],
+            "reuse": {
+              "eligible": 4,
+              "granularity": 1,
+              "publication": {
+                "id": "A",
+                "step": 2
+              },
+              "lookups": [
+                {
+                  "id": "A",
+                  "step": 0,
+                  "hit": 0,
+                  "work": 6,
+                  "reason": "cold",
+                  "source": null
+                },
+                {
+                  "id": "B",
+                  "step": 5,
+                  "hit": 4,
+                  "work": 2,
+                  "reason": "hit",
+                  "source": {
+                    "id": "A",
+                    "step": 2
+                  }
+                },
+                {
+                  "id": "C",
+                  "step": 5,
+                  "hit": 4,
+                  "work": 2,
+                  "reason": "hit",
+                  "source": {
+                    "id": "A",
+                    "step": 2
+                  }
+                }
+              ],
+              "planned": 18,
+              "hits": 8,
+              "hitRequests": 2,
+              "idleSteps": 2,
+              "idleBytes": 147456,
+              "clearedAt": 7,
+              "finalReserved": 0
+            }
+          },
+          "checkpoint": null
+        }
+      }
+    ]
+  },
+  "rules": {
+    "experiment": "offline-experiment/5",
+    "config": "offline-config/1",
+    "faults": "offline-faults/1",
+    "engines": {
+      "llama.cpp": "v1.1.1",
+      "ollama": "v0.40.22",
+      "vllm": "v0.35.0",
+      "sglang": "v1.0.0"
+    },
+    "resource": "phase3-resource-v1",
+    "historicalResource": "phase2-resource-v1",
+    "inference": {
+      "vllm": "vllm-block16-v1",
+      "sglang": "sglang-token-v1"
+    },
+    "architecture": {
+      "weights": "moe-full-resident-v1",
+      "cache": "mla-latent-rope-fp16-v1"
+    },
+    "sharedPrefix": "shared-prefix-v1",
+    "sharding": "layer-shard-v1"
+  },
+  "active": "A",
+  "a": {
+    "workspace": {
+      "schemaVersion": 1,
+      "projectId": "phase28",
+      "name": "Phase 28",
+      "createdAt": "2026-12-21T00:00:00.000Z",
+      "updatedAt": "2026-12-21T00:00:00.000Z",
+      "devices": [
+        {
+          "id": "host",
+          "kind": "host",
+          "name": "host",
+          "enabled": true
+        },
+        {
+          "id": "cpu",
+          "kind": "cpu",
+          "name": "cpu",
+          "enabled": true
+        },
+        {
+          "id": "gpu",
+          "kind": "gpu",
+          "capacityBytes": 8589934592,
+          "name": "gpu",
+          "enabled": true
+        },
+        {
+          "id": "ram",
+          "kind": "ram",
+          "capacityBytes": 17179869184,
+          "name": "ram",
+          "enabled": true
+        },
+        {
+          "id": "os",
+          "kind": "os",
+          "name": "os",
+          "enabled": true
+        },
+        {
+          "id": "engine",
+          "kind": "engine",
+          "name": "engine",
+          "enabled": true
+        },
+        {
+          "id": "model",
+          "kind": "model",
+          "name": "model",
+          "enabled": true
+        },
+        {
+          "id": "g1",
+          "kind": "gpu",
+          "enabled": true,
+          "name": "同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡",
+          "capacityBytes": 4294967296
+        }
+      ],
+      "connections": [
+        {
+          "id": "has-cpu",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "cpu"
+        },
+        {
+          "id": "has-gpu",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "gpu"
+        },
+        {
+          "id": "has-ram",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "ram"
+        },
+        {
+          "id": "has-os",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "os"
+        },
+        {
+          "id": "runs-on",
+          "kind": "RUNS_ON",
+          "from": "engine",
+          "to": "os"
+        },
+        {
+          "id": "loads",
+          "kind": "LOADS",
+          "from": "engine",
+          "to": "model"
+        },
+        {
+          "id": "has-g1",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "g1"
+        }
+      ],
+      "environments": [
+        {
+          "deviceId": "os",
+          "platform": "windows",
+          "version": "11",
+          "hostname": "lab",
+          "variables": [],
+          "software": [
+            {
+              "id": "llama.cpp",
+              "status": "INSTALLED",
+              "support": "configuration-only"
+            },
+            {
+              "id": "sglang",
+              "status": "INSTALLED",
+              "support": "metadata-only"
+            }
+          ]
+        }
+      ],
+      "files": [],
+      "customModels": [],
+      "deployment": {
+        "engineDeviceId": "engine",
+        "modelDeviceId": "model",
+        "engine": "sglang",
+        "model": "lab:moe-mla-4b",
+        "context": 8192,
+        "parallel": 2,
+        "gpuLayers": 32,
+        "precision": "fp16",
+        "sharedPrefixTokens": 384,
+        "gpuPlacement": {
+          "rule": "layer-shard-v1",
+          "shards": [
+            {
+              "layers": 16,
+              "deviceId": "gpu"
+            },
+            {
+              "layers": 16,
+              "deviceId": "g1"
+            }
+          ]
+        }
+      },
+      "positions": []
+    },
+    "configOrigin": {
+      "rule": "offline-config/1",
+      "engineVersion": "v1.0.0",
+      "fields": [
+        {
+          "field": "engine",
+          "kind": "GUI",
+          "location": "engine",
+          "input": "sglang",
+          "normalized": "sglang"
+        },
+        {
+          "field": "model",
+          "kind": "GUI",
+          "location": "model",
+          "input": "lab:moe-mla-4b",
+          "normalized": "lab:moe-mla-4b"
+        },
+        {
+          "field": "context",
+          "kind": "GUI",
+          "location": "context",
+          "input": 8192,
+          "normalized": 8192
+        },
+        {
+          "field": "parallel",
+          "kind": "GUI",
+          "location": "parallel",
+          "input": 2,
+          "normalized": 2
+        },
+        {
+          "field": "gpuLayers",
+          "kind": "GUI",
+          "location": "gpuLayers",
+          "input": 32,
+          "normalized": 32
+        },
+        {
+          "field": "precision",
+          "kind": "GUI",
+          "location": "precision",
+          "input": "fp16",
+          "normalized": "fp16"
+        },
+        {
+          "field": "sharedPrefixTokens",
+          "kind": "GUI",
+          "location": "sharedPrefixTokens",
+          "input": 384,
+          "normalized": 384
+        }
+      ]
+    },
+    "faults": []
+  }
+}

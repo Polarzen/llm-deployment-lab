@@ -1,0 +1,793 @@
+[
+  {
+    "label": "four-1380-1",
+    "bounds": [
+      1380,
+      900
+    ],
+    "zoom": 1,
+    "scale": 1,
+    "detail": [
+      {
+        "device": "gpu",
+        "required": "2147456000",
+        "kv": "147456000"
+      },
+      {
+        "device": "g1",
+        "required": "2147456000",
+        "kv": "147456000"
+      },
+      {
+        "device": "g2",
+        "required": "2147456000",
+        "kv": "147456000"
+      },
+      {
+        "device": "g3",
+        "required": "2147456000",
+        "kv": "147456000"
+      },
+      {
+        "device": "gpu",
+        "required": "2147456000",
+        "kv": "147456000"
+      },
+      {
+        "device": "g1",
+        "required": "2147456000",
+        "kv": "147456000"
+      },
+      {
+        "device": "g2",
+        "required": "2147456000",
+        "kv": "147456000"
+      },
+      {
+        "device": "g3",
+        "required": "2147456000",
+        "kv": "147456000"
+      }
+    ]
+  },
+  {
+    "label": "four-1040-1",
+    "bounds": [
+      1040,
+      760
+    ],
+    "zoom": 1,
+    "scale": 1,
+    "detail": [
+      {
+        "device": "gpu",
+        "required": "2147456000",
+        "kv": "147456000"
+      },
+      {
+        "device": "g1",
+        "required": "2147456000",
+        "kv": "147456000"
+      },
+      {
+        "device": "g2",
+        "required": "2147456000",
+        "kv": "147456000"
+      },
+      {
+        "device": "g3",
+        "required": "2147456000",
+        "kv": "147456000"
+      },
+      {
+        "device": "gpu",
+        "required": "2147456000",
+        "kv": "147456000"
+      },
+      {
+        "device": "g1",
+        "required": "2147456000",
+        "kv": "147456000"
+      },
+      {
+        "device": "g2",
+        "required": "2147456000",
+        "kv": "147456000"
+      },
+      {
+        "device": "g3",
+        "required": "2147456000",
+        "kv": "147456000"
+      }
+    ]
+  },
+  {
+    "label": "four-1040-1.25",
+    "bounds": [
+      1040,
+      760
+    ],
+    "zoom": 1.25,
+    "scale": 1,
+    "detail": [
+      {
+        "device": "gpu",
+        "required": "2147456000",
+        "kv": "147456000"
+      },
+      {
+        "device": "g1",
+        "required": "2147456000",
+        "kv": "147456000"
+      },
+      {
+        "device": "g2",
+        "required": "2147456000",
+        "kv": "147456000"
+      },
+      {
+        "device": "g3",
+        "required": "2147456000",
+        "kv": "147456000"
+      },
+      {
+        "device": "gpu",
+        "required": "2147456000",
+        "kv": "147456000"
+      },
+      {
+        "device": "g1",
+        "required": "2147456000",
+        "kv": "147456000"
+      },
+      {
+        "device": "g2",
+        "required": "2147456000",
+        "kv": "147456000"
+      },
+      {
+        "device": "g3",
+        "required": "2147456000",
+        "kv": "147456000"
+      }
+    ]
+  },
+  {
+    "label": "four-960-1",
+    "bounds": [
+      960,
+      680
+    ],
+    "zoom": 1,
+    "scale": 1,
+    "detail": [
+      {
+        "device": "gpu",
+        "required": "2147456000",
+        "kv": "147456000"
+      },
+      {
+        "device": "g1",
+        "required": "2147456000",
+        "kv": "147456000"
+      },
+      {
+        "device": "g2",
+        "required": "2147456000",
+        "kv": "147456000"
+      },
+      {
+        "device": "g3",
+        "required": "2147456000",
+        "kv": "147456000"
+      },
+      {
+        "device": "gpu",
+        "required": "2147456000",
+        "kv": "147456000"
+      },
+      {
+        "device": "g1",
+        "required": "2147456000",
+        "kv": "147456000"
+      },
+      {
+        "device": "g2",
+        "required": "2147456000",
+        "kv": "147456000"
+      },
+      {
+        "device": "g3",
+        "required": "2147456000",
+        "kv": "147456000"
+      }
+    ]
+  },
+  {
+    "label": "rejected",
+    "bounds": [
+      960,
+      680
+    ],
+    "zoom": 1,
+    "scale": 1,
+    "detail": [
+      {
+        "device": "gpu",
+        "required": "0",
+        "trialMargin": "4698376832",
+        "kv": "0"
+      },
+      {
+        "device": "g1",
+        "required": "0",
+        "trialMargin": "-115464832",
+        "kv": "0"
+      },
+      {
+        "device": "gpu",
+        "required": "0",
+        "trialMargin": "4698376832",
+        "kv": "0"
+      },
+      {
+        "device": "g1",
+        "required": "0",
+        "trialMargin": "-115464832",
+        "kv": "0"
+      }
+    ]
+  },
+  {
+    "label": "tie",
+    "bounds": [
+      960,
+      680
+    ],
+    "zoom": 1,
+    "scale": 1,
+    "detail": [
+      {
+        "device": "gpu",
+        "required": "4150994944",
+        "kv": "150994944",
+        "trialMargin": "-18432"
+      },
+      {
+        "device": "g1",
+        "required": "4150994944",
+        "kv": "150994944",
+        "trialMargin": "-18432"
+      },
+      {
+        "device": "gpu",
+        "required": "4150994944",
+        "kv": "150994944",
+        "trialMargin": "-18432"
+      },
+      {
+        "device": "g1",
+        "required": "4150994944",
+        "kv": "150994944",
+        "trialMargin": "-18432"
+      }
+    ]
+  },
+  {
+    "label": "fifo",
+    "bounds": [
+      960,
+      680
+    ],
+    "zoom": 1,
+    "scale": 1,
+    "detail": [
+      {
+        "device": "gpu",
+        "required": "4165888000",
+        "trialMargin": "4276590592",
+        "kv": "165888000"
+      },
+      {
+        "device": "g1",
+        "required": "4165888000",
+        "trialMargin": "-18376704",
+        "kv": "165888000"
+      },
+      {
+        "device": "gpu",
+        "required": "4165888000",
+        "trialMargin": "4276590592",
+        "kv": "165888000"
+      },
+      {
+        "device": "g1",
+        "required": "4165888000",
+        "trialMargin": "-18376704",
+        "kv": "165888000"
+      }
+    ]
+  },
+  {
+    "label": "mixed",
+    "bounds": [
+      960,
+      680
+    ],
+    "zoom": 1,
+    "scale": 1,
+    "detail": [
+      {
+        "device": "gpu",
+        "required": "4000147456",
+        "trialMargin": "4589713408",
+        "kv": "147456",
+        "written": "0"
+      },
+      {
+        "device": "g1",
+        "required": "4000147456",
+        "trialMargin": "-1",
+        "kv": "147456",
+        "written": "0"
+      },
+      {
+        "device": "gpu",
+        "required": "4000147456",
+        "trialMargin": "4589713408",
+        "kv": "147456",
+        "written": "73728"
+      },
+      {
+        "device": "g1",
+        "required": "4000147456",
+        "trialMargin": "-1",
+        "kv": "147456",
+        "written": "73728"
+      }
+    ]
+  },
+  {
+    "label": "reuse-3",
+    "bounds": [
+      960,
+      680
+    ],
+    "zoom": 1,
+    "scale": 1,
+    "detail": [
+      {
+        "device": "gpu",
+        "required": "4000000000",
+        "kv": "0",
+        "written": "0"
+      },
+      {
+        "device": "g1",
+        "required": "4000000000",
+        "kv": "0",
+        "written": "0"
+      },
+      {
+        "device": "gpu",
+        "required": "4000073728",
+        "kv": "73728",
+        "written": "73728"
+      },
+      {
+        "device": "g1",
+        "required": "4000073728",
+        "kv": "73728",
+        "written": "73728"
+      }
+    ]
+  },
+  {
+    "label": "reuse-4",
+    "bounds": [
+      960,
+      680
+    ],
+    "zoom": 1,
+    "scale": 1,
+    "detail": [
+      {
+        "device": "gpu",
+        "required": "4000000000",
+        "kv": "0",
+        "written": "0"
+      },
+      {
+        "device": "g1",
+        "required": "4000000000",
+        "kv": "0",
+        "written": "0"
+      },
+      {
+        "device": "gpu",
+        "required": "4000073728",
+        "kv": "73728",
+        "written": "73728"
+      },
+      {
+        "device": "g1",
+        "required": "4000073728",
+        "kv": "73728",
+        "written": "73728"
+      }
+    ]
+  },
+  {
+    "label": "reuse-7",
+    "bounds": [
+      960,
+      680
+    ],
+    "zoom": 1,
+    "scale": 1,
+    "detail": [
+      {
+        "device": "gpu",
+        "required": "4000221184",
+        "kv": "221184",
+        "written": "110592"
+      },
+      {
+        "device": "g1",
+        "required": "4000221184",
+        "kv": "221184",
+        "written": "110592"
+      },
+      {
+        "device": "gpu",
+        "required": "0",
+        "kv": "0",
+        "written": "0"
+      },
+      {
+        "device": "g1",
+        "required": "0",
+        "kv": "0",
+        "written": "0"
+      }
+    ]
+  },
+  {
+    "label": "coverage-147456",
+    "bounds": [
+      960,
+      680
+    ],
+    "zoom": 1,
+    "scale": 1,
+    "detail": [
+      {
+        "device": "gpu",
+        "required": "4000165888",
+        "kv": "165888",
+        "written": "92160"
+      },
+      {
+        "device": "g1",
+        "required": "4000165888",
+        "kv": "165888",
+        "written": "92160"
+      },
+      {
+        "device": "gpu",
+        "required": "4000313344",
+        "kv": "313344",
+        "written": "147456"
+      },
+      {
+        "device": "g1",
+        "required": "4000313344",
+        "kv": "313344",
+        "written": "147456"
+      }
+    ]
+  },
+  {
+    "label": "coverage-202752",
+    "bounds": [
+      960,
+      680
+    ],
+    "zoom": 1,
+    "scale": 1,
+    "detail": [
+      {
+        "device": "gpu",
+        "required": "4000165888",
+        "kv": "165888",
+        "written": "110592"
+      },
+      {
+        "device": "g1",
+        "required": "4000165888",
+        "kv": "165888",
+        "written": "110592"
+      },
+      {
+        "device": "gpu",
+        "required": "4000313344",
+        "kv": "313344",
+        "written": "202752"
+      },
+      {
+        "device": "g1",
+        "required": "4000313344",
+        "kv": "313344",
+        "written": "202752"
+      }
+    ]
+  },
+  {
+    "label": "coverage-184320",
+    "bounds": [
+      960,
+      680
+    ],
+    "zoom": 1,
+    "scale": 1,
+    "detail": [
+      {
+        "device": "gpu",
+        "required": "4000165888",
+        "kv": "165888",
+        "written": "110592"
+      },
+      {
+        "device": "g1",
+        "required": "4000165888",
+        "kv": "165888",
+        "written": "110592"
+      },
+      {
+        "device": "gpu",
+        "required": "4000276480",
+        "kv": "276480",
+        "written": "184320"
+      },
+      {
+        "device": "g1",
+        "required": "4000276480",
+        "kv": "276480",
+        "written": "184320"
+      }
+    ]
+  },
+  {
+    "label": "long",
+    "bounds": [
+      960,
+      680
+    ],
+    "zoom": 1,
+    "scale": 1,
+    "detail": [
+      {
+        "device": "gpu",
+        "required": "2080206848",
+        "kv": "80206848",
+        "written": "75488256"
+      },
+      {
+        "device": "g1",
+        "required": "2080206848",
+        "kv": "80206848",
+        "written": "75488256"
+      },
+      {
+        "device": "g2",
+        "required": "2080206848",
+        "kv": "80206848",
+        "written": "75488256"
+      },
+      {
+        "device": "g3",
+        "required": "2080206848",
+        "kv": "80206848",
+        "written": "75488256"
+      }
+    ]
+  },
+  {
+    "label": "jump-20481",
+    "bounds": [
+      960,
+      680
+    ],
+    "zoom": 1,
+    "scale": 1,
+    "detail": [
+      {
+        "device": "gpu",
+        "required": "2080206848",
+        "kv": "80206848",
+        "written": "70806528"
+      },
+      {
+        "device": "g1",
+        "required": "2080206848",
+        "kv": "80206848",
+        "written": "70806528"
+      },
+      {
+        "device": "g2",
+        "required": "2080206848",
+        "kv": "80206848",
+        "written": "70806528"
+      },
+      {
+        "device": "g3",
+        "required": "2080206848",
+        "kv": "80206848",
+        "written": "70806528"
+      }
+    ]
+  },
+  {
+    "label": "jump-282049",
+    "bounds": [
+      960,
+      680
+    ],
+    "zoom": 1,
+    "scale": 1,
+    "detail": [
+      {
+        "device": "gpu",
+        "required": "2080206848",
+        "kv": "80206848",
+        "written": "75488256"
+      },
+      {
+        "device": "g1",
+        "required": "2080206848",
+        "kv": "80206848",
+        "written": "75488256"
+      },
+      {
+        "device": "g2",
+        "required": "2080206848",
+        "kv": "80206848",
+        "written": "75488256"
+      },
+      {
+        "device": "g3",
+        "required": "2080206848",
+        "kv": "80206848",
+        "written": "75488256"
+      }
+    ]
+  },
+  {
+    "label": "jump-282560",
+    "bounds": [
+      960,
+      680
+    ],
+    "zoom": 1,
+    "scale": 1,
+    "detail": [
+      {
+        "device": "gpu",
+        "required": "0",
+        "kv": "0",
+        "written": "0"
+      },
+      {
+        "device": "g1",
+        "required": "0",
+        "kv": "0",
+        "written": "0"
+      },
+      {
+        "device": "g2",
+        "required": "0",
+        "kv": "0",
+        "written": "0"
+      },
+      {
+        "device": "g3",
+        "required": "0",
+        "kv": "0",
+        "written": "0"
+      }
+    ]
+  },
+  {
+    "label": "jump-20481",
+    "bounds": [
+      960,
+      680
+    ],
+    "zoom": 1,
+    "scale": 1,
+    "detail": [
+      {
+        "device": "gpu",
+        "required": "2080206848",
+        "kv": "80206848",
+        "written": "70806528"
+      },
+      {
+        "device": "g1",
+        "required": "2080206848",
+        "kv": "80206848",
+        "written": "70806528"
+      },
+      {
+        "device": "g2",
+        "required": "2080206848",
+        "kv": "80206848",
+        "written": "70806528"
+      },
+      {
+        "device": "g3",
+        "required": "2080206848",
+        "kv": "80206848",
+        "written": "70806528"
+      }
+    ]
+  },
+  {
+    "label": "difference",
+    "bounds": [
+      960,
+      680
+    ],
+    "zoom": 1,
+    "scale": 1,
+    "detail": [
+      {
+        "device": "gpu",
+        "required": "4000147456",
+        "kv": "147456",
+        "written": "0"
+      },
+      {
+        "device": "g1",
+        "required": "4000147456",
+        "kv": "147456",
+        "written": "0"
+      },
+      {
+        "device": "gpu",
+        "required": "4000221184",
+        "kv": "221184",
+        "written": "73728"
+      },
+      {
+        "device": "g1",
+        "required": "4000221184",
+        "kv": "221184",
+        "written": "73728"
+      }
+    ]
+  },
+  {
+    "alignment": "共同卡 gpu：第 1 位 · 12 层 · 4294967296 B → 第 1 位 · 12 层 · 4294967296 B\n共同卡 g1：第 2 位 · 10 层 · 4294967296 B → 第 3 位 · 11 层 · 4293918720 B\n移除（原实验）\n\ng2：第 3 位 · 10 层 · 4294967296 B\n\n新增（当前场景）\n\ng3：第 2 位 · 9 层 · 4294967296 B\n\n有效 GPU 预算 B：12,884,901,888 → 12,883,853,312\n显存与内存故障：[] → [{\"id\":\"pressure\",\"kind\":\"vram-pressure\",\"target\":\"g1\",\"duration\":\"run\",\"enabled\":true,\"bytes\":1048576}]",
+    "historicalDevice": "g2",
+    "historicalLocate": false,
+    "returnedSide": "left"
+  },
+  {
+    "staleConfirmationBlocked": true,
+    "preservedPrefix": 381,
+    "focusRestored": true
+  },
+  {
+    "blocked": "offline",
+    "reason": "g1 GPU 不可用，请解除故障"
+  },
+  {
+    "blocked": "detached",
+    "reason": "Selected GPU is not attached: g1"
+  },
+  {
+    "blocked": "disabled",
+    "reason": "Selected GPU is disabled: g1"
+  }
+]

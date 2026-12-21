@@ -50,4 +50,6 @@ Windows 用 Node 24 执行 `npm.cmd ci --ignore-scripts --no-audit --no-fund`，
 
 ## 合成样本
 
+[合成工程目录](evidence/phase28/19dd42f/samples)提供 14 个文件。reordered 包含同名卡换序、移除 g2、新增 g3 与 g1 压力 1048576 B。打开后在已保存实验中选“同名卡换序”，先按原条件复算，再载入当前场景，检查两列设备变化。offline、detached、disabled 分别模拟不可用、断线和禁用，打开后重新读取部署，确认 g1 的具体阻塞原因和比较按钮状态。
+
 运行 `npm.cmd run example:phase28`，在 dist/phase28 中选择 .llmlab 文件。old 为 v7 单卡，shards 为 v8 加旧记录，mixed 为分片基础 v9，single 为普通基础 v9。删除多卡记录并另存分别回到 v8 和 v7。difference 把双卡基准两卡峰值各改 1 B 且合计不变，复算应报告设备与 required 字段差异。另有 tie、fifo、rejected、four 和 long 用于并列、队首、拒绝、四卡和长轴。详细独立预期见[任务书第 7 节](roadmap/PHASE_28_GOAL.zh-CN.md)。

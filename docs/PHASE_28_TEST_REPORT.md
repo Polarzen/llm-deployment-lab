@@ -1,6 +1,17 @@
 # Phase 28 · 验收记录
 
-## 环境与证据
+## 本轮复验
+
+本轮测试提交为 `19dd42f45077191c97b9834164e49f7ba9924434`。旧证据保留原版本。详见[公共检查和 24 个示例](evidence/phase28/19dd42f/checks.txt)、[业务结果](evidence/phase28/19dd42f/business.json)、[窗口记录](evidence/phase28/19dd42f/p28-layout.json)和[正常入口键盘记录](evidence/phase28/19dd42f/p28-keyboard-60440.json)。
+
+- P28-02 实窗打开 offline、detached、disabled，重新读取后分别提示 g1 不可用、未连接、已禁用，比较按钮不可用。其余异常仍按下表标注。
+- P28-20、25 在四种窗口条件复测布局。左侧定位后返回原按钮，保存表单观察侧仍为左。另以同名设备和异构预算测试，g1 从第 2 位 10 层 4294967296 B 变为第 3 位 11 层 4293918720 B。原 g2 和新增 g3 分列，历史保留 g2 且无设备定位按钮。预检后修改 S 为 381，旧确认被拒绝，S 保留，焦点返回载入按钮。
+- P28-28 运行 `$env:P28_SHA=git rev-parse HEAD`、`npm.cmd run desktop:build`、`npm.cmd run example:phase28` 和 `node desktop/prefix-production-smoke.cjs --p28-keyboard`。Electron 正常入口用 CDP 键盘事件操作，Win32 文件对话框由自动化填路径。Tab 和 Shift+Tab 切换请求 B、g1、阻塞与账单，定位后回焦。数字 28 命名，收录后复算、另存并重新打开复算成功。保存的观察点为右侧 B、g1、t=0。文件路径自动化及数字命名均不计为人工拼音。
+- [微软拼音未通过](evidence/phase28/19dd42f/p28-keyboard-19616.json)的测试版本为 `3463ec9f8b021d115d5ed63c0abfbe465b9724fb`。追加 `--p28-ime` 启动。出现“保存实验”时，需让该测试窗口处于前台且光标在空白实验名称框，微软拼音处于中文模式。60 秒内前台 PID 未匹配，系统按键发送数为 0。没有组合事件，不能判定中文提交和移焦通过。
+
+[桌面退出码](evidence/phase28/19dd42f/desktop.txt)对应本轮 7 项，均为 0。Phase 26 reproduction 和 Phase 27 gpu-sharding-layout 使用 `--force-device-scale-factor=1`，另复测 scheduling、prefix、四窗口、多卡原生重启及键盘路径。[原生重启](evidence/phase28/19dd42f/p28-native.json)由进程 60396 保存，38004 只从文件重开。其他桌面任务沿用首轮结果，不计入本轮复跑。
+
+## 首轮环境与证据
 
 - Windows 10.0.26300.0，Node v24.16.0，npm 11.13.0，Electron 45.7.0。独立工作树从 main 46a73b24c56852d4e191474541ae37c4d729b399 创建。锁文件与基线一致。Phase 27 的既有 CI 不计作本阶段通过。
 - [基线](evidence/phase28/baseline.json)记录锁文件 SHA-256、原多卡拒绝、单卡三视角、E03/E04、M08/M10。旧分片测试 13 项通过。先增加 Q01，旧版在 captureSchedulingFacts 以仅支持一张已选 GPU 拒绝。
@@ -23,7 +34,7 @@
 |编号|本地结果和复查线索|
 |---|---|
 |P28-01|显式 g1 单卡 M10 保持 12 GiB 单卡来源，旧 E03 10 / 7。原单卡调度和重启通过。|
-|P28-02|2–4 卡工作区可比较。引擎忙碌和参与卡不可用受阻。部分卸载、缺线及残留分配用既有校验，未逐项做新实窗。|
+|P28-02|2–4 卡工作区可比较。引擎忙碌和参与卡不可用受阻。部分卸载、残留分配用既有校验，未逐项做新实窗。|
 |P28-03|Q04 的 G1 18 层权重入口拒绝，17 层 8192 槽全拒绝，短行可成功。|
 |P28-04|Q09 三项扣减 100 + 23 + 294,745,989 B。有效预算 4,000,221,184 B，复算后外部所有者保持 23 B。未选 g2 不可用不影响队列。|
 |P28-05|Q08 三卡与四卡按绑定顺序核对，同名长卡通过 ID 定位。|
