@@ -1,5 +1,22 @@
 # Project migration and A/B isolation
 
+## Phase 28 · 工程版本选择
+
+|忽略调度记录后的基础|调度记录|工程 / 调度存档|
+|---|---|---|
+|普通 v2–v6|无|基础版本|
+|普通 v2–v6|仅单卡|v7 / v1|
+|有分片或轨迹 v6，基础为 v8|无或仅单卡|v8 / 可选 v1|
+|普通 v2–v6 或 v8|至少一条多卡|v9 / v2|
+
+v9 扁平保留 schemaVersion、baseSchemaVersion、rules、active、a、可选 b 和 scheduling。基础不允许 7。基础 8 保留 rules8 的分片证据校验和旧计划限制。普通基础沿用原来的计划语义，即使当前设备已移除也能复算历史记录。删除最后一条多卡实验后重新按表选择版本。
+
+v2 有序列表用 kind 为 single 或 sharded 的条目包装 record。单卡仍按原 v1 校验。多卡固定 layer-shard-v1 和 sharded-admission-v1，记录原始分片事实、两侧汇总、逐卡首次峰值、显存等待时长、首个试算、拒绝和可选设备观察点。打开时只校验结构、范围与引用，复算才比较设备、字段和整数。互相抵消的差异仍会被发现。复核不认证文件来源，不持久化复核状态。
+
+两类记录共用 8 条、1 MiB UTF-8、重复键和深度保护。保存前验证实际输出，旧客户端无法打开 v9，请另存保留原件。轨迹和调度实验独立。载入当前场景仅在确认后替换队列、模式、实验 S 和适用的 T。
+
+## Historical project formats
+
 A `.llmlab` file is input, not a running process. The Windows desktop opens project schema v1–v4 using the existing local file dialog and strict 1 MiB UTF-8 cap. The JSON scanner rejects duplicate members and excessive nesting. Documents open into a staged, isolated workspace. If any field, rule reference, fault, layout entry, or virtual resource is invalid, the current project is not replaced.
 
 | Schema | Behavior |
@@ -72,4 +89,4 @@ Project v4 reuses the stopped v1-shaped workspace payload. It is required by a v
 
 v1 旧工程仍可导入；保存时按原有规则选取新版。v7 严格按字段读取，内嵌记录引用 A 或已存在的 B，名字最多 64 个 Unicode 码点，文件整体上限 1,048,576 UTF-8 字节、JSON 深度上限 20。移除全部记录后另存会回到基础写出规则，不改写已另存的原件。打开发现结构问题时原工作区保留。v7 不向旧客户端兼容，保留旧文件请使用另存为。
 
-Phase 27 候选：[有序虚拟 GPU 分片](MULTI_GPU_SHARDING.md)复用既有模型成本，按稳定设备 ID 独立核对；多卡不是实际框架支持或硬件性能承诺。
+Phase 27 已合入（PR #32）。[有序虚拟 GPU 分片](MULTI_GPU_SHARDING.md)复用既有模型成本，按稳定设备 ID 独立核对；多卡不是实际框架支持或硬件性能承诺。
