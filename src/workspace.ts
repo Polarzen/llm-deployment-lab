@@ -15,6 +15,7 @@ import {
 import { type Diagnosis, observeDiagnosis } from "./deployment-diagnosis.ts";
 import { type ModelProfile, parseModel } from "./domain.ts";
 import { checkFault, type Fault, faultLimit } from "./faults.ts";
+import { maxWorkspaceGpus } from "./gpu-sharding.ts";
 import { workspaceModels } from "./model-registry.ts";
 import { type ResourceProfile, readResourceProfile } from "./resource-profile.ts";
 import { type RunRecord, recordRun } from "./run-record.ts";
@@ -365,9 +366,10 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
         "Only one host is supported",
       );
       requireValue(
-        device.kind !== "gpu" || !state.devices.some((entry) => entry.kind === "gpu"),
+        device.kind !== "gpu" ||
+          state.devices.filter((entry) => entry.kind === "gpu").length < maxWorkspaceGpus,
         "CONFLICT",
-        "Only one GPU is supported",
+        "At most four GPUs are supported",
       );
       state.devices.push(device);
       return true;
@@ -404,6 +406,11 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
         "Remove faults targeting this device before deleting it",
       );
       findDevice(state, action.target);
+      requireValue(
+        !state.deployment?.gpuPlacement?.shards.some((row) => row.deviceId === action.target),
+        "IN_USE",
+        "Remove the explicit GPU binding before deleting its device",
+      );
       requireValue(
         !usesDevice(state, action.target) && !environmentInUse(state, action.target),
         "IN_USE",
@@ -647,6 +654,25 @@ function apply(state: WorkspaceSnapshot, action: Action): boolean {
       );
       try {
         assertSettings(action.settings, state.customModels, state.resourceProfile);
+        if (action.settings.gpuPlacement) {
+          const host = state.devices.find((device) => device.kind === "host" && device.enabled);
+          for (const row of action.settings.gpuPlacement.shards) {
+            const gpu = findDevice(state, row.deviceId);
+            if (gpu.kind !== "gpu")
+              throw new Error("GPU binding must reference a virtual GPU: " + gpu.id);
+            if (
+              action.source !== "PROJECT_LOAD" &&
+              (!gpu.enabled ||
+                !state.connections.some(
+                  (edge) =>
+                    edge.kind === "CONTAINS" && edge.from === host?.id && edge.to === gpu.id,
+                ))
+            )
+              throw new Error(
+                "GPU binding requires an enabled device on the current host: " + gpu.id,
+              );
+          }
+        }
         const kind =
           action.source === "GUI"
             ? "GUI"

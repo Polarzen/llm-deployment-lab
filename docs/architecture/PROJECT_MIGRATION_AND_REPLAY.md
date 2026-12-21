@@ -71,3 +71,5 @@ Project v4 reuses the stopped v1-shaped workspace payload. It is required by a v
 |1–8 条|v7，`scheduling.version = 1`|由 `baseSchemaVersion` 声明 v2–v6|计划按基础版本选择；v6 对应计划 v4。轨迹沿用基础场景格式，可明确省略|
 
 v1 旧工程仍可导入；保存时按原有规则选取新版。v7 严格按字段读取，内嵌记录引用 A 或已存在的 B，名字最多 64 个 Unicode 码点，文件整体上限 1,048,576 UTF-8 字节、JSON 深度上限 20。移除全部记录后另存会回到基础写出规则，不改写已另存的原件。打开发现结构问题时原工作区保留。v7 不向旧客户端兼容，保留旧文件请使用另存为。
+
+Phase 27 候选：[有序虚拟 GPU 分片](MULTI_GPU_SHARDING.md)复用既有模型成本，按稳定设备 ID 独立核对；多卡不是实际框架支持或硬件性能承诺。

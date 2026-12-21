@@ -54,3 +54,5 @@ Each option is derived independently from the latest verified failure snapshot. 
 For a deficient pool, the minimum total capacity covers demand, reserved bytes, existing allocations and all applicable pressure. Available bytes are clamped at zero, so the shortfall alone can understate the increase needed. This threshold applies to that pool only. Each other pool must still pass independently.
 
 A successful confirmation sends one versioned input change and then one normal start. Reconciliation checks the actual ledger by allocation kind as well as by pool. A weight discrepancy cannot cancel out a KV discrepancy. The ephemeral restore receipt is scoped to that workspace and run. It cannot override unrelated later changes or persist to a project. See [the Phase 24 experiments](../PHASE_24_EXPERIMENTS.md).
+
+Phase 27 候选：[有序虚拟 GPU 分片](MULTI_GPU_SHARDING.md)复用既有模型成本，按稳定设备 ID 独立核对；多卡不是实际框架支持或硬件性能承诺。

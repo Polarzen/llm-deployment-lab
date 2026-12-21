@@ -17,6 +17,7 @@ import {
   targetFaults,
   withoutFields,
 } from "./faults.ts";
+import type { ShardingInput } from "./gpu-sharding.ts";
 import { framework, frameworkKv, type NewEngine, tokenBudget } from "./inference-frameworks.ts";
 import { estimateKv, type KvEvidenceBasis, type KvLayout } from "./kv-layout.ts";
 import { type CapacityCheck, checkResources } from "./resource-check.ts";
@@ -108,6 +109,7 @@ export class Lab {
   readonly #faultRun: FaultRun | undefined;
   readonly #kvProfile: Phase3KvProfile | undefined;
   readonly #frameworkEngine: NewEngine | undefined;
+  readonly #sharding: ShardingInput | undefined;
   #applied = new Set<string>();
   #config: Config;
   #state = initialState();
@@ -122,8 +124,10 @@ export class Lab {
     faultRun?: FaultRun,
     kvProfile?: Phase3KvProfile,
     frameworkEngine?: NewEngine,
+    sharding?: ShardingInput,
   ) {
     this.#frameworkEngine = frameworkEngine;
+    this.#sharding = sharding && structuredClone(sharding);
     this.#kvProfile = kvProfile ? structuredClone(kvProfile) : undefined;
     this.#storageEvidence = storageEvidence ? structuredClone(storageEvidence) : undefined;
     this.#catalog = structuredClone(catalog);
@@ -253,7 +257,11 @@ export class Lab {
   #transition(stage: Stage):
     | Diagnostic
     | (Diagnostic & {
-        failure: "ENGINE_PROFILE_CONFLICT" | "MODEL_METADATA_MISSING" | "GPU_DEVICE_UNAVAILABLE";
+        failure:
+          | "ENGINE_PROFILE_CONFLICT"
+          | "MODEL_METADATA_MISSING"
+          | "GPU_DEVICE_UNAVAILABLE"
+          | "GPU_MEMORY_EXCEEDED";
         target: string;
       }) {
     const config = this.#config;
@@ -443,10 +451,18 @@ export class Lab {
           kvBytes,
           storageFileBytes,
           active,
+          this.#sharding,
+          this.#frameworkEngine,
+          this.#kvProfile,
         );
         this.#state = { ...state, capacity };
         if (unavailable) this.#queue.push("GPU_DEVICE_UNAVAILABLE");
-        else if (!capacity.gpu.fits) this.#queue.push("GPU_MEMORY_EXCEEDED");
+        if (
+          capacity.gpuShards
+            ? capacity.gpuShards.some((row) => !row.unavailable && !row.fits)
+            : !unavailable && !capacity.gpu.fits
+        )
+          this.#queue.push("GPU_MEMORY_EXCEEDED");
         if (!capacity.ram.fits) this.#queue.push("SYSTEM_MEMORY_EXCEEDED");
         if (capacity.storage?.fits === false) this.#queue.push("STORAGE_CAPACITY_EXCEEDED");
         if (
@@ -470,7 +486,7 @@ export class Lab {
                   framework: this.#frameworkEngine,
                   engineVersion: framework(this.#frameworkEngine).version,
                   inferenceRule: framework(this.#frameworkEngine).rule,
-                  ...(this.#frameworkEngine === "sglang"
+                  ...(this.#frameworkEngine === "sglang" && (this.#sharding?.pools.length ?? 0) <= 1
                     ? {
                         tokenBudget: tokenBudget(
                           unavailable ? null : capacity.gpu.availableBytes,
@@ -524,24 +540,32 @@ export class Lab {
         return {
           category: "Analytical Estimate",
           rule: "Reserve resources after both pool checks pass.",
-          inputs: { gpu, ram },
+          inputs: {
+            gpu,
+            ram,
+            ...(state.capacity.gpuShards ? { gpuShards: state.capacity.gpuShards } : {}),
+          },
         };
       }
 
       case "GPU_DEVICE_UNAVAILABLE": {
         const pool = state.capacity?.gpu;
+        const unavailableShards = state.capacity?.gpuShards?.filter((row) => row.unavailable);
         invariant(pool, "Capacity check is missing");
         this.#state = { ...state, status: "failed" };
         return {
           failure: "GPU_DEVICE_UNAVAILABLE",
-          target: this.#faultRun?.targets.gpu ?? "virtual-deployment",
+          target:
+            unavailableShards?.[0]?.deviceId ?? this.#faultRun?.targets.gpu ?? "virtual-deployment",
           category: "Exact Metadata",
           rule: faultRule,
           inputs: {
             source: "virtual fault plan",
             stage: "RESOURCE_CHECK_COMPLETED",
             ...pool,
-            shortageBytes: pool.requiredBytes,
+            ...(unavailableShards
+              ? { gpuShards: unavailableShards }
+              : { shortageBytes: pool.requiredBytes }),
             repair: "Disable GPU unavailability and rerun",
           },
         };
@@ -559,6 +583,14 @@ export class Lab {
         return {
           category: "Analytical Estimate",
           rule: "Leave both pools unallocated when any pool exceeds capacity.",
+          ...(stage === "GPU_MEMORY_EXCEEDED" && state.capacity.gpuShards
+            ? {
+                failure: "GPU_MEMORY_EXCEEDED" as const,
+                target:
+                  state.capacity.gpuShards.find((row) => !row.unavailable && !row.fits)?.deviceId ??
+                  "virtual-deployment",
+              }
+            : {}),
           inputs: this.#faultRun
             ? {
                 ...state.capacity,
@@ -566,15 +598,18 @@ export class Lab {
                 source: "virtual workspace pools; see preceding fault events",
                 poolTarget:
                   stage === "GPU_MEMORY_EXCEEDED"
-                    ? this.#faultRun.targets.gpu
+                    ? (state.capacity.gpuShards?.find((row) => !row.unavailable && !row.fits)
+                        ?.deviceId ?? this.#faultRun.targets.gpu)
                     : stage === "SYSTEM_MEMORY_EXCEEDED"
                       ? this.#faultRun.targets.ram
                       : this.#faultRun.targets.storage,
                 shortages: Object.fromEntries(
-                  Object.entries(state.capacity).map(([key, pool]) => [
-                    key,
-                    Math.max(0, pool.requiredBytes - pool.availableBytes),
-                  ]),
+                  (["gpu", "ram", "storage"] as const).flatMap((key) => {
+                    const pool = state.capacity?.[key];
+                    return pool
+                      ? [[key, Math.max(0, pool.requiredBytes - pool.availableBytes)]]
+                      : [];
+                  }),
                 ),
                 repair:
                   "Review the preceding check; clear pressure or adjust the corresponding virtual pool before rerunning",

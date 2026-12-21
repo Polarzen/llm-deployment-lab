@@ -270,3 +270,5 @@ Windows 先运行 npm.cmd run desktop:build，再运行 npm.cmd run desktop。�
 「载入到当前场景」先核对当前已应用条件，再只带入调度视角和输入；确认后仍须手动比较。原记录不被改写。带记录的文件是 v7，旧客户端不能打开；删除全部记录后可另存为对应的基础格式。该功能不恢复活动缓存，也不测量真实性能。
 
 [复核操作及合成示例](docs/PHASE_26_EXPERIMENTS.md) · [测试索引](docs/PHASE_26_TEST_REPORT.md) · [交付状态](docs/PHASE_26_FINAL_REPORT.md)
+
+Phase 27 候选：[有序虚拟 GPU 分片](docs/architecture/MULTI_GPU_SHARDING.md)复用既有模型成本，按稳定设备 ID 独立核对；多卡不是实际框架支持或硬件性能承诺。

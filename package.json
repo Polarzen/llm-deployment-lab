@@ -73,7 +73,10 @@
     "desktop:smoke:workbench-blank": "electron desktop/diagnosis-smoke.cjs --workbench-blank",
     "desktop:smoke:workbench-restart": "electron desktop/workbench-layout-smoke.cjs --workbench-restart",
     "desktop:smoke:workbench-production": "node desktop/prefix-production-smoke.cjs --workbench",
+    "desktop:smoke:gpu-sharding-production": "node desktop/prefix-production-smoke.cjs --gpu-sharding",
+    "desktop:smoke:gpu-sharding-layout": "electron desktop/gpu-sharding-layout-smoke.cjs",
     "example:phase26": "node examples/phase26.ts",
+    "example:phase27": "node examples/phase27.ts",
     "desktop:smoke:reproduction-production": "node desktop/prefix-production-smoke.cjs --reproduction",
     "desktop:smoke:reproduction": "electron desktop/reproduction-layout-smoke.cjs"
   },

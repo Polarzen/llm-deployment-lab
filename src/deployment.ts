@@ -10,6 +10,13 @@ import {
 } from "./domain.ts";
 import type { FaultRun } from "./faults.ts";
 import {
+  type GpuPlacement,
+  gpuPlacementRule,
+  readGpuPlacement,
+  type ShardingInput,
+  splitLayerCosts,
+} from "./gpu-sharding.ts";
+import {
   frameworkKv,
   frameworkLimits,
   isFrameworkId,
@@ -34,6 +41,7 @@ export interface DeploymentSettings {
   parallel: number;
   sharedPrefixTokens?: number;
   gpuLayers: number;
+  gpuPlacement?: GpuPlacement;
   precision: Config["precision"];
 }
 
@@ -56,6 +64,7 @@ export function assertSettings(
     "parallel",
     "sharedPrefixTokens",
     "gpuLayers",
+    "gpuPlacement",
     "precision",
   ];
   if (Object.keys(settings).some((name) => !allowed.includes(name)))
@@ -85,6 +94,8 @@ export function assertSettings(
     precision: settings.precision,
   };
   const model = validate(config, [...workspaceModels, ...custom]);
+  if (Object.hasOwn(settings, "gpuPlacement"))
+    readGpuPlacement(settings.gpuPlacement, settings.gpuLayers);
   if (isNewEngine(settings.engine))
     assertFrameworkConfig(settings.engine, config, model, resourceProfile);
   else {
@@ -127,7 +138,23 @@ export function prepareDeployment(state: WorkspaceSnapshot, plan: DeploymentSett
   if (!isSimulationEngine(plan.engine)) throw new Error("Unsupported simulation engine");
   const binding = resolveDeployment(state, plan);
   if (!binding.ok) throw new Error(binding.issue.message);
-  const { cpu, gpu, ram, storage, engine, platform } = binding;
+  const { cpu, gpu, ram, storage, engine, platform, selectedGpus } = binding;
+  const sharding: ShardingInput | undefined =
+    plan.gpuPlacement && selectedGpus.length > 0
+      ? {
+          rule: gpuPlacementRule,
+          pools: selectedGpus.map(({ device, layers }) => ({
+            deviceId: device.id,
+            name: device.name,
+            layers,
+            capacityBytes: device.capacityBytes ?? 0,
+            reservedBytes: device.reservedBytes ?? 0,
+            otherBytes: state.allocations
+              .filter((entry) => entry.deviceId === device.id)
+              .reduce((sum, entry) => sum + entry.allocatedBytes, 0),
+          })),
+        }
+      : undefined;
   const frameworkEngine = isNewEngine(plan.engine) ? plan.engine : undefined;
   const config: Config = {
     hardware: {
@@ -165,6 +192,7 @@ export function prepareDeployment(state: WorkspaceSnapshot, plan: DeploymentSett
           engine: engine.id,
           model: plan.modelDeviceId,
           gpu: gpu?.id,
+          ...(sharding ? { gpuIds: sharding.pools.map(({ deviceId }) => deviceId) } : {}),
           ram: ram.id,
           storage: storage[0]?.id,
         },
@@ -173,6 +201,7 @@ export function prepareDeployment(state: WorkspaceSnapshot, plan: DeploymentSett
   const kvProfile = frameworkEngine ? undefined : toKvProfile(state.resourceProfile, config, model);
   return {
     binding,
+    sharding,
     config,
     catalog,
     model,
@@ -195,14 +224,13 @@ export function workspaceCapacityInput(
     throw new Error("Stop the deployment before querying context capacity");
   if (state.allocations.some((entry) => entry.ownerId === plan.engineDeviceId))
     throw new Error("Release existing engine allocations before querying capacity");
-  const { config, model, fileEvidence, faultRun, kvProfile, frameworkEngine } = prepareDeployment(
-    state,
-    plan,
-  );
+  const { config, model, fileEvidence, faultRun, kvProfile, frameworkEngine, sharding } =
+    prepareDeployment(state, plan);
   return {
     config,
     model,
     storageFileBytes: fileEvidence.bytes,
+    sharding,
     faultRun,
     kvProfile,
     frameworkEngine,
@@ -212,7 +240,10 @@ export function workspaceContextCapacity(state: WorkspaceSnapshot) {
   return queryContextCapacity(workspaceCapacityInput(state));
 }
 export function workspacePrefixCapacity(state: WorkspaceSnapshot, candidate?: DeploymentSettings) {
-  return queryPrefixCapacity(workspaceCapacityInput(state, candidate));
+  const input = workspaceCapacityInput(state, candidate);
+  if ((input.sharding?.pools.length ?? 0) > 1)
+    throw new Error("Prefix reverse lookup is only supported with one selected GPU");
+  return queryPrefixCapacity(input);
 }
 
 export function simulateDeployment(
@@ -232,8 +263,18 @@ export function simulateDeployment(
     gpu,
     ram,
     engine,
+    binding,
+    sharding,
   } = prepareDeployment(state, plan);
-  const lab = new Lab(config, catalog, fileEvidence, faultRun, kvProfile, frameworkEngine);
+  const lab = new Lab(
+    config,
+    catalog,
+    fileEvidence,
+    faultRun,
+    kvProfile,
+    frameworkEngine,
+    sharding,
+  );
   if (eventLimit === undefined) lab.run();
   else {
     for (let count = 0; count < eventLimit && lab.hasPendingEvents; count += 1) lab.step();
@@ -246,8 +287,22 @@ export function simulateDeployment(
   }
   const weights = allocate(config, model, outcome.weightBytes, 0);
   const kv = allocate(config, model, 0, outcome.kvBytes);
+  const shardCosts = sharding
+    ? splitLayerCosts(
+        model.layers,
+        sharding.pools.map(({ layers }) => layers),
+        outcome.weightBytes,
+        outcome.kvBytes,
+      )
+    : undefined;
   const pools = [
-    { pool: gpu, weights: weights.gpu, kv: kv.gpu },
+    ...(shardCosts
+      ? binding.selectedGpus.map(({ device }, index) => ({
+          pool: device,
+          weights: shardCosts.gpu[index].weightBytes,
+          kv: shardCosts.gpu[index].kvBytes,
+        }))
+      : [{ pool: gpu, weights: weights.gpu, kv: kv.gpu }]),
     { pool: ram, weights: weights.ram, kv: kv.ram },
   ];
   const allocations = pools

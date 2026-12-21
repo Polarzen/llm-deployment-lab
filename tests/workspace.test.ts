@@ -62,7 +62,7 @@ test("workspace revises on success, rejects stale edits, and preserves stable re
   assert.equal(calls, 2);
 });
 
-test("workspace rejects invalid relationships, duplicate links and a second GPU", () => {
+test("workspace rejects invalid relationships, duplicate links and a fifth GPU", () => {
   const workspace = setup();
   assert.equal(
     dispatch(workspace, {
@@ -77,13 +77,15 @@ test("workspace rejects invalid relationships, duplicate links and a second GPU"
     dispatch(workspace, { type: "CONNECT_DEVICES", connection: { ...connection, id: "b" } }).ok,
     false,
   );
-  assert.equal(
-    dispatch(workspace, {
-      type: "CREATE_DEVICE",
-      device: { id: "gpu2", kind: "gpu", name: "Second", enabled: true, capacityBytes: 1 },
-    }).ok,
-    false,
-  );
+  for (let i = 2; i <= 5; i++) {
+    assert.equal(
+      dispatch(workspace, {
+        type: "CREATE_DEVICE",
+        device: { id: `gpu${i}`, kind: "gpu", name: `GPU ${i}`, enabled: true, capacityBytes: 1 },
+      }).ok,
+      i < 5,
+    );
+  }
 });
 
 test("ledger reserves exact bytes atomically and releases only the selected owner", () => {

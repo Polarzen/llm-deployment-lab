@@ -22,6 +22,7 @@ export function SharedPrefixPanel({state,result,locked,applyDraft,inspectLedger}
   const {cacheDetail,margin,required}=result.evidence;
   if (!cacheDetail) return null;
   const detail=cacheDetail.prefix;
+  const multi=(settings.gpuPlacement?.shards.length??0)>1;
   function query(direction:"prefix"|"context", settings:DeploymentSettings) {
     setIssue("");setPrefix(undefined);setContext(undefined);
     try {
@@ -36,10 +37,11 @@ export function SharedPrefixPanel({state,result,locked,applyDraft,inspectLedger}
     </p>
     {settings.parallel===1?<p>单序列，无重复副本可节省。</p>:detail?.eligible===0?<p>前缀不足一个完整共享单位。</p>:null}
     <div className="row">
-      <button type="button" disabled={locked} onClick={()=>query("prefix",settings)}>查最小前缀</button>
-      <button type="button" disabled={locked} onClick={()=>query("context",settings)}>查最大上下文</button>
+      <button type="button" disabled={locked||multi} onClick={()=>query("prefix",settings)}>查最小前缀</button>
+      <button type="button" disabled={locked||multi} onClick={()=>query("context",settings)}>查最大上下文</button>
       <button type="button" onClick={inspectLedger}>查看账单</button>
     </div>
+    {multi&&<p>多卡不适用单池前缀反查；最大上下文请使用 GPU 分片面板。</p>}
     {issue&&<p role="status">{issue}</p>}
     {prefix&&<div role="status" data-testid="minimum-prefix">
       {prefix.status==="bounded"?<>

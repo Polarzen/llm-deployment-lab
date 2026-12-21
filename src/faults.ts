@@ -89,7 +89,14 @@ export function checkFault(fault: Fault, devices: readonly Device[]): void {
 export type FaultRun = {
   plan: Fault[];
   engineVersion: string;
-  targets: { engine: string; model: string; gpu?: string; ram: string; storage?: string };
+  targets: {
+    engine: string;
+    model: string;
+    gpu?: string;
+    gpuIds?: string[];
+    ram: string;
+    storage?: string;
+  };
 };
 
 export function targetFaults(run: FaultRun): Fault[] {
@@ -97,14 +104,16 @@ export function targetFaults(run: FaultRun): Fault[] {
     .filter(
       (fault) =>
         fault.enabled &&
-        fault.target ===
-          (fault.kind === "engine-conflict"
-            ? run.targets.engine
-            : fault.kind === "metadata-missing"
-              ? run.targets.model
-              : fault.kind === "ram-pressure"
-                ? run.targets.ram
-                : run.targets.gpu),
+        ((fault.kind === "vram-pressure" || fault.kind === "gpu-unavailable") && run.targets.gpuIds
+          ? run.targets.gpuIds.includes(fault.target)
+          : fault.target ===
+            (fault.kind === "engine-conflict"
+              ? run.targets.engine
+              : fault.kind === "metadata-missing"
+                ? run.targets.model
+                : fault.kind === "ram-pressure"
+                  ? run.targets.ram
+                  : run.targets.gpu)),
     )
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }

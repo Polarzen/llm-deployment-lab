@@ -93,6 +93,7 @@ export class WorkspaceShell {
         context: plan.context,
         parallel: plan.parallel,
         ...(plan.sharedPrefixTokens ? { sharedPrefixTokens: plan.sharedPrefixTokens } : {}),
+        ...(plan.gpuPlacement ? { gpuPlacement: plan.gpuPlacement } : {}),
         gpuLayers: plan.gpuLayers,
         precision: plan.precision,
         ...patch,

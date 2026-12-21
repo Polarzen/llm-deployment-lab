@@ -44,6 +44,7 @@ jobs:
       - run: npm run example:phase22
       - run: npm run example:phase24
       - run: npm run example:phase26
+      - run: npm run example:phase27
 
       - name: Install checksum-verified desktop runtime
         if: runner.os == 'Windows'
@@ -210,7 +211,7 @@ jobs:
 
   windows-scheduling:
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 16
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -237,6 +238,14 @@ jobs:
       - name: Verify saved experiments at four Windows window and zoom settings
         if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
         run: npm run desktop:smoke:reproduction
+      - name: Verify ordered GPU sharding in the Windows production entry point
+        timeout-minutes: 6
+        if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
+        run: npm run desktop:smoke:gpu-sharding-production
+      - name: Verify four-card window and keyboard matrix on Windows
+        timeout-minutes: 2
+        if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
+        run: npm run desktop:smoke:gpu-sharding-layout
       - name: Preserve scheduling desktop evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -245,6 +254,8 @@ jobs:
           path: |
             dist/desktop-smoke/phase19-*.json
             dist/desktop-smoke/p19-*.png
+            dist/desktop-smoke/phase27-*.json
+            dist/desktop-smoke/p27-*.png
             dist/desktop-smoke/phase26-*.json
             dist/desktop-smoke/p26-*.png
             docs/PHASE_26_TEST_REPORT.md

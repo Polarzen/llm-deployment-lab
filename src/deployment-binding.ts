@@ -1,4 +1,5 @@
 import type { DeploymentSettings } from "./deployment.ts";
+import { readGpuPlacement } from "./gpu-sharding.ts";
 import { isNewEngine } from "./inference-frameworks.ts";
 import type { Connection, Device, WorkspaceSnapshot } from "./workspace.ts";
 
@@ -91,16 +92,47 @@ export function resolveDeployment(
     );
   };
   const cpus = attached("cpu"),
-    rams = attached("ram"),
-    [gpu] = attached("gpu");
+    rams = attached("ram");
   const required = "Attach exactly one enabled CPU and RAM device to the host";
   if (cpus.length !== 1) return need("cpu", required);
   if (rams.length !== 1) return need("ram", required);
   const [cpu] = cpus,
     [ram] = rams;
-  if (isNewEngine(plan.engine) && attached("gpu").length !== 1)
-    return need("gpu", "New framework requires exactly one attached enabled GPU");
-  if (plan.gpuLayers > 0 && !gpu) return need("gpu", "GPU layers require an enabled attached GPU");
+  const allGpus = candidates("gpu");
+  let selectedGpus: { device: Device; layers: number }[] = [];
+  if (plan.gpuPlacement) {
+    const placement = readGpuPlacement(plan.gpuPlacement, plan.gpuLayers);
+    for (const shard of placement.shards) {
+      const device = allGpus.find((a) => a.id === shard.deviceId);
+      if (!device)
+        return reject("gpu", "GPU binding is missing: " + shard.deviceId, "请重新绑定有效 GPU");
+      if (!device.enabled)
+        return reject("gpu", "Selected GPU is disabled: " + device.id, "启用已选 GPU", device);
+      if (!contains.some((edge) => edge.to === device.id))
+        return reject(
+          "gpu",
+          "Selected GPU is not attached: " + device.id,
+          "将已选 GPU 接回主机",
+          device,
+          { kind: "CONTAINS", from: host.id, to: device.id },
+        );
+      selectedGpus.push({ device, layers: shard.layers });
+    }
+  } else if (plan.gpuLayers > 0) {
+    const attachedGpus = attached("gpu");
+    if (allGpus.length > 1)
+      return reject(
+        "gpu",
+        "Select GPU devices explicitly in a multi-GPU workspace",
+        "在部署中指定 GPU 分片",
+      );
+    if (isNewEngine(plan.engine) && attachedGpus.length !== 1)
+      return need("gpu", "New framework requires exactly one attached enabled GPU");
+    if (!attachedGpus[0]) return need("gpu", "GPU layers require an enabled attached GPU");
+    selectedGpus = [{ device: attachedGpus[0], layers: plan.gpuLayers }];
+  }
+  // CPU-only legacy runs used the attached GPU for historical metadata, not allocations.
+  const gpu = selectedGpus[0]?.device ?? (allGpus.length === 1 ? attached("gpu")[0] : undefined);
   const engine = active(plan.engineDeviceId, "engine"),
     modelDevice = active(plan.modelDeviceId, "model");
   const enable = "Enable the selected engine and model devices";
@@ -160,7 +192,14 @@ export function resolveDeployment(
       "仅支持一个已启用的存储设备",
       host,
     );
-  const resources = [cpu, ram, os, gpu, storage[0]].filter((d) => d !== undefined);
+  const resources = [
+    cpu,
+    ram,
+    os,
+    gpu,
+    storage[0],
+    ...selectedGpus.map(({ device }) => device),
+  ].filter((d) => d !== undefined);
   const edges = [...contains.filter((e) => resources.some((d) => d.id === e.to)), runs[0], loads];
   return {
     ok: true as const,
@@ -168,6 +207,7 @@ export function resolveDeployment(
     cpu,
     ram,
     gpu,
+    selectedGpus,
     engine,
     os,
     modelDevice,

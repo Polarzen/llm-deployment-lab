@@ -1,5 +1,6 @@
 import { type Config, kvBytes, type ModelProfile, weightBytes } from "./domain.ts";
 import { type FaultRun, targetFaults } from "./faults.ts";
+import type { ShardingInput } from "./gpu-sharding.ts";
 import { frameworkKv, type NewEngine } from "./inference-frameworks.ts";
 import { estimateKv } from "./kv-layout.ts";
 import type { Phase3KvProfile } from "./lab.ts";
@@ -10,6 +11,7 @@ export interface ContextCapacityInput {
   model: ModelProfile;
   storageFileBytes: number | null;
   faultRun?: FaultRun;
+  sharding?: ShardingInput;
   kvProfile?: Phase3KvProfile;
   frameworkEngine?: NewEngine;
 }
@@ -126,6 +128,9 @@ function solveContextCapacity(
         cache,
         storageFileBytes,
         faults,
+        input.sharding,
+        frameworkEngine,
+        kvProfile,
       );
       const limitingPools: Reason[] = [];
       if (!capacity.gpu.fits) limitingPools.push("gpu");
@@ -148,7 +153,7 @@ function solveContextCapacity(
     const first = probe(start);
     if (first.limitingPools.length) return { status: "no-feasible-context", first, scope };
 
-    // Weight/storage/faults are fixed. GPU's floored KV share and RAM's
+    // Weight/storage/faults are fixed. Whole-layer KV billing keeps each ordered GPU share and RAM's
     // complementary share are both nondecreasing with increasing KV bytes.
     let lower = first;
     let high = model.maxContext;

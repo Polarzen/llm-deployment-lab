@@ -6,13 +6,14 @@ import {
 import { configRule } from "./config-draft.ts";
 import { engineVersions } from "./engine-versions.ts";
 import { type Fault, faultLimit, faultRule } from "./faults.ts";
+import { gpuPlacementRule, readGpuPlacement } from "./gpu-sharding.ts";
 import {
   inferenceRules,
   isNewEngine,
   isSimulationEngine,
   simulationEngineVersions,
 } from "./inference-frameworks.ts";
-import { decodeProject, stoppedProjectInput } from "./project-file.ts";
+import { decodeProject, requiresShardedProject, stoppedProjectInput } from "./project-file.ts";
 import { phase3ResourceRules } from "./resource-evidence.ts";
 import type { ResourceProfile } from "./resource-profile.ts";
 import {
@@ -56,6 +57,12 @@ const versions4 = {
   architecture: architectureRules,
 };
 const versions5 = { ...versions4, schemaVersion: 5 as const, sharedPrefix: sharedPrefixRule };
+const versions6 = {
+  ...versions5,
+  schemaVersion: 6 as const,
+  simulator: "offline-trace/6",
+  sharding: gpuPlacementRule,
+};
 const maxEvents = 64;
 const engineKeys = [
   "engineDeviceId",
@@ -82,7 +89,7 @@ export type StoredTrace = Trace &
     | { versions: typeof versions; resourceProfile?: never }
     | { versions: typeof versions2; resourceProfile: ResourceProfile }
     | {
-        versions: typeof versions3 | typeof versions4 | typeof versions5;
+        versions: typeof versions3 | typeof versions4 | typeof versions5 | typeof versions6;
         resourceProfile: ResourceProfile | null;
       }
   );
@@ -144,11 +151,16 @@ function plain<T>(x: T): T {
   return JSON.parse(JSON.stringify(x)) as T;
 }
 
-export function runTraceVersion(run: RunRecord): 1 | 2 | 3 | 4 | 5 {
+export function runTraceVersion(run: RunRecord): 1 | 2 | 3 | 4 | 5 | 6 {
   const { deployment, resourceProfile } = run.input;
   const settings = run.actions.flatMap(({ command }) =>
     command.type === "RUN_ENGINE_COMMAND" ? [command.settings] : [],
   );
+  if (
+    requiresShardedProject({ snapshot: { ...run.input, files: [] } }) ||
+    settings.some((s) => s.gpuPlacement)
+  )
+    return 6;
   if (
     (deployment?.sharedPrefixTokens ?? 0) > 0 ||
     settings.some((s) => (s.sharedPrefixTokens ?? 0) > 0)
@@ -179,7 +191,14 @@ export function makeTrace(run: RunRecord): StoredTrace {
   return plain({
     ...(version >= 3
       ? {
-          versions: version === 5 ? versions5 : version === 4 ? versions4 : versions3,
+          versions:
+            version === 6
+              ? versions6
+              : version === 5
+                ? versions5
+                : version === 4
+                  ? versions4
+                  : versions3,
           resourceProfile: resourceProfile ?? null,
         }
       : resourceProfile
@@ -197,7 +216,8 @@ function workspaceFromTrace(root: Dict, version: number) {
     JSON.stringify(root.workspace),
     version >= 3,
     version >= 4,
-    version === 5,
+    version >= 5,
+    version === 6,
   );
   if (restored.workspace.snapshot.files.length || restored.positions.size)
     throw new Error("Trace input contains unrelated project content");
@@ -244,12 +264,16 @@ function runAction(input: unknown, version: number): RecordedStep {
     type === "RUN_ENGINE_COMMAND" ? ["type", "settings"] : ["type"],
   );
   if (type === "RUN_ENGINE_COMMAND") {
-    const hasPrefix =
-      version === 5 && Object.hasOwn(command.settings as object, "sharedPrefixTokens");
-    const settings = object(
-      command.settings,
-      hasPrefix ? [...engineKeys, "sharedPrefixTokens"] : engineKeys,
-    );
+    const candidate = command.settings as Dict | null;
+    const hasPrefix = !!candidate && version >= 5 && Object.hasOwn(candidate, "sharedPrefixTokens");
+    const hasShards = !!candidate && version === 6 && Object.hasOwn(candidate, "gpuPlacement");
+    const settings = object(command.settings, [
+      ...engineKeys,
+      ...(hasPrefix ? ["sharedPrefixTokens"] : []),
+      ...(hasShards ? ["gpuPlacement"] : []),
+    ]);
+    if (hasShards)
+      readGpuPlacement(settings.gpuPlacement, integer(settings.gpuLayers, 0, 1_000_000_000));
     if (hasPrefix) integer(settings.sharedPrefixTokens, 1, Number.MAX_SAFE_INTEGER);
     for (const key of ["engineDeviceId", "modelDeviceId", "engine", "model", "precision"])
       text(settings[key], 128);
@@ -265,7 +289,14 @@ function runAction(input: unknown, version: number): RecordedStep {
 export function validateTrace(input: unknown): StoredTrace {
   const versionRef = (input as Dict | null)?.versions;
   const version = (versionRef as Dict | null)?.schemaVersion;
-  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5)
+  if (
+    version !== 1 &&
+    version !== 2 &&
+    version !== 3 &&
+    version !== 4 &&
+    version !== 5 &&
+    version !== 6
+  )
     throw new Error("Unsupported trace rule or version");
   const root = object(input, [
     "versions",
@@ -279,15 +310,17 @@ export function validateTrace(input: unknown): StoredTrace {
   if (
     firstDifference(
       root.versions,
-      version === 5
-        ? versions5
-        : version === 4
-          ? versions4
-          : version === 3
-            ? versions3
-            : version === 2
-              ? versions2
-              : versions,
+      version === 6
+        ? versions6
+        : version === 5
+          ? versions5
+          : version === 4
+            ? versions4
+            : version === 3
+              ? versions3
+              : version === 2
+                ? versions2
+                : versions,
       "versions",
     )
   )
@@ -300,7 +333,15 @@ export function validateTrace(input: unknown): StoredTrace {
       ({ command }) =>
         command.type === "RUN_ENGINE_COMMAND" && (command.settings.sharedPrefixTokens ?? 0) > 0,
     );
-  if (sharing !== (version === 5)) throw new Error("Trace prefix input does not match the schema");
+  const sharded =
+    requiresShardedProject(workspace) ||
+    actions.some(
+      ({ command }) => command.type === "RUN_ENGINE_COMMAND" && command.settings.gpuPlacement,
+    );
+  if (Boolean(sharded) !== (version === 6))
+    throw new Error("Trace GPU placement does not match the schema");
+  if (version < 6 && sharing !== (version === 5))
+    throw new Error("Trace prefix input does not match the schema");
   const modern =
     isNewEngine(workspace.snapshot.deployment?.engine) ||
     actions.some(
@@ -351,7 +392,7 @@ export function validateTrace(input: unknown): StoredTrace {
     text(item.type, 64);
   }
   const seen = new Set<string>();
-  for (const value of array(expected.allocations, reservationLimit + 8)) {
+  for (const value of array(expected.allocations, reservationLimit + (version === 6 ? 12 : 8))) {
     const entry = object(value, [
       "id",
       "ownerId",
@@ -374,6 +415,36 @@ export function validateTrace(input: unknown): StoredTrace {
 export type TraceResult =
   | { ok: true; events: number; actions: number; status: string; allocations: number }
   | { ok: false; at: string; reason: string };
+function replayMismatch(trace: StoredTrace, at: string, actual: unknown): TraceResult {
+  const reason = "Recorded evidence differs from recomputation";
+  if (trace.versions.schemaVersion !== 6) return { ok: false, at, reason };
+  // The comparison path is one-based. Walk only the path computed by this module;
+  // identify the nearest corresponding card (or allocation) in observed evidence.
+  const parts = at.split(/\.|(?=\[)/);
+  const readCard = (root: unknown) => {
+    let node = root;
+    let id: string | undefined;
+    for (const part of parts) {
+      if (Array.isArray(node) && /^\[[1-9]\d*\]$/.test(part))
+        node = node[Number(part.slice(1, -1)) - 1];
+      else if (node && typeof node === "object" && Object.hasOwn(node, part))
+        node = (node as Dict)[part];
+      else break;
+      if (node && typeof node === "object" && typeof (node as Dict).deviceId === "string")
+        id = (node as Dict).deviceId as string;
+    }
+    return id;
+  };
+  const observed = readCard(actual);
+  const expected = readCard(trace.expected);
+  const detail =
+    expected && observed && expected !== observed
+      ? ` (stored device: ${expected}; recomputed device: ${observed})`
+      : expected || observed
+        ? ` (device: ${observed ?? expected})`
+        : "";
+  return { ok: false, at, reason: reason + detail };
+}
 export function replayTrace(input: StoredTrace): TraceResult {
   const trace = validateTrace(input);
   const workspace = workspaceFromTrace(trace as unknown as Dict, trace.versions.schemaVersion);
@@ -401,8 +472,7 @@ export function replayTrace(input: StoredTrace): TraceResult {
         actual,
         "events",
       );
-      if (first)
-        return { ok: false, at: first, reason: "Recorded evidence differs from recomputation" };
+      if (first) return replayMismatch(trace, first, { events: actual });
     }
   }
   const result = workspace.lastRun?.result;
@@ -412,8 +482,7 @@ export function replayTrace(input: StoredTrace): TraceResult {
     firstDifference(trace.expected.events, observed.events, "events") ??
     firstDifference(trace.expected.allocations, observed.allocations, "allocations") ??
     firstDifference(trace.expected.status, observed.status, "status");
-  if (delta)
-    return { ok: false, at: delta, reason: "Recorded evidence differs from recomputation" };
+  if (delta) return replayMismatch(trace, delta, observed);
   return {
     ok: true,
     events: observed.events.length,

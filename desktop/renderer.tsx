@@ -14,7 +14,7 @@ import {Identity,Target,Links,Metadata,caption,full} from "./identity.tsx";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { DiagnosisPanel, CurrentLedger, diagnosisCaption, focusControl,type Link } from "./diagnosis-panel.tsx";
-import { Background, Controls, MarkerType, type NodeChange, type ReactFlowInstance, ReactFlow } from "@xyflow/react";
+import { Background, Controls, MarkerType, type NodeChangeset, type ReactFlowInstance, ReactFlow } from "@xyflow/react";
 import { Terminal } from "@xterm/xterm";
 import "@xyflow/react/dist/style.css";
 import "@xterm/xterm/css/xterm.css";
@@ -33,12 +33,14 @@ import { FaultPanel } from "./fault-panel.tsx";
 import { explainConfigOrigin } from "../src/config-origin.ts";
 import { ConfigError, previewConfig } from "../src/config-draft.ts";
 import { virtualPath } from "../src/workspace-files.ts";
+import { CardLedger, GpuShardingPanel } from "./gpu-sharding-panel.tsx";
+import { workspaceContextCapacity } from "../src/deployment.ts";
 import { GiB } from "../src/domain.ts";
 import { resolveDeployment } from "../src/deployment-binding.ts";
 import { workspaceModels as models } from "../src/model-registry.ts";
 import { createReferenceWorkspace } from "../src/reference-workspace.ts";
 import type { Position } from "../src/project-file.ts";
-import { activeScene, copyBaseline, decodeExperiment, encodeExperiment, projectWriteSchema, switchScene, type Experiment, type ScenarioId } from "../src/experiment.ts";
+import { activeScene, copyBaseline, decodeExperiment, encodeExperiment, needsExperimentV8, projectWriteSchema, switchScene, type Experiment, type ScenarioId } from "../src/experiment.ts";
 import { type Action, type ConnectionKind, type DeviceKind, Workspace } from "../src/workspace.ts";
 import { WorkspaceShell } from "../src/workspace-shell.ts";
 
@@ -174,6 +176,7 @@ function App(){
   const flow=useRef<ReactFlowInstance|null>(null);
   const targetOrigin=useRef<HTMLElement|null>(null);
   const eventOrigin=useRef<HTMLElement|null>(null);
+  const shardingResourceOrigin=useRef<{epoch:number;node:HTMLElement}|null>(null);
   const viewport=useRef<ReturnType<ReactFlowInstance["getViewport"]>>();
   const canvasOrigin=useRef<{node:HTMLElement;id:string;view?:ReturnType<ReactFlowInstance["getViewport"]>}>();
   const [highlight,setHighlight]=useState<Link & {software?:string}>();
@@ -321,6 +324,7 @@ function App(){
     }
   }
   React.useLayoutEffect(()=>{
+    shardingResourceOrigin.current=null;
     if(targetOrigin.current||eventOrigin.current){
       setMessage("原定位已失效，已返回当前工作区");
       const focused=document.activeElement;
@@ -341,7 +345,7 @@ function App(){
   const draftBaseline=useRef<FrameworkDraft|undefined>(undefined);
   const registration=useRef<{id:string;software:string}|null>(null);
   const [candidateDraft,setCandidateDraft]=useState<FrameworkDraft>();
-  const formKey="deployment-"+configSession+JSON.stringify([selectedEngine,selectedModel,deployment?.engine,deployment?.model,deployment?.context,deployment?.precision,deployment?.gpuLayers,deployment?.parallel,deployment?.sharedPrefixTokens]);
+  const formKey="deployment-"+configSession+JSON.stringify([selectedEngine,selectedModel,deployment?.engine,deployment?.model,deployment?.context,deployment?.precision,deployment?.gpuLayers,deployment?.parallel,deployment?.sharedPrefixTokens,deployment?.gpuPlacement]);
   const busy=["running","paused","ready"].includes(deployment?.status??"");
   const editBlocked=busy||workspace.inputsFrozen;
   const dispatch=(action:Input, expectedRevision=workspace.snapshot.revision)=>{
@@ -400,9 +404,9 @@ function App(){
     if(!replacementQuestion(project.b?"从冻结的 A 恢复 B？B 当前配置和运行记录会被替换。":"冻结 A 并复制 B？",Boolean(project.b)))return;
     try{replace(copyBaseline(project),true);}catch(error){setMessage(errorText(error));}
   }
-  function updateCanvasNodes(changes:NodeChange[]){
+  function updateCanvasNodes(changes:NodeChangeset){
     if(liveWorkspace.current!==workspace)return;
-    const dimensions=changes.filter(change=>change.type==="dimensions"&&change.dimensions!==undefined);
+    const dimensions=changes.getByType("dimensions");
     // Controlled React Flow nodes must retain their real measured dimensions.
     // Otherwise a simulation rerender can discard handle geometry and hide edges.
     if(dimensions.length)setNodeMeasurements(old=>{
@@ -416,7 +420,7 @@ function App(){
       }
       return next;
     });
-    for(const change of changes)if(change.type==="position"&&change.position)move(change.id,change.position);
+    for(const change of changes.getByType("position"))if(change.position)move(change.id,change.position);
   }
   function move(id:string, point:Position){
     if(editBlocked)return;
@@ -457,7 +461,7 @@ function App(){
       if(result){
         setSavedScheduling(schedulingSignature);
         const sourceSchema=projectWriteSchema(project,includeTrace);
-        const fileSchema=project.schedulingRecords?.length?7 as const:undefined;
+        const fileSchema=needsExperimentV8(project,includeTrace)?8 as const:project.schedulingRecords?.length?7 as const:undefined;
         setProject(old=>activeScene(old).workspace===workspace?{...old,sourceSchema,fileSchema}:old);
       }
       if(result)setMessage(`已保存 ${result}`);
@@ -480,7 +484,8 @@ function App(){
   function readDraft(form:FormData):FrameworkDraft|undefined{
     const engine=form.get("engine");
     if(!isFrameworkId(engine))return;
-    return {engine,engineDeviceId:String(form.get("engineDeviceId")??""),modelDeviceId:String(form.get("modelDeviceId")??""),model:String(form.get("model")??""),context:String(form.get("context")??""),parallel:String(form.get("parallel")??""),sharedPrefixTokens:String(form.get("sharedPrefixTokens")??"0"),gpuLayers:String(form.get("gpuLayers")??""),precision:String(form.get("precision")??"")};
+    const sharding = String(form.get("gpuPlacement")??"");
+    return {...(sharding?{gpuPlacement:JSON.parse(sharding)}:{}),engine,engineDeviceId:String(form.get("engineDeviceId")??""),modelDeviceId:String(form.get("modelDeviceId")??""),model:String(form.get("model")??""),context:String(form.get("context")??""),parallel:String(form.get("parallel")??""),sharedPrefixTokens:String(form.get("sharedPrefixTokens")??"0"),gpuLayers:String(form.get("gpuLayers")??""),precision:String(form.get("precision")??"")};
   }
   React.useLayoutEffect(()=>{const node=deploymentForm.current;if(node)draftBaseline.current=readDraft(new FormData(node));},[formKey]);
   React.useLayoutEffect(()=>{const node=deploymentForm.current;setCandidateDraft(node?readDraft(new FormData(node)):undefined);},[formKey,sweepOpen,editBlocked]);
@@ -503,6 +508,7 @@ function App(){
     validatedDraft.engine!==deployment.engine || validatedDraft.model!==deployment.model || validatedDraft.precision!==deployment.precision ||
     validatedDraft.context!==deployment.context || validatedDraft.parallel!==deployment.parallel ||
     validatedDraft.gpuLayers!==deployment.gpuLayers ||
+    JSON.stringify(validatedDraft.gpuPlacement)!==JSON.stringify(deployment.gpuPlacement) ||
     (validatedDraft.sharedPrefixTokens??0)!==(deployment.sharedPrefixTokens??0)
   ));
   function setDeviceDraft(id: string, label?: string, size?: string) {
@@ -534,6 +540,18 @@ function App(){
     targetOrigin.current=null;
     dispatch({type:"START_SIMULATION"});
   }
+  const shardRows=currentPreview?.kind==="simulation"?currentPreview.shardRows:[];
+  const shardInverse=React.useMemo(()=>{
+    if(!validatedDraft?.gpuPlacement||!shardRows.length)return undefined;
+    try {return workspaceContextCapacity({...snapshot,deployment:{...validatedDraft,status:"idle",events:[]},allocations:snapshot.allocations.filter(row=>row.ownerId!==validatedDraft.engineDeviceId)});}
+    catch(e){return errorText(e);}
+  },[snapshot.revision,JSON.stringify(validatedDraft)]);
+  const chooseShard=(id:string, origin?:HTMLElement)=>{
+    setSelected(id);
+    const edge=snapshot.connections.find(e=>e.kind==="CONTAINS"&&e.to===id);
+    const link={ids:edge?[id,edge.from]:[id],edges:edge?[edge]:[]};
+    if(origin)locate(link,origin,"#located");else setHighlight(link);
+  };
   const blockedCandidate=currentPreview?.kind==="reference" || Boolean(candidateDraft && deployment && ((candidateDraft.engine!==deployment.engine && isSimulationEngine(candidateDraft.engine)) || Number(candidateDraft.sharedPrefixTokens??0)!==(deployment.sharedPrefixTokens??0) || currentPreview?.issues.some(i=>i.field==="sharedPrefixTokens")));
   const repairDraftBlocked=Boolean(deployment&&(!candidateDraft||!validatedDraft||draftPending));
   function repairConflict(change: RepairChange) {
@@ -560,16 +578,33 @@ function App(){
     dispatch({type:"CONFIGURE_DEPLOYMENT",raw,settings:checked.settings},snapshot.revision);
   }
   const defaults:Record<string,Position>={host:{x:205,y:0},engine:{x:668,y:0},cpu:{x:0,y:220},gpu:{x:166,y:270},ram:{x:332,y:220},os:{x:498,y:270},model:{x:710,y:220}};
-  const nodes=snapshot.devices.map((d,i)=>({id:d.id,data:{label:<span data-role={d.kind} data-caption={names[d.kind].toLowerCase()===d.name.toLowerCase()?undefined:names[d.kind]}>{label(d)}{d.enabled?"":"（禁用）"}</span>},type:"default",measured:nodeMeasurements.get(d.id),position:positions.get(d.id)??(snapshot.devices.find(o=>o.kind===d.kind)===d?defaults[d.kind]:undefined)??{x:(i%4)*180,y:390+Math.floor(i/4)*100},selected:d.id===selected,className:highlight?.ids.includes(d.id)?"located":""}));
+  const readiness=resolveDeployment(snapshot);
+  const currentStatus=deployment?.status??"unconfigured";
+  const lastDiagnosis=history.at(-1);
+  const assignedLayers=new Map<string,{first:number;last:number}>();
+  let nextLayer=1;
+  for(const row of deployment?.gpuPlacement?.shards??[]){
+    assignedLayers.set(row.deviceId,{first:nextLayer,last:nextLayer+row.layers-1});
+    nextLayer+=row.layers;
+  }
+  const nodes=snapshot.devices.map((d,i)=>{
+    const layers=assignedLayers.get(d.id);
+    const isAllocated=Boolean(deployment&&snapshot.allocations.some(a=>a.deviceId===d.id&&a.ownerId===deployment.engineDeviceId));
+    const failedCard=currentStatus==="failed"&&!lastDiagnosis?.stale&&lastDiagnosis?.gpuShards.find(r=>r.deviceId===d.id&&!r.fits);
+    const cardState=!layers?"未参与":!d.enabled||failedCard&&failedCard.unavailable?"不可用":isAllocated?"已分配":
+      failedCard?"不足":currentStatus==="failed"?"未提交":currentStatus==="running"||currentStatus==="paused"?"待完成":"未分配";
+    return {id:d.id,data:{label:<span data-role={d.kind} data-caption={names[d.kind].toLowerCase()===d.name.toLowerCase()?undefined:names[d.kind]}>{label(d)}{d.enabled?"":"（禁用）"}
+      {d.kind==="gpu"&&deployment?.gpuPlacement?<small className="gpu-canvas-role" data-card-state={cardState} data-first-layer={layers?.first} data-last-layer={layers?.last}>
+        {layers?`层 ${layers.first}–${layers.last} · `:""}{cardState}
+      </small>:null}
+    </span>},type:"default",measured:nodeMeasurements.get(d.id),position:positions.get(d.id)??(snapshot.devices.find(o=>o.kind===d.kind)===d?defaults[d.kind]:undefined)??{x:(i%4)*180,y:390+Math.floor(i/4)*100},selected:d.id===selected,className:highlight?.ids.includes(d.id)?"located":""};
+  });
   const labels=snapshot.connections.map(e=>{
     const active=highlight?.edges.some(a=>a.id===e.id&&a.from===e.from&&a.to===e.to&&a.kind===e.kind);
     const color=active?"#ffcc6c":"#8ab8db";
     return {id:e.id,source:e.from,target:e.to,label:e.kind,style:{stroke:color,strokeWidth:active?4:2},className:active?"located-edge":"",markerEnd:{type:MarkerType.ArrowClosed,color},labelBgStyle:{fill:'#142334'},labelStyle:{fill:'#e4eff7',fontSize:14,fontWeight:600},domAttributes:{"data-edge-id":e.id,"data-from":e.from,"data-to":e.to,"data-relation":e.kind}};
   });
   const samplingBlocked=sweepOpen||reviewOpen||deployment?.status==="running"||deployment?.status==="paused";
-  const readiness=resolveDeployment(snapshot);
-  const currentStatus=deployment?.status??"unconfigured";
-  const lastDiagnosis=history.at(-1);
   const currentRun=currentStatus==="ready"||currentStatus==="failed"?lastDiagnosis:undefined;
   const failure=deployment?.status==="failed"?lastDiagnosis?.events.at(-1):undefined;
   const appliedModel=modelOptions([...models,...snapshot.customModels]).find(entry=>entry.id===deployment?.model)?.label??deployment?.model;
@@ -605,7 +640,7 @@ function App(){
           {failure&&<button id="workbench-failure-evidence" type="button" onClick={e=>inspect({event:lastDiagnosis?.check??failure.id},e.currentTarget)}>检查依据</button>}
           </>}
         {deployment?.status==="ready"&&<button type="button" onClick={()=>showSection("resources","#deployment-ledger")}>查看本轮账本</button>}
-      </div><div className="workbench-applied"><small>{deployment?<>已应用 · {deployment.engine} · {appliedModel} · 上下文 {deployment.context} · 并发 {deployment.parallel} · GPU {deployment.gpuLayers} 层 · {deployment.precision.toUpperCase()}</>:"尚未配置部署"}</small>
+      </div><div className="workbench-applied" data-gpu-placement={deployment?.gpuPlacement?JSON.stringify(deployment.gpuPlacement):""}><small>{deployment?<>已应用 · {deployment.engine} · {appliedModel} · 上下文 {deployment.context} · 并发 {deployment.parallel} · GPU {deployment.gpuLayers} 层 · {deployment.precision.toUpperCase()}</>:"尚未配置部署"}</small>
       {draftPending&&<button className="warn" type="button" onClick={()=>showSection("deploy","[name=context]")}>{blockedCandidate?"草稿需处理":"Run 使用已应用配置"}{candidateDraft?.context!==String(deployment?.context)?" · 草稿 "+candidateDraft?.context:""}</button>}
       {message&&<details className="workbench-message"><summary title={message}>{message}</summary><small className="workbench-message-detail">{message}</small></details>}<span className="message workbench-announcement" role="status">{message}</span></div>
     </section>
@@ -644,12 +679,12 @@ function App(){
         <div key={"diagnosis-section-"+configSession} className="workbench-section" id="workbench-diagnosis" data-workbench-section="diagnosis" hidden={section!=="diagnosis"} inert={section!=="diagnosis"}>
         <h2>部署诊断</h2>
         <DiagnosisPanel key={configSession} snapshot={snapshot} history={history} locate={locate} showResourceRules={()=>showSection("resources","[data-testid=resource-evidence] summary")}
-          compareRepair={repairTarget ? ()=>{
+          compareRepair={repairTarget && (deployment?.gpuPlacement?.shards.length??0)<=1 ? ()=>{
             const next=openRepairComparison(workspace);
             if(!next){setMessage("比较不可用：无法复核原失败证据，请重新运行");return;}
             setRepairSession(next);
             afterNavigation(()=>focusControl("#repair-title"));
-          } : undefined} repairCapacity={repairTarget&&!editBlocked ? origin=>{
+          } : undefined} repairCapacity={repairTarget&&!editBlocked&&(deployment?.gpuPlacement?.shards.length??0)<=1 ? origin=>{
           locate(repairTarget.link,origin,"#device-config [name=size]");
           setCapacityEdit({workspace,revision:snapshot.revision,serial:repairTarget.serial,deviceId:repairTarget.deviceId});
         } : undefined} inspect={(event,origin)=>{canvasOrigin.current=undefined;inspect({event},origin)}} connect={(m,origin)=>{
@@ -658,6 +693,17 @@ function App(){
           targetOrigin.current=origin;viewport.current=undefined;setHighlight(undefined);setRepairing(true);
           setEdgeType(m.kind);setEndpoints(m);focusControl("[name=edgeType]");
         }}/>
+        {currentRun?.gpuShards.length ? <>
+          <CardLedger title={currentRun.stale?"本轮逐卡历史证据（只读）":"本轮逐卡检查与实际新增"} rows={currentRun.gpuShards} selected={selected} choose={currentRun.stale?undefined:chooseShard}
+            resource={!currentRun.stale ? (id,origin)=>{
+              shardingResourceOrigin.current={epoch,node:origin};
+              setSelected(id);
+              showSection("resources",'#workbench-resources [data-card-ledger="'+CSS.escape(id)+'"] summary');
+            }:undefined}
+            event={currentRun.check&&!currentRun.stale?()=>inspect({event:currentRun.check},document.activeElement as HTMLElement):undefined}/>
+          {!currentRun.stale&&<button type="button" onClick={()=>showSection("deploy","#gpu-sharding")}>调整分片后重新部署</button>}
+          <p>多卡方案不使用旧单卡修复确认。调整后需重新应用并运行。</p>
+        </>:lastDiagnosis?.gpuShards.length ? <CardLedger title="上次逐卡检查（只读）" rows={lastDiagnosis.gpuShards}/>:null}
         {repairSession&&<RepairComparison key={configSession+":"+repairSession.serial+":"+repairSession.revision}
           session={repairSession} scene={project.active} stale={!repairCurrent(repairSession,workspace)}
           close={()=>{setRepairSession(undefined);afterNavigation(()=>focusControl(document.querySelector("#compare-repair")?"#compare-repair":"#outcome"));}}
@@ -702,6 +748,7 @@ function App(){
           <button id="edit-target" onClick={()=>focusControl(current.capacityBytes!==undefined?"[name=size]":"[name=label]")}>查看设备配置</button>
           <button id="related" onClick={e=>{if(canvasOrigin.current?.id!==current.id)canvasOrigin.current=undefined;inspect({device:current.id},e.currentTarget)}}>关联事件 · {label(current)}</button>
           {current.capacityBytes!==undefined&&<CurrentLedger snapshot={snapshot} device={current}/>}
+          {current.kind==="gpu"&&snapshot.devices.filter(d=>d.kind==="gpu").length>1&&<button type="button" onClick={()=>{showSection("deploy",'[data-shard-device="'+CSS.escape(current.id)+'"] button');}}>查看该卡分片草稿</button>}
         </section>}
         {activeCapacityRepair&&<section className="diagnosis divider" id="capacity-repair-evidence" aria-label="容量修复依据">
           <strong>运行 {activeCapacityRepair.serial} · 容量修复依据</strong>
@@ -728,7 +775,12 @@ function App(){
         <div key={"deploy-section-"+configSession} className="workbench-section" id="workbench-deploy" data-workbench-section="deploy" hidden={section!=="deploy"} inert={section!=="deploy"}>
         {schedulingOrigin&&<button id="workbench-return-schedule" type="button" onClick={()=>{setSchedulingRequest(n=>n+1);setSchedulingOrigin(null);const origin=schedulingOrigin;afterNavigation(()=>{if(origin.isConnected&&!origin.closest("[hidden],[inert]")){origin.focus({preventScroll:true});origin.scrollIntoView({block:"nearest"});}});}}>返回调度实验</button>}
         {draftPending&&<p className="warn">有未应用的部署草稿。{blockedCandidate?"请先处理框架或前缀设置。":"Run 将使用已应用配置。"}</p>}
-        <form ref={deploymentForm} className="fields divider" key={formKey} onChange={e=>setCandidateDraft(readDraft(new FormData(e.currentTarget)))} onSubmit={e=>{e.preventDefault();configure(new FormData(e.currentTarget));}}>
+        <form ref={deploymentForm} className="fields divider" key={formKey} onChange={e=>{
+          // The sharding panel publishes its new ordered value synchronously via onDraft.
+          // Its bubbling inputs run before React commits the hidden form value.
+          if(e.target instanceof Element && e.target.closest("#gpu-sharding"))return;
+          setCandidateDraft(readDraft(new FormData(e.currentTarget)));
+        }} onSubmit={e=>{e.preventDefault();configure(new FormData(e.currentTarget));}}>
           <h2>部署方案</h2>
           <Target snapshot={snapshot} candidates={engineDevices} name="engineDeviceId" title="引擎设备" initial={selectedEngine}/>
           <Target snapshot={snapshot} candidates={modelDevices} name="modelDeviceId" title="模型设备" initial={selectedModel}/>
@@ -741,6 +793,13 @@ function App(){
           <label>上下文<input name="context" type="text" inputMode="numeric" defaultValue={deployment?.context??4096}/></label>
           <label>并发<input name="parallel" type="text" inputMode="numeric" defaultValue={deployment?.parallel??1}/></label>
           <label>GPU 层<input name="gpuLayers" type="text" inputMode="numeric" defaultValue={deployment?.gpuLayers??32}/></label>
+          <GpuShardingPanel state={snapshot} placement={deployment?.gpuPlacement} total={candidateDraft?.gpuLayers}
+            modelLayers={[...models,...snapshot.customModels].find(m=>m.id===candidateDraft?.model)?.layers}
+            locked={editBlocked} rows={shardRows} inverse={shardInverse} selected={selected} choose={chooseShard}
+            onDraft={value=>{if(deploymentForm.current){
+              const fields=new FormData(deploymentForm.current);fields.set("gpuPlacement",value);setCandidateDraft(readDraft(fields));
+            }}}
+            useContext={value=>setFormField("context",String(value))}/>
           <label>精度<select name="precision" defaultValue={deployment?.precision}><option>fp16</option><option>int8</option></select></label><button disabled={editBlocked||currentPreview?.kind==="reference"||Boolean(currentPreview?.kind==="simulation"&&currentPreview.issues.length)||!snapshot.devices.some(d=>d.kind==="engine")||!snapshot.devices.some(d=>d.kind==="model")}>应用部署</button>
           <h3 className="workbench-group">公共前缀与模型架构</h3>
           <label>公共前缀 Token 数<input name="sharedPrefixTokens" type="text" inputMode="numeric" defaultValue={deployment?.sharedPrefixTokens??0}/></label>
@@ -760,6 +819,14 @@ function App(){
         {targetOrigin.current?.id==="repair-runtime-ledger"&&<button type="button" onClick={()=>back(targetOrigin)}>返回本次修复</button>}
         {currentRun&&<section className="divider" aria-label="本轮资源核对" data-run-ledger={currentRun.serial}>
           <h3>运行 {currentRun.serial} · 资源核对</h3>
+          {shardingResourceOrigin.current?.epoch===epoch&&<button type="button" onClick={()=>{
+            const source=shardingResourceOrigin.current;shardingResourceOrigin.current=null;
+            showSection("diagnosis",source?.node.isConnected?undefined:"#outcome");
+            if(source)afterNavigation(()=>{if(source.epoch===workspace.runEpoch&&source.node.isConnected&&!source.node.closest("[inert]")){
+              source.node.focus({preventScroll:true});source.node.scrollIntoView({block:"nearest"});
+            }});
+          }}>返回逐卡诊断</button>}
+          <CardLedger rows={currentRun.gpuShards} selected={selected} title="本轮逐卡资源账本"/>
           <p>{currentRun.status==="failed"?"模拟失败，未提交本轮分配":"模拟就绪，以下为本轮实际新增分配"}</p>
           {currentRun.accounts.map(account=><div key={account.pool} data-run-pool={account.pool}>
             <b>{account.pool.toUpperCase()}</b>{account.device&&<> · {account.device.name}</>}
@@ -780,7 +847,7 @@ function App(){
     <div className="scheduling-slot" id="scheduling-slot" hidden={sweepOpen}>
       <WorkspaceSplitter axis="y" className="split-scheduling" label="调整调度面板高度" controls="scheduling-slot" variable="--scheduling-user" direction={-1} outer min={112} max={size=>size*.63}/>
       {schedulingDirty&&<p data-testid="scheduling-dirty" role="status">调度实验有改动，尚未写入文件。使用「工程 → 保存 / 另存为」。</p>}
-      {Boolean(project.schedulingRecords?.length)&&<p data-testid="scheduling-file-version">附带实验将写为工程 v7，旧客户端无法打开；可用另存为保留旧文件。{project.fileSchema===7?" 当前已打开或保存的文件为 v7。":""}</p>}
+      {(Boolean(project.schedulingRecords?.length)||needsExperimentV8(project,includeTrace))&&<p data-testid="scheduling-file-version">将写为工程 v{needsExperimentV8(project,includeTrace)?8:7}，旧客户端无法打开；可用另存为保留旧文件。{project.fileSchema?" 当前已打开或保存的文件为 v"+project.fileSchema+"。":""}</p>}
       <RequestSchedulingPanel records={project.schedulingRecords??[]} schedulingDirty={schedulingDirty} updateRecords={updateScheduling} key={"scheduling-"+configSession+":"+project.active} snapshot={snapshot} draftPending={draftPending} workspace={project.projectId} scene={project.active} openRequest={schedulingRequest} historyRequest={savedExperimentsRequest} returnToDeployment={origin=>{setSchedulingOrigin(origin);showSection("deploy","[name=engine]");}}/>
     </div>
     <div className="foot" id="workspace-foot"><section className="panel" id="workspace-shell"><h2 tabIndex={-1}>Deployment Shell</h2><Console workspace={workspace}/></section>
