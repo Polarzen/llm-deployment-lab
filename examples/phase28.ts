@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { mkdirSync, statSync, writeFileSync } from "node:fs";
+import { architectureRules } from "../src/architecture-evidence.ts";
 import { decodeExperiment, type Experiment, encodeExperiment } from "../src/experiment.ts";
+import { inferenceRules } from "../src/inference-frameworks.ts";
 import {
   comparePrefill,
   comparePrefixReuse,
@@ -8,6 +10,7 @@ import {
   prefillReference,
   prefixReuseReference,
 } from "../src/prefill-scheduling.ts";
+import { readReviewReport } from "../src/report-review.ts";
 import {
   cardBills,
   compareScheduling,
@@ -18,6 +21,8 @@ import {
 } from "../src/request-scheduling.ts";
 import { createSchedulingRecord, reproduceSchedulingRecord } from "../src/scheduling-record.ts";
 import { captureSchedulingFacts } from "../src/scheduling-source.ts";
+import { sweepReportJson } from "../src/sweep-report.ts";
+import { bindSweep } from "../src/sweep-run.ts";
 import { action, request, schedulingReference } from "./phase19.ts";
 
 const out = "dist/phase28";
@@ -56,6 +61,15 @@ function make(
       }).ok,
     );
   }
+  if (layers.length > 2)
+    assert(
+      w.dispatch({
+        ...action,
+        type: "UPDATE_DEVICE",
+        target: "gpu",
+        patch: { capacityBytes: 4294967296 },
+      }).ok,
+    );
   const plan = w.snapshot.deployment;
   assert(plan);
   const { status: _, events: __, ...settings } = plan;
@@ -136,7 +150,37 @@ function save(name: string, workspace: typeof single, schedulingRecords = record
 }
 assert.equal(save("old", single, [old]).schemaVersion, 7);
 assert.equal(save("shards", dual, [old]).schemaVersion, 8);
-assert.equal(save("single", single).baseSchemaVersion, 6);
+const ordinary = save("single", single);
+assert.equal(ordinary.baseSchemaVersion, 6);
+const restored = decodeExperiment(JSON.stringify(ordinary));
+const plan = {
+  kind: "llmlab-sweep",
+  version: 4,
+  projectSchema: 6,
+  scene: "A",
+  resourceRule: inferenceRules.sglang,
+  kvLayout: "f16-f16",
+  axis: "parallel",
+  values: [1, 2, 3],
+  budget: { maxPoints: 3 },
+  architectureRules,
+  sharedPrefixRule: "shared-prefix-v1",
+  sharedPrefixTokens: 384,
+};
+const report = await bindSweep(restored, JSON.stringify(plan), 0).run({
+  yieldPoint: async () => {},
+});
+assert.equal(report.status, "complete");
+assert.deepEqual(
+  report.points.map((p) => p.status),
+  ["ready", "ready", "failed"],
+);
+assert.equal(readReviewReport(sweepReportJson(report)).version, 4);
+function dropSharded(project: Experiment) {
+  const schedulingRecords = project.schedulingRecords?.filter((r) => !r.source.sharding);
+  return JSON.parse(encodeExperiment({ ...project, schedulingRecords }, false)).schemaVersion;
+}
+assert.equal(dropSharded(restored), 7);
 save("four", make([8, 8, 8, 8]), [old]);
 const tie = make();
 assert(
@@ -153,6 +197,9 @@ assert.deepEqual([tied.blocked, ...tied.cards.map((c) => c.blocked)], [6, 6, 6])
 save("tie", tie, [old]);
 const mixed = save("mixed", dual);
 assert.equal(mixed.baseSchemaVersion, 8);
+const sharded = decodeExperiment(JSON.stringify(mixed));
+assert.equal(dropSharded(sharded), 8);
+assert.throws(() => bindSweep(sharded, JSON.stringify(plan), 0), /单卡工程/);
 const peaks = mixed.scheduling.records[1].record.expected.shards.right.cards;
 peaks[0].peak.required++;
 peaks[1].peak.required--;

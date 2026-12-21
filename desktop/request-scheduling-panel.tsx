@@ -443,7 +443,7 @@ export function RequestSchedulingPanel({locateCard,snapshot,scene,workspace,draf
             moveHistory(review.run.end,jump);
           });}}><label>复算跳转 t <input inputMode="numeric" aria-label="复算跳转 t" value={historyGoto} onChange={e=>setHistoryGoto(e.target.value)}/></label><button>跳转到复算逻辑步</button></form>
           <label>复算逻辑步 <input aria-label="复算逻辑步" type="range" min={0} max={review.run.end} value={historyStep} onChange={e=>moveHistory(review.run.end,Number(e.target.value))}/>{historyStep}</label>
-          <SchedulingCards timeline={review.run} step={historyStep} phase={historyPhase} selected={historySelected} device={historyDevice||record.checkpoint?.deviceId||""} choose={chooseHistory} jump={t=>moveHistory(review.run.end,t)}/>
+          <SchedulingCards select={setHistorySelected} timeline={review.run} step={historyStep} phase={historyPhase} selected={historySelected} device={historyDevice||record.checkpoint?.deviceId||""} choose={chooseHistory} jump={t=>moveHistory(review.run.end,t)}/>
           {"fixed" in review.run?<div className="schedule-pair">
             {[review.run.fixed,review.run.continuous].map(run=><Side key={run.strategy} run={run} step={Math.min(historyStep,run.end)} end={review.run.end} selected={historySelected} select={setHistorySelected} jump={t=>moveHistory(review.run.end,t)}/>)}
           </div>:<>
@@ -454,7 +454,7 @@ export function RequestSchedulingPanel({locateCard,snapshot,scene,workspace,draf
       </section>}
     </section>}
     {error&&!stale&&<p role="alert">{error}</p>}
-    {timeline&&<SchedulingCards timeline={timeline} step={step} phase={phase} selected={selected} device={device} choose={choose} jump={jump} locate={locateCard}/>}
+    {timeline&&<SchedulingCards select={setSelected} timeline={timeline} step={step} phase={phase} selected={selected} device={device} choose={choose} jump={jump} locate={locateCard}/>}
     {timeline&&<section data-testid={prefill?"prefill-result":"scheduling-result"} data-step={step} data-end={timeline.end}>
       {prefill&&<h3>t = {step} / {timeline.end} · {prefill.chunked.reuse?"复用减不复用":"分块减整段"}：平均首个输出等待 {(prefill.difference.first===null?"未计算":n(prefill.difference.first))} · 完成步 {(prefill.difference.last===null?"未计算":n(prefill.difference.last))} · 峰值 {(prefill.difference.peak===null?"未计算":n(prefill.difference.peak))} B</h3>}
       {comparison&&<h3>t = {step} / {comparison.end} · 连续减固定：完成步 {n(comparison.difference.last)} · 总等待 {n(comparison.difference.totalWait)} · 峰值 {n(comparison.difference.peak)} B</h3>}

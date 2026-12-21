@@ -15,6 +15,7 @@ type Props = {
   selected: string;
   device: string;
   choose: (id: string) => void;
+  select: (id: string) => void;
   jump: (t: number) => void;
   locate?: (id: string, origin: HTMLElement) => void;
 };
@@ -55,6 +56,7 @@ export function SchedulingCards({
   selected,
   device,
   choose,
+  select,
   jump,
   locate,
 }: Props) {
@@ -67,7 +69,7 @@ export function SchedulingCards({
   );
   if (!cards) return null;
   const focused = device || defaultDevice(timeline, step, selected, "right");
-  const limit=Math.min(...cards.map(c=>c.maxSlots));
+  const limit = Math.min(...cards.map((c) => c.maxSlots));
   const sides = batch ? [timeline.fixed, timeline.continuous] : [timeline.whole, timeline.chunked];
   return (
     <section
@@ -97,7 +99,11 @@ export function SchedulingCards({
         </button>
       ))}
       {sides.map((run, index) => {
-        const label = batch ? ["固定批次", "连续补位"][index] : ["整段", "分块"][index];
+        const label = batch
+          ? ["固定批次", "连续补位"][index]
+          : timeline.chunked.reuse
+            ? ["冷态", "复用"][index]
+            : ["整段", "分块"][index];
         if (!run || step > run.end)
           return (
             <p key={label}>
@@ -126,8 +132,7 @@ export function SchedulingCards({
         return (
           <article key={label}>
             <strong>
-              {!batch && timeline.chunked.reuse ? (index ? "复用" : "冷态") : label} · 显存阻塞{" "}
-              {stats.blocked} 步
+              {label} · 显存阻塞 {stats.blocked} 步
             </strong>
             {request && (
               <button
@@ -142,10 +147,23 @@ export function SchedulingCards({
             )}
             {first && (
               <>
-                <button type="button" onClick={() => jump(first.start)}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    select(first.id);
+                    choose(first.trial.find((c) => c.remaining < 0)?.deviceId ?? "");
+                    jump(first.start);
+                  }}
+                >
                   {first.id} 阻塞 [{first.start}, {first.end})
                 </button>
-                <button type="button" onClick={() => jump(first.end)}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    select(first.id);
+                    jump(first.end);
+                  }}
+                >
                   区间结束
                 </button>
               </>
@@ -156,6 +174,15 @@ export function SchedulingCards({
               </button>
             ) : (
               " 无驻留峰值"
+            )}
+            {trial && trial.some((t) => t.remaining < 0) && (
+              <p className="warn">
+                {selected} · {request?.kind === "rejected" ? "单条拒绝" : "加入后不足"} ·{" "}
+                {trial
+                  .filter((t) => t.remaining < 0)
+                  .map((t) => t.deviceId + " 缺 " + n(-t.remaining) + " B")
+                  .join("、")}
+              </p>
             )}
             {!batch && !point ? (
               <p>此步无该观察点</p>
