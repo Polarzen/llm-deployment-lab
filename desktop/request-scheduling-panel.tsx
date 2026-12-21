@@ -82,7 +82,7 @@ function PrefillSide({run,step,end,selected,select,jump,comparisonSide}:{run:Pre
   const firstHit=Object.entries(reuse?.lookups??{}).find(([,entry])=>entry.hit>0);
   const wait=at.waiting.find(item=>item.id===selected);
   const intervals=prefillWaits(run,selected);
-  const describe=(item:NonNullable<typeof wait>)=><>{prefillReasons[item.reason]} {item.ahead??""}{reuse&&item.reason==="budget"&&<> · 尚未查找前缀</>}{item.neededTokens!==undefined&&
+  const describe=(item:NonNullable<typeof wait>)=><>{prefillReasons[item.reason]} {item.ahead??""}{reuse&&(item.reason==="budget"||item.reason==="memory")&&<> · 尚未查找前缀</>}{item.neededTokens!==undefined&&
     <> · 需要 {item.neededTokens}，本步还剩 {item.remainingTokens}，差 {item.missingTokens} Token</>}{item.attempt&&<> · 缺 {n(-item.attempt.remaining)} B</>}</>;
   const segment=(from:number,to:number,className:string)=><span className={className}
     style={{left:from===to&&from===end?"calc(100% - 4px)":(100*from/Math.max(1,end))+"%",width:(100*(to-from)/Math.max(1,end))+"%"}}/>;
@@ -120,7 +120,7 @@ function PrefillSide({run,step,end,selected,select,jump,comparisonSide}:{run:Pre
     {row&&<div data-testid="prefill-selected">
       <p>{row.id} · 实际输入 {active?.input??(row.kind==="completed"&&step>=row.end?(lookup?.work??row.inputTokens):0)}/{lookup?.work??row.inputTokens}
         {" "}· 已产生 {active?.output??(row.kind==="completed"&&step>=row.end?row.outputTokens:0)}/{row.outputTokens} · 完整预留计划 {row.inputTokens+row.outputTokens} Token · {run.reservations[row.id]?.slots} 独立槽位</p>
-      {lookup&&<p data-testid="reuse-lookup">首次获配 t = {lookup.step}：
+      {lookup&&<p data-testid="reuse-lookup">{step<lookup.step&&<strong>当前步尚未查找前缀。后续结果 · </strong>}首次获配 t = {lookup.step}：
         {lookup.source?<>从 {lookup.source.id} 在边界 {lookup.source.step} 发布的前缀复用 {lookup.hit} 个位置，本请求输入 {row.inputTokens}，仍需处理 {lookup.work}。
           <button type="button" data-testid="reuse-origin" onClick={()=>jump(lookup.source!.step)}>定位 {lookup.source.id} 的发布</button>
           <button type="button" data-testid="reuse-return" onClick={()=>jump(lookup.step)}>返回 {row.id} 的首次获配</button></>:
@@ -293,10 +293,7 @@ export function RequestSchedulingPanel({locateCard,snapshot,scene,workspace,draf
       updateRecords(records.filter(item=>item.id!==row.id));
       setReviewed(current=>Object.fromEntries(Object.entries(current).filter(([id])=>id!==row.id)));
       setRecordId(next?.id??"");setRename(null);setPendingLoad(null);
-      if(next){
-        moveHistory(reviewed[next.id]?.run.end??0,next.checkpoint?.step??0,next.checkpoint?.phase??"start");
-        setHistorySelected(next.checkpoint?.requestId??next.input.rows[0].id);
-      }
+      if(next)restorePoint(next);
       requestAnimationFrame(()=>{(next?recordButtons.current.get(next.id):historyButton.current)?.focus();});
     });
   }
@@ -304,9 +301,15 @@ export function RequestSchedulingPanel({locateCard,snapshot,scene,workspace,draf
     reportHistory(()=>{
       const result=reproduceSchedulingRecord(row);
       setReviewed(current=>({...current,[row.id]:result}));setReviewClosed(false);
-      moveHistory(result.run.end,(row.checkpoint?.step??0)>result.run.end?0:row.checkpoint?.step??0,row.checkpoint?.phase??"start");
-      chooseHistory("");setHistorySelected(row.checkpoint?.requestId??row.input.rows[0].id);
+      restorePoint(row,result.run.end);
     });
+  }
+  function restorePoint(row:SchedulingRecord,end=reviewed[row.id]?.run.end??0){
+    const point=row.checkpoint;
+    chooseHistory("");
+    setHistorySelected(point?.requestId??row.input.rows[0].id);
+    if(!point||point.step>end)moveHistory(end,0);
+    else moveHistory(end,point.step,point.phase);
   }
   function moveHistory(end:number,t:number,at:KvObservation="start"){
     const bounded=Math.max(0,Math.min(t,end));setHistoryStep(bounded);setHistoryGoto(String(bounded));setHistoryPhase(at);
@@ -402,7 +405,7 @@ export function RequestSchedulingPanel({locateCard,snapshot,scene,workspace,draf
       <h3>工程中的调度实验</h3>
       {schedulingDirty&&<p role="status">实验改动尚未写入文件。</p>}
       {records.length===0?<p>尚未主动收录实验。</p>:<ul>{records.map(row=><li key={row.id}>
-        <button type="button" aria-pressed={recordId===row.id} ref={node=>{if(node)recordButtons.current.set(row.id,node);else recordButtons.current.delete(row.id);}} onClick={()=>{setRecordId(row.id);setReviewClosed(false);setRename(null);setPendingLoad(null);setHistoryError("");moveHistory(reviewed[row.id]?.run.end??0,(row.checkpoint?.step??0)>(reviewed[row.id]?.run.end??0)?0:row.checkpoint?.step??0,row.checkpoint?.phase??"start");chooseHistory("");setHistorySelected(row.checkpoint?.requestId??row.input.rows[0].id);}}>{row.name}</button>
+        <button type="button" aria-pressed={recordId===row.id} ref={node=>{if(node)recordButtons.current.set(row.id,node);else recordButtons.current.delete(row.id);}} onClick={()=>{setRecordId(row.id);setReviewClosed(false);setRename(null);setPendingLoad(null);setHistoryError("");restorePoint(row);}}>{row.name}</button>
         <small> · 场景 {row.scene} · {new Date(row.createdAt).toLocaleString("zh-CN")} · {viewLabel[row.input.view]} · {row.source.settings.engine} · {row.source.model.id} · {row.input.rows.length} 项 · S = {row.input.prefix}{row.input.view!=="batch"&&` · T = ${row.input.budget}`}</small>
         {" · "}{!reviewed[row.id]?"未复核":reviewed[row.id].difference?"复核不一致":"已复核一致"}
       </li>)}</ul>}
@@ -432,7 +435,7 @@ export function RequestSchedulingPanel({locateCard,snapshot,scene,workspace,draf
           <details><summary>实算证据</summary><pre className="schedule-scroll" tabIndex={0}>{JSON.stringify(review.actual,null,2)}</pre></details>
           <p role="status">{review.difference?"复核不一致":"已复核一致"}</p>
           {review.difference&&<p data-testid="schedule-record-difference">{review.difference.path} · 文件 {formatEvidence(review.difference.file)} → 实算 {formatEvidence(review.difference.actual)}{byteEvidence(review.difference.path)?" B":""}</p>}
-          {record.checkpoint&&<button type="button" disabled={record.checkpoint.step>review.run.end} onClick={()=>{const point=record.checkpoint!;moveHistory(review.run.end,point.step,point.phase);chooseHistory("");setHistorySelected(point.requestId);}}>回到记录中的观察点</button>}
+          {record.checkpoint&&<button type="button" disabled={record.checkpoint.step>review.run.end} onClick={()=>restorePoint(record,review.run.end)}>回到记录中的观察点</button>}
           <button type="button" onClick={()=>{setReviewClosed(true);reproduceButton.current?.focus();}}>关闭只读复算</button>
           <form aria-label="复算逻辑步跳转" onSubmit={e=>{e.preventDefault();if(e.nativeEvent.isComposing)return;reportHistory(()=>{
             const jump=parse(historyGoto,"复算逻辑步");

@@ -387,6 +387,7 @@ import {
   compareScheduling,
   memoryStats,
   referenceRequests,
+  scheduleAt,
   schedulingSource,
 } from "../src/request-scheduling.ts";
 
@@ -669,6 +670,87 @@ test("Q08/Q09: independent pool deductions, ignored unselected fault, owner isol
   assert.throws(() => schedulingSource(w.snapshot), /g1/);
   assert.equal(reproduceSchedulingRecord(record).difference, null);
   assert.equal(w.snapshot.allocations.find((a) => a.ownerId === "foreign")?.allocatedBytes, 23);
+});
+test("P28-07/11/18: compare compressed batches to an independent one-step FIFO oracle", () => {
+  for (const engine of ["sglang", "vllm"] as const) {
+    const { w, act, add, settings } = shardedFixture();
+    add("g1", 4 * GiB);
+    assert(act({ type: "INSTALL_VIRTUAL_SOFTWARE", target: "os", software: engine }).ok);
+    assert(
+      act({
+        type: "CONFIGURE_DEPLOYMENT",
+        settings: {
+          ...settings(16384, [
+            ["gpu", 16],
+            ["g1", 16],
+          ]),
+          engine,
+          model: "lab:moe-mla-4b",
+          parallel: 3,
+        },
+      }).ok,
+    );
+    const s = schedulingSource(w.snapshot);
+    const unit = engine === "sglang" ? 1 : 16;
+    for (const prefix of [0, 15, 16, 17, 381]) {
+      const rows = [16004, 8192, 8192, 511, 9000, 6999, 7000, 400].map((length, i) => ({
+        id: "R" + i,
+        arrivalStep: [9, 0, 0, 0, 3, 4, 6, 8][i],
+        inputTokens: length - ((i % 4) + 1),
+        outputTokens: (i % 4) + 1,
+      }));
+      const shared = unit * Math.floor(prefix / unit);
+      const charge = (row: (typeof rows)[number]) =>
+        unit * Math.ceil((row.inputTokens + row.outputTokens) / unit);
+      const pair = compareScheduling(s, rows, prefix);
+      for (const run of [pair.fixed, pair.continuous]) {
+        let active: { id: string; end: number; slots: number }[] = [];
+        const waiting: typeof rows = [];
+        let blocked = 0;
+        let memory = false;
+        for (let t = 0; t <= run.end; t++) {
+          // A new arrival or release revisits the head. Between those events
+          // the last decision remains in force, including a fixed-batch miss.
+          if (rows.some((row) => row.arrivalStep === t) || active.some((row) => row.end === t))
+            memory = false;
+          active = active.filter((a) => a.end > t);
+          waiting.push(...rows.filter((r) => r.arrivalStep === t && charge(r) <= 16003));
+          const slots = () =>
+            active.reduce((total, a) => total + a.slots, 0) -
+            Math.max(0, active.length - 1) * shared;
+          if (run.strategy === "continuous" || !active.length) {
+            while (active.length < 3 && waiting.length) {
+              const head = waiting[0];
+              if (slots() + charge(head) - (active.length ? shared : 0) > 16003) {
+                memory = true;
+                break;
+              }
+              waiting.shift();
+              active.push({ id: head.id, end: t + head.outputTokens, slots: charge(head) });
+            }
+          }
+          if (memory) blocked++;
+          const frame = scheduleAt(run, t);
+          assert.deepEqual(
+            frame.active.map((a) => a.id),
+            active.map((a) => a.id),
+          );
+          assert.deepEqual(
+            frame.waiting.map((a) => a.id),
+            waiting.map((a) => a.id),
+          );
+          assert.equal(frame.bill.slots, slots());
+          const demand = t === run.end ? 0 : 4000000000 + 18432 * slots();
+          assert.deepEqual(
+            cardBills(s, frame.bill)?.map((c) => c.required),
+            [demand, demand],
+          );
+        }
+        assert.equal(memoryStats(s, run).blocked, blocked);
+        assert.deepEqual([waiting.length, active.length], [0, 0]);
+      }
+    }
+  }
 });
 function shardedFixture() {
   const w = createReferenceWorkspace();

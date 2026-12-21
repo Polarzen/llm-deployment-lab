@@ -45,6 +45,7 @@ jobs:
       - run: npm run example:phase24
       - run: npm run example:phase26
       - run: npm run example:phase27
+      - run: npm run example:phase28
 
       - name: Install checksum-verified desktop runtime
         if: runner.os == 'Windows'
@@ -246,6 +247,12 @@ jobs:
         timeout-minutes: 2
         if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
         run: npm run desktop:smoke:gpu-sharding-layout
+      - name: Verify joint admission and sharded scheduling window
+        if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
+        run: npm run desktop:smoke:multi-gpu-scheduling
+      - name: Save v9 and reopen it in an independent production process
+        if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
+        run: npm run desktop:smoke:multi-gpu-scheduling-restart
       - name: Preserve scheduling desktop evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -254,6 +261,9 @@ jobs:
           path: |
             dist/desktop-smoke/phase19-*.json
             dist/desktop-smoke/p19-*.png
+            dist/desktop-smoke/p28-*
+            dist/phase28/
+            docs/PHASE_28_TEST_REPORT.md
             dist/desktop-smoke/phase27-*.json
             dist/desktop-smoke/p27-*.png
             dist/desktop-smoke/phase26-*.json

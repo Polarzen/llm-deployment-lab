@@ -12,7 +12,8 @@ const scheduling = process.argv.includes("--scheduling");
 const repairing = process.argv.includes("--repair-options");
 const workbench = process.argv.includes("--workbench");
 const reproduction = process.argv.includes("--reproduction");
-const sharding = process.argv.includes("--gpu-sharding");
+const multiScheduling=process.argv.includes("--multi-gpu-scheduling");
+const sharding = multiScheduling||process.argv.includes("--gpu-sharding");
 
 async function main() {
   assert.equal(process.platform, "win32");
@@ -260,6 +261,64 @@ async function main() {
       const stop=async()=>{await button("Stop");await status("idle");};
       const run=async value=>{await button("Run");await status(value);return results("本轮逐卡检查与实际新增");};
       const gpuAllocated=()=>js("document.querySelector('#deployment-ledger').dataset.gpuAllocated");
+      if(multiScheduling){
+        const source=path.resolve("dist/phase28/mixed.llmlab");
+        await dialog("打开",source);await status("idle");
+        await button("已保存实验");
+        await wait(()=>js("document.querySelector('[data-testid=schedule-records]')?.innerText.includes('双卡基准')"),"mixed v9");
+        await button("重新读取部署");await button("载入四请求示例");await button("比较调度");
+        const current="[data-testid=scheduling-cards]";
+        const field=async(label,value)=>js("(()=>{const e=document.querySelector('[aria-label="+label+"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"+JSON.stringify(value)+");e.dispatchEvent(new Event('input',{bubbles:true}));})()");
+        const results=[];
+        for(const [prefix,last] of [[384,4],[380,8],[381,4]]){
+          if(prefix!==384){await field("实验公共前缀",String(prefix));await button("比较调度");}
+          await wait(()=>js("document.querySelector('[data-testid=schedule-continuous]')?.dataset.last==='"+last+"'"),"Q02 "+prefix);
+          if(prefix===380)await keyboard("document.querySelector('[data-testid=schedule-continuous] tbody tr:nth-child(2) button')","Space");
+          const actual=await js("[...document.querySelectorAll('[data-testid=scheduling-cards] tr[data-device]')].map(e=>({...e.dataset}))");
+          if(prefix===380)assert.equal(actual[3].trialMargin,"-18432");
+          assert.equal(actual.length,4);
+          assert.equal(Number(actual[1].required),prefix===380?4150994944:prefix===381?4294967296:4294912000);
+          results.push({prefix,last,actual});
+          await shot("batch-"+prefix,current,"p28-");
+        }
+        await button("保存实验");await field("实验名称","双卡批次");await button("收录到工程");
+        await wait(()=>js("document.querySelector('[data-testid=schedule-records]')?.innerText.includes('双卡批次')"),"collected");
+        assert(await js("document.querySelector('[data-testid=scheduling-file-version]').textContent.includes('v9')"));
+        await dialog("保存 / 另存为",file,true);
+        assert.equal(await fs.stat(file).then(()=>true,()=>false),false);
+        await dialog("保存 / 另存为",file);
+        const bytes=await readNativeSave(file,"mixed v9 saved");
+        const saved=JSON.parse(bytes);
+        assert.equal(saved.schemaVersion,9);assert.equal(saved.scheduling.records.length,6);
+        const prior=pid;
+        await cdp("Browser.close").catch(error=>{if(error.message!=="Production DevTools connection closed")throw error;});
+        await wait(()=>{try{process.kill(prior,0);return false;}catch(error){if(error.code==="ESRCH")return true;throw error;}},"first process exited");
+        launch=launchDesktop();pid=undefined;await connect();assert.notEqual(prior,pid);
+        await dialog("打开",file);await status("idle");await button("已保存实验");
+        await wait(()=>js("[...document.querySelectorAll('[data-testid=schedule-records] li')].filter(e=>e.innerText.includes('未复核')).length===6"),"unreviewed");
+        const reviews=[];
+        for(const [name,last] of [["单卡历史",7],["双卡恰满",7],["双卡少一字节",9],["写入后",5],["双卡批次",4]]){
+          await button(name);await button("按原条件复算");
+          await wait(()=>js("document.querySelector('[data-testid=schedule-record-review]')?.innerText.includes('已复核一致')"),name);
+          const pair=await js("[...document.querySelectorAll('[data-testid=schedule-record-review] .schedule-side')].map(e=>Number(e.dataset.last))");
+          assert.equal(pair[1],last);if(name==="单卡历史")assert.equal(pair[0],10);
+          if(name==="写入后")assert(await js("Boolean(document.querySelector('[data-testid=schedule-record-review] [data-device=g1][data-written=\"202752\"]'))"));
+          reviews.push({name,pair});await shot(name,"[data-testid=schedule-record-review]","p28-");
+        }
+        await button("载入到当前场景");await button("取消替换");await button("载入到当前场景");await button("确认载入");await button("比较调度");
+        assert.equal(await gpuAllocated(),"0");
+        assert.equal(await fs.readFile(file,"utf8"),bytes);
+        const invalid=path.join(dir,"invalid-v9.llmlab");
+        const broken=JSON.parse(bytes);
+        broken.scheduling.records[1].record.source.sharding.pools[1].deviceId="gpu";
+        await fs.writeFile(invalid,JSON.stringify(broken));
+        await dialog("打开",invalid);
+        assert(await js("document.querySelector('[data-testid=schedule-records]')?.innerText.includes('双卡批次')"));
+        assert.equal(await fs.readFile(file,"utf8"),bytes);
+        await fs.writeFile(path.join(out,"p28-native.json"),JSON.stringify({prior,pid,results,reviews,cancelledSave:true,invalidProtected:true,size:Buffer.byteLength(bytes),engineeringPaths},null,2));
+        await fs.writeFile(path.join(out,"p28-native.llmlab"),bytes);
+        console.log("Phase 28 native PASS",prior,pid);return;
+      }
       await run("ready");
       const baseline=await gpuAllocated();assert.equal(baseline,"8536870912");await stop();
       await input("context",8192);await button("应用部署");
