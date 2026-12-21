@@ -1,5 +1,23 @@
 # Phase 28 · 验收记录
 
+## 手动拼音与证据索引
+
+[手动输入记录](evidence/phase28/manual-ime-2f92b13.json)对应 `2f92b138ee8fabaeffc579c705a7c262d328fd78`。在 Windows 正常启动的 Electron 保存实验表单，用户用微软拼音输入 shiyan，选中“实验”并按一次 Tab。监听器只观察名称框，没有注入按键、粘贴文字或伪造组合事件。组合开始、更新到 shi'yan 和“实验”、最终 insertCompositionText、Tab 的 isTrusted 均为 true。compositionend 的值是“实验”，isTrusted 为 false，故不声称全部事件可信。焦点移至“随记录保留当前观察点”。控件点击及原生文件对话框由测试自动化操作。v9 文件内名称精确为“实验”，记录右侧 B、g1、t=0。同进程重新打开，按该名称选中记录，复算显示“已复核一致”。独立进程交接和连续键盘操作另见前轮证据。
+
+下表按[任务书](roadmap/PHASE_28_GOAL.zh-CN.md)与[十组算例](PHASE_28_EXPERIMENTS.md)索引到下方逐项矩阵。交叉引用表示有相关证据，各操作的实测范围以原记录为准。
+
+|任务|算例与矩阵|可核查内容|
+|---|---|---|
+|01 来源|Q04、Q08、Q09 · P28-01–05|单卡回归、异常准入、层序、权重与预算，见准入补测|
+|02 共同准入|Q01–Q03 · P28-06–12|整数拆分、逐步 FIFO、边界和并列阻塞，见 [业务数据](evidence/phase28/19dd42f/business.json)及 [测试](../tests/gpu-sharding.test.ts)|
+|03 三类对照|Q05–Q07、Q09 · P28-13–19|工作预算、KV 三时点、命中、页与长轴，见 [窗口数据](evidence/phase28/19dd42f/p28-layout.json)|
+|04 工作台|Q02、Q08 · P28-20–21、28|定位、回焦、账本隔离、四组窗口和手动输入|
+|05 复现|Q10 · P28-22–26|[合成文件](evidence/phase28/19dd42f/samples)、按卡抵消、预检与历史复算|
+|06 回归|Q01–Q10 · P28-01、26–27|[332 项测试与 24 个示例](evidence/phase28/checks-c8a569f.txt)、[桌面退出码](evidence/phase28/19dd42f/desktop.txt)|
+|07 交付|Q10 · P28-28–30|手动输入、[独立进程重启](evidence/phase28/19dd42f/p28-native.json)、[草稿 PR #33](https://github.com/Polarzen/llm-deployment-lab/pull/33)|
+
+证据限制：P28-09 的 S=381 恰满有原生记录，G1 增加 1 B 再改施于 G0 的完整切换仅核实到工作区。P28-25 的改稿失效有窗口记录，不能由此推断所有目标修订变更均已实窗复测。P28-30 的 Ubuntu 公共检查、Windows 完整桌面与调度专项在 2f92b13 均通过，证据提交后的检查和工件需按新 SHA 核对。
+
 ## 准入补测
 
 提交 `c8a569f573b16b234b7c2e98abbbd9cb711b42ae` 的 [Windows 窗口记录](evidence/phase28/admission-c8a569f.json)和[回归退出码](evidence/phase28/checks-c8a569f.txt)分别保存。执行 `$env:P28_SHA=git rev-parse HEAD` 和 `npm.cmd run desktop:smoke:admission`。测试构建仅替换初始参考工作区工厂，通过工作区动作准备输入，加载完整工作台渲染器。Electron 窗口可见且禁止聚焦，脚本点击控件。不使用系统按键，不计入正常入口键盘、拼音或独立重启。
@@ -8,7 +26,7 @@
 - SGLang 自身不允许应用 31/32 层。工作区测试确认错误配置被拒，旧的 32 层设置保留。残留分配通过 ALLOCATE 构造，调度拒绝后由 RELEASE 释放才能恢复。空闲时 Stop 不释放残留，提示已改为打开无残留工程或加载参考实验。
 - 本轮重新执行类型检查、Biome、332 项测试、桌面构建和 24 个示例。相对 19dd42f，产品变更仅在调度来源的拒绝原因。此前的布局、正常入口和重启结果保留原 SHA。完整桌面、调度专项及 Ubuntu 公共作业仍需在最终候选运行，不能用本地补测替代。
 
-## 前轮复验
+## 19dd42f 复验（历史记录）
 
 本轮测试提交为 `19dd42f45077191c97b9834164e49f7ba9924434`。旧证据保留原版本。详见[公共检查和 24 个示例](evidence/phase28/19dd42f/checks.txt)、[业务结果](evidence/phase28/19dd42f/business.json)、[窗口记录](evidence/phase28/19dd42f/p28-layout.json)和[正常入口键盘记录](evidence/phase28/19dd42f/p28-keyboard-60440.json)。
 
@@ -68,9 +86,9 @@
 |P28-25|旧 E03 与分片场景通过载入预检、取消和确认。历史与当前值单列，确认后才替换输入。|
 |P28-26|8 条与 9 条、UTF-8 1 MiB 与多 1 B、错误版本、重复卡、错层数和无效观察点均有断言。|
 |P28-27|普通基础 v9 绑定 v4 计划返回 ready、ready、failed 和 v4 报告，分片基础拒绝。相邻能力见桌面回归。|
-|P28-28|四卡长名称窗口测试采用 Electron 强制 100% 设备比例。自动输入不代表实体键盘或真实中文输入法。|
+|P28-28|四卡长名称窗口测试采用 Electron 强制 100% 设备比例。数字键盘路径与人工拼音分轮验证，见顶部记录。|
 |P28-29|独立进程先查 idle、未复核，再按原条件复算并载入当前场景。|
-|P28-30|文档、生成器和工作流已接入。远端草稿 PR、最终提交的 Ubuntu / Windows 作业与工件待根任务核查。|
+|P28-30|文档、生成器和工作流已接入。已开草稿 PR #33，最终提交作业与工件待核查。|
 
 ## 失败和复测
 
