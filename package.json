@@ -74,6 +74,7 @@
     "desktop:smoke:workbench-restart": "electron desktop/workbench-layout-smoke.cjs --workbench-restart",
     "desktop:smoke:workbench-production": "node desktop/prefix-production-smoke.cjs --workbench",
     "desktop:smoke:gpu-sharding-production": "node desktop/prefix-production-smoke.cjs --gpu-sharding",
+    "desktop:smoke:admission": "npm run example:phase28 && node desktop/p28-admission.cjs && electron desktop/p28-admission.cjs",
     "desktop:smoke:multi-gpu-scheduling": "npm run example:phase28 && electron desktop/multi-gpu-scheduling-smoke.cjs --force-device-scale-factor=1",
     "desktop:smoke:multi-gpu-scheduling-restart": "npm run desktop:smoke:multi-gpu-scheduling-production",
     "desktop:smoke:multi-gpu-scheduling-production": "npm run example:phase28 && node desktop/prefix-production-smoke.cjs --multi-gpu-scheduling",
