@@ -376,12 +376,23 @@ export function needsExperimentV8(project: Experiment, includeTrace?: boolean) {
   );
 }
 
+/** The file envelope is independent of the deployment schema used by sweep plans. */
+export function experimentEnvelope(
+  project: Experiment,
+  includeTrace?: boolean,
+): 7 | 8 | 9 | undefined {
+  if (project.schedulingRecords?.some((r) => r.source.sharding)) return 9;
+  if (needsExperimentV8(project, includeTrace)) return 8;
+  return project.schedulingRecords?.length ? 7 : undefined;
+}
+
 export function encodeExperiment(project: Experiment, includeTrace?: boolean): string {
   const a = scenarioInput(project, project.a, includeTrace);
   const b = project.b ? scenarioInput(project, project.b, includeTrace) : undefined;
   const schemaVersion = projectWriteSchema(project, includeTrace);
   const sharded = needsExperimentV8(project, includeTrace);
-  const multi = project.schedulingRecords?.some((r) => r.source.sharding);
+  const envelope = experimentEnvelope(project, includeTrace);
+  const multi = envelope === 9;
   const scheduling = multi
     ? {
         version: 2,
@@ -395,7 +406,7 @@ export function encodeExperiment(project: Experiment, includeTrace?: boolean): s
       : undefined;
   const text = JSON.stringify(
     {
-      schemaVersion: multi ? 9 : sharded ? 8 : scheduling ? 7 : schemaVersion,
+      schemaVersion: envelope ?? schemaVersion,
       ...(scheduling
         ? {
             ...(multi

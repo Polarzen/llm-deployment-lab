@@ -87,7 +87,12 @@ export function memoryStats(
 ) {
   let blocked = 0;
   const cards = source.cards?.map((c) => ({ deviceId: c.deviceId, blocked: 0 })) ?? [];
-  const intervals = [];
+  const intervals: {
+    start: number;
+    end: number;
+    id: string;
+    trial: NonNullable<ReturnType<typeof cardBills>>;
+  }[] = [];
   for (const [i, b] of run.boundaries.entries()) {
     const head = b.waiting[0];
     if (head?.reason !== "memory" || !head.attempt) continue;
@@ -95,7 +100,15 @@ export function memoryStats(
     blocked += end - b.step;
     const trial = cardBills(source, head.attempt) ?? [];
     for (const [j, c] of trial.entries()) if (c.remaining < 0) cards[j].blocked += end - b.step;
-    intervals.push({ start: b.step, end, id: head.id, trial });
+    const previous = intervals.at(-1);
+    if (
+      previous &&
+      previous.id === head.id &&
+      previous.end === b.step &&
+      trial.every((c, i) => c.required === previous.trial[i].required)
+    )
+      previous.end = end;
+    else intervals.push({ start: b.step, end, id: head.id, trial });
   }
   return { blocked, cards, intervals };
 }
@@ -159,6 +172,7 @@ export function schedulingCalculator(
     const cache = safe(slots * BigInt(unit), "KV bytes");
     const weights = resident ? source.weights : 0;
     const required = safe(BigInt(weights) + BigInt(cache), "required bytes");
+    const charges = cardBills(source, { weights, slots: Number(slots) });
     return {
       logical: safe(logical, "logical Tokens"),
       independent: safe(independent, "independent slots"),
@@ -170,13 +184,7 @@ export function schedulingCalculator(
       weights,
       cache,
       required,
-      remaining: source.cards
-        ? Math.min(
-            ...source.cards.map(
-              (c) => c.availableBytes - (resident ? c.weightBytes : 0) - Number(slots) * c.perSlot,
-            ),
-          )
-        : source.budget - required,
+      remaining: charges ? Math.min(...charges.map((c) => c.remaining)) : source.budget - required,
     };
   };
 }

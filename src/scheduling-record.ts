@@ -292,8 +292,12 @@ function ruleEvidence(
     (v, p) => {
       const pools = facts.sharding?.pools;
       if (!pools || !Array.isArray(v) || v.length !== pools.length) return fail(p);
-      for (const [i, pool] of pools.entries())
-        shape({ ...fields, deviceId: eq(pool.deviceId) })(v[i], p + "[" + i + "]");
+      for (const [i, pool] of pools.entries()) {
+        const path = p + "[" + i + "]";
+        shape({ ...fields, deviceId: eq(pool.deviceId) })(v[i], path);
+        const peak = object(v[i], path).peak;
+        if (peak) eq(pool.deviceId)(object(peak, path).deviceId, path + ".peak.deviceId");
+      }
     };
   const costs = {
     weights: bytes,

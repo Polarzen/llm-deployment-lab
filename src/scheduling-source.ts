@@ -326,7 +326,12 @@ export function readSchedulingFacts(value: unknown): SchedulingFacts {
         ["deviceId", "layers", "name", "capacityBytes", "reservedBytes", "otherBytes"],
         "source.pool",
       );
-      if (typeof p.name !== "string" || !p.name.trim() || p.name.length > 256)
+      if (
+        typeof p.name !== "string" ||
+        !p.name.trim() ||
+        p.name.length > 120 ||
+        /[\p{Cc}\p{Cf}]/u.test(p.name)
+      )
         throw new Error("Invalid GPU name");
       const pool = readPool(
         {

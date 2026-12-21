@@ -74,26 +74,32 @@ function shardEvidence(
   point: SchedulingCheckpoint | null,
   coverage?: { reserved: number; written: number; touched: number },
 ) {
-  if (!source.cards) return null;
+  const pools = source.cards;
+  if (!pools) return null;
   const { blocked, cards, intervals } = memoryStats(source, run);
   const peak = run.summary.peak;
+  const peakCards = peak ? cardBills(source, peak.bill) : undefined;
   const frame = point
-    ? "allocations" in run.boundaries[0]
-      ? prefillAt(run as PrefillRun, point.step)
-      : scheduleAt(run as Schedule, point.step)
+    ? "budget" in run
+      ? prefillAt(run, point.step)
+      : scheduleAt(run, point.step)
     : null;
-  const trial = frame?.waiting.find((w) => w.id === point?.requestId)?.attempt;
+  const row = run.requests.find((r) => r.id === point?.requestId);
+  const trial =
+    point && row?.kind === "rejected" && row.arrivalStep <= point.step
+      ? row.attempt
+      : frame?.waiting.find((w) => w.id === point?.requestId)?.attempt;
   return {
     blocked,
     first: intervals[0] ?? null,
     cards: cards.map((c, i) => {
-      const s = source.cards![i];
+      const s = pools[i];
       return {
         ...c,
         perSlot: s.perSlot,
         budget: s.availableBytes,
         maxSlots: s.maxSlots,
-        peak: peak ? { step: peak.step, ...cardBills(source, peak.bill)![i] } : null,
+        peak: peak ? { step: peak.step, ...peakCards?.[i] } : null,
       };
     }),
     rejected: run.requests.flatMap((r) =>

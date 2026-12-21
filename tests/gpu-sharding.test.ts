@@ -475,8 +475,12 @@ test("Q01/Q02 heterogeneous joint admission", () => {
     a: { workspace: w, positions: new Map() },
     schedulingRecords: [record],
   };
+  assert(act({ type: "RUN_SIMULATION" }).ok);
+  assert.throws(() => schedulingSource(w.snapshot), /idle/);
+  assert(act({ type: "STOP_SIMULATION" }).ok);
   for (const include of [false, true]) {
     const encoded = encodeExperiment(project, include);
+    assert.equal(JSON.parse(encoded).a.trace?.versions.schemaVersion, include ? 6 : undefined);
     const restored = decodeExperiment(encoded);
     assert.equal(restored.fileSchema, 9);
     assert.equal(reproduceSchedulingRecord(restored.schedulingRecords![0]).difference, null);
@@ -491,6 +495,64 @@ test("Q01/Q02 heterogeneous joint admission", () => {
     assert.match(diff?.path ?? "", /gpu.*required/);
     item.checkpoint.deviceId = "missing";
     assert.throws(() => decodeExperiment(JSON.stringify(changed)));
+  }
+  const contents = encodeExperiment(project, false);
+  const padded = contents + " ".repeat(1048576 - Buffer.byteLength(contents));
+  assert.equal(decodeExperiment(padded).fileSchema, 9);
+  assert.throws(() => decodeExperiment(padded + " "));
+  const eight = Array.from({ length: 8 }, (_, i) => ({
+    ...record,
+    id: "rec" + i,
+    name: "双卡" + i,
+  }));
+  assert.equal(
+    decodeExperiment(encodeExperiment({ ...project, schedulingRecords: eight })).schedulingRecords
+      ?.length,
+    8,
+  );
+  assert.throws(() => encodeExperiment({ ...project, schedulingRecords: [...eight, record] }));
+  for (const change of [
+    "kind",
+    "duplicate",
+    "sum",
+    "version",
+    "base",
+    "reference",
+    "rule",
+    "old",
+  ]) {
+    const data = JSON.parse(contents);
+    const entry = data.scheduling.records[0],
+      pools = entry.record.source.sharding.pools;
+    switch (change) {
+      case "kind":
+        entry.kind = "single";
+        break;
+      case "duplicate":
+        pools[1].deviceId = pools[0].deviceId;
+        break;
+      case "sum":
+        pools[1].layers++;
+        break;
+      case "version":
+        data.scheduling.version = 3;
+        break;
+      case "base":
+        data.baseSchemaVersion = 7;
+        break;
+      case "reference":
+        entry.record.expected.shards.right.cards[0].peak.deviceId = "g1";
+        break;
+      case "rule":
+        entry.record.rules.admission = "unknown";
+        break;
+      case "old":
+        data.schemaVersion = 8;
+        delete data.baseSchemaVersion;
+        data.scheduling = { version: 1, records: [entry.record] };
+        break;
+    }
+    assert.throws(() => decodeExperiment(JSON.stringify(data)), change);
   }
   const triple = { ...source, parallel: 3 };
   for (const [t, a, b] of [
@@ -511,6 +573,102 @@ test("Q01/Q02 heterogeneous joint admission", () => {
       );
     }
   }
+});
+test("Q08/Q09: independent pool deductions, ignored unselected fault, owner isolation and joint blocking", () => {
+  const { w, act, settings, add } = shardedFixture();
+  add("g1", 4 * GiB);
+  add("g2", 4 * GiB);
+  assert(act({ type: "INSTALL_VIRTUAL_SOFTWARE", target: "os", software: "sglang" }).ok);
+  assert(
+    act({
+      type: "CREATE_DEVICE",
+      device: { id: "foreign", kind: "engine", name: "Foreign", enabled: true },
+    }).ok,
+  );
+  assert(act({ type: "UPDATE_DEVICE", target: "g1", patch: { reservedBytes: 100 } }).ok);
+  assert(
+    act({
+      type: "ALLOCATE",
+      allocations: [
+        {
+          id: "foreign-kv",
+          deviceId: "g1",
+          ownerId: "foreign",
+          kind: "KV_CACHE",
+          requestedBytes: 23,
+          method: "analytical",
+        },
+      ],
+    }).ok,
+  );
+  assert(
+    act({
+      type: "CONFIGURE_DEPLOYMENT",
+      settings: {
+        ...settings(8192, [
+          ["gpu", 16],
+          ["g1", 16],
+        ]),
+        engine: "sglang",
+        model: "lab:moe-mla-4b",
+        sharedPrefixTokens: 384,
+        parallel: 2,
+      },
+    }).ok,
+  );
+  assert(
+    act({
+      type: "PUT_FAULT",
+      fault: { kind: "gpu-unavailable", id: "off", duration: "run", target: "g2", enabled: true },
+    }).ok,
+  );
+  assert(
+    act({
+      type: "PUT_FAULT",
+      fault: {
+        kind: "vram-pressure",
+        id: "pressure",
+        duration: "run",
+        target: "g1",
+        bytes: 294745989,
+        enabled: true,
+      },
+    }).ok,
+  );
+  const before = structuredClone(w.snapshot);
+  const s = schedulingSource(w.snapshot);
+  assert.equal(s.cards?.[1].availableBytes, 4000221184);
+  assert.deepEqual(
+    s.faults.map((f) => f.id),
+    ["pressure"],
+  );
+  const input = { view: "reuse" as const, rows: [...prefixReuseReference], prefix: 4, budget: 4 };
+  const record = createSchedulingRecord(
+    { id: "q9", name: "扣减", createdAt: "2026-12-20T00:00:00.000Z", scene: "A" },
+    captureSchedulingFacts(w.snapshot),
+    input,
+    null,
+  );
+  const replay = reproduceSchedulingRecord(record);
+  assert.equal(replay.difference, null);
+  assert("chunked" in replay.run);
+  assert.equal(replay.run.chunked.end, 7);
+  assert.deepEqual(w.snapshot, before);
+  assert(
+    act({
+      type: "PUT_FAULT",
+      fault: {
+        kind: "gpu-unavailable",
+        id: "selected",
+        duration: "run",
+        target: "g1",
+        enabled: true,
+      },
+    }).ok,
+  );
+  assert.throws(() => schedulingSource(w.snapshot), /g1/);
+  assert.equal(reproduceSchedulingRecord(record).difference, null);
+  assert.equal(w.snapshot.allocations.find((a) => a.ownerId === "foreign")?.allocatedBytes, 23);
 });
 function shardedFixture() {
   const w = createReferenceWorkspace();
