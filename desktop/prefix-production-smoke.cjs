@@ -320,6 +320,41 @@ async function main() {
         await dialog("打开",invalid);
         assert(await js("document.querySelector('[data-testid=schedule-records]')?.innerText.includes('双卡批次')"));
         assert.equal(await fs.readFile(file,"utf8"),bytes);
+        // The second desktop must save a new record without overwriting its input.
+        const rerunName="交接复跑";
+        const pair=await js("[...document.querySelectorAll('.schedule-side')].filter(e=>!e.closest('[data-testid=schedule-record-review]')).map(e=>Number(e.dataset.last))");
+        assert.deepEqual(pair,[6,4]);
+        await js("[...document.querySelectorAll('[data-testid=schedule-continuous] tbody tr:nth-child(2) button')].find(e=>!e.closest('[data-testid=schedule-record-review]')).click()");
+        await js("[...document.querySelectorAll('[data-testid=scheduling-cards] > button:nth-of-type(2)')].find(e=>!e.closest('[data-testid=schedule-record-review]')).click()");
+        await button("保存实验");await field("实验名称",rerunName);await button("收录到工程");
+        await wait(()=>js("document.querySelector('[data-testid=schedule-records]').innerText.includes('交接复跑')"),"second collection");
+        const copy=path.join(dir,"rerun.llmlab");
+        await dialog("保存 / 另存为",copy);
+        const copyBytes=await readNativeSave(copy,"second native save");
+        const reread=JSON.parse(copyBytes);
+        assert.equal(reread.schemaVersion,9);
+        assert.deepEqual(reread.a,saved.a);
+        assert.equal(reread.scheduling.records.length,7);
+        assert.deepEqual(reread.scheduling.records.slice(0,6),saved.scheduling.records);
+        const row=reread.scheduling.records.at(-1).record;
+        const original=saved.scheduling.records.at(-1).record;
+        assert.equal(row.name,rerunName);
+        assert.deepEqual(row.checkpoint,{deviceId:"g1",side:"right",requestId:"B",step:0});
+        for(const key of ["source","input","expected"])assert.deepEqual(row[key],original[key]);
+        assert.equal(await fs.readFile(file,"utf8"),bytes);
+        await dialog("打开",copy);await status("idle");await button("已保存实验");
+        await button(rerunName);await button("按原条件复算");
+        await wait(()=>js("document.querySelector('[data-testid=schedule-record-review]')?.innerText.includes('已复核一致')"),"second save replay");
+        const replay=await js("[...document.querySelectorAll('[data-testid=schedule-record-review] .schedule-side')].map(e=>Number(e.dataset.last))");
+        assert.deepEqual(replay,pair);
+        assert.equal(await gpuAllocated(),"0");
+        const digest=s=>require("node:crypto").createHash("sha256").update(s).digest("hex");
+        await fs.writeFile(path.join(out,"p28-handoff.json"),JSON.stringify({
+          sha:process.env.P28_SHA||process.env.GITHUB_SHA,prior,pid,firstExited:true,unreviewed:6,reviews,
+          originalSha256:digest(bytes),nativeCopySha256:digest(copyBytes),originalUnchanged:true,
+          schema:reread.schemaVersion,count:7,name:row.name,checkpoint:row.checkpoint,pair,replay,
+          sceneAndPreviousRecordsUnchanged:true,sourceInputExpectedEqual:true,idle:true,gpuAllocated:0
+        },null,2));
         await fs.writeFile(path.join(out,"p28-native.json"),JSON.stringify({prior,pid,results,reviews,cancelledSave:true,invalidProtected:true,size:Buffer.byteLength(bytes),engineeringPaths},null,2));
         await fs.writeFile(path.join(out,"p28-native.llmlab"),bytes);
         console.log("Phase 28 native PASS",prior,pid);return;

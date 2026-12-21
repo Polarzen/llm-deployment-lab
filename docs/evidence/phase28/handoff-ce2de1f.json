@@ -1,0 +1,68 @@
+{
+  "sha": "ce2de1f492ed93528477ff002b4304505249a100",
+  "prior": 33496,
+  "pid": 51292,
+  "firstExited": true,
+  "unreviewed": 6,
+  "reviews": [
+    {
+      "name": "单卡历史",
+      "pair": [
+        10,
+        7
+      ]
+    },
+    {
+      "name": "双卡恰满",
+      "pair": [
+        10,
+        7
+      ]
+    },
+    {
+      "name": "双卡少一字节",
+      "pair": [
+        11,
+        9
+      ]
+    },
+    {
+      "name": "写入后",
+      "pair": [
+        7,
+        5
+      ]
+    },
+    {
+      "name": "双卡批次",
+      "pair": [
+        6,
+        4
+      ]
+    }
+  ],
+  "originalSha256": "c2bda4d22e2d18276e7c65a097a1b1842ec8a736b1242bc663c064cdcfb84e0f",
+  "nativeCopySha256": "c7fda4441b342675ed04765fecd386652d6493e818b7e7025f975a719ea28ae5",
+  "originalUnchanged": true,
+  "schema": 9,
+  "count": 7,
+  "name": "交接复跑",
+  "checkpoint": {
+    "deviceId": "g1",
+    "side": "right",
+    "requestId": "B",
+    "step": 0
+  },
+  "pair": [
+    6,
+    4
+  ],
+  "replay": [
+    6,
+    4
+  ],
+  "sceneAndPreviousRecordsUnchanged": true,
+  "sourceInputExpectedEqual": true,
+  "idle": true,
+  "gpuAllocated": 0
+}
