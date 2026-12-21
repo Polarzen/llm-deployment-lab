@@ -1,0 +1,571 @@
+{
+  "sha": "46a73b24c56852d4e191474541ae37c4d729b399",
+  "node": "v24.16.0",
+  "npm": "11.13.0",
+  "electron": "45.7.0",
+  "windows": "10.0.26300.0",
+  "lockSha256": "F85571F298770E6AF6E593983C047272CAFE43BDB04CDFBB2E4A56EE9A173B18",
+  "originalMultiGpuError": "当前调度仿真只支持一张已选 GPU；仍可按原条件复算旧记录。",
+  "tests": [
+    "✔ P27-15 M08: modern framework physical slots, MLA components and no MoE discount (5.3194ms)",
+    "✔ P27-25/26 M10: immutable legacy E03 inside v8; scheduling follows explicit single-card ID (12.0461ms)",
+    "ℹ pass 13"
+  ],
+  "phase19": {
+    "rule": "batch-scheduling-v1",
+    "fixed": {
+      "completed": 4,
+      "rejected": 0,
+      "output": 8,
+      "last": 6,
+      "totalWait": 5,
+      "averageWait": 1.25,
+      "maxWait": 3,
+      "peak": {
+        "step": 0,
+        "bill": {
+          "logical": 16384,
+          "independent": 16384,
+          "shared": 384,
+          "private": 15616,
+          "slots": 16000,
+          "padding": 0,
+          "saved": 384,
+          "weights": 8000000000,
+          "cache": 589824000,
+          "required": 8589824000,
+          "remaining": 110592
+        }
+      }
+    },
+    "continuous": {
+      "completed": 4,
+      "rejected": 0,
+      "output": 8,
+      "last": 4,
+      "totalWait": 0,
+      "averageWait": 0,
+      "maxWait": 0,
+      "peak": {
+        "step": 0,
+        "bill": {
+          "logical": 16384,
+          "independent": 16384,
+          "shared": 384,
+          "private": 15616,
+          "slots": 16000,
+          "padding": 0,
+          "saved": 384,
+          "weights": 8000000000,
+          "cache": 589824000,
+          "required": 8589824000,
+          "remaining": 110592
+        }
+      }
+    },
+    "difference": {
+      "last": -2,
+      "totalWait": -5,
+      "peak": 0
+    }
+  },
+  "phase20": {
+    "rule": "prefill-budget-v1",
+    "reference": {
+      "whole": {
+        "completed": 3,
+        "rejected": 0,
+        "input": 9,
+        "decode": 5,
+        "output": 8,
+        "unused": 14,
+        "totalQueue": 9,
+        "firstTotal": 12,
+        "averageFirst": 4,
+        "maxFirst": 6,
+        "last": 7,
+        "peak": {
+          "step": 0,
+          "bill": {
+            "logical": 9,
+            "independent": 9,
+            "shared": 0,
+            "private": 9,
+            "slots": 9,
+            "padding": 0,
+            "saved": 0,
+            "weights": 8000000000,
+            "cache": 331776,
+            "required": 8000331776,
+            "remaining": 589602816
+          }
+        }
+      },
+      "chunked": {
+        "completed": 3,
+        "rejected": 0,
+        "input": 9,
+        "decode": 5,
+        "output": 8,
+        "unused": 6,
+        "totalQueue": 1,
+        "firstTotal": 5,
+        "averageFirst": 1.6666666666666667,
+        "maxFirst": 2,
+        "last": 5,
+        "peak": {
+          "step": 2,
+          "bill": {
+            "logical": 17,
+            "independent": 17,
+            "shared": 0,
+            "private": 17,
+            "slots": 17,
+            "padding": 0,
+            "saved": 0,
+            "weights": 8000000000,
+            "cache": 626688,
+            "required": 8000626688,
+            "remaining": 589307904
+          }
+        }
+      }
+    },
+    "five": [
+      5,
+      5
+    ],
+    "three": {
+      "rows": [
+        {
+          "id": "A",
+          "needed": 4
+        },
+        {
+          "id": "B",
+          "needed": 4
+        }
+      ],
+      "minimum": 4
+    }
+  },
+  "phase21": {
+    "whole": {
+      "reserved": {
+        "slots": 9,
+        "bytes": 331776,
+        "interval": 0,
+        "boundary": 0
+      },
+      "written": {
+        "slots": 8,
+        "bytes": 294912,
+        "interval": 4,
+        "boundary": 5
+      },
+      "touched": {
+        "slots": 8,
+        "bytes": 294912,
+        "interval": 4,
+        "boundary": 5
+      }
+    },
+    "chunked": {
+      "reserved": {
+        "slots": 17,
+        "bytes": 626688,
+        "interval": 2,
+        "boundary": 2
+      },
+      "written": {
+        "slots": 12,
+        "bytes": 442368,
+        "interval": 3,
+        "boundary": 4
+      },
+      "touched": {
+        "slots": 12,
+        "bytes": 442368,
+        "interval": 3,
+        "boundary": 4
+      }
+    },
+    "pages": {
+      "reserved": {
+        "slots": 32,
+        "bytes": 1179648,
+        "interval": 0,
+        "boundary": 0
+      },
+      "written": {
+        "slots": 18,
+        "bytes": 663552,
+        "interval": 2,
+        "boundary": 3
+      },
+      "touched": {
+        "slots": 32,
+        "bytes": 1179648,
+        "interval": 1,
+        "boundary": 2
+      }
+    },
+    "sharedFirst": 17,
+    "criticalBytes": -73728,
+    "long": {
+      "reserved": {
+        "slots": 8703,
+        "bytes": 320827392,
+        "interval": 4096,
+        "boundary": 4096
+      },
+      "written": {
+        "slots": 8702,
+        "bytes": 320790528,
+        "interval": 12797,
+        "boundary": 12798
+      },
+      "touched": {
+        "slots": 8702,
+        "bytes": 320790528,
+        "interval": 12797,
+        "boundary": 12798
+      }
+    }
+  },
+  "phase22": {
+    "cold": {
+      "end": 10,
+      "input": 18
+    },
+    "reuse": {
+      "end": 7,
+      "input": 10,
+      "lookups": {
+        "A": {
+          "step": 0,
+          "hit": 0,
+          "work": 6,
+          "reason": "cold",
+          "source": null
+        },
+        "B": {
+          "step": 5,
+          "hit": 4,
+          "work": 2,
+          "reason": "hit",
+          "source": {
+            "id": "A",
+            "step": 2
+          }
+        },
+        "C": {
+          "step": 5,
+          "hit": 4,
+          "work": 2,
+          "reason": "hit",
+          "source": {
+            "id": "A",
+            "step": 2
+          }
+        }
+      }
+    },
+    "pages": [
+      [
+        0,
+        9,
+        0
+      ],
+      [
+        16,
+        7,
+        589824
+      ],
+      [
+        16,
+        7,
+        589824
+      ]
+    ],
+    "criticalMissingBytes": 1,
+    "long": {
+      "cold": 282560,
+      "warm": 155584
+    }
+  },
+  "phase26": {
+    "fileSchema": 7,
+    "base": 6,
+    "pairs": [
+      [
+        6,
+        4
+      ],
+      [
+        7,
+        5
+      ],
+      [
+        10,
+        7
+      ]
+    ],
+    "exact": 7,
+    "minus": 9
+  },
+  "phase27": {
+    "mode": "Simulation",
+    "rule": "layer-shard-v1",
+    "case": "M02",
+    "failure": [
+      {
+        "deviceId": "gpu",
+        "name": "gpu",
+        "layers": 16,
+        "capacityBytes": 8589934592,
+        "reservedBytes": 0,
+        "otherBytes": 0,
+        "firstLayer": 1,
+        "lastLayer": 16,
+        "weightBytes": 4000000000,
+        "kvBytes": 536870912,
+        "requiredBytes": 4536870912,
+        "pressureBytes": "0",
+        "faultIds": [],
+        "kBytes": 268435456,
+        "vBytes": 268435456,
+        "latentBytes": null,
+        "ropeKeyBytes": null,
+        "availableBytes": 8589934592,
+        "marginBytes": 4053063680,
+        "fits": true,
+        "unavailable": false,
+        "addedBytes": 0
+      },
+      {
+        "deviceId": "second-gpu",
+        "name": "gpu",
+        "layers": 16,
+        "capacityBytes": 4294967296,
+        "reservedBytes": 0,
+        "otherBytes": 0,
+        "firstLayer": 17,
+        "lastLayer": 32,
+        "weightBytes": 4000000000,
+        "kvBytes": 536870912,
+        "requiredBytes": 4536870912,
+        "pressureBytes": "0",
+        "faultIds": [],
+        "kBytes": 268435456,
+        "vBytes": 268435456,
+        "latentBytes": null,
+        "ropeKeyBytes": null,
+        "availableBytes": 4294967296,
+        "marginBytes": -241903616,
+        "fits": false,
+        "unavailable": false,
+        "addedBytes": 0
+      }
+    ],
+    "success": [
+      {
+        "deviceId": "gpu",
+        "name": "gpu",
+        "layers": 17,
+        "capacityBytes": 8589934592,
+        "reservedBytes": 0,
+        "otherBytes": 0,
+        "firstLayer": 1,
+        "lastLayer": 17,
+        "weightBytes": 4250000000,
+        "kvBytes": 570425344,
+        "requiredBytes": 4820425344,
+        "pressureBytes": "0",
+        "faultIds": [],
+        "kBytes": 285212672,
+        "vBytes": 285212672,
+        "latentBytes": null,
+        "ropeKeyBytes": null,
+        "availableBytes": 8589934592,
+        "marginBytes": 3769509248,
+        "fits": true,
+        "unavailable": false,
+        "addedBytes": 4820425344
+      },
+      {
+        "deviceId": "second-gpu",
+        "name": "gpu",
+        "layers": 15,
+        "capacityBytes": 4294967296,
+        "reservedBytes": 0,
+        "otherBytes": 0,
+        "firstLayer": 18,
+        "lastLayer": 32,
+        "weightBytes": 3750000000,
+        "kvBytes": 503316480,
+        "requiredBytes": 4253316480,
+        "pressureBytes": "0",
+        "faultIds": [],
+        "kBytes": 251658240,
+        "vBytes": 251658240,
+        "latentBytes": null,
+        "ropeKeyBytes": null,
+        "availableBytes": 4294967296,
+        "marginBytes": 41650816,
+        "fits": true,
+        "unavailable": false,
+        "addedBytes": 4253316480
+      }
+    ],
+    "released": true,
+    "contextBound": {
+      "status": "bounded",
+      "max": {
+        "context": 8869,
+        "weightBytes": 8000000000,
+        "kvBytes": 1162477568,
+        "capacity": {
+          "gpu": {
+            "requiredBytes": 9162477568,
+            "availableBytes": 12884901888,
+            "fits": true
+          },
+          "gpuShards": [
+            {
+              "deviceId": "gpu",
+              "name": "gpu",
+              "layers": 17,
+              "capacityBytes": 8589934592,
+              "reservedBytes": 0,
+              "otherBytes": 0,
+              "firstLayer": 1,
+              "lastLayer": 17,
+              "weightBytes": 4250000000,
+              "kvBytes": 617566208,
+              "requiredBytes": 4867566208,
+              "pressureBytes": "0",
+              "faultIds": [],
+              "kBytes": 308783104,
+              "vBytes": 308783104,
+              "latentBytes": null,
+              "ropeKeyBytes": null,
+              "availableBytes": 8589934592,
+              "marginBytes": 3722368384,
+              "fits": true,
+              "unavailable": false
+            },
+            {
+              "deviceId": "second-gpu",
+              "name": "gpu",
+              "layers": 15,
+              "capacityBytes": 4294967296,
+              "reservedBytes": 0,
+              "otherBytes": 0,
+              "firstLayer": 18,
+              "lastLayer": 32,
+              "weightBytes": 3750000000,
+              "kvBytes": 544911360,
+              "requiredBytes": 4294911360,
+              "pressureBytes": "0",
+              "faultIds": [],
+              "kBytes": 272455680,
+              "vBytes": 272455680,
+              "latentBytes": null,
+              "ropeKeyBytes": null,
+              "availableBytes": 4294967296,
+              "marginBytes": 55936,
+              "fits": true,
+              "unavailable": false
+            }
+          ],
+          "ram": {
+            "requiredBytes": 0,
+            "availableBytes": 17179869184,
+            "fits": true
+          }
+        },
+        "limitingPools": []
+      },
+      "next": {
+        "context": 8870,
+        "weightBytes": 8000000000,
+        "kvBytes": 1162608640,
+        "capacity": {
+          "gpu": {
+            "requiredBytes": 9162608640,
+            "availableBytes": 12884901888,
+            "fits": false
+          },
+          "gpuShards": [
+            {
+              "deviceId": "gpu",
+              "name": "gpu",
+              "layers": 17,
+              "capacityBytes": 8589934592,
+              "reservedBytes": 0,
+              "otherBytes": 0,
+              "firstLayer": 1,
+              "lastLayer": 17,
+              "weightBytes": 4250000000,
+              "kvBytes": 617635840,
+              "requiredBytes": 4867635840,
+              "pressureBytes": "0",
+              "faultIds": [],
+              "kBytes": 308817920,
+              "vBytes": 308817920,
+              "latentBytes": null,
+              "ropeKeyBytes": null,
+              "availableBytes": 8589934592,
+              "marginBytes": 3722298752,
+              "fits": true,
+              "unavailable": false
+            },
+            {
+              "deviceId": "second-gpu",
+              "name": "gpu",
+              "layers": 15,
+              "capacityBytes": 4294967296,
+              "reservedBytes": 0,
+              "otherBytes": 0,
+              "firstLayer": 18,
+              "lastLayer": 32,
+              "weightBytes": 3750000000,
+              "kvBytes": 544972800,
+              "requiredBytes": 4294972800,
+              "pressureBytes": "0",
+              "faultIds": [],
+              "kBytes": 272486400,
+              "vBytes": 272486400,
+              "latentBytes": null,
+              "ropeKeyBytes": null,
+              "availableBytes": 4294967296,
+              "marginBytes": -5504,
+              "fits": false,
+              "unavailable": false
+            }
+          ],
+          "ram": {
+            "requiredBytes": 0,
+            "availableBytes": 17179869184,
+            "fits": true
+          }
+        },
+        "limitingPools": [
+          "gpu"
+        ]
+      },
+      "limitedBy": [
+        "gpu"
+      ],
+      "scope": "memory-only"
+    },
+    "replay": {
+      "ok": true,
+      "events": 6,
+      "actions": 2,
+      "status": "ready",
+      "allocations": 4
+    }
+  }
+}
