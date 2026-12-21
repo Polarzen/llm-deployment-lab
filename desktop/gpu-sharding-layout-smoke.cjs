@@ -6,6 +6,25 @@ const path = require("node:path");
 const { app, screen } = require("electron");
 const { start } = require("./main.cjs");
 
+function nativeBranch(events, expected) {
+  const start=events.findIndex(e=>e.type==="compositionstart");
+  const end=events.findIndex(e=>e.type==="compositionend");
+  const tab=events[end+1];
+  if(start<0 || !events[start].trusted || end<=start || !events.every(e=>e.connected))return null;
+  const updates=events.slice(start+1,end);
+  if(updates.some(e=>e.type==="compositionstart" || !e.trusted))return null;
+  const pinyin=updates.findIndex(e=>e.type==="compositionupdate" && /^shi[' ]?yan$/i.test(e.data));
+  const input=events[end-1], last=events[end-2], finish=events[end];
+  if(pinyin<0 || start+1+pinyin>=end-1 || input.type!=="input" || !input.inputEvent ||
+     input.data!==expected || input.value!==expected || finish.data!==expected || finish.value!==expected ||
+     tab?.type!=="keydown" || tab.key!=="Tab" || !tab.trusted || tab.composing!==false ||
+     tab.value!==expected || end+2!==events.length)return null;
+  if(finish.trusted)return "trusted-end";
+  // Electron 45 on Windows may flag only the final compositionend as untrusted.
+  return finish.trusted===false && last.type==="compositionupdate" && last.data===expected &&
+    input.composing===true && input.inputType==="insertCompositionText" ? "chromium-untrusted-end" : null;
+}
+
 async function main() {
   assert.equal(process.platform, "win32");
   app.setPath("userData",mkdtempSync(path.join(os.tmpdir(),"llmlab-p27-layout-")));
@@ -136,9 +155,17 @@ async function main() {
   await js(`(()=>{const e=${label},events=[];
     const types=["compositionstart","compositionupdate","compositionend","input","keydown"];
     const capture=event=>{if(event.target===e&&events.length<128)events.push({
+      data:event.data??null,inputType:event.inputType??null,inputEvent:event instanceof InputEvent,
+      connected:e.isConnected&&e===(${label}),time:event.timeStamp,
       type:event.type,key:event.key??null,trusted:event.isTrusted,composing:event.isComposing??null,value:e.value});};
     for(const type of types)document.addEventListener(type,capture,true);
-    window.__p27FinishInput=()=>{for(const type of types)document.removeEventListener(type,capture,true);return events;};
+    window.__p27FinishInput=()=>{
+      for(const type of types)document.removeEventListener(type,capture,true);
+      const active=document.activeElement;
+      return {inputEvents:events,labelValue:e.value,sameLabel:e.isConnected&&e===(${label}),
+        finalFocus:active?.name??null,capacityFocused:active===document.querySelector('#device-config input[name=size]'),
+        documentFocused:document.hasFocus()};
+    };
     e.focus();e.select();})()`);
   const manualIme=process.env.LLMLAB_P27_MANUAL_IME==="1";
   if(manualIme)console.log("Use Microsoft Pinyin to type and commit 实验 in the focused card name field, then press Tab. Do not paste.");
@@ -147,19 +174,20 @@ async function main() {
     if(await js(`${label}?.value===${JSON.stringify(expectedName)} && document.activeElement!==(${label})`))break;
     await new Promise(resolve=>setTimeout(resolve,100));
   }
-  const inputEvents=await js("window.__p27FinishInput()");
-  assert.equal(await js(label+".value"),expectedName);
-  assert(inputEvents.some(e=>e.type==="input" && e.value===expectedName));
-  if(manualIme){
-    const start=inputEvents.findIndex(e=>e.type==="compositionstart"&&e.trusted);
-    const update=inputEvents.findIndex((e,i)=>i>start&&e.type==="compositionupdate"&&e.trusted);
-    const end=inputEvents.findIndex((e,i)=>i>update&&e.type==="compositionend"&&e.trusted);
-    const tab=inputEvents.findIndex((e,i)=>i>end&&e.type==="keydown"&&e.key==="Tab"&&e.trusted&&e.value===expectedName);
-    assert(start>=0&&update>start&&end>update&&tab>end,"verified native Chinese composition and keyboard exit");
-  }
+  const evidence=await js("window.__p27FinishInput()");
+  const {inputEvents,sameLabel,labelValue,capacityFocused,documentFocused}=evidence;
+  const branch=manualIme?nativeBranch(inputEvents,expectedName):"automatic";
+  const windowFocused=win.isFocused();
+  const passed=sameLabel && labelValue===expectedName && capacityFocused &&
+    inputEvents.some(e=>e.type==="input" && e.value===expectedName) &&
+    (!manualIme || (branch!==null && documentFocused && windowFocused));
+  const result={...evidence,branch,windowFocused,passed,osImeTested:manualIme&&passed,
+    inputMethod:manualIme?"Windows IME":"Chromium Unicode insertion"};
+  if(!passed)await fs.writeFile(path.join(output,"phase27-input-failed-"+Date.now()+".json"),JSON.stringify(result,null,2));
+  assert(passed,"verified card name input and keyboard exit to capacity");
   await fs.writeFile(path.join(output,manualIme?"phase27-layout-ime.json":"phase27-layout.json"),JSON.stringify({
     platform:process.platform,frames,longSameNameCount:3,reorderKeys:["Tab","Shift+Tab","Space","Enter"],focusBefore,
-    escapeReturnsFileMenuFocus:true,inputMethod:manualIme?"Windows IME":"Chromium Unicode insertion",inputEvents,osImeTested:manualIme
+    escapeReturnsFileMenuFocus:true,...result
   },null,2));
 }
 const deadline=setTimeout(()=>{console.error("Phase 27 Windows layout timed out");app.exit(1);},

@@ -1,6 +1,6 @@
 # Phase 27 验收证据（候选）
 
-成果以最终提交的 CI 和工件为准。以下记录本地 Node/工作区证据及 Windows 欠项。
+成果以最终提交的 CI 和工件为准。以下区分历史复测、原生输入及最终 CI。
 
 Windows 首轮选卡失败。第二轮定位到选中 GPU 后未填层数、预检直接调用正式拓扑解析导致的渲染异常；已加空值、非法合计和重复设备草稿回归，第三轮 [50642681825](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50642681825) 的 Windows 生产入口仍有失败，完整 Windows 结论待复验。以 Linux 构建通过替代 Windows 实窗不成立。
 
@@ -13,6 +13,10 @@ Windows 首轮选卡失败。第二轮定位到选中 GPU 后未填层数、预�
 [第七轮实窗 CI 50645035786](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50645035786) 已完成 M01、M02（手动录入分层和本轮焦点返回）、双卡原生保存和独立重开，并到达 M04；M03 已通过 4500 / 4501 的窗口断言。故障步骤未能展开面板，改为沿用现有控制的点击路径，并在录入前后断言属性及故障行。M04 与其后仍待复验。
 
 ## 已核验工件和结论
+
+- 复审提交 `d3a29222` 的 [Windows、Ubuntu 与 Windows 专项 CI](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50647829533) 三项通过，公共测试为 328 项；[布局工件](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50647829533/artifacts/17374529711) 为 Windows 自动证据，125% 是页面缩放。
+- 原生微软拼音复验：Windows 11 Build 26300.10248、Electron 45.7.0、测试进程 1 倍显示缩放。实窗逐键输入 `shiyan`，候选框选词提交「实验」，独立按 Tab 后焦点到 `size`。报告 24 条原始事件、退出码 0、`osImeTested:true`；报告 SHA-256 `cb9574b2f6953deebaa44fd4155aab679b064f13e72c6d45a3261347468a6b2e`。受测产品代码来自 `d3a29222`，验收脚本 blob 为 `69c2111bf4997149aa945fa61af0bc676809f1d8`。
+- 第一次实窗提交成功但旧断言失败：Electron 将 `compositionend.isTrusted` 记录为 `false`。修订脚本保留该标记，并要求同一输入框中可信拼音组合、可信中文候选更新和 `insertCompositionText`、匹配的结束事件、后续可信 Tab 及真实移焦。自动 Unicode 插字对照仍为 `osImeTested:false`；13 个不合格事件序列被拒绝。未把默认系统缩放导致的 1 DIP 测试尺寸误差计作通过；原生复验只对该进程指定 1 倍缩放。
 
 - 公共基线 315 项通过。提交 `5e80fab1` 的 [Windows、Ubuntu 与 Windows 原生专项](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50645458560) 均通过，公共测试 327 项；其 [Windows 专项工件](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50645458560/artifacts/17374405234) 含生产入口 JSON、布局 JSON 与截图。
 - 生产入口 `npm.cmd run desktop`：双卡独立重开 PID 7844 → 3284，A/B 3284 → 6316，Phase 26 档案迁移后 6316 → 728。三轮均可独立复核，不依赖当前桌面内存；文件原件未改写。
@@ -50,5 +54,5 @@ Windows 首轮选卡失败。第二轮定位到选中 GPU 后未填层数、预�
 |P27-26|拒绝 v8/需 v8 的旧批量计划绑定；既有独立报告复核 CI 通过|工程和 Windows 旧报告链路；新多卡工作区不进入旧批量执行|
 |P27-27|旧 Shell 非分片编辑保留顺序；旧采样与微调 CI 保持通过|工作区及交叉回归|
 |P27-28|取消、损坏文件、原生打开期间输入变更均保留状态；旧格式/坏轨迹/限制由公共解码验证|工程与原生窗口；未用真实文件系统故障注入完整写失败链|
-|P27-29|四布局、三张同名长卡、焦点、键盘、中文 Unicode 通过；系统 IME 未测|PARTIAL；等待新截图证据与系统输入法|
-|P27-30|文档、任务书、PR、代码、CI、测试与 Windows 工件可追溯|新 head 与交付验收未完成前保持 PARTIAL|
+|P27-29|四布局、三张同名长卡、键盘焦点通过；原生微软拼音「实验」与 Tab 到容量框复验通过|Windows 原生和自动插字对照分别记录，见上方证据|
+|P27-30|文档、任务书、PR、代码、CI、测试与 Windows 工件可追溯|合并前以当前 PR head 的 GitHub Actions 终态为准|
