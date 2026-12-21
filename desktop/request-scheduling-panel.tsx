@@ -1,3 +1,4 @@
+import {SchedulingCards,defaultDevice} from "./scheduling-cards.tsx";
 import {firstSchedulingDifference,readSchedulingInput,type SchedulingCheckpoint,type SchedulingInput} from "../src/scheduling-evidence.ts";
 import {createSchedulingRecord,reproduceSchedulingRecord,schedulingRecordLimit,schedulingRecordName,type SchedulingRecord} from "../src/scheduling-record.ts";
 import {captureSchedulingFacts,deriveSchedulingSource,type SchedulingFacts} from "../src/scheduling-source.ts";
@@ -151,7 +152,7 @@ function formatEvidence(value:unknown){
 }
 const viewLabel={batch:"批次调度",prefill:"预填充预算",reuse:"前缀复用"} as const;
 function byteEvidence(path:string){
-  return /(?:Bytes|\.bill\.(?:cache|weights|required|remaining)|\.retainedBytes)$/.test(path);
+  return (path.includes(".shards.")&&/required|remaining|cache|weights|written|gaps|untouched|budget|perSlot/.test(path))||/(?:Bytes|\.bill\.(?:cache|weights|required|remaining)|\.retainedBytes)$/.test(path);
 }
 function SourceDifferences({saved,current}:{saved:SchedulingFacts;current:SchedulingFacts}){
   const view=(facts:SchedulingFacts)=>{
@@ -159,7 +160,7 @@ function SourceDifferences({saved,current}:{saved:SchedulingFacts;current:Schedu
     return {
       "推理框架":facts.settings.engine,"模型":facts.model,"引擎设备":facts.settings.engineDeviceId,"模型设备":facts.settings.modelDeviceId,
       "上下文":facts.settings.context,"并发":facts.settings.parallel,"正式前缀":source.prefix,
-      "GPU":facts.gpu.id,"GPU 容量 B":facts.gpu.capacity,"GPU 预留 B":facts.gpu.reserved,"GPU 其他占用 B":facts.gpu.other,
+      "卡数":source.cards?.length??1,"有序分片与预算":source.cards?.map(c=>[c.deviceId,c.layers,c.availableBytes])??null,"GPU":facts.gpu.id,"GPU 容量 B":facts.gpu.capacity,"GPU 预留 B":facts.gpu.reserved,"GPU 其他占用 B":facts.gpu.other,
       "有效 GPU 预算 B":source.budget,"RAM":facts.ram,"显存与内存故障":facts.faults,
       "存储检查":source.scope,"存储资源":facts.storage,"文件证据 B":source.fileBytes,"文件规则":facts.fileProof.rule,"模型目录版本":facts.modelRevision,"KV 布局":facts.kvLayout,
     };
@@ -169,7 +170,7 @@ function SourceDifferences({saved,current}:{saved:SchedulingFacts;current:Schedu
   return changes.length?<ul>{changes.map(key=><li key={key}>{key}：{formatEvidence(before[key])} → {formatEvidence(after[key])}</li>)}</ul>:<p>原条件与当前已应用来源相同。</p>;
 }
 
-export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,openRequest,historyRequest,returnToDeployment,records,schedulingDirty,updateRecords}:{snapshot:WorkspaceSnapshot;scene:"A"|"B";workspace:string;draftPending:boolean;openRequest:number;historyRequest:number;returnToDeployment:(origin:HTMLButtonElement)=>void;records:readonly SchedulingRecord[];schedulingDirty:boolean;updateRecords:(records:readonly SchedulingRecord[])=>void}){
+export function RequestSchedulingPanel({locateCard,snapshot,scene,workspace,draftPending,openRequest,historyRequest,returnToDeployment,records,schedulingDirty,updateRecords}:{locateCard:(id:string,origin:HTMLElement)=>void;snapshot:WorkspaceSnapshot;scene:"A"|"B";workspace:string;draftPending:boolean;openRequest:number;historyRequest:number;returnToDeployment:(origin:HTMLButtonElement)=>void;records:readonly SchedulingRecord[];schedulingDirty:boolean;updateRecords:(records:readonly SchedulingRecord[])=>void}){
 
   const entry=useRef<HTMLElement>(null), sequence=useRef(0), visited=useRef(false);
   const [open,setOpen]=useState(false);
@@ -188,6 +189,7 @@ export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,op
   const [step,setStep]=useState(0),[goto,setGoto]=useState("0"),[selected,setSelected]=useState(""),[error,setError]=useState("");
   const [evaluated,setEvaluated]=useState<{source:SchedulingFacts;input:SchedulingInput}|null>(null);
   const [saveName,setSaveName]=useState<string|null>(null);
+  const [device,choose]=useState(""),[historyDevice,chooseHistory]=useState("");
   const [checkpointSide,setCheckpointSide]=useState<"left"|"right">("right");
   const [storePoint,setStorePoint]=useState(true);
   const [historyOpen,setHistoryOpen]=useState(false);
@@ -216,7 +218,7 @@ export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,op
   const stale=origin.revision!==snapshot.revision;
 
   const timeline=stale?null:(prefill??comparison);
-  function invalidate(){setEvaluated(null);setSaveName(null);setComparison(null);setPrefill(null);setError("");setStep(0);setGoto("0");setPhase("start");}
+  function invalidate(){choose("");setEvaluated(null);setSaveName(null);setComparison(null);setPrefill(null);setError("");setStep(0);setGoto("0");setPhase("start");}
   function reset(){sequence.current=0;setDraft([]);setBudget("4");setPrefix(String(origin.source?.prefix??0));setSelected("");invalidate();}
   function id(){
     let candidate:string;
@@ -273,7 +275,7 @@ export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,op
       const name=schedulingRecordName(saveName);
       if(records.some(row=>row.name===name))throw new Error("同名实验已存在，请改名。");
       if(records.length>=schedulingRecordLimit)throw new Error(`已经收录 ${records.length}/${schedulingRecordLimit} 条。删除不需要的记录后再保存。`);
-      const checkpoint:SchedulingCheckpoint|null=storePoint&&selected?{side:checkpointSide,requestId:selected,step,...(evaluated.input.view==="batch"?{}:{phase})}:null;
+      const checkpoint:SchedulingCheckpoint|null=storePoint&&selected?{...(timeline.origin.cards?{deviceId:device||defaultDevice(timeline,step,selected,checkpointSide)}:{}),side:checkpointSide,requestId:selected,step,...(evaluated.input.view==="batch"?{}:{phase})}:null;
       const created=createSchedulingRecord({id:crypto.randomUUID(),name,scene,createdAt:new Date().toISOString()},evaluated.source,evaluated.input,checkpoint);
       updateRecords([...records,created]);setSaveName(null);setHistoryOpen(true);setRecordId(created.id);
       requestAnimationFrame(()=>recordButtons.current.get(created.id)?.focus());
@@ -302,8 +304,8 @@ export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,op
     reportHistory(()=>{
       const result=reproduceSchedulingRecord(row);
       setReviewed(current=>({...current,[row.id]:result}));setReviewClosed(false);
-      moveHistory(result.run.end,row.checkpoint?.step??0,row.checkpoint?.phase??"start");
-      setHistorySelected(row.checkpoint?.requestId??row.input.rows[0].id);
+      moveHistory(result.run.end,(row.checkpoint?.step??0)>result.run.end?0:row.checkpoint?.step??0,row.checkpoint?.phase??"start");
+      chooseHistory("");setHistorySelected(row.checkpoint?.requestId??row.input.rows[0].id);
     });
   }
   function moveHistory(end:number,t:number,at:KvObservation="start"){
@@ -350,10 +352,11 @@ export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,op
       if(e.key==="Enter"||e.key===" "){e.preventDefault();if(!e.repeat)toggle();}
     }}>请求调度 · Simulation</summary>
     <p>场景 {scene} · {mode==="batch"?schedulingRule:prefillView==="reuse"?prefixReuseRule:prefillRule} · 已应用设置；部署草稿不参与。完整预留输入与计划输出，{mode==="batch"?"预填充不计时":"每个区间先分配解码，再处理输入；最后一块完成时给出首个输出"}。示例按当前已应用配置计算；参考值仅对应任务书的 4B、8 GiB 基准。逻辑步不代表真实延迟或吞吐。</p>
-    {source&&<p data-testid="schedule-source">模型 {source.model.id==="lab:moe-mla-4b"?"合成 MoE MLA · 4B":source.model.id+" · "+(source.model.parameters/1e9).toLocaleString("en-US",{maximumFractionDigits:6})+"B"} · {source.engine==="vllm"?"vLLM":"SGLang"} ·
-      {source.rule} · 有效显存 {n(source.budget)} B · 上限 {source.context} Token / {source.parallel} 并发 · 部署前缀 {source.prefix} Token · {source.scope==="memory-only"?"仅核对内存，存储未知":"存储条件已核对"}</p>}
+    {source&&<p data-testid="schedule-source">{source.cards&&source.cards.length+" 卡 · "}模型 {source.model.id==="lab:moe-mla-4b"?"合成 MoE MLA · 4B":source.model.id+" · "+(source.model.parameters/1e9).toLocaleString("en-US",{maximumFractionDigits:6})+"B"} · {source.engine==="vllm"?"vLLM":"SGLang"} ·
+      {source.rule} · {source.cards?"合计可用（不跨卡借用）":"有效显存"} {n(source.budget)} B · 上限 {source.context} Token / {source.parallel} 并发 · 部署前缀 {source.prefix} Token · {source.scope==="memory-only"?"仅核对内存，存储未知":"存储条件已核对"}</p>}
     {draftPending&&<p data-testid="schedule-draft">存在未应用部署草稿。本实验仍使用已应用部署。</p>}
-    {source&&<details><summary>来源账单</summary>GPU {source.device??"未知"} · 总容量 {n(source.gpuCapacity)} B · 预留 {n(source.gpuReserved)} B · 其他占用 {n(source.gpuOther)} B · 生效压力 {n(source.gpuPressure)} B</details>}
+    {source?.cards?.map(c=><details key={c.deviceId}><summary>{c.name} · {c.deviceId} · 层 {c.firstLayer}–{c.lastLayer} · 权重 {n(c.weightBytes)} B · 每槽 {n(c.perSlot)} B · 正式满载余量 {n(c.fullMargin)} B</summary>容量 {n(c.capacityBytes)} B · 预留 {n(c.reservedBytes)} B · 其他 {n(c.otherBytes)} B · 压力 {c.pressureBytes} B · 预算 {n(c.availableBytes)} B · 上限 {n(c.maxSlots)} 槽 / {n(c.pages)} 页 · {c.kBytes===null?"潜在向量 / 位置键":"K / V"} 每页 {n(c.kBytes??c.latentBytes)} / {n(c.vBytes??c.ropeKeyBytes)} B</details>)}
+    {source&&!source.cards&&<details><summary>来源账单</summary>GPU {source.device??"未知"} · 总容量 {n(source.gpuCapacity)} B · 预留 {n(source.gpuReserved)} B · 其他占用 {n(source.gpuOther)} B · 生效压力 {n(source.gpuPressure)} B</details>}
     {(stale||origin.problem)&&<p role="status">{stale?"部署来源已变化，旧结果失效；请重新读取。":origin.problem}</p>}
     <div className="row">
       <button type="button" onClick={refresh}>重新读取部署</button><button type="button" data-testid="schedule-locate-deployment" onClick={e=>returnToDeployment(e.currentTarget)}>定位部署设置</button>
@@ -382,6 +385,7 @@ export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,op
       {timeline&&evaluated&&<button type="button" ref={saveButton} data-testid="schedule-save-record" onClick={()=>{setStorePoint(Boolean(selected));setSaveName("");setHistoryError("");}}>保存实验</button>}
       <button type="button" ref={historyButton} data-testid="schedule-history" aria-expanded={historyOpen} onClick={()=>{setHistoryOpen(!historyOpen);setPendingLoad(null);setHistoryError("");}}>已保存实验（{records.length}/{schedulingRecordLimit}）</button>
     </div>
+    {timeline?.origin.cards&&<p>收录多卡实验后将使用工程 v9，旧版无法打开。请另存保留原件。</p>}
     {saveName!==null&&timeline&&<form aria-label="保存实验" onSubmit={e=>{e.preventDefault();if(!e.nativeEvent.isComposing)store();}} onKeyDown={e=>{if(e.key==="Escape"&&!e.nativeEvent.isComposing){setSaveName(null);saveButton.current?.focus();}}}>
       {evaluated&&<p>来源 {scene} · {viewLabel[evaluated.input.view]} · {evaluated.input.rows.length} 项请求 · 正式前缀 {evaluated.source.settings.sharedPrefixTokens??0} · S = {evaluated.input.prefix}{evaluated.input.view!=="batch"&&` · T = ${evaluated.input.budget}`}{selected&&` · 当前观察 ${selected} / t = ${step} / ${phase}`}</p>}
       <label>实验名称 <input aria-label="实验名称" autoFocus value={saveName} onChange={e=>setSaveName(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&e.nativeEvent.isComposing)e.preventDefault();}}/></label>
@@ -398,13 +402,14 @@ export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,op
       <h3>工程中的调度实验</h3>
       {schedulingDirty&&<p role="status">实验改动尚未写入文件。</p>}
       {records.length===0?<p>尚未主动收录实验。</p>:<ul>{records.map(row=><li key={row.id}>
-        <button type="button" aria-pressed={recordId===row.id} ref={node=>{if(node)recordButtons.current.set(row.id,node);else recordButtons.current.delete(row.id);}} onClick={()=>{setRecordId(row.id);setReviewClosed(false);setRename(null);setPendingLoad(null);setHistoryError("");moveHistory(reviewed[row.id]?.run.end??0,row.checkpoint?.step??0,row.checkpoint?.phase??"start");setHistorySelected(row.checkpoint?.requestId??row.input.rows[0].id);}}>{row.name}</button>
+        <button type="button" aria-pressed={recordId===row.id} ref={node=>{if(node)recordButtons.current.set(row.id,node);else recordButtons.current.delete(row.id);}} onClick={()=>{setRecordId(row.id);setReviewClosed(false);setRename(null);setPendingLoad(null);setHistoryError("");moveHistory(reviewed[row.id]?.run.end??0,(row.checkpoint?.step??0)>(reviewed[row.id]?.run.end??0)?0:row.checkpoint?.step??0,row.checkpoint?.phase??"start");chooseHistory("");setHistorySelected(row.checkpoint?.requestId??row.input.rows[0].id);}}>{row.name}</button>
         <small> · 场景 {row.scene} · {new Date(row.createdAt).toLocaleString("zh-CN")} · {viewLabel[row.input.view]} · {row.source.settings.engine} · {row.source.model.id} · {row.input.rows.length} 项 · S = {row.input.prefix}{row.input.view!=="batch"&&` · T = ${row.input.budget}`}</small>
         {" · "}{!reviewed[row.id]?"未复核":reviewed[row.id].difference?"复核不一致":"已复核一致"}
       </li>)}</ul>}
       {record&&<section aria-label="记录详情">
         <h4>{record.name} · 场景 {record.scene}</h4>
         <p>记录来源：{record.source.settings.engine} · {record.source.model.id} · 正式前缀 {record.source.settings.sharedPrefixTokens??0} · 实验 S = {record.input.prefix} · {record.rules.scheduling}</p>
+        {record.source.sharding&&<p>历史分片 · {record.source.sharding.pools.map(c=>c.name+" ["+c.deviceId+"] × "+c.layers+" 层").join(" → ")} · 观察卡 {record.checkpoint?.deviceId??"未保存"}</p>}
         <p>核对范围：来源、两侧摘要、逐行结果及已保存观察点。未保存逐步轨迹。</p>
         <details><summary>原始请求队列</summary><ol>{record.input.rows.map(row=><li key={row.id}>{row.id} · 到达 {row.arrivalStep} · 输入 {row.inputTokens} · 输出 {row.outputTokens}</li>)}</ol></details>
         <details><summary>文件中的预期值（不代表已复核）</summary><pre className="schedule-scroll" tabIndex={0}>{JSON.stringify(record.expected,null,2)}</pre></details>
@@ -427,14 +432,15 @@ export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,op
           <details><summary>实算证据</summary><pre className="schedule-scroll" tabIndex={0}>{JSON.stringify(review.actual,null,2)}</pre></details>
           <p role="status">{review.difference?"复核不一致":"已复核一致"}</p>
           {review.difference&&<p data-testid="schedule-record-difference">{review.difference.path} · 文件 {formatEvidence(review.difference.file)} → 实算 {formatEvidence(review.difference.actual)}{byteEvidence(review.difference.path)?" B":""}</p>}
-          {record.checkpoint&&<button type="button" disabled={record.checkpoint.step>review.run.end} onClick={()=>{const point=record.checkpoint!;moveHistory(review.run.end,point.step,point.phase);setHistorySelected(point.requestId);}}>回到记录中的观察点</button>}
+          {record.checkpoint&&<button type="button" disabled={record.checkpoint.step>review.run.end} onClick={()=>{const point=record.checkpoint!;moveHistory(review.run.end,point.step,point.phase);chooseHistory("");setHistorySelected(point.requestId);}}>回到记录中的观察点</button>}
           <button type="button" onClick={()=>{setReviewClosed(true);reproduceButton.current?.focus();}}>关闭只读复算</button>
           <form aria-label="复算逻辑步跳转" onSubmit={e=>{e.preventDefault();if(e.nativeEvent.isComposing)return;reportHistory(()=>{
             const jump=parse(historyGoto,"复算逻辑步");
             if(jump>review.run.end)throw new Error("逻辑步超出复算范围");
             moveHistory(review.run.end,jump);
           });}}><label>复算跳转 t <input inputMode="numeric" aria-label="复算跳转 t" value={historyGoto} onChange={e=>setHistoryGoto(e.target.value)}/></label><button>跳转到复算逻辑步</button></form>
-          <label>复算逻辑步 <input type="range" min={0} max={review.run.end} value={historyStep} onChange={e=>moveHistory(review.run.end,Number(e.target.value))}/>{historyStep}</label>
+          <label>复算逻辑步 <input aria-label="复算逻辑步" type="range" min={0} max={review.run.end} value={historyStep} onChange={e=>moveHistory(review.run.end,Number(e.target.value))}/>{historyStep}</label>
+          <SchedulingCards timeline={review.run} step={historyStep} phase={historyPhase} selected={historySelected} device={historyDevice||record.checkpoint?.deviceId||""} choose={chooseHistory} jump={t=>moveHistory(review.run.end,t)}/>
           {"fixed" in review.run?<div className="schedule-pair">
             {[review.run.fixed,review.run.continuous].map(run=><Side key={run.strategy} run={run} step={Math.min(historyStep,run.end)} end={review.run.end} selected={historySelected} select={setHistorySelected} jump={t=>moveHistory(review.run.end,t)}/>)}
           </div>:<>
@@ -445,6 +451,7 @@ export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,op
       </section>}
     </section>}
     {error&&!stale&&<p role="alert">{error}</p>}
+    {timeline&&<SchedulingCards timeline={timeline} step={step} phase={phase} selected={selected} device={device} choose={choose} jump={jump} locate={locateCard}/>}
     {timeline&&<section data-testid={prefill?"prefill-result":"scheduling-result"} data-step={step} data-end={timeline.end}>
       {prefill&&<h3>t = {step} / {timeline.end} · {prefill.chunked.reuse?"复用减不复用":"分块减整段"}：平均首个输出等待 {(prefill.difference.first===null?"未计算":n(prefill.difference.first))} · 完成步 {(prefill.difference.last===null?"未计算":n(prefill.difference.last))} · 峰值 {(prefill.difference.peak===null?"未计算":n(prefill.difference.peak))} B</h3>}
       {comparison&&<h3>t = {step} / {comparison.end} · 连续减固定：完成步 {n(comparison.difference.last)} · 总等待 {n(comparison.difference.totalWait)} · 峰值 {n(comparison.difference.peak)} B</h3>}
@@ -461,14 +468,14 @@ export function RequestSchedulingPanel({snapshot,scene,workspace,draftPending,op
       </div>
       <p>计算来源：{timeline.origin.identity?.scene} · 修订 {timeline.origin.revision} · {timeline.origin.engine} · {timeline.origin.model.id} · 实验 S = {timeline.origin.experimentalPrefix}{prefill&&" · T = "+prefill.budget}</p>
       {comparison&&<><p data-testid="schedule-step-delta" data-remaining-delta={currentDelta}>本步显存余量差（连续减固定）：{n(currentDelta)} B{sameAdmission&&" · 相同：两侧的各请求准入、完成或拒绝均一致。"}</p>
-      <div className="schedule-pair"><Side run={comparison.fixed} step={step} end={comparison.end} selected={selected} select={setSelected} jump={jump}/><Side run={comparison.continuous} step={step} end={comparison.end} selected={selected} select={setSelected} jump={jump}/></div></>}
+      <div className="schedule-pair"><Side run={comparison.fixed} step={step} end={comparison.end} selected={selected} select={id=>{choose("");setSelected(id)}} jump={jump}/><Side run={comparison.continuous} step={step} end={comparison.end} selected={selected} select={id=>{choose("");setSelected(id)}} jump={jump}/></div></>}
       {prefill?.chunked.reuse&&<p>G = {prefill.chunked.reuse.granularity} · E = {prefill.chunked.reuse.eligible} 槽 · {prefill.chunked.summary.completed?<>实际预填充差 −{prefill.chunked.reuse.hits} Token；少执行 {prefill.chunked.reuse.hits} 个输入 Token{prefill.difference.last===0&&prefill.chunked.reuse.hits>0?"，但两侧最后完成步相同：减少的工作没有跨过最后一个处理区间":""}</>:"无成功样本，工作差及比例未计算"}。</p>}
-      {prefill&&<KvCoveragePanel comparison={prefill} step={step} phase={phase} setPhase={setPhase} selected={selected} select={setSelected} jump={jump}/>}
+      {prefill&&<KvCoveragePanel comparison={prefill} step={step} phase={phase} setPhase={setPhase} selected={selected} select={id=>{choose("");setSelected(id)}} jump={jump}/>}
       {prefill&&<div className="schedule-pair">
-        {prefill.whole?<PrefillSide comparisonSide={prefill.chunked.reuse?"cold":undefined} run={prefill.whole} step={step} end={timeline.end} selected={selected} select={setSelected} jump={jump}/>:
+        {prefill.whole?<PrefillSide comparisonSide={prefill.chunked.reuse?"cold":undefined} run={prefill.whole} step={step} end={timeline.end} selected={selected} select={id=>{choose("");setSelected(id)}} jump={jump}/>:
           <section className="schedule-side" data-testid="prefill-whole-unavailable"><h3>本预算下无法整段运行</h3>
             <p>最小可行 T = {prefill.wholeUnavailable?.minimum}。{prefill.wholeUnavailable?.rows.map(row=>row.id+" 需要 "+row.needed+" Token").join("；")}。</p><p>两侧差值未计算。</p></section>}
-        <PrefillSide comparisonSide={prefill.chunked.reuse?"warm":undefined} run={prefill.chunked} step={step} end={timeline.end} selected={selected} select={setSelected} jump={jump}/>
+        <PrefillSide comparisonSide={prefill.chunked.reuse?"warm":undefined} run={prefill.chunked} step={step} end={timeline.end} selected={selected} select={id=>{choose("");setSelected(id)}} jump={jump}/>
       </div>}
     </section>}
   </details>;

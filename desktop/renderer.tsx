@@ -40,7 +40,7 @@ import { resolveDeployment } from "../src/deployment-binding.ts";
 import { workspaceModels as models } from "../src/model-registry.ts";
 import { createReferenceWorkspace } from "../src/reference-workspace.ts";
 import type { Position } from "../src/project-file.ts";
-import { activeScene, copyBaseline, decodeExperiment, encodeExperiment, needsExperimentV8, projectWriteSchema, switchScene, type Experiment, type ScenarioId } from "../src/experiment.ts";
+import { activeScene, copyBaseline, decodeExperiment, encodeExperiment, experimentEnvelope, projectWriteSchema, switchScene, type Experiment, type ScenarioId } from "../src/experiment.ts";
 import { type Action, type ConnectionKind, type DeviceKind, Workspace } from "../src/workspace.ts";
 import { WorkspaceShell } from "../src/workspace-shell.ts";
 
@@ -461,7 +461,7 @@ function App(){
       if(result){
         setSavedScheduling(schedulingSignature);
         const sourceSchema=projectWriteSchema(project,includeTrace);
-        const fileSchema=needsExperimentV8(project,includeTrace)?8 as const:project.schedulingRecords?.length?7 as const:undefined;
+        const fileSchema=experimentEnvelope(project,includeTrace);
         setProject(old=>activeScene(old).workspace===workspace?{...old,sourceSchema,fileSchema}:old);
       }
       if(result)setMessage(`已保存 ${result}`);
@@ -847,8 +847,8 @@ function App(){
     <div className="scheduling-slot" id="scheduling-slot" hidden={sweepOpen}>
       <WorkspaceSplitter axis="y" className="split-scheduling" label="调整调度面板高度" controls="scheduling-slot" variable="--scheduling-user" direction={-1} outer min={112} max={size=>size*.63}/>
       {schedulingDirty&&<p data-testid="scheduling-dirty" role="status">调度实验有改动，尚未写入文件。使用「工程 → 保存 / 另存为」。</p>}
-      {(Boolean(project.schedulingRecords?.length)||needsExperimentV8(project,includeTrace))&&<p data-testid="scheduling-file-version">将写为工程 v{needsExperimentV8(project,includeTrace)?8:7}，旧客户端无法打开；可用另存为保留旧文件。{project.fileSchema?" 当前已打开或保存的文件为 v"+project.fileSchema+"。":""}</p>}
-      <RequestSchedulingPanel records={project.schedulingRecords??[]} schedulingDirty={schedulingDirty} updateRecords={updateScheduling} key={"scheduling-"+configSession+":"+project.active} snapshot={snapshot} draftPending={draftPending} workspace={project.projectId} scene={project.active} openRequest={schedulingRequest} historyRequest={savedExperimentsRequest} returnToDeployment={origin=>{setSchedulingOrigin(origin);showSection("deploy","[name=engine]");}}/>
+      {experimentEnvelope(project,includeTrace)&&<p data-testid="scheduling-file-version">将写为工程 v{experimentEnvelope(project,includeTrace)}，旧客户端无法打开；可用另存为保留旧文件。{project.fileSchema?" 当前已打开或保存的文件为 v"+project.fileSchema+"。":""}</p>}
+      <RequestSchedulingPanel locateCard={chooseShard} records={project.schedulingRecords??[]} schedulingDirty={schedulingDirty} updateRecords={updateScheduling} key={"scheduling-"+configSession+":"+project.active} snapshot={snapshot} draftPending={draftPending} workspace={project.projectId} scene={project.active} openRequest={schedulingRequest} historyRequest={savedExperimentsRequest} returnToDeployment={origin=>{setSchedulingOrigin(origin);showSection("deploy","[name=engine]");}}/>
     </div>
     <div className="foot" id="workspace-foot"><section className="panel" id="workspace-shell"><h2 tabIndex={-1}>Deployment Shell</h2><Console workspace={workspace}/></section>
       <TimelinePanel request={request?.epoch===epoch?request:undefined} locate={locate} back={()=>back(eventOrigin)} key={"timeline-"+configSession+"-"+epoch} scene={scene} snapshot={snapshot}/>
