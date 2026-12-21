@@ -218,8 +218,9 @@ async function main() {
   await button("确认载入");
   await wait("document.body.innerText.includes('请重新预检')");
   assert.equal(await js(draftPrefix + ".value"), "381");
-  data.push({ staleConfirmationBlocked: true, preservedPrefix: 381 });
-  for (const blocked of ["offline","detached"]) {
+  await wait("document.activeElement===" + q("[data-testid=schedule-load-record]"));
+  data.push({ staleConfirmationBlocked: true, preservedPrefix: 381, focusRestored: true });
+  for (const blocked of ["offline","detached","disabled"]) {
     await pick(blocked);
     await button("重新读取部署");
     const panel = q("[data-testid=request-scheduling]");

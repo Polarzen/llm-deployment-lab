@@ -341,7 +341,7 @@ export function RequestSchedulingPanel({locateCard,snapshot,scene,workspace,draf
     reportHistory(()=>{
       if(!pendingLoad||!record||record.id!==pendingLoad.id)return;
       if(pendingLoad.revision!==snapshot.revision||pendingLoad.draftSignature!==liveDraftSignature){
-        setPendingLoad(null);throw new Error("场景、正式来源或临时输入已经变动，请重新预检。");
+        cancelLoad();throw new Error("场景、正式来源或临时输入已经变动，请重新预检。");
       }
       const next=read();
       if(!next.source)throw new Error(next.problem);

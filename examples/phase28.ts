@@ -36,7 +36,7 @@ function make(
   engine: "vllm" | "sglang" = "sglang",
   model = "lab:moe-mla-4b",
   prefix = 384,
-  ids = layers.map((_, i) => i ? "g" + i : "gpu"),
+  ids = layers.map((_, i) => (i ? "g" + i : "gpu")),
 ) {
   const w = schedulingReference(engine, context, parallel, model, prefix);
   for (let i = 1; i < layers.length; i++) {
@@ -182,24 +182,45 @@ function dropSharded(project: Experiment) {
   return JSON.parse(encodeExperiment({ ...project, schedulingRecords }, false)).schemaVersion;
 }
 assert.equal(dropSharded(restored), 7);
-save("reordered", make([12, 9, 11], 2, 8192, 1048576, "sglang", undefined, 384, ["gpu", "g3", "g1"]), [
-  createSchedulingRecord(
-    identity("alignment", "同名卡换序"),
-    captureSchedulingFacts(make([12, 10, 10]).snapshot),
-    reuse,
-    { side: "left", step: 2, requestId: "C", phase: "start", deviceId: "g2" },
-  ),
-]);
+save(
+  "reordered",
+  make([12, 9, 11], 2, 8192, 1048576, "sglang", undefined, 384, ["gpu", "g3", "g1"]),
+  [
+    createSchedulingRecord(
+      identity("alignment", "同名卡换序"),
+      captureSchedulingFacts(make([12, 10, 10]).snapshot),
+      reuse,
+      { side: "left", step: 2, requestId: "C", phase: "start", deviceId: "g2" },
+    ),
+  ],
+);
 const offline = make();
-assert(offline.dispatch({ ...action, type: "PUT_FAULT", fault: {
-  id: "off", duration: "run", enabled: true, kind: "gpu-unavailable", target: "g1",
-} }).ok);
+assert(
+  offline.dispatch({
+    ...action,
+    type: "PUT_FAULT",
+    fault: {
+      id: "off",
+      duration: "run",
+      enabled: true,
+      kind: "gpu-unavailable",
+      target: "g1",
+    },
+  }).ok,
+);
 assert.throws(() => schedulingSource(offline.snapshot), /g1/);
 save("offline", offline, [old]);
 const detached = make();
 assert(detached.dispatch({ ...action, type: "DISCONNECT_DEVICES", target: "has-g1" }).ok);
 assert.throws(() => captureSchedulingFacts(detached.snapshot), /g1/);
 save("detached", detached, [old]);
+const disabled = make();
+assert(
+  disabled.dispatch({ ...action, type: "UPDATE_DEVICE", target: "g1", patch: { enabled: false } })
+    .ok,
+);
+assert.throws(() => schedulingSource(disabled.snapshot), /g1/);
+save("disabled", disabled, [old]);
 save("four", make([8, 8, 8, 8]), [old]);
 const tie = make();
 assert(
