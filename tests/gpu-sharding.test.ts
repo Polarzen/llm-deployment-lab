@@ -374,6 +374,112 @@ test("P27-21/22/23/24 M09: strict v8 and isolated v6, v1-v7 guard, copy and down
 
 type Input<T = Action> = T extends Action ? Omit<T, "id" | "source" | "expectedRevision"> : never;
 const GiB = 1_073_741_824;
+
+import { bindKvCoverage } from "../src/kv-coverage.ts";
+import {
+  comparePrefill,
+  comparePrefixReuse,
+  prefillAt,
+  prefillReference,
+} from "../src/prefill-scheduling.ts";
+import {
+  cardBills,
+  compareScheduling,
+  memoryStats,
+  referenceRequests,
+  schedulingSource,
+} from "../src/request-scheduling.ts";
+
+test("Q01/Q02 heterogeneous joint admission", () => {
+  const { w, act, settings, add } = shardedFixture();
+  add("g1", 4 * GiB);
+  assert(act({ type: "INSTALL_VIRTUAL_SOFTWARE", target: "os", software: "sglang" }).ok);
+  assert(
+    act({
+      type: "CONFIGURE_DEPLOYMENT",
+      settings: {
+        ...settings(8192, [
+          ["gpu", 16],
+          ["g1", 16],
+        ]),
+        model: "lab:moe-mla-4b",
+        engine: "sglang",
+        parallel: 2,
+        sharedPrefixTokens: 384,
+      },
+    }).ok,
+  );
+  const before = w.snapshot;
+  const source = schedulingSource(before);
+  for (const [s, last, margin] of [
+    [384, 4, 55296],
+    [381, 4, 0],
+    [380, 8, -18432],
+  ]) {
+    const { fixed, continuous } = compareScheduling(source, referenceRequests, s);
+    assert.deepEqual([fixed.end, continuous.end], [last === 4 ? 6 : 8, last]);
+    const first = continuous.boundaries[0];
+    assert.equal((first.waiting[0]?.attempt ?? first.bill).remaining, margin);
+    assert.equal(first.bill.required, s === 380 ? 8301989888 : s === 381 ? 8589934592 : 8589824000);
+  }
+  assert.deepEqual(w.snapshot, before);
+  const pressure = (bytes: number, target = "g1") => {
+    assert(
+      act({
+        type: "PUT_FAULT",
+        fault: {
+          id: "joint",
+          duration: "run",
+          enabled: true,
+          kind: "vram-pressure",
+          target,
+          bytes,
+        },
+      }).ok,
+    );
+    const current = schedulingSource(w.snapshot);
+    assert(act({ type: "REMOVE_FAULT", target: "joint" }).ok);
+    return current;
+  };
+  assert.equal(
+    memoryStats(source, compareScheduling(source, referenceRequests, 380).continuous).blocked,
+    6,
+  );
+  assert.equal(compareScheduling(pressure(1), referenceRequests, 381).continuous.end, 8);
+  assert.equal(compareScheduling(pressure(1, "gpu"), referenceRequests, 381).continuous.end, 4);
+  for (const [bytes, last] of [
+    [0, 7],
+    [294746112, 7],
+    [294746113, 9],
+  ]) {
+    const current = bytes ? pressure(bytes) : source;
+    const { whole, chunked } = comparePrefixReuse(current, prefixReuseReference, 4, 4);
+    assert.equal(chunked.end, last);
+    assert.equal(memoryStats(current, chunked).blocked, last === 9 ? 2 : 0);
+    assert.equal(cardBills(current, prefillAt(chunked, 4).bill)?.[1].cache, 73728);
+    assert.equal(chunked.reuse?.lookups.C.hit, 4);
+    if (!bytes) assert.equal(whole?.end, 10);
+  }
+  const triple = { ...source, parallel: 3 };
+  for (const [t, a, b] of [
+    [3, 0, 6],
+    [4, 7, 5],
+    [5, 5, 5],
+  ]) {
+    const run = comparePrefill(triple, prefillReference, t, 0);
+    assert.deepEqual([run.whole?.end ?? 0, run.chunked.end], [a, b]);
+    if (t === 4) {
+      const frame = bindKvCoverage(run).chunked.at(2);
+      assert.deepEqual(
+        [frame.start, frame.write, frame.release].map(
+          (p) =>
+            p && cardBills(source, { slots: p.reserved, weights: source.weights }, p)?.[1].written,
+        ),
+        [147456, 202752, 184320],
+      );
+    }
+  }
+});
 function shardedFixture() {
   const w = createReferenceWorkspace();
   const act = (a: Input) => w.dispatch({ ...a, id: "sharding-test", source: "GUI" });
@@ -753,7 +859,10 @@ test("P27-25/26 M10: immutable legacy E03 inside v8; scheduling follows explicit
       },
     }).ok,
   );
-  assert.throws(() => captureSchedulingFacts(w.snapshot), /一张已选 GPU/);
+  assert.deepEqual(
+    captureSchedulingFacts(w.snapshot).sharding?.pools.map((p) => p.deviceId),
+    ["g1", "gpu"],
+  );
   assert.throws(() => bindSweep(experiment, "", 0), /单卡工程/);
   const restored = decodeExperiment(encodeExperiment(experiment, false));
   assert.equal(restored.fileSchema, 8);

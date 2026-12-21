@@ -50,6 +50,55 @@ function safe(value: bigint, field: string) {
   return Number(value);
 }
 
+export function cardBills(
+  source: Pick<SchedulingSource, "cards">,
+  bill: Pick<ScheduleBill, "weights" | "slots">,
+  coverage?: { written: number; touched: number },
+) {
+  return source.cards?.map((c) => {
+    const weights = bill.weights ? c.weightBytes : 0;
+    const cache = c.perSlot * bill.slots;
+    const required = weights + cache;
+    return {
+      deviceId: c.deviceId,
+      weights,
+      cache,
+      required,
+      remaining: c.availableBytes - required,
+      ...(coverage
+        ? {
+            written: c.perSlot * coverage.written,
+            gaps: c.perSlot * (coverage.touched - coverage.written),
+            untouched: c.perSlot * (bill.slots - coverage.touched),
+          }
+        : {}),
+    };
+  });
+}
+export function memoryStats(
+  source: Pick<SchedulingSource, "cards">,
+  run: {
+    boundaries: {
+      step: number;
+      waiting: { reason: string; id: string; attempt?: ScheduleBill }[];
+    }[];
+    end: number;
+  },
+) {
+  let blocked = 0;
+  const cards = source.cards?.map((c) => ({ deviceId: c.deviceId, blocked: 0 })) ?? [];
+  const intervals = [];
+  for (const [i, b] of run.boundaries.entries()) {
+    const head = b.waiting[0];
+    if (head?.reason !== "memory" || !head.attempt) continue;
+    const end = run.boundaries[i + 1]?.step ?? run.end;
+    blocked += end - b.step;
+    const trial = cardBills(source, head.attempt) ?? [];
+    for (const [j, c] of trial.entries()) if (c.remaining < 0) cards[j].blocked += end - b.step;
+    intervals.push({ start: b.step, end, id: head.id, trial });
+  }
+  return { blocked, cards, intervals };
+}
 export interface ScheduleBill {
   logical: number;
   independent: number;
@@ -121,7 +170,13 @@ export function schedulingCalculator(
       weights,
       cache,
       required,
-      remaining: source.budget - required,
+      remaining: source.cards
+        ? Math.min(
+            ...source.cards.map(
+              (c) => c.availableBytes - (resident ? c.weightBytes : 0) - Number(slots) * c.perSlot,
+            ),
+          )
+        : source.budget - required,
     };
   };
 }

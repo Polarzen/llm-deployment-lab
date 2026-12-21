@@ -552,11 +552,11 @@ async function main() {
         await button("已保存实验");await button("重复文档边界");await button("按原条件复算");
         const reopened=await reuse();assert.deepEqual(reopened,original);
         await button("载入到当前场景");
-        await wait(()=>js("document.body.innerText.includes('当前调度仿真只支持一张已选 GPU')"),"M10 rejects loading old record into multi GPU");
+        await button("取消替换");await button("载入到当前场景");await button("确认载入");
         assert.equal(await gpuAllocated(),"0");
         assert.equal(await fs.readFile(oldInput,"utf8"),oldBytes);
         assert.equal(await fs.readFile(migrated,"utf8"),migratedBytes);
-        productionEvidence.m10={original,reopened,pids:mixedPids,oldVersion:7,mixedVersion:8,archiveUnchanged:true,multiGpuLoadBlocked:true};
+        productionEvidence.m10={original,reopened,pids:mixedPids,oldVersion:7,mixedVersion:8,archiveUnchanged:true,multiGpuLoadConfirmed:true};
         await writeEvidence();
       }
       // Fresh reference scene after the archive path: independently test inactive

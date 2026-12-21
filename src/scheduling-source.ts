@@ -2,6 +2,7 @@ import { capacityBlocker } from "./context-capacity.ts";
 import { assertSettings, type DeploymentSettings, prepareDeployment } from "./deployment.ts";
 import { allocate, type Config, type ModelProfile, parseModel, weightBytes } from "./domain.ts";
 import { checkFault, type Fault, type FaultRun, faultLimit, targetFaults } from "./faults.ts";
+import { checkGpuShards, readGpuPlacement, type ShardingInput } from "./gpu-sharding.ts";
 import {
   frameworkKv,
   inferenceRules,
@@ -21,6 +22,7 @@ export type SchedulingFacts = {
   model: ModelProfile;
   modelRevision: string | null;
   fileProof: { rule: string; bytes: number | null };
+  sharding?: ShardingInput;
   gpu: SchedulingPool;
   ram: SchedulingPool;
   storage: SchedulingPool | null;
@@ -69,6 +71,7 @@ export function deriveSchedulingSource(facts: SchedulingFacts, revision: number 
       engine: settings.engineDeviceId,
       model: settings.modelDeviceId,
       gpu: gpu.id,
+      gpuIds: facts.sharding?.pools.map((p) => p.deviceId),
       ram: ram.id,
       storage: storage?.id,
     },
@@ -77,16 +80,48 @@ export function deriveSchedulingSource(facts: SchedulingFacts, revision: number 
   if (computedFile.rule !== facts.fileProof.rule || computedFile.bytes !== facts.fileProof.bytes)
     throw new Error("source.fileProof: file evidence differs from the recognized rule");
   const storageFileBytes = computedFile.bytes;
+  const sharding = facts.sharding;
+  const unavailable = targetFaults(faults).find((f) => f.kind === "gpu-unavailable");
+  if (sharding && unavailable) throw new Error(unavailable.target + " GPU 不可用，请解除故障");
   const blocker = capacityBlocker({ config, model, faultRun: faults, storageFileBytes });
   if (blocker) throw new Error(blocker.detail);
   const weights = weightBytes(config, model);
   const kv = frameworkKv(engine, config, model);
   allocate(config, model, weights, kv.kvBytes);
   const active = targetFaults(faults);
-  const { capacity } = checkResources(config, model, weights, 0, storageFileBytes, active);
+  const { capacity } = checkResources(
+    config,
+    model,
+    weights,
+    0,
+    storageFileBytes,
+    active,
+    sharding,
+    engine,
+  );
+  const unit = frameworkKv(engine, { context: 1, parallel: 1 }, model);
+  const cards = sharding
+    ? checkGpuShards(sharding, model.layers, weights, unit.kvBytes, active, unit).map((c) => {
+        if (c.availableBytes === null || c.availableBytes < c.weightBytes)
+          throw new Error(c.deviceId + " 权重超出预算，请调整分片");
+        const perSlot = c.kvBytes / unit.slots;
+        if (!Number.isSafeInteger(perSlot) || perSlot <= 0)
+          throw new Error("Invalid per-slot cost");
+        const maxSlots = Math.floor((c.availableBytes - c.weightBytes) / perSlot);
+        return {
+          ...c,
+          availableBytes: c.availableBytes,
+          perSlot,
+          maxSlots,
+          pages: Math.floor(maxSlots / unit.slots),
+          fullMargin: c.availableBytes - c.weightBytes - kv.slots * perSlot,
+        };
+      })
+    : undefined;
   if (!capacity.gpu.fits || !capacity.ram.fits || capacity.storage?.fits === false)
     throw new Error("权重本身或独立资源条件超预算。");
   return {
+    cards,
     revision,
     engine,
     rule: inferenceRules[engine],
@@ -95,7 +130,9 @@ export function deriveSchedulingSource(facts: SchedulingFacts, revision: number 
     gpuCapacity: gpu.capacity,
     gpuReserved: gpu.reserved,
     gpuOther: gpu.other,
-    gpuPressure: config.hardware.vram - capacity.gpu.availableBytes,
+    gpuPressure: cards
+      ? cards.reduce((n, c) => n + Number(c.pressureBytes), 0)
+      : config.hardware.vram - capacity.gpu.availableBytes,
     binding: { engine: settings.engineDeviceId, model: settings.modelDeviceId },
     context: config.context,
     parallel: config.parallel,
@@ -117,8 +154,7 @@ export function captureSchedulingFacts(state: WorkspaceSnapshot): SchedulingFact
     throw new Error("请先通过部署页释放引擎已有分配。");
   const prepared = prepareDeployment(state, plan);
   const engine = prepared.frameworkEngine;
-  if ((prepared.sharding?.pools.length ?? 0) > 1)
-    throw new Error("当前调度仿真只支持一张已选 GPU；仍可按原条件复算旧记录。");
+
   if (!engine || !prepared.gpu) throw new Error("请求调度仅支持已应用的 vLLM 或 SGLang 模拟。");
   const pool = (device: Device): SchedulingPool => ({
     id: device.id,
@@ -135,6 +171,9 @@ export function captureSchedulingFacts(state: WorkspaceSnapshot): SchedulingFact
     modelRevision: catalogRevision(prepared.model.id),
     fileProof: { rule: prepared.fileEvidence.rule, bytes: prepared.fileEvidence.bytes },
     gpu: pool(prepared.gpu),
+    ...(prepared.sharding && prepared.sharding.pools.length > 1
+      ? { sharding: prepared.sharding }
+      : {}),
     ram: pool(prepared.ram),
     storage: prepared.storage.length === 1 ? pool(prepared.storage[0]) : null,
     kvLayout: state.resourceProfile?.kvLayout ?? null,
@@ -206,9 +245,11 @@ function sameDefinition(expected: unknown, actual: unknown): boolean {
 }
 
 export function readSchedulingFacts(value: unknown): SchedulingFacts {
+  const multi = !!value && typeof value === "object" && Object.hasOwn(value, "sharding");
   const input = objectFields(
     value,
     [
+      ...(multi ? ["sharding"] : []),
       "settings",
       "model",
       "modelRevision",
@@ -274,7 +315,56 @@ export function readSchedulingFacts(value: unknown): SchedulingFacts {
   const gpu = readPool(input.gpu, "source.gpu");
   const ram = readPool(input.ram, "source.ram");
   const storage = input.storage === null ? null : readPool(input.storage, "source.storage");
+  let sharding: ShardingInput | undefined;
+  if (multi) {
+    const data = objectFields(input.sharding, ["rule", "pools"], "source.sharding");
+    if (!Array.isArray(data.pools) || data.pools.length < 2 || data.pools.length > 4)
+      throw new Error("Invalid GPU count");
+    const pools = data.pools.map((item) => {
+      const p = objectFields(
+        item,
+        ["deviceId", "layers", "name", "capacityBytes", "reservedBytes", "otherBytes"],
+        "source.pool",
+      );
+      if (typeof p.name !== "string" || !p.name.trim() || p.name.length > 256)
+        throw new Error("Invalid GPU name");
+      const pool = readPool(
+        {
+          id: p.deviceId,
+          capacity: p.capacityBytes,
+          reserved: p.reservedBytes,
+          other: p.otherBytes,
+        },
+        "source.pool",
+      );
+      return {
+        deviceId: pool.id,
+        layers: integer(p.layers, "layers"),
+        name: p.name,
+        capacityBytes: pool.capacity,
+        reservedBytes: pool.reserved,
+        otherBytes: pool.other,
+      };
+    });
+    const { rule } = readGpuPlacement(
+      { rule: data.rule, shards: pools.map(({ deviceId, layers }) => ({ deviceId, layers })) },
+      model.layers,
+    );
+    const first = pools[0];
+    if (
+      settings.gpuLayers !== model.layers ||
+      gpu.id !== first.deviceId ||
+      gpu.capacity !== first.capacityBytes ||
+      gpu.reserved !== first.reservedBytes ||
+      gpu.other !== first.otherBytes
+    )
+      throw new Error("Invalid primary GPU binding");
+    sharding = { rule, pools };
+  }
   const devices: Device[] = [
+    ...(sharding?.pools
+      .slice(1)
+      .map((p) => ({ id: p.deviceId, kind: "gpu" as const, enabled: true, name: p.name })) ?? []),
     { id: settings.engineDeviceId, kind: "engine", enabled: true, name: "Engine" },
     { id: settings.modelDeviceId, kind: "model", enabled: true, name: "Model" },
     { id: gpu.id, kind: "gpu", enabled: true, name: "GPU" },
@@ -303,6 +393,7 @@ export function readSchedulingFacts(value: unknown): SchedulingFacts {
     model,
     modelRevision,
     fileProof,
+    ...(sharding ? { sharding } : {}),
     gpu,
     ram,
     storage,
