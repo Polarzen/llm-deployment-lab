@@ -57,7 +57,7 @@ module.exports=async({pid,js,cdp,key,dialog,wait,shot,status,dir,out,engineering
  await js(`(()=>{const e=${box};window.__p28=[];for(const type of ["compositionstart","compositionupdate","compositionend","input","keydown"])e.addEventListener(type,event=>{if(window.__p28.length<80)window.__p28.push({type,trusted:event.isTrusted,key:event.key??null,inputType:event.inputType??null,data:event.data??null,composing:event.isComposing??null,value:e.value,connected:e.isConnected&&e===${box},focused:document.hasFocus()&&document.activeElement===e});});})()`);
  const args=["-NoProfile","-File",path.resolve("desktop/p28-pinyin.ps1"),"-Owner",String(pid)];
  if(process.env.P28_TOGGLE==="1")args.push("-Toggle");
- const result=await exec("powershell.exe",args,{timeout:13000,windowsHide:true}).catch(async error=>{
+ const result=await exec("powershell.exe",args,{timeout:80000,windowsHide:true}).catch(async error=>{
   evidence.ime=await js("window.__p28");
   evidence.stop=error.stderr.split(/\r?\n/)[0];
   throw error;
@@ -93,6 +93,14 @@ module.exports=async({pid,js,cdp,key,dialog,wait,shot,status,dir,out,engineering
  assert.equal(record.checkpoint.deviceId,"g1");
  assert.equal(record.checkpoint.requestId,"B");
  evidence.saved={schema:file.schemaVersion,point:record.checkpoint,name:record.name};
+ await dialog("打开",target,false,true);
+ await status("idle");
+ await go(q("[aria-controls=workbench-tools]"),"实验工具");
+ await go(tid("open-saved-experiments"),"已保存实验");
+ await go(named(title,tid("schedule-records")),"选择重开后的记录");
+ await go(tid("schedule-reproduce"),"重开后复算",false,"Enter");
+ await wait(()=>js(tid("schedule-record-review")+".innerText.includes('已复核一致')"),"reopened replay");
+ evidence.reopened=true;
  evidence.pass=true;
  console.log("P28 production keyboard PASS",pid);
  }finally{await stamp()}

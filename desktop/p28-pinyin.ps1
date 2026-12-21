@@ -33,6 +33,9 @@ $window=(Get-Process -Id $Owner).MainWindowHandle
 if(!$window.ToInt64()){throw 'Missing test window'}
 [void][TestKeyboard]::SetForegroundWindow($window)
 Start-Sleep -Milliseconds 400
+for($i=0; $i -lt 240 -and [TestKeyboard]::GetForegroundWindow() -ne $window; $i++){
+ Start-Sleep -Milliseconds 250
+}
 if((Get-TestLayout) -ne 2052){
  $layouts=New-Object IntPtr[] 32
  $count=[TestKeyboard]::GetKeyboardLayoutList(32,$layouts)

@@ -182,7 +182,7 @@ function dropSharded(project: Experiment) {
   return JSON.parse(encodeExperiment({ ...project, schedulingRecords }, false)).schemaVersion;
 }
 assert.equal(dropSharded(restored), 7);
-save("reordered", make([12, 9, 11], 2, 8192, 0, "sglang", undefined, 384, ["gpu", "g3", "g1"]), [
+save("reordered", make([12, 9, 11], 2, 8192, 1048576, "sglang", undefined, 384, ["gpu", "g3", "g1"]), [
   createSchedulingRecord(
     identity("alignment", "同名卡换序"),
     captureSchedulingFacts(make([12, 10, 10]).snapshot),
@@ -190,6 +190,16 @@ save("reordered", make([12, 9, 11], 2, 8192, 0, "sglang", undefined, 384, ["gpu"
     { side: "left", step: 2, requestId: "C", phase: "start", deviceId: "g2" },
   ),
 ]);
+const offline = make();
+assert(offline.dispatch({ ...action, type: "PUT_FAULT", fault: {
+  id: "off", duration: "run", enabled: true, kind: "gpu-unavailable", target: "g1",
+} }).ok);
+assert.throws(() => schedulingSource(offline.snapshot), /g1/);
+save("offline", offline, [old]);
+const detached = make();
+assert(detached.dispatch({ ...action, type: "DISCONNECT_DEVICES", target: "has-g1" }).ok);
+assert.throws(() => captureSchedulingFacts(detached.snapshot), /g1/);
+save("detached", detached, [old]);
 save("four", make([8, 8, 8, 8]), [old]);
 const tie = make();
 assert(

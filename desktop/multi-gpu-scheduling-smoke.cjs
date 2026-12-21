@@ -204,11 +204,29 @@ async function main() {
   const diff = "[data-testid=source-card-differences]";
   await wait(q(diff));
   const alignment = await js(q(diff)+".innerText");
-  assert.match(alignment,/共同卡 g1：第 2 位 · 10 层 · \d+ B → 第 3 位 · 11 层 · \d+ B/);
+  assert.match(alignment,/共同卡 g1：第 2 位 · 10 层 · 4294967296 B → 第 3 位 · 11 层 · 4293918720 B/);
   assert.match(await js(q(diff+" section:first-child")+".innerText"), /移除[^]*g2：/);
   assert.match(await js(q(diff+" section:last-child")+".innerText"), /新增[^]*g3：/);
   data.push({alignment, historicalDevice:"g2", historicalLocate:false, returnedSide:"left"});
   await button("取消替换");
+  await button("载入到当前场景");
+  const draftPrefix = q('[aria-label="实验公共前缀"]');
+  await js(draftPrefix + ".focus()");
+  key("A", ["control"]);
+  await wc.insertText("381");
+  await wait(draftPrefix + ".value==='381'");
+  await button("确认载入");
+  await wait("document.body.innerText.includes('请重新预检')");
+  assert.equal(await js(draftPrefix + ".value"), "381");
+  data.push({ staleConfirmationBlocked: true, preservedPrefix: 381 });
+  for (const blocked of ["offline","detached"]) {
+    await pick(blocked);
+    await button("重新读取部署");
+    const panel = q("[data-testid=request-scheduling]");
+    await wait(panel+".innerText.includes('g1')");
+    assert(await js(q("[data-testid=schedule-compare]")+".disabled"));
+    data.push({blocked,reason:await js(panel+".innerText.split('\\n').find(s=>s.includes('g1'))")});
+  }
   await pick("single");
   await button("双卡恰满");
   await button("按原条件复算");
