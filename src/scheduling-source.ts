@@ -150,12 +150,20 @@ export function captureSchedulingFacts(state: WorkspaceSnapshot): SchedulingFact
   const plan = state.deployment;
   if (!plan) throw new Error("实验需要已应用的部署。");
   if (plan.status !== "idle") throw new Error("请先停止部署，使其回到 idle。");
-  if (state.allocations.some((entry) => entry.ownerId === plan.engineDeviceId))
-    throw new Error("请先通过部署页释放引擎已有分配。");
+  const residual = state.allocations.find((entry) => entry.ownerId === plan.engineDeviceId);
+  if (residual)
+    throw new Error(
+      `空闲引擎 ${plan.engineDeviceId} 在 ${residual.deviceId} 仍有分配 ${residual.id}。请从工程菜单打开无残留分配的工程，或加载参考实验。`,
+    );
   const prepared = prepareDeployment(state, plan);
   const engine = prepared.frameworkEngine;
 
-  if (!engine || !prepared.gpu) throw new Error("请求调度仅支持已应用的 vLLM 或 SGLang 模拟。");
+  if (plan.gpuLayers !== prepared.model.layers)
+    throw new Error(
+      `${plan.engine} 已卸载到 GPU 的层数为 ${plan.gpuLayers}/${prepared.model.layers}。请在部署设置中应用全层 vLLM 或 SGLang 方案。`,
+    );
+  if (!engine || !prepared.gpu)
+    throw new Error(`当前框架 ${plan.engine}。请求调度仅支持已应用的 vLLM 或 SGLang 模拟。`);
   const pool = (device: Device): SchedulingPool => ({
     id: device.id,
     capacity: device.capacityBytes ?? 0,

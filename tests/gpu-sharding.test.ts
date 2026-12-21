@@ -752,6 +752,56 @@ test("P28-07/11/18: compare compressed batches to an independent one-step FIFO o
     }
   }
 });
+test("P28-02: partial offload and residual engine allocations remain outside scheduling", () => {
+  const { w, act, settings, add } = shardedFixture();
+  add("g1", 4 * GiB);
+  const partial = {
+    ...settings(4096, [
+      ["gpu", 16],
+      ["g1", 15],
+    ]),
+    gpuLayers: 31,
+  };
+  assert(act({ type: "CONFIGURE_DEPLOYMENT", settings: partial }).ok);
+  assert.throws(() => schedulingSource(w.snapshot), /llama\.cpp.*31\/32/);
+  assert(act({ type: "INSTALL_VIRTUAL_SOFTWARE", target: "os", software: "sglang" }).ok);
+  const full = {
+    ...settings(4096, [
+      ["gpu", 16],
+      ["g1", 16],
+    ]),
+    engine: "sglang" as const,
+  };
+  assert(act({ type: "CONFIGURE_DEPLOYMENT", settings: full }).ok);
+  const rejected = act({
+    type: "CONFIGURE_DEPLOYMENT",
+    settings: { ...partial, engine: "sglang" },
+  });
+  assert(!rejected.ok);
+  assert.match(rejected.message, /gpuLayers.*31.*32/);
+  assert.equal(w.snapshot.deployment?.gpuLayers, 32);
+  assert(
+    act({
+      type: "ALLOCATE",
+      allocations: [
+        {
+          id: "residual",
+          deviceId: "g1",
+          ownerId: "engine",
+          kind: "KV_CACHE",
+          requestedBytes: 23,
+          method: "analytical",
+        },
+      ],
+    }).ok,
+  );
+  const before = structuredClone(w.snapshot);
+  assert.throws(() => schedulingSource(w.snapshot), /engine.*g1.*residual/);
+  assert.deepEqual(w.snapshot, before);
+  assert(act({ type: "RELEASE", target: "engine" }).ok);
+  assert.equal(schedulingSource(w.snapshot).cards?.length, 2);
+});
+
 function shardedFixture() {
   const w = createReferenceWorkspace();
   const act = (a: Input) => w.dispatch({ ...a, id: "sharding-test", source: "GUI" });
