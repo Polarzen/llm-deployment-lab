@@ -12,7 +12,8 @@ const scheduling = process.argv.includes("--scheduling");
 const repairing = process.argv.includes("--repair-options");
 const workbench = process.argv.includes("--workbench");
 const reproduction = process.argv.includes("--reproduction");
-const multiScheduling=process.argv.includes("--multi-gpu-scheduling");
+const nativeKeyboard=process.argv.includes("--p28-keyboard");
+const multiScheduling=nativeKeyboard||process.argv.includes("--multi-gpu-scheduling");
 const sharding = multiScheduling||process.argv.includes("--gpu-sharding");
 
 async function main() {
@@ -194,7 +195,7 @@ async function main() {
     }
     await connect();
     console.log('Production input path started');
-    await button("参考实验");
+    if(!nativeKeyboard)await button("参考实验");
     if(sharding){
       const status = async value => wait(()=>js("document.querySelector('[data-testid=simulation-status]')?.textContent==="+JSON.stringify(value)),value);
       const count = async () => js("[...document.querySelectorAll('.react-flow__node')].filter(n=>n.querySelector('[data-role=gpu]')).length");
@@ -261,6 +262,10 @@ async function main() {
       const stop=async()=>{await button("Stop");await status("idle");};
       const run=async value=>{await button("Run");await status(value);return results("本轮逐卡检查与实际新增");};
       const gpuAllocated=()=>js("document.querySelector('#deployment-ledger').dataset.gpuAllocated");
+      if(nativeKeyboard){
+        await require("./p28-keyboard.cjs")({pid,js,cdp,key,dialog,wait,shot,status,dir,out,engineeringPaths});
+        return;
+      }
       if(multiScheduling){
         const source=path.resolve("dist/phase28/mixed.llmlab");
         await dialog("打开",source);await status("idle");
