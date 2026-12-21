@@ -17,14 +17,16 @@ function Get-TestLayout {
  $handle=[TestKeyboard]::GetForegroundWindow()
  [uint32]$proc=0
  $thread=[TestKeyboard]::GetWindowThreadProcessId($handle,[ref]$proc)
- if ($proc -ne $Owner -or $handle -ne (Get-Process -Id $Owner).MainWindowHandle){throw 'The test window is not in the foreground. No further keys sent.'}
+ if ($proc -ne $Owner -or $handle -ne (Get-Process -Id $Owner).MainWindowHandle){throw "Test foreground mismatch. Same PID: $($proc -eq $Owner). Sent keys: $script:sent"}
  return [TestKeyboard]::GetKeyboardLayout($thread).ToInt64() -band 65535
 }
+$script:sent=0
 function Send-TestKey([byte]$Code) {
  if((Get-TestLayout) -ne 2052){throw 'The test window has no Chinese input locale.'}
  [TestKeyboard]::keybd_event($Code,0,0,[UIntPtr]::Zero)
  Start-Sleep -Milliseconds 25
  [TestKeyboard]::keybd_event($Code,0,2,[UIntPtr]::Zero)
+ $script:sent++
  Start-Sleep -Milliseconds 160
 }
 $window=(Get-Process -Id $Owner).MainWindowHandle

@@ -57,7 +57,11 @@ module.exports=async({pid,js,cdp,key,dialog,wait,shot,status,dir,out,engineering
  await js(`(()=>{const e=${box};window.__p28=[];for(const type of ["compositionstart","compositionupdate","compositionend","input","keydown"])e.addEventListener(type,event=>{if(window.__p28.length<80)window.__p28.push({type,trusted:event.isTrusted,key:event.key??null,inputType:event.inputType??null,data:event.data??null,composing:event.isComposing??null,value:e.value,connected:e.isConnected&&e===${box},focused:document.hasFocus()&&document.activeElement===e});});})()`);
  const args=["-NoProfile","-File",path.resolve("desktop/p28-pinyin.ps1"),"-Owner",String(pid)];
  if(process.env.P28_TOGGLE==="1")args.push("-Toggle");
- const result=await exec("powershell.exe",args,{timeout:13000,windowsHide:true});
+ const result=await exec("powershell.exe",args,{timeout:13000,windowsHide:true}).catch(async error=>{
+  evidence.ime=await js("window.__p28");
+  evidence.stop=error.stderr.split(/\r?\n/)[0];
+  throw error;
+ });
  evidence.locale=result.stdout.trim();
  evidence.ime=await js("window.__p28");
  const events=evidence.ime, start=events.findIndex(e=>e.type==="compositionstart"),end=events.findIndex(e=>e.type==="compositionend");
