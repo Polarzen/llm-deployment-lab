@@ -18,5 +18,6 @@
 .routing-columns:has(.routing-side:only-child){grid-template-columns:minmax(0,1fr)}
 .routing-side{border:1px solid #355571;min-width:0;padding:8px;overflow-wrap:anywhere;background:#142235}
 .routing-panel [role=dialog]{border:1px solid #8ab8db;padding:10px;margin:6px 0;background:#142235}
+.routing-panel input[aria-invalid=true],.routing-panel select[aria-invalid=true]{border-color:#e9a65c;box-shadow:inset 0 0 0 1px #e9a65c}
 .routing-panel button:focus-visible,.routing-panel select:focus-visible,.routing-panel input:focus-visible{outline:2px solid #ffcc6c;outline-offset:2px}
 @media(max-width:1050px){.routing-columns{grid-template-columns:repeat(3,minmax(0,1fr))}.routing-side{padding:4px}}

@@ -23,6 +23,13 @@ module.exports=async({js,button,dialog,status,wait,shot,dir,out,readNativeSave,r
    const target=q('[aria-label="请求 1 目标模型"]');await go(target,"请求目标",false,null);const old=await js(target+".value");await key("ArrowUp");await key("ArrowDown");assert.equal(await js(target+".value"),old);
    await go(named("添加请求"),"添加请求");const last="Array.from("+q(p)+".querySelectorAll('tbody tr')).at(-1)";await go(named("删",last),"删除请求",true,"Enter");
    await go(named("添加离线事件"),"添加离线");await go(named("删除离线"),"删除离线",true,"Enter");
+   const bad=q('[aria-label="请求 2 inputTokens"]');
+   const numeric=async(expr,value)=>{await js("(()=>{const e="+expr+";Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"+JSON.stringify(value)+");e.dispatchEvent(new Event('input',{bubbles:true}));})()");await wait(()=>js(expr+".value==="+JSON.stringify(value)),"numeric edit");};
+   await numeric(bad,"1.5");
+   await go(q("[data-testid=routing-run]"),"错误请求比较",false,"Enter");
+   await wait(()=>js("document.activeElement===("+bad+") && "+bad+".getAttribute('aria-invalid')==='true'"),"exact invalid request focused");
+   assert.equal(await js("Boolean("+q("[data-testid=routing-resource-aware]")+")"),false);
+   await numeric(bad,"1");evidence.checks.push("P30-29 invalid request rejected, exact field focused by keyboard");
    await go(q("[data-testid=routing-run]"),"执行比较",false,"Enter");await wait(()=>js("Boolean("+q("[data-testid=routing-resource-aware]")+")"),"keyboard result");
    await go(named("播放回看"),"播放");await key("Space");await wait(()=>js("Boolean("+named("播放回看")+")"),"pause");assert.equal(await resultWait(),"0");await go(named("收录当前比较"),"收录");
    await wait(()=>js(q(p)+".innerText.includes('历史（1/4）')"),"archived");
@@ -53,10 +60,14 @@ module.exports=async({js,button,dialog,status,wait,shot,dir,out,readNativeSave,r
    if(process.argv.includes("--p30-manual-ime")){
      await button("返回工作区");await dialog("打开",saved);await status("idle");await openRouting();await button("预览载入当前草稿");await button("确认载入草稿");await run();
      const input="Array.from("+q(p)+".querySelectorAll('input')).find(e=>e.parentElement?.textContent.includes('记录名称'))";
-     await cdp("Page.bringToFront");await js("(()=>{const e="+input+";e.scrollIntoView({block:'center'});e.focus();e.select();window.__p30Ime=[];for(const type of ['compositionstart','compositionupdate','compositionend','input','keydown'])e.addEventListener(type,v=>{if(window.__p30Ime.length<100)window.__p30Ime.push({type,trusted:v.isTrusted,key:v.key??null,data:v.data??null,inputType:v.inputType??null,value:e.value,focused:document.hasFocus()&&document.activeElement===e});});})()");
+     const before=await js("({requests:"+q(p)+".querySelectorAll('tbody')[0].rows.length,records:"+q(p)+".querySelectorAll('h3')[0]?.textContent,history:"+q(p)+".innerText.match(/已保存路由历史（\\d+\\/4）/)?.[0],wait:"+q("[data-testid=routing-resource-aware]")+".dataset.wait})");
+     await cdp("Page.bringToFront");await js("(()=>{const e="+input+";e.scrollIntoView({block:'center'});e.focus();e.select();window.__p30Ime=[];for(const type of ['compositionstart','compositionupdate','compositionend','input','keydown'])e.addEventListener(type,v=>{if(window.__p30Ime.length<100)window.__p30Ime.push({type,trusted:v.isTrusted,key:v.key??null,composing:v.isComposing??null,data:v.data??null,inputType:v.inputType??null,value:e.value,focused:document.hasFocus()&&document.activeElement===e});});})()");
      console.log("P30 MANUAL IME READY: 输入 实验 然后 Tab，等待 90 秒");
      let ok=false;for(let i=0;i<900;i++){if(await js(input+".value==='实验'&&document.activeElement!=="+input)){ok=true;break;}await new Promise(r=>setTimeout(r,100));}
-     evidence.ime=await js("window.__p30Ime");assert(ok,"manual IME did not complete");assert(evidence.ime.some(e=>e.type==="compositionstart"&&e.trusted&&e.focused));assert(evidence.ime.some(e=>e.type==="input"&&e.trusted&&e.inputType==="insertCompositionText"&&e.value==="实验"));assert(evidence.ime.some(e=>e.type==="keydown"&&e.trusted&&e.key==="Tab"));evidence.osImeTested=true;await shot("manual-ime",p,"p30-");
+     evidence.ime=await js("window.__p30Ime");assert(ok,"manual IME did not complete");assert(evidence.ime.some(e=>e.type==="compositionstart"&&e.trusted&&e.focused));assert(evidence.ime.some(e=>e.type==="input"&&e.trusted&&e.inputType==="insertCompositionText"&&e.value==="实验"));assert(evidence.ime.some(e=>e.type==="keydown"&&e.trusted&&e.key==="Tab"));
+     assert.equal(await js(q(p)+".querySelectorAll('tbody')[0].rows.length"),before.requests);assert.equal(await resultWait(),before.wait);assert.equal(await js(q(p)+".innerText.match(/已保存路由历史（\\d+\\/4）/)?.[0]"),before.history);assert.equal(await js("Boolean("+q(p+" [role=dialog]")+")"),false);
+     evidence.imeCompositionEnterObserved=evidence.ime.some(e=>e.type==="keydown"&&e.trusted&&e.key==="Enter"&&e.composing);evidence.imeNoAccidentalAction=true;
+     await go(named("收录当前比较"),"人工输入后主动收录",false,"Enter");await wait(()=>js(q(p)+".innerText.includes('历史（2/4）') && "+q(p)+".innerText.includes('实验 · 场景')"),"intentional archive");evidence.osImeTested=true;await shot("manual-ime",p,"p30-");
    }
    evidence.keyboard=keyboard;evidence.pass=true;console.log("Phase 30 native PASS",evidence.first,evidence.second,evidence.osImeTested);
  }finally{await fs.writeFile(path.join(out,"p30-native-"+evidence.first+".json"),JSON.stringify(evidence,null,2));}

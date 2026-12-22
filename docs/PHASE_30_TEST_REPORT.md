@@ -74,3 +74,10 @@
 ### P30-25 追加实窗写入失败验收
 
 候选 d18f4eb5c0b089c6e3dfccbc111913169b68db11 的本机全量检查 371/371，PID48560 exit0。随后测试提交 263f03fc25d0493a769fa74ffec15156996bae69 运行 Electron 路由 smoke（PID48520 exit0），[结构证据](evidence/phase30/263f03f/p30-routing-ui.json) 记录实际 IPC/文件系统写入失败。仅选择器指向专用测试目录，并非模拟写入错误；验证标记原件、源示例文件、未保存状态、历史记录及三策略比较均未受破坏，随后真实正常文件保存/复算继续通过。人工输入法、最终远端 CI 不变，仍为 PARTIAL。
+
+
+## 2026-12-23 追加审查：P30-29 错误焦点
+
+已获授权的草稿 [PR #35](https://github.com/Polarzen/llm-deployment-lab/pull/35) 首次 head 3451788409c3fd63c8e8386c6281e2d48948eb9e 的远端 [CI 51086839289](https://github.com/Polarzen/llm-deployment-lab/actions/runs/51086839289) 为 3/3 success。后续审查在 Windows Electron 合成 dual 工程中复现请求 2 的 inputTokens=1.5：计算拒绝但未标记错误字段（PID4344 exit1）。修复后标注实例、请求、离线字段并定位首个非法字段，增加可见错误边框；真正的领域验证仍为权威。自动实窗和生产键盘路径均新增“拒绝、精确聚焦、修正、再次比较”断言。开发期 PID22264 的全量检查、自动实窗及原生独立进程 46344→29664 exit0。此为修复开发期结果，最终提交仍需重跑。
+
+真实 125% 模式命令：先在 Windows 显示设置选择125%，执行 npm run example:phase30，再运行 node_modules/.bin/electron.cmd desktop/routing-smoke.cjs --p30-real-scale。该模式不强制设备比例，逐窗口验证系统 scaleFactor=1.25、页面缩放1、devicePixelRatio=1.25；否则失败。真实微软拼音模式独立记录组合输入与Enter事件（如传递到页面）、Tab、误操作与主动收录；未实际完成前不标PASS。旧CI结果不得用于新提交。

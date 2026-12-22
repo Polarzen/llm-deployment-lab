@@ -17,7 +17,10 @@ async function main(){
  async function click(expr){await wait(expr);await js("void ("+expr+").click()");await sleep(45);}
  const button=(s,root)=>click(name(s,root));
  const out=path.resolve("dist/desktop-smoke");fs.mkdirSync(out,{recursive:true});
- const evidence={sha:process.env.GITHUB_SHA||process.env.P30_SHA||null,pid:process.pid,nativeDialogs:false,osImeTested:false,windows:[],cases:[]};
+ const requireRealScale=process.argv.includes("--p30-real-scale");
+ const forced=app.commandLine.hasSwitch("force-device-scale-factor")?app.commandLine.getSwitchValue("force-device-scale-factor"):null;
+ if(requireRealScale){assert.equal(forced,null,"real DPI test must not force the device scale");assert.equal(screen.getDisplayMatching(win.getBounds()).scaleFactor,1.25,"Windows display must actually be set to 125%");}
+ const evidence={sha:process.env.GITHUB_SHA||process.env.P30_SHA||null,pid:process.pid,nativeDialogs:false,osImeTested:false,forcedDeviceScale:forced,requireRealScale,windows:[],cases:[]};
  const fixture=kind=>path.resolve("dist/phase30/"+kind+".llmlab");
  async function openProject(file){dialog.showOpenDialog=async()=>({canceled:false,filePaths:[file]});await button("工程");await button("打开");await wait(q("[aria-controls=workbench-files]")+".getAttribute('aria-busy')==='false'");}
  async function openRouting(){await button("实验工具");await button("多实例路由 · Simulation");await wait(q(panel)+"?.getClientRects().length");}
@@ -42,12 +45,23 @@ async function main(){
  async function snap(label,w,h,z){win.setSize(w,h);wc.setZoomFactor(z);await sleep(150);assert.deepEqual(win.getSize(),[w,h]);
    const overflow=await js("document.documentElement.scrollWidth>document.documentElement.clientWidth");
    assert.equal(overflow,false);let captureError=null;try{win.show();win.focus();await sleep(250);const image=await wc.capturePage();assert(!image.isEmpty());fs.writeFileSync(path.join(out,"p30-"+label+".png"),image.toPNG());}catch(e){captureError=String(e);}
-   evidence.windows.push({label,bounds:win.getSize(),zoom:wc.getZoomFactor(),systemScale:screen.getDisplayMatching(win.getBounds()).scaleFactor,overflow,captureError});
+   const systemScale=screen.getDisplayMatching(win.getBounds()).scaleFactor;
+   if(requireRealScale){assert.equal(systemScale,1.25);assert.equal(wc.getZoomFactor(),1);assert.equal(await js("window.devicePixelRatio"),1.25);}
+   evidence.windows.push({label,bounds:win.getSize(),zoom:wc.getZoomFactor(),systemScale,devicePixelRatio:await js("window.devicePixelRatio"),overflow,captureError});
  }
  await wait(q(".react-flow__node"));await js("void(window.confirm=()=>true)");
- await configure("dual");await run();assert.deepEqual(await totals(),["0","0","0"]);
+ await configure("dual");
+ const invalidRequest=q('[aria-label="请求 2 inputTokens"]'),runButton=q("[data-testid=routing-run]");
+ await numeric(invalidRequest,"1.5");
+ await js(runButton+".focus()");await click(runButton);
+ await wait(q(panel)+".innerText.includes('十进制安全整数')","P30-29 invalid request rejected");
+ assert.equal(await js("Boolean("+q("[data-testid=routing-round-robin]")+")"),false);
+ assert.equal(await js(invalidRequest+".getAttribute('aria-invalid')"),"true","invalid field must be marked");
+ await wait("document.activeElement===("+invalidRequest+")","P30-29 exact invalid request focus");
+ await numeric(invalidRequest,"1");await run();assert.deepEqual(await totals(),["0","0","0"]);
+ evidence.cases.push({case:"P30-29",invalidRequestRejected:true,exactFieldFocus:true,recovered:true});
  assert.match(await js(q("[data-testid=routing-resource-aware]")+".innerText"),/Y|replica-1/);
- for(const [w,h,z] of [[1380,900,1],[1040,760,1],[1040,760,1.25],[960,680,1]])await snap("R01-"+w+"-"+z,w,h,z);
+ for(const [w,h,z] of (requireRealScale?[[1380,900,1],[1040,760,1],[960,680,1]]:[[1380,900,1],[1040,760,1],[1040,760,1.25],[960,680,1]]))await snap("R01-"+w+"-"+z,w,h,z);
  evidence.cases.push({case:"R01",waits:await totals()});
  await button("gpu",q(panel));await wait(q("#back-origin"));await click(q("#back-origin"));await wait(q(panel)+"?.getClientRects().length");assert.deepEqual(await totals(),["0","0","0"]);evidence.cases.push({case:"P30-21",cardRoundTrip:true});
  await button("R02");await run();assert.deepEqual(await totals(),["0","0","2"]);evidence.cases.push({case:"R02",waits:await totals()});
