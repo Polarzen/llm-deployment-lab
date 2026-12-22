@@ -58,6 +58,17 @@ async function main(){
  await button("返回工作区",q(panel));await configure("shared-blocked");await button("R04");await click(q("[data-testid=routing-run]"));await wait(q(panel)+".innerText.includes('共同驻留预检 阻断')");assert.match(await js(q(panel)+".innerText"),/7,410,065,408/);assert.equal(await js("Boolean("+q("[data-testid=routing-round-robin]")+")"),false);evidence.cases.push({case:"R04-blocked",noPartial:true});
  await button("返回工作区",q(panel));await configure("overlap");await button("R05");await run();assert.deepEqual(await totals(),["2","2","2"]);assert.match(await js(q("[data-testid=routing-round-robin]")+".innerText"),/8,589,934,59/);
  await button("收录当前比较");assert.match(await js(q(panel)+".innerText"),/历史（1\/4）/);
+ // A controlled picker selection of a fixture directory forces a genuine IPC/filesystem write failure.
+ const blocked=path.join(app.getPath("userData"),"blocked.llmlab");fs.mkdirSync(blocked);
+ const marker=path.join(blocked,"original.txt");fs.writeFileSync(marker,"synthetic original data");
+ const beforeResult=await totals(),originalSource=fs.readFileSync(fixture("overlap"),"utf8");
+ assert(await js("Boolean("+q("[data-testid=scheduling-dirty]")+")"));
+ dialog.showSaveDialog=async()=>({canceled:false,filePath:blocked});await button("工程");await button("保存 / 另存为");
+ await wait(q("[aria-controls=workbench-files]")+".getAttribute('aria-busy')==='false' && "+q(".workbench-announcement")+"?.textContent.includes('previous file was not replaced')","controlled save error");
+ assert.equal(fs.readFileSync(marker,"utf8"),"synthetic original data");
+ assert.equal(fs.readFileSync(fixture("overlap"),"utf8"),originalSource);
+ assert(await js("Boolean("+q("[data-testid=scheduling-dirty]")+")"));assert((await js(q(panel)+".innerText")).includes("历史（1/4）"));
+ assert.deepEqual(await totals(),beforeResult);evidence.cases.push({case:"P30-25",controlledWriteFailure:true,originalPreserved:true,dirtyPreserved:true,comparisonPreserved:true});
  const save=path.join(out,"p30-ui-record.llmlab");dialog.showSaveDialog=async()=>({canceled:false,filePath:save});await button("工程");await button("保存 / 另存为");
  await wait(q("[aria-controls=workbench-files]")+".getAttribute('aria-busy')==='false'");const raw=JSON.parse(fs.readFileSync(save,"utf8"));assert.equal(raw.schemaVersion,10);assert.equal(raw.routing.records.length,1);
  await button("返回工作区",q(panel));await openProject(save);await openRouting();await button("独立复算");await wait(q(panel)+".innerText.includes('一致 · 差异 0')");evidence.cases.push({case:"R09",opened:true,version:10,differences:0});
