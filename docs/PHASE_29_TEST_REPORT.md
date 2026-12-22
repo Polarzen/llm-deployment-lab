@@ -1,4 +1,6 @@
-# Phase 29 · 测试与验收索引（进行中）
+# Phase 29 · 测试与验收索引
+
+> 前半部分为历史检查点；最新补验以末节为准。
 
 基线 main：f67a2e008cb079bb3d697fd5e2d9a541a2e2982d，PR #33 已合入，合并后 CI #50983737883 三项通过。Phase 29 Windows 工作树 independent Phase 29 worktree（公开证据不含用户路径），Node 24.16.0、npm 11.13.0。
 
@@ -79,3 +81,9 @@
 完整检查：350/350，零失败。相同提交 `850b0e06a0fa9e1de5143391094b8d7920a593b5` 的三个 Windows 脚本全部退出 0：[页面与四尺寸结果](evidence/phase29/850b0e0/p29-ui.json)、[真实 Win32 v8/v9 文件交接](evidence/phase29/850b0e0/p29-native.json)、[生产键盘路径](evidence/phase29/850b0e0/p29-keyboard-33020.json)。正常入口未强制比例时系统设备像素比1.5；页面矩阵明确强制设备比例1、页面缩放1/1.25，不冒充真实OS125%。三个独立进程 42500→43532→7964；v9 两条记录保留，重复报告相同，v8 两份报告12坐标右减左为0。键盘16个路径动作通过、OS IME=false。截图：[1380×900 宽窗](evidence/phase29/850b0e0/p29-b01-1380-1.png)、[1040×760，页面125%](evidence/phase29/850b0e0/p29-b01-1040-1.25.png)、[四卡64行紧凑窗](evidence/phase29/850b0e0/p29-four-64-960.png)、[原生报告对照](evidence/phase29/850b0e0/p29-native-comparison.png)。
 
 其后审查补充：严格拒绝将报告状态或占用类型伪装成字符串数组（包括单元素数组），新增负例在全量350/350中通过。最终远端提交仍须重新检查，不使用历史工件冒充新提交的CI。真实中文 IME 待人工重新验证。
+
+## 2026-12-22 最终补验（代码候选 e8850fc）
+
+- 精确 SHA `e8850fc158f9e60bcf33135f85a2182d3212f3d3` 已在 [草稿 PR #34](https://github.com/Polarzen/llm-deployment-lab/pull/34) 触发 [CI 50998735948](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50998735948)：Ubuntu、Windows 全量与 Windows 调度 3/3 成功。工件 [桌面](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50998735948/artifacts/17521324877)、[调度](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50998735948/artifacts/17520863894) 核对归属同一 SHA。
+- P29-29 真实 OS IME：16:03 之后按正常入口启动精确候选并真实手动输入。PID 47704，`osImeTested: true`、`pass: true`，退出 0。可信 compositionstart 与 insertCompositionText（值“实验”）、可信 Tab、焦点离开以及 Shift+Tab 返回、后续原生 JSON 导出均成功。仅归档最后一次成功组合的原始事件片段及程序动作证据，保留失败尝试历史，不把合成事件或程序赋值冒充输入法。证据：[人工键盘与拼音](evidence/phase29/e8850fc/p29-keyboard-ime-47704.json)。此前的超时已经由本次复测解决。
+- P29-30：草稿 PR 已交付；已验证功能候选双平台全部通过，本次仅证据与报告归档，最终归档 head CI 由 [PR Checks](https://github.com/Polarzen/llm-deployment-lab/pull/34/checks) 核对。所有 P0 的功能证据具备，待最终归档 head CI 成功后才报告阶段 PASS；不自动合并。
