@@ -3,7 +3,12 @@ import { queryContextCapacity } from "./context-capacity.ts";
 import { assertSettings, type DeploymentSettings } from "./deployment.ts";
 import { type Config, type ModelProfile, parseModel } from "./domain.ts";
 import { checkFault, type Fault, type FaultRun, faultLimit } from "./faults.ts";
-import { gpuPlacementRule, readGpuPlacement, type ShardingInput } from "./gpu-sharding.ts";
+import {
+  gpuPlacementRule,
+  readGpuPlacement,
+  type ShardingInput,
+  splitLayerCosts,
+} from "./gpu-sharding.ts";
 import {
   inferenceRules,
   isNewEngine,
@@ -54,6 +59,7 @@ type FixedSource = {
   model: ModelProfile;
   baseline: SweepCoordinate;
   resourceProfile: boolean;
+  fileProof: { rule: string; bytes: number | null };
   cards: Pool[];
   ram: Pool;
   storage: Pool | null;
@@ -177,6 +183,7 @@ function makeSource(fixed: Fixed, plan: MultiGpuSweepPlan): FixedSource {
       layers: fixed.sharding.pools.map((p) => p.layers),
     },
     resourceProfile: Boolean(fixed.resourceProfile),
+    fileProof: { rule: fixed.fileEvidence.rule, bytes: fixed.fileEvidence.bytes },
     cards: fixed.sharding.pools.map((c) => ({
       capacity: c.capacityBytes,
       reserved: c.reservedBytes,
@@ -208,6 +215,7 @@ function readSource(raw: unknown, plan: MultiGpuSweepPlan): FixedSource {
       "model",
       "baseline",
       "resourceProfile",
+      "fileProof",
       "cards",
       "ram",
       "storage",
@@ -269,12 +277,16 @@ function readSource(raw: unknown, plan: MultiGpuSweepPlan): FixedSource {
     checkFault(f, devices);
     return f;
   });
+  const file = virtualStorageEvidence(model.id, model.parameters, fields.precision);
+  const fileProof = { rule: file.rule, bytes: file.bytes };
+  equal(fields.fileProof, fileProof, "source.fileProof");
   const result: FixedSource = {
     engine: fields.engine,
     precision: fields.precision,
     model,
     baseline,
     resourceProfile: fields.resourceProfile,
+    fileProof,
     cards,
     ram,
     storage,
@@ -288,6 +300,17 @@ function readSource(raw: unknown, plan: MultiGpuSweepPlan): FixedSource {
       : "phase2-resource-v1";
   if (plan.resourceRule !== engineRule || (!result.resourceProfile && plan.kvLayout !== "f16-f16"))
     throw new Error("source.resourceRule: incompatible");
+  const baselineSettings = parameters(result, plan, result.baseline).settings;
+  assertSettings(
+    baselineSettings,
+    workspaceModels.some((m) => m.id === model.id) ? [] : [model],
+    profile(result, plan),
+  );
+  if (
+    plan.workload &&
+    (!isNewEngine(result.engine) || result.precision !== "fp16" || plan.gpuLayers !== model.layers)
+  )
+    throw new Error("source.workload: requires compatible full-layer FP16");
   return result;
 }
 function profile(source: FixedSource, plan: MultiGpuSweepPlan): ResourceProfile | undefined {
@@ -456,7 +479,11 @@ function recompute(
   const pool = (
     p: Pool | null,
     check: { requiredBytes: number; availableBytes: number } | undefined,
+    expected: { weights: number | null; kv: number | null; file: number | null },
   ) => ({
+    weights: { required: expected.weights, committed: ready ? (expected.weights ?? 0) : 0 },
+    kv: { required: expected.kv, committed: ready ? (expected.kv ?? 0) : 0 },
+    file: { required: expected.file, committed: ready ? (expected.file ?? 0) : 0 },
     capacity: p?.capacity ?? null,
     reserved: p?.reserved ?? null,
     other: p?.other ?? null,
@@ -497,6 +524,15 @@ function recompute(
     };
     return deriveSchedulingSource(facts, null);
   }, plan);
+  const split =
+    terminal.weightBytes != null && terminal.kvBytes != null
+      ? splitLayerCosts(
+          source.model.layers,
+          input.coordinate.layers,
+          terminal.weightBytes,
+          terminal.kvBytes,
+        )
+      : null;
   return {
     ...input,
     status,
@@ -504,8 +540,16 @@ function recompute(
     conclusion,
     reason: null,
     cards,
-    ram: pool(source.ram, cap?.ram),
-    storage: pool(source.storage, cap?.storage),
+    ram: pool(source.ram, cap?.ram, {
+      weights: cap?.ram ? (split?.ram.weightBytes ?? null) : null,
+      kv: cap?.ram ? (split?.ram.kvBytes ?? null) : null,
+      file: cap?.ram ? 0 : null,
+    }),
+    storage: pool(source.storage, cap?.storage, {
+      weights: cap?.storage ? 0 : null,
+      kv: cap?.storage ? 0 : null,
+      file: cap?.storage?.requiredBytes ?? null,
+    }),
     weightBytes: terminal.weightBytes,
     kvBytes: terminal.kvBytes,
     events: types,

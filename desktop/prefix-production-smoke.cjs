@@ -14,7 +14,9 @@ const workbench = process.argv.includes("--workbench");
 const reproduction = process.argv.includes("--reproduction");
 const nativeKeyboard=process.argv.includes("--p28-keyboard");
 const multiScheduling=nativeKeyboard||process.argv.includes("--multi-gpu-scheduling");
-const sharding = multiScheduling||process.argv.includes("--gpu-sharding");
+const p29Keyboard=process.argv.includes("--p29-keyboard")||process.argv.includes("--p29-manual-ime");
+const multiSweep=p29Keyboard||process.argv.includes("--multi-gpu-sweep");
+const sharding = multiSweep||multiScheduling||process.argv.includes("--gpu-sharding");
 
 async function main() {
   assert.equal(process.platform, "win32");
@@ -171,11 +173,11 @@ async function main() {
       const image=await cdp("Page.captureScreenshot",{format:"png"});
       await fs.writeFile(path.join(out,(prefix??(scheduling?"p19-production-":"p18-production-"))+label+".png"),Buffer.from(image.data,"base64"));
     }
-    async function dialog(label,target=file,cancel=false,keyboard=false,whileOpen){
+    async function dialog(label,target=file,cancel=false,keyboard=false,whileOpen,selector){
       // A native modal may stop the renderer while the browser remains responsive.
-      const activation=keyboard?engineeringKey(label):button(label);
+      const activation=typeof selector==="function"?selector():selector?js("void ("+selector+").click()"):keyboard?engineeringKey(label):button(label);
       const script=await fs.readFile(path.resolve("desktop/prefix-production-dialog.ps1"),"utf8");
-      const command="& {\n"+script+"\n} -Owner "+pid+" -File '"+target.replaceAll("'","''")+"'"+(label==="保存 / 另存为"?" -Saving":"")+(cancel?" -Cancel":"");
+      const command="& {\n"+script+"\n} -Owner "+pid+" -File '"+target.replaceAll("'","''")+"'"+(["保存 / 另存为","另存多卡计划","导出多卡 JSON 报告","导出多卡 Markdown 报告","另存 json","另存 md"].includes(label)?" -Saving":"")+(cancel?" -Cancel":"");
       try {
         const select=async()=>{
           if(whileOpen){
@@ -189,7 +191,7 @@ async function main() {
         console.log(label, status.stdout.trim());
         if(workbench||sharding)await wait(()=>js("document.querySelector('[aria-controls=workbench-files]')?.getAttribute('aria-busy')==='false'"),"file operation finished: "+label);
       } catch(e) {
-        console.log(JSON.stringify({label,pid,nativeError:[e.message,e.stdout,e.stderr,e.signal,e.code].filter(Boolean).join(' ').slice(0,3500),renderer:await js('document.querySelector(".message")?.innerText').catch(()=>null)}));
+        console.log(JSON.stringify({label,pid,nativeError:[e.stdout,e.stderr,e.signal,e.code,e.message?.split(' -EncodedCommand')[0]].filter(Boolean).join(' ').slice(0,3500),renderer:await js('document.querySelector(".message")?.innerText').catch(()=>null)}));
         throw new Error(label+' native dialog failed');
       }
     }
@@ -262,6 +264,11 @@ async function main() {
       const stop=async()=>{await button("Stop");await status("idle");};
       const run=async value=>{await button("Run");await status(value);return results("本轮逐卡检查与实际新增");};
       const gpuAllocated=()=>js("document.querySelector('#deployment-ledger').dataset.gpuAllocated");
+      if(p29Keyboard){await require("./p29-keyboard.cjs")({js,button,dialog,status,wait,shot,dir,out,pid,cdp,key});return;}
+      if(multiSweep){
+        const restart=async()=>{const previous=pid;await cdp("Browser.close").catch(error=>{if(error.message!=="Production DevTools connection closed")throw error;});await wait(()=>{try{process.kill(previous,0);return false;}catch(error){if(error.code==="ESRCH")return true;throw error;}},"first production process exited");launch=launchDesktop();pid=undefined;await connect();assert.notEqual(previous,pid);};
+        await require("./p29-production.cjs")({js,button,dialog,status,wait,shot,dir,out,readNativeSave,restart,getPid:()=>pid});return;
+      }
       if(nativeKeyboard){
         await require("./p28-keyboard.cjs")({pid,js,cdp,key,dialog,wait,shot,status,dir,out,engineeringPaths});
         return;

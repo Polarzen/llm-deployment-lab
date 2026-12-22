@@ -183,9 +183,9 @@ export function readMultiGpuSweepPlan(text: string): MultiGpuSweepPlan {
     pointLimit,
   );
   const grid = exact(row.grid, ["contexts", "parallels", "layerSplits"], "grid");
-  const c = list(grid.contexts, "grid.contexts");
-  const p = list(grid.parallels, "grid.parallels");
-  const g = list(grid.layerSplits, "grid.layerSplits");
+  const c = list(grid.contexts, "grid.contexts", planLimit);
+  const p = list(grid.parallels, "grid.parallels", planLimit);
+  const g = list(grid.layerSplits, "grid.layerSplits", planLimit);
   const count = c.length * p.length * g.length;
   if (count > maxPoints)
     throw new Error(

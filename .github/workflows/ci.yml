@@ -264,6 +264,16 @@ jobs:
         env:
           P29_SHA: ${{ github.sha }}
         run: npm run desktop:smoke:multi-gpu-sweep
+      - name: Verify Phase 29 native file handoff and fresh-process report replay
+        if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
+        env:
+          P29_SHA: ${{ github.sha }}
+        run: npm run desktop:smoke:multi-gpu-sweep-production
+      - name: Verify Phase 29 production keyboard path
+        if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
+        env:
+          P29_SHA: ${{ github.sha }}
+        run: npm run desktop:smoke:multi-gpu-sweep-keyboard
       - name: Preserve scheduling desktop evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

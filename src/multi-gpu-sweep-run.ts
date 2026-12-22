@@ -5,7 +5,7 @@ import {
   workspaceContextCapacity,
 } from "./deployment.ts";
 import { type Experiment, needsExperimentV8 } from "./experiment.ts";
-import { gpuPlacementRule, type ShardCapacity } from "./gpu-sharding.ts";
+import { gpuPlacementRule, type ShardCapacity, splitLayerCosts } from "./gpu-sharding.ts";
 import {
   compareCoordinates,
   coordinateKey,
@@ -60,6 +60,9 @@ type PoolRow = {
   required: number | null;
   margin: number | null;
   committed: number;
+  weights: { required: number | null; committed: number };
+  kv: { required: number | null; committed: number };
+  file: { required: number | null; committed: number };
 };
 function pool(
   device: Device | undefined,
@@ -67,8 +70,20 @@ function pool(
   after: WorkspaceSnapshot,
   owner: string,
   check: { requiredBytes: number; availableBytes: number } | undefined,
+  expected: { weights: number | null; kv: number | null; file: number | null },
 ): PoolRow {
+  const member = (kind: string, required: number | null) => ({
+    required,
+    committed: device
+      ? after.allocations
+          .filter((a) => a.ownerId === owner && a.deviceId === device.id && a.kind === kind)
+          .reduce((n, a) => n + a.allocatedBytes, 0)
+      : 0,
+  });
   return {
+    weights: member("MODEL_WEIGHTS", expected.weights),
+    kv: member("KV_CACHE", expected.kv),
+    file: member("VIRTUAL_STORAGE", expected.file),
     capacity: device?.capacityBytes ?? null,
     reserved: device ? (device.reservedBytes ?? 0) : null,
     other: device
@@ -249,15 +264,42 @@ function execute(
       throw new Error(`ledger: ${row.deviceId} component mismatch`);
     return { ...row, committed: { weights, kv, total } };
   });
-  const ram = pool(prepared.ram, before, after, owner, cap?.ram);
+  const split =
+    terminal?.weightBytes != null && terminal.kvBytes != null
+      ? splitLayerCosts(
+          prepared.model.layers,
+          point.coordinate.layers,
+          terminal.weightBytes,
+          terminal.kvBytes,
+        )
+      : null;
+  const ram = pool(prepared.ram, before, after, owner, cap?.ram, {
+    weights: cap?.ram ? (split?.ram.weightBytes ?? null) : null,
+    kv: cap?.ram ? (split?.ram.kvBytes ?? null) : null,
+    file: cap?.ram ? 0 : null,
+  });
   const storage = pool(
     prepared.storage.length === 1 ? prepared.storage[0] : undefined,
     before,
     after,
     owner,
     cap?.storage,
+    {
+      weights: cap?.storage ? 0 : null,
+      kv: cap?.storage ? 0 : null,
+      file: cap?.storage?.requiredBytes ?? null,
+    },
   );
-  if ([ram, storage].some((p) => p.committed !== (status === "ready" ? (p.required ?? 0) : 0)))
+  if (
+    [ram, storage].some(
+      (p) =>
+        p.committed !== (status === "ready" ? (p.required ?? 0) : 0) ||
+        [p.weights, p.kv, p.file].some(
+          (v) => v.committed !== (status === "ready" ? (v.required ?? 0) : 0),
+        ) ||
+        p.weights.committed + p.kv.committed + p.file.committed !== p.committed,
+    )
+  )
     throw new Error("ledger: independent resource mismatch");
   if (status === "ready" && cards.length !== plan.deviceIds.length)
     throw new Error("ledger: missing GPU check");

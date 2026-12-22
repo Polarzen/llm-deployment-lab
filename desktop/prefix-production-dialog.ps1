@@ -87,7 +87,7 @@ public static class Phase18Dialogs {
       ReadText(loneCombos[0],0xD,new IntPtr(former.Capacity),former);
       // In this common-dialog variant the only visible combo edit has no
       // stable ancestor ID; validate its default value against app behavior.
-      if(saving?(string.Equals(former.ToString(),"experiment.llmlab",StringComparison.OrdinalIgnoreCase)||string.Equals(former.ToString(),"experiment",StringComparison.OrdinalIgnoreCase)):former.Length==0)edit=loneCombos[0];
+      if(saving?(new List<string>{"experiment.llmlab","experiment.llmplan","experiment.json","experiment.md","experiment","report-comparison.json","report-comparison.md","report-comparison"}.Exists(x=>string.Equals(former.ToString(),x,StringComparison.OrdinalIgnoreCase))):former.Length==0)edit=loneCombos[0];
       Console.WriteLine("Unique native filename edit matches expected starting value: "+(edit!=IntPtr.Zero));
     }
     if(edit==IntPtr.Zero||ok==IntPtr.Zero)return false;

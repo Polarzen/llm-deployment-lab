@@ -1,0 +1,60 @@
+const assert=require("node:assert/strict");
+const path=require("node:path");
+const fs=require("node:fs/promises");
+module.exports=async function({js,button,dialog,status,wait,shot,dir,out,readNativeSave,restart,getPid}){
+ const source=path.resolve("dist/phase29/b01.llmlab"),plan=path.resolve("dist/phase29/b01.llmplan");
+ const original=await fs.readFile(source,"utf8");
+ const first=getPid();
+ const planCopy=path.join(dir,"p29-plan.llmplan"),report=path.join(dir,"p29-report.json"),reportMd=path.join(dir,"p29-report.md"),engineeringCopy=path.join(dir,"p29-project.llmlab");
+ const report2=path.join(dir,"p29-report-repeated.json"),summary=path.join(dir,"p29-summary.json");
+ const active=()=>js("document.querySelector('[data-testid=multi-gpu-sweep-panel]')?.getClientRects().length");
+ const openSweep=async()=>{
+   await button("实验工具");await button("批量实验 · Simulation");await button("多 GPU 方案对比");
+   await wait(active,"multi-GPU panel");
+ };
+ const run=async input=>{
+   await dialog("导入多卡计划",input);
+   await wait(()=>js("document.querySelector('[data-testid=multi-gpu-sweep-message]')?.innerText.includes('已导入')"),"v5 import");
+   await button("预览多卡批次");
+   await wait(()=>js("Boolean(document.querySelector('[data-testid=multi-gpu-sweep-preview]'))"),"preview");
+   await button("运行多卡批量实验");
+   await wait(()=>js("document.querySelector('[data-testid=multi-gpu-sweep-result]')?.innerText.includes('全部 12 · 通过 8 · 失败 4')"),"B01 result");
+ };
+ await dialog("打开",source);await status("idle");
+ await openSweep();await run(plan);
+ await dialog("另存多卡计划",planCopy,true);assert.equal(await fs.stat(planCopy).then(()=>true,()=>false),false);
+ await wait(()=>js("document.querySelector('[data-testid=multi-gpu-sweep-panel] fieldset')?.disabled===false"),"cancelled plan dialog closed");
+ await dialog("另存多卡计划",planCopy);assert.equal(JSON.parse(await readNativeSave(planCopy,"v5 plan copy")).version,5);
+ await wait(()=>js("document.querySelector('[data-testid=multi-gpu-sweep-panel] fieldset')?.disabled===false"),"plan save finished");
+ await dialog("导出多卡 JSON 报告",report);const bytes=await readNativeSave(report,"v5 report");
+ await wait(()=>js("document.querySelector('[data-testid=multi-gpu-sweep-panel] fieldset')?.disabled===false"),"JSON export finished");
+ assert.equal(JSON.parse(bytes).stats.ready,8);
+ await dialog("导出多卡 Markdown 报告",reportMd);assert.match(await readNativeSave(reportMd,"Markdown report"),/Simulation/);
+ await wait(()=>js("document.querySelector('[data-testid=multi-gpu-sweep-panel] fieldset')?.disabled===false"),"Markdown export finished");
+ await dialog("保存 / 另存为",engineeringCopy);const project=JSON.parse(await readNativeSave(engineeringCopy,"engineering copy"));assert.equal(project.schemaVersion,8);
+ assert.equal(await fs.readFile(source,"utf8"),original);
+ await shot("native-first","[data-testid=multi-gpu-sweep-result]","p29-");
+ await restart();const second=getPid();assert.notEqual(second,first);
+ // Review alone cannot restore or apply the original project.
+ await button("实验工具");await button("报告复核 · Simulation");
+ await dialog("选择 JSON 报告",report,false,false,null,"document.querySelector('[data-testid=open-left]')");
+ await wait(()=>js("document.querySelector('[data-testid=review-left]')?.innerText.includes('v5')"),"read-only report");
+ assert.equal(await js("Boolean(document.querySelector('[data-testid=report-review] button[data-testid=apply]'))"),false);
+ await button("返回工作区");
+ await dialog("打开",source);await status("idle");await openSweep();await run(planCopy);
+ await dialog("导出多卡 JSON 报告",report2);const repeated=await readNativeSave(report2,"second report");
+ assert.equal(repeated,bytes);
+ await button("返回工作区");await button("实验工具");await button("报告复核 · Simulation");
+ await dialog("选择 JSON 报告",report,false,false,null,"document.querySelector('[data-testid=open-left]')");
+ await wait(()=>js("document.querySelector('[data-testid=review-left]')?.innerText.includes('v5')&&!document.querySelector('[data-testid=open-right]').disabled"),"left report finished");
+ await dialog("选择 JSON 报告",report2,false,false,null,"document.querySelector('[data-testid=open-right]')");
+ await wait(()=>js("document.querySelector('[data-testid=multi-gpu-review-alignment]')?.innerText.includes('共同坐标 12')"),"same coordinate report replay");
+ await button("预览 JSON 摘要");
+ await dialog("另存 json",summary);
+ const data=JSON.parse(await readNativeSave(summary,"comparison v3"));assert.equal(data.version,3);assert.equal(data.common,12);
+ for(const row of data.rows){assert.equal(row.state,"both-executed");for(const card of row.difference.cards)for(const key of ["demand","budget","margin","actual"])assert.equal(card[key],0)}
+ assert.equal(await fs.readFile(source,"utf8"),original);assert.equal(await fs.readFile(report,"utf8"),bytes);
+ await shot("native-comparison","[data-testid=multi-gpu-review-comparison]","p29-");
+ await fs.writeFile(path.join(out,"p29-native.json"),JSON.stringify({sha:process.env.P29_SHA||process.env.GITHUB_SHA||null,first,second,planVersion:5,reportVersion:5,summaryVersion:3,coordinates:12,cancelledSave:true,originalUnchanged:true,identicalReport:true,nativeDialogs:true,comparisonZero:true},null,2));
+ console.log("Phase 29 native PASS",first,second);
+};

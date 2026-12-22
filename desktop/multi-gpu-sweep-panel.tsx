@@ -63,6 +63,7 @@ export function MultiGpuSweepPanel({project,session,visible,draftPending,locateC
   const [sort,setSort]=useState<"coordinate"|"margin">("coordinate");
   const [filePending,setFilePending]=useState(false);
   const controller=useRef<AbortController|null>(null);
+  const applyButton=useRef<HTMLButtonElement>(null),confirmButton=useRef<HTMLButtonElement>(null);
   const fileLock=useRef(false);
   const latest=useRef({project,session,visible,draftPending});
   latest.current={project,session,visible,draftPending};
@@ -155,7 +156,8 @@ export function MultiGpuSweepPanel({project,session,visible,draftPending,locateC
   const boundaries=result&&bound?sampledContextBoundaries(result,bound.contextBound):[];
   const total=contexts.trim().split(/[\s,，]+/).filter(Boolean).length*parallels.trim().split(/[\s,，]+/).filter(Boolean).length*splits.length;
   const mayApply=Boolean(chosen&&completedPoint(chosen)&&result?.status==="complete"&&!stale&&!draftPending&&bound&&!bound.mayApply(project,session)&&["modeled-pools-pass","memory-only-pass","resource-shortfall"].includes(chosen.conclusion));
-  return <section data-testid="multi-gpu-sweep-panel" className="sweep-layout" hidden={!visible} aria-label="多 GPU 方案对比">
+  const cancelApply=()=>{bound?.discardPreview();setTicket(undefined);requestAnimationFrame(()=>applyButton.current?.focus())};
+  return <section data-testid="multi-gpu-sweep-panel" className="sweep-layout" hidden={!visible} aria-label="多 GPU 方案对比" onKeyDown={e=>{if(e.key==='Escape'&&!e.nativeEvent.isComposing&&ticket){e.preventDefault();cancelApply()}}}>
     <h2>多 GPU 方案对比 · Simulation</h2>
     <p>固定正式设备顺序与模型，候选独立执行。这里的占比为需求 / 有效显存预算，非算力使用率。</p>
     {draftPending&&<p className="warn">存在未应用部署草稿。本批只采用正式条件；应用候选前请处理草稿。</p>}
@@ -207,11 +209,11 @@ export function MultiGpuSweepPanel({project,session,visible,draftPending,locateC
         <h3>{caption(chosen.coordinate)}</h3><p>{statusLabel(chosen)} · {chosen.conclusion} · {chosen.reason}</p>
         <div className="schedule-scroll" tabIndex={0} aria-label="候选逐卡账本"><table><thead><tr><th>卡与层</th><th>额定</th><th>预留</th><th>占用</th><th>压力</th><th>可用</th><th>权重</th><th>KV</th><th>需求</th><th>余量</th><th>实际新增</th></tr></thead><tbody>{chosen.cards.map(c=><tr key={c.deviceId}><th>{c.deviceId} · {c.firstLayer}–{c.lastLayer} {locateCard&&<button disabled={stale} onClick={e=>locateCard(c.deviceId,e.currentTarget)}>定位设备</button>}</th><td>{bytes(c.capacityBytes)}</td><td>{bytes(c.reservedBytes)}</td><td>{bytes(c.otherBytes)}</td><td>{c.pressureBytes} B</td><td>{bytes(c.availableBytes)}</td><td>{bytes(c.weightBytes)}</td><td>{bytes(c.kvBytes)}</td><td>{bytes(c.requiredBytes)}</td><td>{bytes(c.marginBytes)}</td><td>{bytes(c.committed.total)}</td></tr>)}</tbody></table></div>
         <details><summary>独立池、事件、负载依据</summary><pre>{JSON.stringify({ram:chosen.ram,storage:chosen.storage,events:chosen.events,workload:chosen.workload},null,2)}</pre></details>
-        <button disabled={!mayApply} onClick={()=>{try{setTicket(bound?.preview(project,session,chosen.coordinate))}catch(error){setMessage(err(error))}}}>应用方案预览</button>
+        <button ref={applyButton} disabled={!mayApply} onClick={()=>{try{setTicket(bound?.preview(project,session,chosen.coordinate));requestAnimationFrame(()=>confirmButton.current?.focus())}catch(error){setMessage(err(error))}}}>应用方案预览</button>
       </section>}
       {ticket&&<section aria-label="应用多卡方案确认" className="warn"><p>{caption(ticket.old)} → {caption(ticket.point.coordinate)}。{ticket.failure?"复现失败：资源不足，仍需手动 Run。":"只更新正式配置，仍为空闲。"}</p>
-      <button onClick={()=>{try{if(latest.current.draftPending)throw new Error("未应用草稿阻止确认");bound?.apply(latest.current.project,latest.current.session);setMessage("已应用，等待手动 Run");setTicket(undefined)}catch(error){bound?.discardPreview();setTicket(undefined);setMessage(err(error))}}}>{ticket.failure?"确认复现失败":"确认应用"}</button>
-      <button onClick={()=>{bound?.discardPreview();setTicket(undefined)}}>取消应用</button></section>}
+      <button ref={confirmButton} onClick={()=>{try{if(latest.current.draftPending)throw new Error("未应用草稿阻止确认");bound?.apply(latest.current.project,latest.current.session);setMessage("已应用，等待手动 Run");setTicket(undefined)}catch(error){bound?.discardPreview();setTicket(undefined);setMessage(err(error))}}}>{ticket.failure?"确认复现失败":"确认应用"}</button>
+      <button onClick={cancelApply}>取消应用</button></section>}
       {l&&r&&<section data-testid="multi-gpu-comparison"><h3>左右方案对照</h3><p>{caption(l.coordinate)} → {caption(r.coordinate)} · 右减左</p><button onClick={()=>{setLeft(right);setRight(left)}}>交换左右</button><div className="schedule-scroll" tabIndex={0}><table><thead><tr><th>设备</th><th>需求差</th><th>预算差</th><th>余量差</th><th>实际新增差</th></tr></thead><tbody>{comparison?.evidence?.cards.map(c=><tr key={c.deviceId}><th>{c.deviceId}</th><td>{bytes(c.difference.demand)}</td><td>{bytes(c.difference.budget)}</td><td>{bytes(c.difference.margin)}</td><td>{bytes(c.difference.actual)}</td></tr>)}</tbody></table></div><details><summary>完整对照依据</summary><pre>{JSON.stringify(comparison,null,2)}</pre></details></section>}
       <div className="row"><button disabled={filePending} onClick={()=>void files("json")}>导出多卡 JSON 报告</button><button disabled={filePending} onClick={()=>void files("md")}>导出多卡 Markdown 报告</button></div><details><summary>组内排名与边界</summary><pre>{JSON.stringify({deployments:ranks,queueLeft:rankMultiGpuWorkload(result,"left"),queueRight:rankMultiGpuWorkload(result,"right"),boundaries},null,2)}</pre></details>
     </section>}
