@@ -229,3 +229,102 @@ test("P30-28 v5 batch plan/report and v3 summary preserve v8 deployment meaning 
   assert.equal(JSON.parse(multiGpuComparisonText(comparison, "json")).version, 3);
   assert.equal(comparison.common, 2);
 });
+
+test("binding rejects each malformed topology before residency", () => {
+  const f = routingFixture("dual"),
+    base = f.project.a.workspace.snapshot;
+  const cases: [string, (s: typeof base) => void][] = [
+    [
+      "disabled engine",
+      (s) => {
+        const e = s.devices.find((d) => d.id === "replica-1");
+        assert(e);
+        e.enabled = false;
+      },
+    ],
+    [
+      "disabled gpu",
+      (s) => {
+        const e = s.devices.find((d) => d.id === "virtual-gpu-1");
+        assert(e);
+        e.enabled = false;
+      },
+    ],
+    [
+      "missing host edge",
+      (s) => {
+        s.connections = s.connections.filter((e) => e.to !== "virtual-gpu-1");
+      },
+    ],
+    [
+      "missing environment",
+      (s) => {
+        s.environments = [];
+      },
+    ],
+    [
+      "wrong OS",
+      (s) => {
+        const e = s.connections.find((e) => e.from === "replica-1" && e.kind === "RUNS_ON");
+        assert(e);
+        e.to = "gpu";
+      },
+    ],
+    [
+      "second enabled host",
+      (s) => {
+        s.devices.push({ id: "other-host", kind: "host", name: "另一个主机", enabled: true });
+      },
+    ],
+    [
+      "multiple LOADS",
+      (s) => {
+        s.connections.push({ id: "duplicate", kind: "LOADS", from: "replica-1", to: "model" });
+      },
+    ],
+  ];
+  for (const [name, edit] of cases) {
+    const copy = structuredClone(base);
+    edit(copy);
+    assert.throws(() => captureRoutingFacts(copy, f.rows), name);
+  }
+  const repeated = structuredClone(f.rows);
+  repeated[0].shards = [
+    { deviceId: "gpu", layers: 16 },
+    { deviceId: "gpu", layers: 16 },
+  ];
+  assert.throws(() => captureRoutingFacts(base, repeated), /duplicate/);
+  assert.equal(base.deployment?.status, "idle");
+});
+test("request integer and identity limits are strict", () => {
+  const f = routingFixture("dual"),
+    source = captureRoutingFacts(f.project.a.workspace.snapshot, f.rows);
+  for (const bad of [
+    { ...f.input.requests[0], id: "含中文" },
+    { ...f.input.requests[0], arrivalStep: 4097 },
+    { ...f.input.requests[0], inputTokens: 0 },
+    { ...f.input.requests[0], outputTokens: 513 },
+    { ...f.input.requests[0], arrivalStep: 1.5 },
+    { ...f.input.requests[0], inputTokens: "4" },
+  ]) {
+    assert.throws(() =>
+      compareRouting(source, { requests: [bad as (typeof f.input.requests)[number]], offline: [] }),
+    );
+  }
+  assert.throws(
+    () =>
+      compareRouting(source, { requests: [f.input.requests[0], f.input.requests[0]], offline: [] }),
+    /repeated/,
+  );
+  assert.throws(
+    () =>
+      compareRouting(source, {
+        requests: f.input.requests,
+        offline: [
+          { instance: "engine", step: 0 },
+          { instance: "engine", step: 1 },
+        ],
+      }),
+    /repeated/,
+  );
+});

@@ -358,3 +358,49 @@ test("offline boundary at zero and after final state, no third retry", () => {
     assert.equal(t.totals.interrupted, 0);
   }
 });
+
+import { virtualStorageEvidence } from "../src/resource-evidence.ts";
+
+test("known storage identity is deduplicated only for same virtual file; independent pool releases", () => {
+  const f = facts();
+  const a = workspaceModels.find((m) => m.id === "dense"),
+    b = workspaceModels.find((m) => m.id === "gqa");
+  assert(a && b);
+  f.models = [modelFacts(a), modelFacts(b)];
+  f.instances = f.instances.map((i) => ({
+    ...i,
+    model: "dense",
+    context: Math.min(a.maxContext, 2048),
+    shards: [{ deviceId: i.shards[0].deviceId, layers: a.layers }],
+  }));
+  f.pools = f.pools.map((p) => ({ ...p, capacity: 128 * GiB }));
+  f.pools.push(pool("storage", "storage", 128 * GiB));
+  const same = compareRouting(f, input([r("A", 0, 1, 1, "dense")]));
+  assert.equal(same.status, "complete");
+  const aBytes = virtualStorageEvidence(a.id, a.parameters, "fp16").bytes,
+    bBytes = virtualStorageEvidence(b.id, b.parameters, "fp16").bytes;
+  assert(aBytes !== null && bBytes !== null);
+  assert.equal(same.group.bills.find((p) => p.id === "storage")?.required, aBytes);
+  for (const run of same.results)
+    assert.deepEqual(
+      run.pools.find((p) => p.deviceId === "storage"),
+      { deviceId: "storage", initial: aBytes, final: 0, other: 0, unknown: false },
+    );
+  f.instances[1] = {
+    ...f.instances[1],
+    model: "gqa",
+    modelDeviceId: "model-N",
+    context: Math.min(b.maxContext, 2048),
+    shards: [{ deviceId: "G1", layers: b.layers }],
+  };
+  const mixed = compareRouting(f, input([r("A", 0, 1, 1, "dense"), r("B", 0, 1, 1, "gqa")]));
+  assert.equal(mixed.status, "complete");
+  assert.equal(mixed.group.bills.find((p) => p.id === "storage")?.required, aBytes + bBytes);
+  const original = facts();
+  original.pools.push(pool("storage", "storage", 128 * GiB));
+  assert.equal(
+    compareRouting(original, input([r("A", 0, 1, 1)])).group.bills.find((p) => p.kind === "storage")
+      ?.unknown,
+    true,
+  );
+});
