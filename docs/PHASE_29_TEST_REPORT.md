@@ -87,3 +87,7 @@
 - 精确 SHA `e8850fc158f9e60bcf33135f85a2182d3212f3d3` 已在 [草稿 PR #34](https://github.com/Polarzen/llm-deployment-lab/pull/34) 触发 [CI 50998735948](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50998735948)：Ubuntu、Windows 全量与 Windows 调度 3/3 成功。工件 [桌面](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50998735948/artifacts/17521324877)、[调度](https://github.com/Polarzen/llm-deployment-lab/actions/runs/50998735948/artifacts/17520863894) 核对归属同一 SHA。
 - P29-29 真实 OS IME：16:03 之后按正常入口启动精确候选并真实手动输入。PID 47704，`osImeTested: true`、`pass: true`，退出 0。可信 compositionstart 与 insertCompositionText（值“实验”）、可信 Tab、焦点离开以及 Shift+Tab 返回、后续原生 JSON 导出均成功。仅归档最后一次成功组合的原始事件片段及程序动作证据，保留失败尝试历史，不把合成事件或程序赋值冒充输入法。证据：[人工键盘与拼音](evidence/phase29/e8850fc/p29-keyboard-ime-47704.json)。此前的超时已经由本次复测解决。
 - P29-30：草稿 PR 已交付；已验证功能候选双平台全部通过，本次仅证据与报告归档，最终归档 head CI 由 [PR Checks](https://github.com/Polarzen/llm-deployment-lab/pull/34/checks) 核对。所有 P0 的功能证据具备，待最终归档 head CI 成功后才报告阶段 PASS；不自动合并。
+
+## 合并前独立审查补验（2026-12-22）
+
+发现未进入资源检查的拒绝行在主表显示“不足卡：无”，GPU 不可用行与已知不足混淆，检查范围未直接展示。修复提交 `766470d097d808cc4ed811204513df548b60abd0` 分开未运行、未检查/Unknown、不可用卡与已知负余量，并直接显示检查范围和队列完成数。用 B07 拒绝行、B04 不可用卡及中途取消行新增真实窗口回归，完整 `npm run check`、合成样例、Windows Electron 页面复测均成功；[审查修订实窗证据](evidence/phase29/766470d/p29-ui.json)。本次未改变原生输入/文件交接逻辑；真实拼音证据仍为已标识的 e8850fc 实测，不冒称本次重做。最终归档提交的 CI 以 PR #34 Checks 为准。
