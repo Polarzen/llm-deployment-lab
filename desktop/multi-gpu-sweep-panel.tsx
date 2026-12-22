@@ -31,8 +31,17 @@ function minimum(p:MultiGpuPoint){
 }
 function peak(p:MultiGpuPoint){
   if(!completedPoint(p)||!p.cards.length||p.cards.some(c=>c.availableBytes===null||c.availableBytes<=0))return "Unknown";
-  const high=Math.max(...p.cards.map(c=>100*c.requiredBytes/(c.availableBytes??1)));
-  return high.toFixed(4)+"%";
+  const cmp=(a:typeof p.cards[number],b:typeof p.cards[number])=>BigInt(a.requiredBytes)*BigInt(b.availableBytes??1)-BigInt(b.requiredBytes)*BigInt(a.availableBytes??1);
+  const largest=p.cards.reduce((a,b)=>cmp(a,b)>=0n?a:b);
+  return (100*largest.requiredBytes/(largest.availableBytes??1)).toFixed(4)+"% · "+p.cards.filter(c=>cmp(c,largest)===0n).map(c=>c.deviceId).join("、");
+}
+function marginLabel(p:MultiGpuPoint){
+  const value=minimum(p);
+  return value===null?"Unknown":bytes(value)+" · "+(completedPoint(p)?p.cards.filter(c=>c.marginBytes===value).map(c=>c.deviceId).join("、"):"");
+}
+function marginFor(p:MultiGpuPoint,sort:string){
+  if(sort==="margin")return minimum(p);
+  return completedPoint(p)?p.cards.find(c=>c.deviceId===sort)?.marginBytes??null:null;
 }
 export function MultiGpuSweepPanel({project,session,visible,draftPending,locateCard}:Props){
   const [scene,setScene]=useState<ScenarioId>(project.active);
@@ -60,7 +69,8 @@ export function MultiGpuSweepPanel({project,session,visible,draftPending,locateC
   const [minP,setMinP]=useState("");
   const [pass,setPass]=useState(false);
   const [queue,setQueue]=useState<""|"left"|"right">("");
-  const [sort,setSort]=useState<"coordinate"|"margin">("coordinate");
+  const [sort,setSort]=useState("coordinate");
+  const [scope,setScope]=useState<""|"modeled-pools"|"memory-only"|"not-checked">("");
   const [filePending,setFilePending]=useState(false);
   const controller=useRef<AbortController|null>(null);
   const applyButton=useRef<HTMLButtonElement>(null),confirmButton=useRef<HTMLButtonElement>(null);
@@ -69,13 +79,14 @@ export function MultiGpuSweepPanel({project,session,visible,draftPending,locateC
   latest.current={project,session,visible,draftPending};
   const epoch=useRef(0);
   useLayoutEffect(()=>{epoch.current++;if(!visible)controller.current?.abort()},[project.projectId,session,visible]);
+  useLayoutEffect(()=>{controller.current?.abort();bound?.discardPreview();setScene(project.active);setImportedIdentity(null);setBound(undefined);setResult(undefined);setTicket(undefined);setDraft("");setSelection("");setLeft("");setRight("");setContexts("");setParallels("");setSplits([]);setWorkload(null);setRecord("");setMessage("");},[project.projectId,session]);
   useEffect(()=>()=>controller.current?.abort(),[]);
   const reset=()=>{
     bound?.discardPreview();setBound(undefined);setTicket(undefined);setResult(undefined);setDraft("");setSelection("");setLeft("");setRight("");setMessage("");
   };
   function readSource(){
     reset();
-    if(!deployment||ids.length<2){setMessage("请先在部署配置中应用 2–4 张 GPU 的正式分片");return}
+    if(!deployment||ids.length<2){setContexts("");setParallels("");setSplits([]);setMessage("请先在部署配置中应用 2–4 张 GPU 的正式分片");return}
     setContexts(String(deployment.context));setParallels(String(deployment.parallel));
     setSplits([deployment.gpuPlacement!.shards.map(r=>r.layers).join(" / ")]);
     setRatio(ids.map(()=>1).join(" / "));setWorkload(null);setRecord("");setMessage("已读取正式条件，尚未执行");
@@ -147,8 +158,8 @@ export function MultiGpuSweepPanel({project,session,visible,draftPending,locateC
     finally{if(controller.current===control){controller.current=null;setProgress(undefined)}}
   }
   const stale=bound?!bound.isCurrent(project,session):false;
-  const filtered=result?filterMultiGpuPoints(result,{context:Number(minC)||0,parallel:Number(minP)||0,pass,allRequests:queue||undefined}):[];
-  if(sort==="margin")filtered.sort((a,b)=>{const l=minimum(a),r=minimum(b);return l===r?0:l===null?1:r===null?-1:l>r?-1:1});
+  const filtered=result?filterMultiGpuPoints(result,{context:Number(minC)||0,parallel:Number(minP)||0,pass,allRequests:queue||undefined,scope:scope||undefined}):[];
+  if(sort!=="coordinate")filtered.sort((a,b)=>{const l=marginFor(a,sort),r=marginFor(b,sort);return l===r?0:l===null?1:r===null?-1:l>r?-1:1});
   const get=(key:string)=>key==="baseline"?result?.baseline??undefined:result?.points.find(p=>coordinateKey(p.coordinate)===key);
   const chosen=get(selection),l=get(left),r=get(right),comparison=l&&r?compareMultiGpuPoints(l,r):null;
   const ranks=result?rankMultiGpuSweep(result):[];
@@ -166,12 +177,12 @@ export function MultiGpuSweepPanel({project,session,visible,draftPending,locateC
       <button onClick={()=>{setImportedIdentity(null);readSource()}}>读取正式来源</button>
       <button disabled={ids.length!==2||layers!==32} onClick={()=>{reset();setImportedIdentity(null);setContexts("4096, 8192");setParallels("1, 2");setSplits(["16 / 16","17 / 15","20 / 12"]);setBudget("12")}}>双卡 12 点示例</button></div>
       <p>{deployment?deployment.engine+" · "+deployment.model+" · "+layers+" 层 · 正式前缀 "+(deployment.sharedPrefixTokens??0):"没有正式部署"}</p>
-      <ul>{ids.map((id,i)=>{const d=state?.devices.find(x=>x.id===id);return <li key={id}>G{i} · {d?.name} [{id}] · 容量 {bytes(d?.capacityBytes)} · 预留 {bytes(d?.reservedBytes??0)}</li>})}</ul>
+      <ul>{ids.map((id,i)=>{const d=state?.devices.find(x=>x.id===id);const other=state?.allocations.filter(a=>a.deviceId===id).reduce((n,a)=>n+a.allocatedBytes,0)??0;const fault=state?.faults?.filter(f=>f.enabled&&f.target===id)??[];const pressure=fault.reduce((n,f)=>n+(f.kind==="vram-pressure"?BigInt(f.bytes):0n),0n);const unavailable=fault.some(f=>f.kind==="gpu-unavailable");const budget=BigInt(d?.capacityBytes??0)-BigInt(d?.reservedBytes??0)-BigInt(other)-pressure;return <li key={id}>G{i} · {d?.name} [{id}] · 容量 {bytes(d?.capacityBytes)} · 预留 {bytes(d?.reservedBytes??0)} · 其他占用 {bytes(other)} · 压力 {pressure.toString()} B · 有效预算 {unavailable?"Unknown":bytes(Number(budget<0n?0n:budget))}</li>})}</ul>
       <div className="row"><label>上下文候选 <input aria-label="多卡上下文候选" value={contexts} onChange={e=>{reset();setContexts(e.target.value)}}/></label>
       <label>并发候选 <input aria-label="多卡并发候选" value={parallels} onChange={e=>{reset();setParallels(e.target.value)}}/></label>
       <label>点数预算 <input aria-label="多卡点数预算" value={budget} onChange={e=>{reset();setBudget(e.target.value)}}/></label></div>
-      <div className="schedule-scroll" tabIndex={0} aria-label="分片候选列表"><table><thead><tr><th>分片候选（按 {ids.join(" → ")||"正式卡序"}）</th><th>操作</th></tr></thead><tbody>
-      {splits.map((s,i)=><tr key={i}><td><input aria-label={"分片候选 "+(i+1)} value={s} onChange={e=>{reset();setSplits(splits.map((v,j)=>i===j?e.target.value:v))}}/></td><td><button onClick={()=>{reset();setSplits([...splits,s])}}>复制</button><button onClick={()=>{reset();setSplits(splits.filter((_,j)=>i!==j))}}>删除</button></td></tr>)}
+      <div className="schedule-scroll" tabIndex={0} aria-label="分片候选列表"><table><thead><tr><th>分片候选（按正式卡序）</th>{ids.map((id,i)=><th key={id}>G{i} [{id}]</th>)}<th>操作</th></tr></thead><tbody>
+      {splits.map((s,i)=><tr key={i}><td><input aria-label={"分片候选 "+(i+1)} value={s} onChange={e=>{reset();setSplits(splits.map((v,j)=>i===j?e.target.value:v))}}/></td>{ids.map((id,j)=><td key={id}>{s.split(/[\s,，/]+/).filter(Boolean)[j]??"—"}</td>)}<td><button onClick={()=>{reset();setSplits([...splits,s])}}>复制</button><button onClick={()=>{reset();setSplits(splits.filter((_,j)=>i!==j))}}>删除</button></td></tr>)}
       </tbody></table></div>
       <div className="row"><button onClick={()=>{reset();setSplits([...splits,ids.map(()=>1).join(" / ")])}}>新增分片</button>
       <button disabled={ids.length<2} onClick={()=>{try{addSplit(proportionalLayers(layers,ids.map(()=>1)))}catch(e){setMessage(err(e))}}}>按层均分</button>
@@ -197,11 +208,12 @@ export function MultiGpuSweepPanel({project,session,visible,draftPending,locateC
       <label>最低并发 <input aria-label="最低并发" value={minP} onChange={e=>setMinP(e.target.value)}/></label>
       <label><input type="checkbox" checked={pass} onChange={e=>setPass(e.target.checked)}/>仅通过</label>
       <label>队列全部完成 <select value={queue} onChange={e=>setQueue(e.target.value as typeof queue)}><option value="">不限</option><option value="left">左侧</option><option value="right">右侧</option></select></label>
-      <label>排序 <select value={sort} onChange={e=>setSort(e.target.value as typeof sort)}><option value="coordinate">规范坐标</option><option value="margin">最小余量降序</option></select></label>
-      <button onClick={()=>{setMinC("");setMinP("");setPass(false);setQueue("");setSort("coordinate")}}>显示全部</button></div>
+      <label>检查范围 <select aria-label="检验证据范围" value={scope} onChange={e=>setScope(e.target.value as typeof scope)}><option value="">全部</option><option value="modeled-pools">已建模全部资源</option><option value="memory-only">仅内存</option><option value="not-checked">未检查</option></select></label>
+      <label>排序 <select value={sort} onChange={e=>setSort(e.target.value)}><option value="coordinate">规范坐标</option><option value="margin">最小余量降序</option>{result.plan.deviceIds.map(id=><option key={id} value={id}>{id} 余量降序</option>)}</select></label>
+      <button onClick={()=>{setMinC("");setMinP("");setPass(false);setQueue("");setScope("");setSort("coordinate")}}>显示全部</button></div>
       <p>显示 {filtered.length}/{result.points.length}。排名只在同 C、P、检查范围内比较最高需求占比，再比较最小余量。</p>
-      <div className="schedule-scroll" role="region" tabIndex={0} aria-label="多卡候选结果"><table><thead><tr><th>坐标</th><th>状态</th><th>最高占比</th><th>最小余量</th><th>不足卡</th><th>队列最后完成（左 / 右）</th><th>组内排名</th><th>对照</th></tr></thead><tbody>
-      {filtered.map(p=>{const key=coordinateKey(p.coordinate);return <tr key={key} data-coordinate={key} data-status={p.status}><th><button aria-pressed={selection===key} onClick={()=>{bound?.discardPreview();setTicket(undefined);setSelection(key)}}>{caption(p.coordinate)}</button></th><td>{statusLabel(p)}</td><td>{peak(p)}</td><td>{bytes(minimum(p))}</td><td>{completedPoint(p)?p.cards.filter(c=>!c.fits).map(c=>c.deviceId).join("、")||"无":"未运行"}</td><td>{completedPoint(p)&&p.workload.status==="evaluated"?String(p.workload.left?.last??"不适用")+" / "+String(p.workload.right.last??"无成功请求"):"不适用"}</td><td>{rankOf(p)??"不参与"}</td><td><button disabled={!completedPoint(p)} onClick={()=>setLeft(key)}>左</button><button disabled={!completedPoint(p)} onClick={()=>setRight(key)}>右</button></td></tr>})}
+      <div className="schedule-scroll" role="region" tabIndex={0} aria-label="多卡候选结果"><table><thead><tr><th>坐标</th><th>状态</th><th>最高占比</th><th>最小余量</th><th>不足卡</th><th>队列最后完成（左 / 右）</th><th>组内排名</th><th>对照</th><th>与源基线逐卡需求差</th></tr></thead><tbody>
+      {filtered.map(p=>{const key=coordinateKey(p.coordinate);return <tr key={key} data-coordinate={key} data-status={p.status}><th><button aria-pressed={selection===key} onClick={()=>{bound?.discardPreview();setTicket(undefined);setSelection(key)}}>{caption(p.coordinate)}</button></th><td>{statusLabel(p)}</td><td>{peak(p)}</td><td>{marginLabel(p)}</td><td>{completedPoint(p)?p.cards.filter(c=>!c.fits).map(c=>c.deviceId).join("、")||"无":"未运行"}</td><td>{completedPoint(p)&&p.workload.status==="evaluated"?String(p.workload.left?.last??"不适用")+" / "+String(p.workload.right.last??"无成功请求"):"不适用"}</td><td>{rankOf(p)??"不参与"}</td><td><button disabled={!completedPoint(p)} onClick={()=>setLeft(key)}>左</button><button disabled={!completedPoint(p)} onClick={()=>setRight(key)}>右</button></td><td>{result.baseline&&completedPoint(p)?compareMultiGpuPoints(result.baseline,p).evidence?.cards.map(c=>c.deviceId+": "+bytes(c.difference.demand)).join("；"):"Unknown"}</td></tr>})}
       </tbody></table></div>
       {result.baseline&&<p>源基线 {caption(result.baseline.coordinate)} <button onClick={()=>setLeft("baseline")}>基线作左</button> <button onClick={()=>setRight("baseline")}>基线作右</button></p>}
       {selection&&!filtered.some(p=>coordinateKey(p.coordinate)===selection)&&chosen&&<p>隐藏的已选坐标：{caption(chosen.coordinate)}</p>}
@@ -211,8 +223,9 @@ export function MultiGpuSweepPanel({project,session,visible,draftPending,locateC
         <details><summary>独立池、事件、负载依据</summary><pre>{JSON.stringify({ram:chosen.ram,storage:chosen.storage,events:chosen.events,workload:chosen.workload},null,2)}</pre></details>
         <button ref={applyButton} disabled={!mayApply} onClick={()=>{try{setTicket(bound?.preview(project,session,chosen.coordinate));requestAnimationFrame(()=>confirmButton.current?.focus())}catch(error){setMessage(err(error))}}}>应用方案预览</button>
       </section>}
-      {ticket&&<section aria-label="应用多卡方案确认" className="warn"><p>{caption(ticket.old)} → {caption(ticket.point.coordinate)}。{ticket.failure?"复现失败：资源不足，仍需手动 Run。":"只更新正式配置，仍为空闲。"}</p>
-      <button ref={confirmButton} onClick={()=>{try{if(latest.current.draftPending)throw new Error("未应用草稿阻止确认");bound?.apply(latest.current.project,latest.current.session);setMessage("已应用，等待手动 Run");setTicket(undefined)}catch(error){bound?.discardPreview();setTicket(undefined);setMessage(err(error))}}}>{ticket.failure?"确认复现失败":"确认应用"}</button>
+      {ticket&&<section aria-label="应用多卡方案确认" className="warn"><p>{caption(ticket.old)} → {caption(ticket.point.coordinate)}。{ticket.failure?"复现失败：资源不足，仍需手动 Run。":"只更新正式配置，仍为空闲。"}</p>{ticket.failure&&<p>不足池：{ticket.point.cards.filter(c=>!c.fits).map(c=>c.deviceId+" "+bytes(c.marginBytes)).join("、")} {ticket.point.ram?.margin!=null&&ticket.point.ram.margin<0?"RAM "+bytes(ticket.point.ram.margin):""} {ticket.point.storage?.margin!=null&&ticket.point.storage.margin<0?"存储 "+bytes(ticket.point.storage.margin):""}</p>}
+      {result.baseline&&<div className="schedule-scroll" tabIndex={0} aria-label="应用前后逐卡依据"><table><thead><tr><th>设备</th><th>层段变化</th><th>需求差</th><th>预算差</th><th>候选余量</th></tr></thead><tbody>{compareMultiGpuPoints(result.baseline,ticket.point).evidence?.cards.map(c=><tr key={c.deviceId}><th>{c.deviceId}</th><td>{c.left?.firstLayer??"—"}–{c.left?.lastLayer??"—"} → {c.right?.firstLayer??"—"}–{c.right?.lastLayer??"—"}</td><td>{bytes(c.difference.demand)}</td><td>{bytes(c.difference.budget)}</td><td>{bytes(c.right?.marginBytes)}</td></tr>)}</tbody></table></div>}
+      <p>预期正式结论：{ticket.point.conclusion}；队列：{ticket.point.workload.status}。</p><button ref={confirmButton} onClick={()=>{try{if(latest.current.draftPending)throw new Error("未应用草稿阻止确认");bound?.apply(latest.current.project,latest.current.session);setMessage("已应用，等待手动 Run");setTicket(undefined)}catch(error){bound?.discardPreview();setTicket(undefined);setMessage(err(error))}}}>{ticket.failure?"确认复现失败":"确认应用"}</button>
       <button onClick={cancelApply}>取消应用</button></section>}
       {l&&r&&<section data-testid="multi-gpu-comparison"><h3>左右方案对照</h3><p>{caption(l.coordinate)} → {caption(r.coordinate)} · 右减左</p><button onClick={()=>{setLeft(right);setRight(left)}}>交换左右</button><div className="schedule-scroll" tabIndex={0}><table><thead><tr><th>设备</th><th>需求差</th><th>预算差</th><th>余量差</th><th>实际新增差</th></tr></thead><tbody>{comparison?.evidence?.cards.map(c=><tr key={c.deviceId}><th>{c.deviceId}</th><td>{bytes(c.difference.demand)}</td><td>{bytes(c.difference.budget)}</td><td>{bytes(c.difference.margin)}</td><td>{bytes(c.difference.actual)}</td></tr>)}</tbody></table></div><details><summary>完整对照依据</summary><pre>{JSON.stringify(comparison,null,2)}</pre></details></section>}
       <div className="row"><button disabled={filePending} onClick={()=>void files("json")}>导出多卡 JSON 报告</button><button disabled={filePending} onClick={()=>void files("md")}>导出多卡 Markdown 报告</button></div><details><summary>组内排名与边界</summary><pre>{JSON.stringify({deployments:ranks,queueLeft:rankMultiGpuWorkload(result,"left"),queueRight:rankMultiGpuWorkload(result,"right"),boundaries},null,2)}</pre></details>

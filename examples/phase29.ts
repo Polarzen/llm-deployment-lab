@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { architectureRules } from "../src/architecture-evidence.ts";
-import { type Experiment, encodeExperiment } from "../src/experiment.ts";
+import { decodeExperiment, type Experiment, encodeExperiment } from "../src/experiment.ts";
 import { gpuPlacementRule } from "../src/gpu-sharding.ts";
 import {
   compareMultiGpuReports,
@@ -21,6 +21,8 @@ import {
 import { bindMultiGpuSweep } from "../src/multi-gpu-sweep-run.ts";
 import { createReferenceWorkspace } from "../src/reference-workspace.ts";
 import type { SchedulingInput } from "../src/scheduling-evidence.ts";
+import { createSchedulingRecord } from "../src/scheduling-record.ts";
+import { captureSchedulingFacts } from "../src/scheduling-source.ts";
 import { sharedPrefixRule } from "../src/shared-prefix.ts";
 import { planRules } from "../src/sweep-plan.ts";
 import type { Action } from "../src/workspace.ts";
@@ -129,7 +131,7 @@ export function makePhase29Fixture(
       }),
     );
   }
-  return { project, plan };
+  return { project, plan, send };
 }
 async function example() {
   const out = "dist/phase29";
@@ -150,6 +152,7 @@ async function example() {
   );
   writeFileSync(out + "/b01.llmlab", encodeExperiment(b01.project, false));
   writeFileSync(out + "/b01.llmplan", JSON.stringify(plan, null, 2));
+  writeFileSync(out + "/b01-b.llmplan", JSON.stringify({ ...plan, scene: "B" }, null, 2));
   const run = async (
     name: string,
     fixture: ReturnType<typeof makePhase29Fixture>,
@@ -176,14 +179,44 @@ async function example() {
       [23, 9],
     ],
   });
+  writeFileSync(out + "/b02.llmplan", JSON.stringify(b02, null, 2));
   await run("b02", b01, b02);
   const b03 = makePhase29Fixture({ capacities: [4294967296, 4294967296] });
-  const boundary = await run(
-    "b03",
-    b03,
-    b03.plan({ contexts: [4096, 4500, 4501], parallels: [1], layerSplits: [[16, 16]] }),
-  );
+  const b03plan = b03.plan({
+    contexts: [4096, 4500, 4501],
+    parallels: [1],
+    layerSplits: [[16, 16]],
+  });
+  writeFileSync(out + "/b03.llmlab", encodeExperiment(b03.project, false));
+  writeFileSync(out + "/b03.llmplan", JSON.stringify(b03plan, null, 2));
+  const boundary = await run("b03", b03, b03plan);
   assert.equal(boundary.contextBounds[0].verified, 4500);
+  for (const pressure of [55173, 55174]) {
+    const f = makePhase29Fixture({ capacities: [4294967296, 4294967296], pressure });
+    f.send({
+      type: "CREATE_DEVICE",
+      device: { id: "foreign", kind: "engine", name: "Foreign owner", enabled: true },
+    });
+    f.send({ type: "UPDATE_DEVICE", target: "virtual-gpu-1", patch: { reservedBytes: 100 } });
+    f.send({
+      type: "ALLOCATE",
+      allocations: [
+        {
+          id: "foreign-allocation",
+          deviceId: "virtual-gpu-1",
+          ownerId: "foreign",
+          kind: "KV_CACHE",
+          requestedBytes: 23,
+          method: "analytical",
+        },
+      ],
+    });
+    await run(
+      pressure === 55173 ? "b03-fit" : "b03-short",
+      f,
+      f.plan({ contexts: [4500], parallels: [1], layerSplits: [[16, 16]] }),
+    );
+  }
   const b05 = makePhase29Fixture({ modern: true, context: 4096, parallel: 2, pressure: 294746113 });
   const workload: SchedulingInput = {
     view: "reuse",
@@ -209,6 +242,44 @@ async function example() {
   writeFileSync(out + "/b05.llmlab", encodeExperiment(b05.project, false));
   writeFileSync(out + "/b05.llmplan", JSON.stringify(b05plan, null, 2));
   await run("b05", b05, b05plan);
+  const single = schedulingReference("sglang", 4096, 2, "lab:moe-mla-4b", 0);
+  const record = (id: string, workspace: typeof single) =>
+    createSchedulingRecord(
+      { id, name: id, scene: "A", createdAt: "2026-12-22T00:00:00.000Z" },
+      captureSchedulingFacts(workspace.snapshot),
+      workload,
+      null,
+    );
+  const v9 = {
+    ...b05.project,
+    schedulingRecords: [
+      record("single-history", single),
+      record("multi-history", b05.project.a.workspace),
+    ],
+  };
+  const v9Text = encodeExperiment(v9, false);
+  const restored = decodeExperiment(v9Text);
+  assert.equal(restored.fileBaseSchema, 8);
+  assert.equal(restored.fileSchema, 9);
+  assert.equal(restored.schedulingRecords?.length, 2);
+  writeFileSync(out + "/b05-v9.llmlab", v9Text);
+  const b06 = makePhase29Fixture({ modern: true, context: 8192, parallel: 3 });
+  const b06plan = b06.plan(
+    { contexts: [8192], parallels: [3], layerSplits: [[16, 16]] },
+    {
+      view: "prefill",
+      rows: [
+        { id: "A", arrivalStep: 0, inputTokens: 4, outputTokens: 5 },
+        { id: "B", arrivalStep: 1, inputTokens: 4, outputTokens: 2 },
+        { id: "C", arrivalStep: 1, inputTokens: 1, outputTokens: 1 },
+      ],
+      prefix: 0,
+      budget: 3,
+    },
+  );
+  writeFileSync(out + "/b06.llmlab", encodeExperiment(b06.project, false));
+  writeFileSync(out + "/b06.llmplan", JSON.stringify(b06plan, null, 2));
+  await run("b06", b06, b06plan);
   const l = await run(
     "b09-left",
     b01,
@@ -286,6 +357,9 @@ async function example() {
   const large = await run("large", four, largePlan);
   assert.equal(large.stats.total, 64);
   assert.equal(large.plan.workload?.rows.length, 32);
+  const largeComparison = compareMultiGpuReports(large, large);
+  assert.equal(largeComparison.common, 64);
+  writeFileSync(out + "/large-comparison.json", multiGpuComparisonText(largeComparison, "json"));
   console.log(
     JSON.stringify({
       mode: "Simulation",

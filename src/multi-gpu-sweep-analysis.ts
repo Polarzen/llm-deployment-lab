@@ -87,6 +87,7 @@ export function rankMultiGpuSweep(result: MultiGpuSweepResults) {
       context: g[0].coordinate.context,
       parallel: g[0].coordinate.parallel,
       scope: g[0].scope,
+      sampleCount: g.length,
       ranks: rankMultiGpuGroup(g),
     }));
 }
@@ -118,6 +119,13 @@ export function rankMultiGpuWorkload(result: MultiGpuSweepResults, side: "left" 
       parallel,
       fullDeployment,
       side,
+      sampleCount: result.points.filter(
+        (p) =>
+          p.coordinate.context === context &&
+          p.coordinate.parallel === parallel &&
+          (p.status === "ready") === fullDeployment,
+      ).length,
+      eligibleCount: g.length,
       ranks: g.map((r, i) => {
         if (!i || r.last !== g[i - 1].last || r.blocked !== g[i - 1].blocked) rank = i + 1;
         return { ...r, rank };
@@ -173,6 +181,12 @@ export function compareMultiGpuPoints(left: MultiGpuPoint, right: MultiGpuPoint)
       required: delta(r?.required, l?.required),
       margin: delta(r?.margin, l?.margin),
       committed: delta(r?.committed, l?.committed),
+      weightRequired: delta(r?.weights.required, l?.weights.required),
+      weightCommitted: delta(r?.weights.committed, l?.weights.committed),
+      kvRequired: delta(r?.kv.required, l?.kv.required),
+      kvCommitted: delta(r?.kv.committed, l?.kv.committed),
+      fileRequired: delta(r?.file.required, l?.file.required),
+      fileCommitted: delta(r?.file.committed, l?.file.committed),
     },
   });
   const firstStage = right.events.findIndex((e, i) => e !== left.events[i]);

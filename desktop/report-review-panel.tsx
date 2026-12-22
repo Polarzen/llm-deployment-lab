@@ -79,6 +79,7 @@ export function ReportReviewPanel({onClose}: {onClose:()=>void}){
   const legacyReports={left:reports.left&&!isMultiGpuReport(reports.left)?reports.left:undefined,right:reports.right&&!isMultiGpuReport(reports.right)?reports.right:undefined};
   const comparison=useMemo(()=>legacyReports.left&&legacyReports.right?compareReports(legacyReports.left,legacyReports.right):undefined,[reports]);
   const multiComparison=useMemo(()=>reports.left&&reports.right&&(isMultiGpuReport(reports.left)||isMultiGpuReport(reports.right))?compareMultiGpuReports(reports.left,reports.right):undefined,[reports]);
+  const multiPreview=useMemo(()=>{if(!multiComparison||!preview)return null;try{return {text:multiGpuComparisonText(multiComparison,preview),error:null}}catch(error){return {text:null,error:error instanceof Error?error.message:"摘要超限"}}},[multiComparison,preview]);
   const rows=comparison?.rows.filter(row=>filter==="全部取值"||
     filter==="共同完成点"&&row.state==="both-executed"||
     filter==="仅一侧"&&(row.state==="left-only"||row.state==="right-only")||
@@ -119,7 +120,7 @@ export function ReportReviewPanel({onClose}: {onClose:()=>void}){
       </tbody></table></div>
       {selectedMulti&&<details open><summary>选中坐标的绝对量与跨侧差异</summary><pre>{JSON.stringify(multiComparison.rows.find(row=>JSON.stringify(row.coordinate)===selectedMulti),null,2)}</pre></details>}
       <div className="review-toolbar"><button onClick={()=>setPreview("md")}>预览 Markdown 摘要</button><button onClick={()=>setPreview("json")}>预览 JSON 摘要</button></div>
-      {preview&&<section data-testid="review-preview"><pre>{multiGpuComparisonText(multiComparison,preview)}</pre><button disabled={pending} onClick={()=>save(preview)}>另存 {preview}</button></section>}
+      {preview&&multiPreview&&<section data-testid="review-preview">{multiPreview.error?<p className="warn">{multiPreview.error}</p>:<pre>{multiPreview.text}</pre>}<button disabled={pending||!!multiPreview.error} onClick={()=>save(preview)}>另存 {preview}</button></section>}
     </section>}
     {comparison&&<section className="panel review-comparison">
       <div className="review-toolbar"><button onClick={swap} disabled={pending}>交换左右</button>

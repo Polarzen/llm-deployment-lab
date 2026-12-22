@@ -129,7 +129,11 @@ function compactSide(source: SchedulingSource, run: Schedule | PrefillRun) {
   };
 }
 export type WorkloadEvidence =
-  | { status: "not-requested" | "input-incompatible" | "source-blocked"; reason: string | null }
+  | {
+      status: "not-requested" | "input-incompatible" | "source-blocked";
+      reason: string | null;
+      inputIssue?: { row: number; totalTokens: string; limit: number };
+    }
   | {
       status: "evaluated";
       left: ReturnType<typeof compactSide> | null;
@@ -154,9 +158,23 @@ export function evaluateMultiGpuWorkload(
   try {
     input = readSchedulingInput(plan.workload, source);
   } catch (error) {
+    const limit = Math.min(source.context, source.model.maxContext);
+    const index = plan.workload.rows.findIndex(
+      (r) => BigInt(r.inputTokens) + BigInt(r.outputTokens) > BigInt(limit),
+    );
+    const row = plan.workload.rows[index];
+    const inputIssue =
+      index >= 0
+        ? {
+            row: index + 1,
+            totalTokens: (BigInt(row.inputTokens) + BigInt(row.outputTokens)).toString(),
+            limit,
+          }
+        : undefined;
     return {
       status: "input-incompatible",
       reason: error instanceof Error ? error.message : "负载不兼容",
+      ...(inputIssue ? { inputIssue } : {}),
     };
   }
   const { run } = runSchedulingExperiment(source, input, null);

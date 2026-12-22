@@ -4,7 +4,7 @@ const fs=require("node:fs/promises");
 module.exports=async function({js,button,dialog,status,wait,shot,dir,out,readNativeSave,restart,getPid}){
  const source=path.resolve("dist/phase29/b01.llmlab"),plan=path.resolve("dist/phase29/b01.llmplan");
  const original=await fs.readFile(source,"utf8");
- const first=getPid();
+ const first=getPid();const nativeDevicePixelRatio=await js("window.devicePixelRatio");
  const planCopy=path.join(dir,"p29-plan.llmplan"),report=path.join(dir,"p29-report.json"),reportMd=path.join(dir,"p29-report.md"),engineeringCopy=path.join(dir,"p29-project.llmlab");
  const report2=path.join(dir,"p29-report-repeated.json"),summary=path.join(dir,"p29-summary.json");
  const active=()=>js("document.querySelector('[data-testid=multi-gpu-sweep-panel]')?.getClientRects().length");
@@ -55,6 +55,23 @@ module.exports=async function({js,button,dialog,status,wait,shot,dir,out,readNat
  for(const row of data.rows){assert.equal(row.state,"both-executed");for(const card of row.difference.cards)for(const key of ["demand","budget","margin","actual"])assert.equal(card[key],0)}
  assert.equal(await fs.readFile(source,"utf8"),original);assert.equal(await fs.readFile(report,"utf8"),bytes);
  await shot("native-comparison","[data-testid=multi-gpu-review-comparison]","p29-");
- await fs.writeFile(path.join(out,"p29-native.json"),JSON.stringify({sha:process.env.P29_SHA||process.env.GITHUB_SHA||null,first,second,planVersion:5,reportVersion:5,summaryVersion:3,coordinates:12,cancelledSave:true,originalUnchanged:true,identicalReport:true,nativeDialogs:true,comparisonZero:true},null,2));
+ await button("返回工作区");
+ const v9=path.resolve("dist/phase29/b05-v9.llmlab"),v9Plan=path.resolve("dist/phase29/b05.llmplan");
+ const v9Original=await fs.readFile(v9,"utf8"),v9Copy=path.join(dir,"p29-v9-copy.llmlab"),v9Report=path.join(dir,"p29-v9-report.json"),v9ReportAgain=path.join(dir,"p29-v9-repeated.json");
+ const runV9=async()=>{
+   await openSweep();await dialog("导入多卡计划",v9Plan);
+   await wait(()=>js("document.querySelector('[data-testid=multi-gpu-sweep-message]')?.innerText.includes('已导入')"),"v9 plan imported");
+   await button("预览多卡批次");await wait(()=>js("Boolean(document.querySelector('[data-testid=multi-gpu-sweep-preview]'))"),"v9 preview");
+   await button("运行多卡批量实验");await wait(()=>js("document.querySelector('[data-testid=multi-gpu-sweep-result]')?.innerText.includes('全部 2 · 通过 1 · 失败 1')"),"v9 short workload");
+ };
+ await dialog("打开",v9);await status("idle");await runV9();
+ await dialog("导出多卡 JSON 报告",v9Report);const v9Bytes=await readNativeSave(v9Report,"v9 report");
+ await dialog("保存 / 另存为",v9Copy);const savedV9=JSON.parse(await readNativeSave(v9Copy,"v9 project copy"));
+ assert.equal(savedV9.schemaVersion,9);assert.equal(savedV9.baseSchemaVersion,8);assert.equal(savedV9.scheduling.records.length,2);
+ await restart();const third=getPid();assert.notEqual(third,second);
+ await dialog("打开",v9Copy);await status("idle");await runV9();
+ await dialog("导出多卡 JSON 报告",v9ReportAgain);assert.equal(await readNativeSave(v9ReportAgain,"v9 repeat"),v9Bytes);
+ assert.equal(await fs.readFile(v9,"utf8"),v9Original);
+ await fs.writeFile(path.join(out,"p29-native.json"),JSON.stringify({sha:process.env.P29_SHA||process.env.GITHUB_SHA||null,first,second,planVersion:5,reportVersion:5,summaryVersion:3,coordinates:12,cancelledSave:true,originalUnchanged:true,identicalReport:true,nativeDialogs:true,comparisonZero:true,v9OriginalUnchanged:true,v9Records:2,v9IdenticalReport:true,third,nativeDevicePixelRatio},null,2));
  console.log("Phase 29 native PASS",first,second);
 };

@@ -60,6 +60,13 @@ type FixedSource = {
   baseline: SweepCoordinate;
   resourceProfile: boolean;
   fileProof: { rule: string; bytes: number | null };
+  externalReservations: {
+    owner: string;
+    pool: string;
+    kind: Fixed["allocations"][number]["kind"];
+    method: Fixed["allocations"][number]["method"];
+    bytes: number;
+  }[];
   cards: Pool[];
   ram: Pool;
   storage: Pool | null;
@@ -162,6 +169,26 @@ function makeSource(fixed: Fixed, plan: MultiGpuSweepPlan): FixedSource {
       .filter((a) => a.deviceId === device.id)
       .reduce((n, a) => n + a.allocatedBytes, 0),
   });
+  const relevantPools = new Set([
+    ...plan.deviceIds.map((_, i) => alias(i)),
+    "RAM",
+    ...(fixed.storage.length === 1 ? ["STORAGE"] : []),
+  ]);
+  const reservations = fixed.allocations.filter((a) =>
+    relevantPools.has(aliases.get(a.deviceId) ?? ""),
+  );
+  const owners = [...new Set(reservations.map((a) => a.ownerId))].sort();
+  const externalReservations = reservations
+    .map((a) => ({
+      owner: "O" + (owners.indexOf(a.ownerId) + 1),
+      pool: aliases.get(a.deviceId) ?? "UNMAPPED",
+      kind: a.kind,
+      method: a.method,
+      bytes: a.allocatedBytes,
+    }))
+    .sort((a, b) =>
+      JSON.stringify(a) < JSON.stringify(b) ? -1 : JSON.stringify(a) > JSON.stringify(b) ? 1 : 0,
+    );
   const faults = (fixed.faults ?? [])
     .filter((f) => aliases.has(f.target))
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
@@ -184,6 +211,7 @@ function makeSource(fixed: Fixed, plan: MultiGpuSweepPlan): FixedSource {
     },
     resourceProfile: Boolean(fixed.resourceProfile),
     fileProof: { rule: fixed.fileEvidence.rule, bytes: fixed.fileEvidence.bytes },
+    externalReservations,
     cards: fixed.sharding.pools.map((c) => ({
       capacity: c.capacityBytes,
       reserved: c.reservedBytes,
@@ -216,6 +244,7 @@ function readSource(raw: unknown, plan: MultiGpuSweepPlan): FixedSource {
       "baseline",
       "resourceProfile",
       "fileProof",
+      "externalReservations",
       "cards",
       "ram",
       "storage",
@@ -280,6 +309,57 @@ function readSource(raw: unknown, plan: MultiGpuSweepPlan): FixedSource {
   const file = virtualStorageEvidence(model.id, model.parameters, fields.precision);
   const fileProof = { rule: file.rule, bytes: file.bytes };
   equal(fields.fileProof, fileProof, "source.fileProof");
+  if (!Array.isArray(fields.externalReservations))
+    throw new Error("source.externalReservations: expected array");
+  const shares = fields.externalReservations.map((raw, i) => {
+    const r = exact(
+      raw,
+      ["owner", "pool", "kind", "method", "bytes"],
+      "source.externalReservations[" + i + "]",
+    );
+    if (
+      typeof r.owner !== "string" ||
+      !/^O[1-9][0-9]*$/.test(r.owner) ||
+      typeof r.pool !== "string" ||
+      ![...plan.deviceIds, "RAM", ...(storage ? ["STORAGE"] : [])].includes(r.pool) ||
+      ![
+        "MODEL_WEIGHTS",
+        "KV_CACHE",
+        "ACTIVATION_BUFFER",
+        "RUNTIME_OVERHEAD",
+        "SYSTEM_RESERVED",
+        "VIRTUAL_STORAGE",
+      ].includes(String(r.kind)) ||
+      (r.method !== "analytical" && r.method !== "configured")
+    )
+      throw new Error("source.externalReservations: invalid role or kind");
+    return {
+      owner: r.owner,
+      pool: r.pool,
+      kind: r.kind as Fixed["allocations"][number]["kind"],
+      method: r.method as Fixed["allocations"][number]["method"],
+      bytes: integer(r.bytes, "source.externalReservations.bytes", 1),
+    };
+  });
+  const owners = [...new Set(shares.map((r) => r.owner))];
+  if (owners.some((_, i) => !owners.includes("O" + (i + 1))))
+    throw new Error("source.externalReservations: owner aliases not contiguous");
+  const externalReservations = [...shares].sort((a, b) =>
+    JSON.stringify(a) < JSON.stringify(b) ? -1 : JSON.stringify(a) > JSON.stringify(b) ? 1 : 0,
+  );
+  equal(shares, externalReservations, "source.externalReservations");
+  for (const [role, p] of [
+    ...cards.map((p, i) => [plan.deviceIds[i], p] as const),
+    ["RAM", ram] as const,
+    ...(storage ? [["STORAGE", storage] as const] : []),
+  ]) {
+    if (
+      externalReservations
+        .filter((r) => r.pool === role)
+        .reduce((n, r) => n + BigInt(r.bytes), 0n) !== BigInt(p.other)
+    )
+      throw new Error("source.externalReservations." + role + ": other occupation differs");
+  }
   const result: FixedSource = {
     engine: fields.engine,
     precision: fields.precision,
@@ -287,6 +367,7 @@ function readSource(raw: unknown, plan: MultiGpuSweepPlan): FixedSource {
     baseline,
     resourceProfile: fields.resourceProfile,
     fileProof,
+    externalReservations,
     cards,
     ram,
     storage,
@@ -393,7 +474,11 @@ function normalizedWorkload(
   requests: Map<string, string>,
 ): WorkloadEvidence {
   if (w.status !== "evaluated")
-    return { status: w.status, reason: w.status === "not-requested" ? null : w.status };
+    return {
+      status: w.status,
+      reason: w.status === "not-requested" ? null : w.status,
+      ...(w.inputIssue ? { inputIssue: w.inputIssue } : {}),
+    };
   return JSON.parse(
     JSON.stringify(w, (key, value) => {
       if (key === "deviceId") return ids.get(String(value)) ?? "unmapped";
@@ -627,6 +712,7 @@ function reportObject(result: MultiGpuSweepResults, source: FixedSource) {
 }
 export type MultiGpuReport = ReturnType<typeof reportObject>;
 export function readMultiGpuReport(text: string): MultiGpuReport {
+  if (new TextEncoder().encode(text).length > limit) throw new Error("report exceeds 1 MiB");
   for (const [token] of text.matchAll(/"(?:\\[\s\S]|[^"\\])*"|-?\d+(?:\.\d+)?(?:[Ee][+-]?\d+)?/g)) {
     if (token[0] !== '"' && (/[.Ee]/.test(token) || token === "-0"))
       throw new Error("report: decimal, exponent or negative-zero literal");

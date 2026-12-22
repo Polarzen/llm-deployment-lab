@@ -31,3 +31,5 @@
 v5 计划使用 C、P、有序分片向量三个显式候选集合，最多 64 个组合；额外基线不进排名。报告 v5 中 Unknown 为 null 或未运行/未到达；摘要 v3 以完整坐标并集对齐，差值右减左。需求占比以单卡有效预算为分母，0 B 或不可用时不计算。所有排序依据精确整数或有理数，显示才舍入。短队列和满载是不同结论。
 
 `npm run check`、`npm run example:phase29`、`npm run desktop:smoke:multi-gpu-sweep`；原生验证与键盘脚本将在本阶段验收完成后以最终命令列明。详见测试报告的每项实际覆盖。
+
+`npm run desktop:smoke:multi-gpu-sweep-production`（真实 Win32 原生文件和独立进程）、`npm run desktop:smoke:multi-gpu-sweep-restart`（同一生产入口的重开验证，避免同轮重复执行）、`npm run desktop:smoke:multi-gpu-sweep-keyboard`（应用范围键盘）均已提供。真实中文 IME 独立人工运行，不作为 CI 伪造输入。

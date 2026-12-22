@@ -182,6 +182,8 @@ test("P29 B01 plan strictly validates and preserves source coordinate indices", 
 test("P29 B01 twelve independent deployments and component ledger", async () => {
   const { project, workspace, plan } = fixture();
   const before = structuredClone(workspace.snapshot);
+  const previousHistory = structuredClone(workspace.diagnoses);
+  const previousRun = structuredClone(workspace.lastRun);
   const bound = bindMultiGpuSweep(project, text(plan), 1);
   const result = await bound.run({ yieldPoint: noYield });
   assert.equal(result.status, "complete");
@@ -206,6 +208,8 @@ test("P29 B01 twelve independent deployments and component ledger", async () => 
     );
   }
   assert.deepEqual(workspace.snapshot, before);
+  assert.deepEqual(workspace.diagnoses, previousHistory);
+  assert.deepEqual(workspace.lastRun, previousRun);
   const persisted = decodeExperiment(encodeExperiment(project, false));
   assert.equal(persisted.fileSchema, 8);
   assert.equal(
@@ -784,4 +788,299 @@ test("P29 B06 framework-specific queue outcomes and B07 point rejection", async 
   });
   assert.equal(interrupted.status, "interrupted");
   assert.equal(interrupted.points.filter((p) => p.status === "not-run").length, 2);
+});
+
+test("P29 whole versus chunked non-applicability, all-rejected queue, overlong input and extra baseline cancel", async () => {
+  const f = fixture(8589934592, 4294967296, 0, true);
+  const deployment = f.workspace.snapshot.deployment;
+  assert(deployment);
+  const { status: _, events: __, ...settings } = deployment;
+  f.dispatch({
+    type: "CONFIGURE_DEPLOYMENT",
+    settings: { ...settings, context: 8192, parallel: 3 },
+  });
+  const rows = [
+    { id: "A", arrivalStep: 0, inputTokens: 4, outputTokens: 5 },
+    { id: "B", arrivalStep: 1, inputTokens: 4, outputTokens: 2 },
+    { id: "C", arrivalStep: 1, inputTokens: 1, outputTokens: 1 },
+  ];
+  for (const budget of [4, 3]) {
+    const workload = { view: "prefill", rows, prefix: 0, budget };
+    const plan = {
+      ...f.plan,
+      grid: { contexts: [8192], parallels: [3], layerSplits: [[16, 16]] },
+      workload,
+      workloadRules: multiGpuWorkloadRules("prefill", f.plan.resourceRule),
+    };
+    const b = bindMultiGpuSweep(f.project, text(plan), 1),
+      out = await b.run({ yieldPoint: noYield });
+    const p = out.points[0];
+    assert(p.status !== "not-run" && p.workload.status === "evaluated");
+    assert.equal(p.workload.right.last, budget === 4 ? 5 : 6);
+    if (budget === 3) assert.equal(p.workload.left, null);
+    else assert.equal(p.workload.left?.last, 7);
+    assert.equal(readMultiGpuReport(multiGpuReportJson(out, b.fixed)).stats.total, 1);
+  }
+  const workload = {
+    view: "batch",
+    rows: [{ id: "A", arrivalStep: 0, inputTokens: 8191, outputTokens: 1 }],
+    prefix: 0,
+  };
+  const b = bindMultiGpuSweep(
+    f.project,
+    text({
+      ...f.plan,
+      grid: { contexts: [8192], parallels: [2], layerSplits: [[15, 17]] },
+      workload,
+      workloadRules: multiGpuWorkloadRules("batch", f.plan.resourceRule),
+    }),
+    1,
+  );
+  const out = await b.run({ yieldPoint: noYield });
+  const r = out.points[0];
+  assert(r.status !== "not-run" && r.workload.status === "evaluated");
+  assert.equal(r.workload.right.completed, 0);
+  assert.equal(r.workload.right.rejected, 1);
+  assert.equal(r.workload.right.last, null);
+  const over = {
+    view: "batch",
+    rows: [{ id: "A", arrivalStep: 0, inputTokens: 4095, outputTokens: 2 }],
+    prefix: 0,
+  };
+  const d = bindMultiGpuSweep(
+    f.project,
+    text({
+      ...f.plan,
+      grid: { contexts: [4096, 8192], parallels: [2], layerSplits: [[16, 16]] },
+      workload: over,
+      workloadRules: multiGpuWorkloadRules("batch", f.plan.resourceRule),
+    }),
+    1,
+  );
+  const evaluated = await d.run({ yieldPoint: noYield });
+  const [short, long] = evaluated.points;
+  assert(short.status !== "not-run" && long.status !== "not-run");
+  assert.equal(short.workload.status, "input-incompatible");
+  assert(short.workload.status === "input-incompatible");
+  assert.deepEqual(short.workload.inputIssue, { row: 1, totalTokens: "4097", limit: 4096 });
+  assert.equal(long.workload.status, "evaluated");
+  const abort = new AbortController();
+  const cancelled = await d.run({
+    yieldPoint: noYield,
+    signal: abort.signal,
+    progress: (p) => {
+      if (p.extra) abort.abort();
+    },
+  });
+  assert.equal(cancelled.status, "cancelled");
+  assert.equal(cancelled.baseline, null);
+  assert.equal(cancelled.points.filter((p) => p.status === "not-run").length, 0);
+  assert.throws(() => d.preview(f.project, 1, { context: 8192, parallel: 2, layers: [16, 16] }));
+});
+test("P29 report bound 1 MiB, cross-rule mismatch, malformed coordinates and state", async () => {
+  const f = fixture();
+  const b = bindMultiGpuSweep(f.project, text(f.plan), 1),
+    result = await b.run({ yieldPoint: noYield });
+  const json = multiGpuReportJson(result, b.fixed);
+  const padded = json + " ".repeat(1024 * 1024 - new TextEncoder().encode(json).length);
+  assert.equal(readMultiGpuReport(padded).version, 5);
+  assert.throws(() => readMultiGpuReport(padded + " "));
+  const broken = JSON.parse(json);
+  broken.points[0].inputIndices = [0, 1, 0];
+  assert.throws(() => readMultiGpuReport(text(broken)), /inputIndices/);
+  const ghost = JSON.parse(json);
+  ghost.points[0] = {
+    coordinate: ghost.points[0].coordinate,
+    inputIndices: ghost.points[0].inputIndices,
+    status: "not-run",
+  };
+  assert.throws(() => readMultiGpuReport(text(ghost)), /not-run/);
+  const modern = fixture(8589934592, 4294967296, 0, true);
+  const mb = bindMultiGpuSweep(modern.project, text(modern.plan), 1);
+  const report = readMultiGpuReport(
+    multiGpuReportJson(await mb.run({ yieldPoint: noYield }), mb.fixed),
+  );
+  const compared = compareMultiGpuReports(readMultiGpuReport(json), report);
+  assert(compared.incompatible.length > 0);
+  assert(compared.rows.every((row) => row.difference === null));
+});
+
+test("P29 three-card roles, order-dependent binding and invalidation while running", async () => {
+  const f = fixture(4294967296, 4294967296);
+  const before = f.workspace.snapshot.deployment;
+  assert(before);
+  const { status: _, events: __, ...settings } = before;
+  f.dispatch({
+    type: "CREATE_DEVICE",
+    device: {
+      id: "third-gpu",
+      kind: "gpu",
+      name: "same synthetic name",
+      enabled: true,
+      capacityBytes: 4294967296,
+    },
+  });
+  f.dispatch({
+    type: "CONNECT_DEVICES",
+    connection: { id: "host-third", from: "host", to: "third-gpu", kind: "CONTAINS" },
+  });
+  const ids = ["gpu", "second-gpu", "third-gpu"],
+    layers = proportionalLayers(32, [1, 1, 1]);
+  f.dispatch({
+    type: "CONFIGURE_DEPLOYMENT",
+    settings: {
+      ...settings,
+      gpuPlacement: {
+        rule: gpuPlacementRule,
+        shards: ids.map((deviceId, i) => ({ deviceId, layers: layers[i] })),
+      },
+    },
+  });
+  const plan = {
+    ...f.plan,
+    deviceIds: ids,
+    grid: {
+      contexts: [8192],
+      parallels: [1],
+      layerSplits: [
+        [11, 11, 10],
+        [10, 11, 11],
+      ],
+    },
+  };
+  const b = bindMultiGpuSweep(f.project, text(plan), 1),
+    result = await b.run({ yieldPoint: noYield });
+  assert.equal(result.status, "complete");
+  const row = result.points.find((p) => p.coordinate.layers[0] === 11);
+  assert(row && row.status === "ready");
+  assert.deepEqual(
+    row.cards.map((c) => c.requiredBytes),
+    [3119098752, 3119098752, 2835544320],
+  );
+  const invalid = await b.run({ yieldPoint: noYield, current: () => false });
+  assert.equal(invalid.status, "invalidated");
+  assert.equal(invalid.points.filter((p) => p.status === "not-run").length, 2);
+  assert.throws(
+    () => bindMultiGpuSweep(f.project, text({ ...plan, deviceIds: [ids[1], ids[0], ids[2]] }), 1),
+    /deviceIds/,
+  );
+  f.dispatch({
+    type: "CONFIGURE_DEPLOYMENT",
+    settings: {
+      ...settings,
+      gpuPlacement: {
+        rule: gpuPlacementRule,
+        shards: [
+          { deviceId: ids[1], layers: 11 },
+          { deviceId: ids[0], layers: 11 },
+          { deviceId: ids[2], layers: 10 },
+        ],
+      },
+    },
+  });
+  assert.throws(() => bindMultiGpuSweep(f.project, text(plan), 1), /deviceIds/);
+});
+test("P29 unavailable card is distinct from known zero budget", async () => {
+  const f = fixture();
+  f.dispatch({
+    type: "PUT_FAULT",
+    fault: {
+      id: "unavailable",
+      kind: "gpu-unavailable",
+      enabled: true,
+      target: "second-gpu",
+      duration: "run",
+    },
+  });
+  const b = bindMultiGpuSweep(f.project, text(f.plan), 1),
+    result = await b.run({ yieldPoint: noYield });
+  assert.equal(result.status, "complete");
+  for (const p of result.points) {
+    assert(p.status === "failed");
+    assert.equal(p.conclusion, "device-unavailable");
+    assert.equal(p.cards[1].availableBytes, null);
+    assert.equal(p.cards[1].marginBytes, null);
+    assert(p.cards.every((c) => c.committed.total === 0));
+  }
+  assert.equal(readMultiGpuReport(multiGpuReportJson(result, b.fixed)).stats.failed, 12);
+  const zero = fixture(8589934592, 4294967296, 4294967297);
+  const z = bindMultiGpuSweep(zero.project, text(zero.plan), 1),
+    r = await z.run({ yieldPoint: noYield });
+  const p = r.points[0];
+  assert(p.status === "failed");
+  assert.equal(p.cards[1].availableBytes, 0);
+  assert.equal(p.cards[1].marginBytes, -p.cards[1].requiredBytes);
+});
+
+test("P29 custom model and device labels never enter shareable report", async () => {
+  const f = fixture();
+  f.dispatch({
+    type: "REGISTER_MODEL",
+    metadata: {
+      id: "private-marker-model",
+      architecture: "gqa",
+      parameters: 4000000000,
+      layers: 32,
+      hidden: 4096,
+      heads: 32,
+      kvHeads: 8,
+      headDim: 128,
+      maxContext: 32768,
+    },
+  });
+  const d = f.workspace.snapshot.deployment;
+  assert(d);
+  const { status: _, events: __, ...settings } = d;
+  f.dispatch({
+    type: "CONFIGURE_DEPLOYMENT",
+    settings: { ...settings, model: "private-marker-model" },
+  });
+  const b = bindMultiGpuSweep(f.project, text(f.plan), 1);
+  const json = multiGpuReportJson(await b.run({ yieldPoint: noYield }), b.fixed);
+  assert(!json.includes("private-marker-model"));
+  assert(!json.includes("same synthetic name"));
+  const report = readMultiGpuReport(json);
+  assert.equal(report.source.model.id, "custom-model");
+  assert.equal(report.source.fileProof.bytes, null);
+});
+
+test("P29 copied workload is independent of history, cancellation and stale source retain completed prefix", async () => {
+  const f = fixture(8589934592, 4294967296, 0, true);
+  const workload = {
+    view: "batch" as const,
+    rows: [{ id: "A", arrivalStep: 0, inputTokens: 8, outputTokens: 2 }],
+    prefix: 0,
+  };
+  const original = createSchedulingRecord(
+    { id: "copy-source", name: "copy", createdAt: "2026-12-22T00:00:00.000Z", scene: "A" },
+    captureSchedulingFacts(f.workspace.snapshot),
+    workload,
+    null,
+  );
+  const plan = {
+    ...f.plan,
+    workload: structuredClone(original.input),
+    workloadRules: multiGpuWorkloadRules("batch", f.plan.resourceRule),
+  };
+  const withHistory = { ...f.project, schedulingRecords: [original] };
+  const live = bindMultiGpuSweep(withHistory, text(plan), 1);
+  const before = structuredClone(withHistory.schedulingRecords);
+  const first = await live.run({ yieldPoint: noYield });
+  assert.deepEqual(withHistory.schedulingRecords, before);
+  const withoutHistory = { ...f.project, schedulingRecords: [] };
+  const second = await bindMultiGpuSweep(withoutHistory, text(plan), 1).run({
+    yieldPoint: noYield,
+  });
+  assert.deepEqual(second.points, first.points);
+  let current = true;
+  const invalidated = await live.run({
+    yieldPoint: noYield,
+    current: () => current,
+    progress: (p) => {
+      if (p.completed === 3) current = false;
+    },
+  });
+  assert.equal(invalidated.status, "invalidated");
+  assert.equal(invalidated.points.filter((p) => p.status !== "not-run").length, 3);
+  assert.throws(() => live.preview(withHistory, 1, first.points[0].coordinate));
 });
