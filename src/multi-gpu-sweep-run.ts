@@ -113,7 +113,7 @@ function compactSide(source: SchedulingSource, run: Schedule | PrefillRun) {
         : null,
   };
 }
-type WorkloadEvidence =
+export type WorkloadEvidence =
   | { status: "not-requested" | "input-incompatible" | "source-blocked"; reason: string | null }
   | {
       status: "evaluated";
@@ -121,11 +121,14 @@ type WorkloadEvidence =
       right: ReturnType<typeof compactSide>;
       unavailable: unknown;
     };
-function workloadAt(before: WorkspaceSnapshot, plan: MultiGpuSweepPlan): WorkloadEvidence {
+export function evaluateMultiGpuWorkload(
+  getSource: () => SchedulingSource,
+  plan: MultiGpuSweepPlan,
+): WorkloadEvidence {
   if (!plan.workload) return { status: "not-requested", reason: null };
   let source: SchedulingSource;
   try {
-    source = deriveSchedulingSource(captureSchedulingFacts(before), before.revision);
+    source = getSource();
   } catch (error) {
     return {
       status: "source-blocked",
@@ -213,7 +216,10 @@ function execute(
     };
   const before = ws.snapshot;
   const prepared = prepareDeployment(before, settingsOf(before));
-  const workload = workloadAt(before, plan);
+  const workload = evaluateMultiGpuWorkload(
+    () => deriveSchedulingSource(captureSchedulingFacts(before), before.revision),
+    plan,
+  );
   const result = ws.dispatch({ ...action, type: "RUN_SIMULATION" });
   const after = ws.snapshot;
   const events = after.deployment?.events ?? [];
@@ -318,7 +324,7 @@ export function bindMultiGpuSweep(project: Experiment, text: string, session: nu
     throw new Error("deviceIds / gpuLayers: 与目标正式分片不一致，请核对卡序和总层数");
   if (
     !needsExperimentV8(project, false) ||
-    (project.sourceSchema !== undefined && project.fileSchema !== 8 && project.fileSchema !== 9)
+    (project.sourceSchema !== undefined && project.fileBaseSchema !== 8)
   )
     throw new Error("Save As: 请先另存为多卡基础工程");
   if (state.allocations.some((a) => a.ownerId === settings.engineDeviceId))
@@ -357,6 +363,7 @@ export function bindMultiGpuSweep(project: Experiment, text: string, session: nu
     (plan.scene === "A" ? next.a : next.b)?.workspace === source &&
     source.snapshot.revision === state.revision &&
     next.fileSchema === project.fileSchema &&
+    next.fileBaseSchema === project.fileBaseSchema &&
     next.sourceSchema === project.sourceSchema;
   const previewRows = ordered.map((point) => {
     try {
@@ -464,12 +471,22 @@ export function bindMultiGpuSweep(project: Experiment, text: string, session: nu
       ram: prepared.ram,
       storage: prepared.storage,
       fileEvidence: prepared.fileEvidence,
+      kvProfile: prepared.kvProfile,
+      resourceProfile: state.resourceProfile,
       faults: state.faults,
       allocations: state.allocations,
     }),
     isCurrent,
     mayApply,
     run,
+    contextBound(coordinate: SweepCoordinate) {
+      try {
+        const bound = groupContextBound(base.snapshot, candidate(settings, coordinate, plan));
+        return bound.status === "bounded" ? { max: bound.max, next: bound.next } : null;
+      } catch {
+        return null;
+      }
+    },
     discardPreview() {
       ticket = null;
     },

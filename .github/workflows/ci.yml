@@ -46,6 +46,7 @@ jobs:
       - run: npm run example:phase26
       - run: npm run example:phase27
       - run: npm run example:phase28
+      - run: npm run example:phase29
 
       - name: Install checksum-verified desktop runtime
         if: runner.os == 'Windows'
@@ -258,6 +259,11 @@ jobs:
       - name: Save v9 and reopen it in an independent production process
         if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
         run: npm run desktop:smoke:multi-gpu-scheduling-restart
+      - name: Verify multi-GPU grid, report and workbench in Electron
+        if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
+        env:
+          P29_SHA: ${{ github.sha }}
+        run: npm run desktop:smoke:multi-gpu-sweep
       - name: Preserve scheduling desktop evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -267,6 +273,8 @@ jobs:
             dist/desktop-smoke/phase19-*.json
             dist/desktop-smoke/p19-*.png
             dist/desktop-smoke/p28-*
+            dist/desktop-smoke/p29-*
+            dist/phase29/
             dist/phase28/
             dist/p28-admission/results.json
             docs/PHASE_28_TEST_REPORT.md

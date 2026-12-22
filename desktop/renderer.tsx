@@ -40,7 +40,7 @@ import { resolveDeployment } from "../src/deployment-binding.ts";
 import { workspaceModels as models } from "../src/model-registry.ts";
 import { createReferenceWorkspace } from "../src/reference-workspace.ts";
 import type { Position } from "../src/project-file.ts";
-import { activeScene, copyBaseline, decodeExperiment, encodeExperiment, experimentEnvelope, projectWriteSchema, switchScene, type Experiment, type ScenarioId } from "../src/experiment.ts";
+import { activeScene, copyBaseline, decodeExperiment, encodeExperiment, experimentEnvelope, needsExperimentV8, projectWriteSchema, switchScene, type Experiment, type ScenarioId } from "../src/experiment.ts";
 import { type Action, type ConnectionKind, type DeviceKind, Workspace } from "../src/workspace.ts";
 import { WorkspaceShell } from "../src/workspace-shell.ts";
 
@@ -284,6 +284,9 @@ function App(){
         return;
       }
     }
+    if(node?.isConnected&&node.closest('[data-testid=multi-gpu-sweep-panel]')){
+      setSweepOpen(true);requestAnimationFrame(()=>{if(node.isConnected&&!node.closest('[hidden],[inert]')){node.focus({preventScroll:true});node.scrollIntoView({block:'nearest'});}});return;
+    }
     const panel=node?.closest<HTMLElement>("[data-workbench-section]")?.dataset.workbenchSection as typeof section|undefined;
     if(node?.isConnected&&panel&&panel!==section){
       showSection(panel);
@@ -462,7 +465,8 @@ function App(){
         setSavedScheduling(schedulingSignature);
         const sourceSchema=projectWriteSchema(project,includeTrace);
         const fileSchema=experimentEnvelope(project,includeTrace);
-        setProject(old=>activeScene(old).workspace===workspace?{...old,sourceSchema,fileSchema}:old);
+        const fileBaseSchema=needsExperimentV8(project,includeTrace)?8:sourceSchema;
+        setProject(old=>activeScene(old).workspace===workspace?{...old,sourceSchema,fileSchema,fileBaseSchema}:old);
       }
       if(result)setMessage(`已保存 ${result}`);
     } catch(e){if(ticket===fileTicket.current&&liveWorkspace.current===workspace)setMessage(errorText(e));}
@@ -644,7 +648,7 @@ function App(){
       {draftPending&&<button className="warn" type="button" onClick={()=>showSection("deploy","[name=context]")}>{blockedCandidate?"草稿需处理":"Run 使用已应用配置"}{candidateDraft?.context!==String(deployment?.context)?" · 草稿 "+candidateDraft?.context:""}</button>}
       {message&&<details className="workbench-message"><summary title={message}>{message}</summary><small className="workbench-message-detail">{message}</small></details>}<span className="message workbench-announcement" role="status">{message}</span></div>
     </section>
-    <SweepPanel project={project} session={configSession} visible={sweepOpen} includeTrace={includeTrace}/>
+    <SweepPanel project={project} session={configSession} visible={sweepOpen} includeTrace={includeTrace} draftPending={draftPending} locateCard={(id,origin)=>{setSweepOpen(false);requestAnimationFrame(()=>chooseShard(id,origin));}}/>
     <div className="layout" hidden={sweepOpen}>
       <aside className="panel" id="device-palette"><h2>设备库</h2><div className="palette">{Object.entries(names).map(([kind,label])=><button key={kind} draggable disabled={editBlocked} onDragStart={e=>e.dataTransfer.setData("application/x-llmlab-device",kind)} onClick={()=>add(kind as DeviceKind)}>{label}</button>)}</div>
         <form className="fields divider" onSubmit={e=>{e.preventDefault();const values=new FormData(e.currentTarget);dispatch({type:"CONNECT_DEVICES",connection:{id:crypto.randomUUID(),kind:edgeType,from:String(values.get("sourceNode")),to:String(values.get("targetNode"))}});}}>

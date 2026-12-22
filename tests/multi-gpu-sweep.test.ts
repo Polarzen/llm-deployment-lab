@@ -11,6 +11,7 @@ import {
   proportionalLayers,
   readMultiGpuSweepPlan,
 } from "../src/multi-gpu-sweep-plan.ts";
+import { multiGpuReportJson, readMultiGpuReport } from "../src/multi-gpu-sweep-report.ts";
 import { bindMultiGpuSweep, rankMultiGpuGroup } from "../src/multi-gpu-sweep-run.ts";
 import { createReferenceWorkspace } from "../src/reference-workspace.ts";
 import { sharedPrefixRule } from "../src/shared-prefix.ts";
@@ -313,4 +314,86 @@ test("P29 B03 exact capacity boundary and B05 separate workload", async () => {
   assert(a.workload.status === "evaluated" && b.workload.status === "evaluated");
   assert.equal(a.workload.right.last, 9);
   assert.equal(b.workload.right.last, 7);
+});
+
+test("P29 v5 report independently reconstructs grid, hides IDs and rejects per-card tampering", async () => {
+  const { project, plan } = fixture();
+  const bound = bindMultiGpuSweep(project, text(plan), 1);
+  const result = await bound.run({ yieldPoint: noYield });
+  const json = multiGpuReportJson(result, bound.fixed);
+  assert.equal(json, multiGpuReportJson(result, bound.fixed));
+  assert(!json.includes("second-gpu"));
+  assert(!json.includes("same synthetic name"));
+  const report = readMultiGpuReport(json);
+  assert.equal(report.stats.ready, 8);
+  assert.equal(report.stats.failed, 4);
+  const first = report.points[0];
+  assert(first.status === "ready");
+  first.cards[0].requiredBytes++;
+  first.cards[1].requiredBytes--;
+  assert.throws(() => readMultiGpuReport(text(report)), /requiredBytes/);
+  const broken = JSON.parse(json);
+  broken.stats.ready++;
+  assert.throws(() => readMultiGpuReport(text(broken)), /stats.ready/);
+  const controller = new AbortController();
+  const partial = await bound.run({
+    yieldPoint: noYield,
+    signal: controller.signal,
+    progress: (p) => {
+      if (p.completed === 5) controller.abort();
+    },
+  });
+  const reread = readMultiGpuReport(multiGpuReportJson(partial, bound.fixed));
+  assert.equal(reread.stats.completed, 5);
+  assert.equal(reread.stats.notRun, 7);
+  assert.equal(reread.incomplete, true);
+});
+test("P29 v5 report recalculates short workload and boundary", async () => {
+  const f = fixture(8589934592, 4294967296, 294746113, true);
+  const workload = {
+    view: "reuse",
+    rows: [
+      { id: "PRIVATEA", arrivalStep: 0, inputTokens: 6, outputTokens: 2 },
+      { id: "PRIVATEB", arrivalStep: 5, inputTokens: 6, outputTokens: 2 },
+      { id: "PRIVATEC", arrivalStep: 5, inputTokens: 6, outputTokens: 2 },
+    ],
+    prefix: 4,
+    budget: 4,
+  };
+  const plan = {
+    ...f.plan,
+    grid: {
+      contexts: [4096],
+      parallels: [2],
+      layerSplits: [
+        [16, 16],
+        [17, 15],
+      ],
+    },
+    workload,
+    workloadRules: multiGpuWorkloadRules("reuse", f.plan.resourceRule),
+  };
+  const b = bindMultiGpuSweep(f.project, text(plan), 1);
+  const result = await b.run({ yieldPoint: noYield });
+  const json = multiGpuReportJson(result, b.fixed);
+  assert(!json.includes("PRIVATE"));
+  assert(!json.includes("p29-pressure"));
+  const report = readMultiGpuReport(json);
+  const [left, right] = report.points;
+  assert(left.status === "failed" && right.status === "ready");
+  assert(left.workload.status === "evaluated" && right.workload.status === "evaluated");
+  assert.equal(left.workload.right.last, 9);
+  assert.equal(right.workload.right.last, 7);
+  const g = fixture(4294967296, 4294967296);
+  const threshold = bindMultiGpuSweep(
+    g.project,
+    text({ ...g.plan, grid: { contexts: [4500, 4501], parallels: [1], layerSplits: [[16, 16]] } }),
+    1,
+  );
+  const out = readMultiGpuReport(
+    multiGpuReportJson(await threshold.run({ yieldPoint: noYield }), threshold.fixed),
+  );
+  assert.deepEqual(out.contextBounds, [
+    { parallel: 1, layers: [16, 16], sampled: 4500, verified: 4500 },
+  ]);
 });

@@ -124,7 +124,7 @@ function attachSweepHandlers({window,ipcMain,dialog,checkSender,duringDialog,val
     checkSender(event);
     if(format!=="json" && format!=="md")throw new Error("Unsupported report format.");
     const report=readSweepReport(limitText(content,reportLimit));
-    const output=format==="json"?JSON.stringify(report,null,2)+"\n":sweepReportMarkdown(report);
+    const output=format==="json"?JSON.stringify(report,null,report.version===5?0:2)+"\n":sweepReportMarkdown(report);
     return duringDialog(()=>save(format==="json"?".json":".md",limitText(output,reportLimit)));
   });
 }

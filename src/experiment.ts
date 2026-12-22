@@ -51,6 +51,7 @@ export type Experiment = {
   active: ScenarioId;
   sourceSchema?: 1 | 2 | 3 | 4 | 5 | 6;
   fileSchema?: 7 | 8 | 9;
+  fileBaseSchema?: 1 | 2 | 3 | 4 | 5 | 6 | 8;
   schedulingRecords?: readonly SchedulingRecord[];
   a: Scenario;
   b?: Scenario;
@@ -323,7 +324,11 @@ export function decodeExperiment(text: string): Experiment {
     active: root.active,
     sourceSchema: version,
     ...(outerVersion === 7 || outerVersion === 8
-      ? { fileSchema: multi ? 9 : outerVersion, schedulingRecords }
+      ? {
+          fileSchema: multi ? 9 : outerVersion,
+          fileBaseSchema: outerVersion === 8 ? 8 : version,
+          schedulingRecords,
+        }
       : {}),
     a,
     b,
