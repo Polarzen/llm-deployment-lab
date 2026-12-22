@@ -154,7 +154,7 @@ if (import.meta.main) {
     const result = compareRouting(facts, input);
     assert.equal(result.status, "complete");
     writeFileSync(`dist/phase30/${kind}.llmlab`, encodeExperiment(project));
-    writeFileSync(`dist/phase30/${kind}.json`, JSON.stringify({ rows, input }, null, 2));
+    writeFileSync(`dist/phase30/${kind}.json`, JSON.stringify({ rows, input }, null, 2) + "\n");
     console.log(JSON.stringify({ kind, totals: result.results.map((r) => r.totals) }));
   }
   for (const [name, fixture] of [
@@ -166,7 +166,7 @@ if (import.meta.main) {
     writeFileSync(`dist/phase30/${name}.llmlab`, encodeExperiment(fixture.project));
     writeFileSync(
       `dist/phase30/${name}.json`,
-      JSON.stringify({ rows: fixture.rows, input: fixture.input }, null, 2),
+      JSON.stringify({ rows: fixture.rows, input: fixture.input }, null, 2) + "\n",
     );
   }
   const a = routingFixture("overlap", 1),
