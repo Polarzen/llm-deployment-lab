@@ -50,6 +50,68 @@ function safe(value: bigint, field: string) {
   return Number(value);
 }
 
+export function cardBills(
+  source: Pick<SchedulingSource, "cards">,
+  bill: Pick<ScheduleBill, "weights" | "slots">,
+  coverage?: { written: number; touched: number },
+) {
+  return source.cards?.map((c) => {
+    const weights = bill.weights ? c.weightBytes : 0;
+    const cache = c.perSlot * bill.slots;
+    const required = weights + cache;
+    return {
+      deviceId: c.deviceId,
+      weights,
+      cache,
+      required,
+      remaining: c.availableBytes - required,
+      ...(coverage
+        ? {
+            written: c.perSlot * coverage.written,
+            gaps: c.perSlot * (coverage.touched - coverage.written),
+            untouched: c.perSlot * (bill.slots - coverage.touched),
+          }
+        : {}),
+    };
+  });
+}
+export function memoryStats(
+  source: Pick<SchedulingSource, "cards">,
+  run: {
+    boundaries: {
+      step: number;
+      waiting: { reason: string; id: string; attempt?: ScheduleBill }[];
+    }[];
+    end: number;
+  },
+) {
+  let blocked = 0;
+  const cards = source.cards?.map((c) => ({ deviceId: c.deviceId, blocked: 0 })) ?? [];
+  const intervals: {
+    start: number;
+    end: number;
+    id: string;
+    trial: NonNullable<ReturnType<typeof cardBills>>;
+  }[] = [];
+  for (const [i, b] of run.boundaries.entries()) {
+    const head = b.waiting[0];
+    if (head?.reason !== "memory" || !head.attempt) continue;
+    const end = run.boundaries[i + 1]?.step ?? run.end;
+    blocked += end - b.step;
+    const trial = cardBills(source, head.attempt) ?? [];
+    for (const [j, c] of trial.entries()) if (c.remaining < 0) cards[j].blocked += end - b.step;
+    const previous = intervals.at(-1);
+    if (
+      previous &&
+      previous.id === head.id &&
+      previous.end === b.step &&
+      trial.every((c, i) => c.required === previous.trial[i].required)
+    )
+      previous.end = end;
+    else intervals.push({ start: b.step, end, id: head.id, trial });
+  }
+  return { blocked, cards, intervals };
+}
 export interface ScheduleBill {
   logical: number;
   independent: number;
@@ -110,6 +172,7 @@ export function schedulingCalculator(
     const cache = safe(slots * BigInt(unit), "KV bytes");
     const weights = resident ? source.weights : 0;
     const required = safe(BigInt(weights) + BigInt(cache), "required bytes");
+    const charges = cardBills(source, { weights, slots: Number(slots) });
     return {
       logical: safe(logical, "logical Tokens"),
       independent: safe(independent, "independent slots"),
@@ -121,7 +184,7 @@ export function schedulingCalculator(
       weights,
       cache,
       required,
-      remaining: source.budget - required,
+      remaining: charges ? Math.min(...charges.map((c) => c.remaining)) : source.budget - required,
     };
   };
 }

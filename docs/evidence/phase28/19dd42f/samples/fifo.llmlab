@@ -1,0 +1,752 @@
+{
+  "schemaVersion": 9,
+  "baseSchemaVersion": 8,
+  "scheduling": {
+    "version": 2,
+    "records": [
+      {
+        "kind": "sharded",
+        "record": {
+          "id": "q3",
+          "name": "队首等待",
+          "createdAt": "2026-12-21T00:00:00.000Z",
+          "scene": "A",
+          "rules": {
+            "placement": "layer-shard-v1",
+            "admission": "sharded-admission-v1",
+            "framework": "sglang-token-v1",
+            "weights": "moe-full-resident-v1",
+            "cache": "mla-latent-rope-fp16-v1",
+            "faults": "offline-faults/1",
+            "prefix": "shared-prefix-v1",
+            "scheduling": "batch-scheduling-v1",
+            "coverage": null
+          },
+          "source": {
+            "settings": {
+              "engineDeviceId": "engine",
+              "modelDeviceId": "model",
+              "engine": "sglang",
+              "model": "lab:moe-mla-4b",
+              "context": 16384,
+              "parallel": 3,
+              "sharedPrefixTokens": 0,
+              "gpuLayers": 32,
+              "precision": "fp16"
+            },
+            "model": {
+              "id": "lab:moe-mla-4b",
+              "parameters": 4000000000,
+              "layers": 32,
+              "hidden": 4096,
+              "heads": 32,
+              "maxContext": 32768,
+              "moe": {
+                "expertLayers": 32,
+                "routedExperts": 8,
+                "activeExperts": 2,
+                "parametersPerExpert": 12500000
+              },
+              "architecture": "mla",
+              "kvLatentDim": 512,
+              "ropeKeyDim": 64
+            },
+            "modelRevision": "workspace-models-v1",
+            "fileProof": {
+              "rule": "phase2-resource-v1",
+              "bytes": null
+            },
+            "sharding": {
+              "rule": "layer-shard-v1",
+              "pools": [
+                {
+                  "deviceId": "gpu",
+                  "layers": 16,
+                  "name": "gpu",
+                  "capacityBytes": 8589934592,
+                  "reservedBytes": 0,
+                  "otherBytes": 0
+                },
+                {
+                  "deviceId": "g1",
+                  "layers": 16,
+                  "name": "同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡",
+                  "capacityBytes": 4294967296,
+                  "reservedBytes": 0,
+                  "otherBytes": 0
+                }
+              ]
+            },
+            "gpu": {
+              "id": "gpu",
+              "capacity": 8589934592,
+              "reserved": 0,
+              "other": 0
+            },
+            "ram": {
+              "id": "ram",
+              "capacity": 17179869184,
+              "reserved": 0,
+              "other": 0
+            },
+            "storage": null,
+            "kvLayout": null,
+            "faults": []
+          },
+          "input": {
+            "view": "batch",
+            "rows": [
+              {
+                "id": "X",
+                "arrivalStep": 0,
+                "inputTokens": 16003,
+                "outputTokens": 1
+              },
+              {
+                "id": "A",
+                "arrivalStep": 0,
+                "inputTokens": 8998,
+                "outputTokens": 2
+              },
+              {
+                "id": "B",
+                "arrivalStep": 0,
+                "inputTokens": 7999,
+                "outputTokens": 1
+              },
+              {
+                "id": "C",
+                "arrivalStep": 0,
+                "inputTokens": 999,
+                "outputTokens": 1
+              }
+            ],
+            "prefix": 0
+          },
+          "checkpoint": {
+            "deviceId": "g1",
+            "side": "right",
+            "requestId": "B",
+            "step": 0
+          },
+          "expected": {
+            "origin": {
+              "engine": "sglang",
+              "rule": "sglang-token-v1",
+              "model": "lab:moe-mla-4b",
+              "context": 16384,
+              "parallel": 3,
+              "prefix": 0,
+              "scope": "memory-only",
+              "weights": 8000000000,
+              "bytesPerSlot": 36864,
+              "granularity": 1,
+              "budget": 12884901888
+            },
+            "shards": {
+              "left": {
+                "blocked": 2,
+                "first": {
+                  "start": 0,
+                  "end": 2,
+                  "id": "B",
+                  "trial": [
+                    {
+                      "deviceId": "gpu",
+                      "weights": 4000000000,
+                      "cache": 313344000,
+                      "required": 4313344000,
+                      "remaining": 4276590592
+                    },
+                    {
+                      "deviceId": "g1",
+                      "weights": 4000000000,
+                      "cache": 313344000,
+                      "required": 4313344000,
+                      "remaining": -18376704
+                    }
+                  ]
+                },
+                "cards": [
+                  {
+                    "deviceId": "gpu",
+                    "blocked": 0,
+                    "perSlot": 18432,
+                    "budget": 8589934592,
+                    "maxSlots": 249019,
+                    "peak": {
+                      "step": 0,
+                      "deviceId": "gpu",
+                      "weights": 4000000000,
+                      "cache": 165888000,
+                      "required": 4165888000,
+                      "remaining": 4424046592
+                    }
+                  },
+                  {
+                    "deviceId": "g1",
+                    "blocked": 2,
+                    "perSlot": 18432,
+                    "budget": 4294967296,
+                    "maxSlots": 16003,
+                    "peak": {
+                      "step": 0,
+                      "deviceId": "g1",
+                      "weights": 4000000000,
+                      "cache": 165888000,
+                      "required": 4165888000,
+                      "remaining": 129079296
+                    }
+                  }
+                ],
+                "rejected": [
+                  {
+                    "id": "X",
+                    "trial": [
+                      {
+                        "deviceId": "gpu",
+                        "weights": 4000000000,
+                        "cache": 294985728,
+                        "required": 4294985728,
+                        "remaining": 4294948864
+                      },
+                      {
+                        "deviceId": "g1",
+                        "weights": 4000000000,
+                        "cache": 294985728,
+                        "required": 4294985728,
+                        "remaining": -18432
+                      }
+                    ]
+                  }
+                ],
+                "observation": null
+              },
+              "right": {
+                "blocked": 2,
+                "first": {
+                  "start": 0,
+                  "end": 2,
+                  "id": "B",
+                  "trial": [
+                    {
+                      "deviceId": "gpu",
+                      "weights": 4000000000,
+                      "cache": 313344000,
+                      "required": 4313344000,
+                      "remaining": 4276590592
+                    },
+                    {
+                      "deviceId": "g1",
+                      "weights": 4000000000,
+                      "cache": 313344000,
+                      "required": 4313344000,
+                      "remaining": -18376704
+                    }
+                  ]
+                },
+                "cards": [
+                  {
+                    "deviceId": "gpu",
+                    "blocked": 0,
+                    "perSlot": 18432,
+                    "budget": 8589934592,
+                    "maxSlots": 249019,
+                    "peak": {
+                      "step": 0,
+                      "deviceId": "gpu",
+                      "weights": 4000000000,
+                      "cache": 165888000,
+                      "required": 4165888000,
+                      "remaining": 4424046592
+                    }
+                  },
+                  {
+                    "deviceId": "g1",
+                    "blocked": 2,
+                    "perSlot": 18432,
+                    "budget": 4294967296,
+                    "maxSlots": 16003,
+                    "peak": {
+                      "step": 0,
+                      "deviceId": "g1",
+                      "weights": 4000000000,
+                      "cache": 165888000,
+                      "required": 4165888000,
+                      "remaining": 129079296
+                    }
+                  }
+                ],
+                "rejected": [
+                  {
+                    "id": "X",
+                    "trial": [
+                      {
+                        "deviceId": "gpu",
+                        "weights": 4000000000,
+                        "cache": 294985728,
+                        "required": 4294985728,
+                        "remaining": 4294948864
+                      },
+                      {
+                        "deviceId": "g1",
+                        "weights": 4000000000,
+                        "cache": 294985728,
+                        "required": 4294985728,
+                        "remaining": -18432
+                      }
+                    ]
+                  }
+                ],
+                "observation": {
+                  "actual": [
+                    {
+                      "deviceId": "gpu",
+                      "weights": 4000000000,
+                      "cache": 165888000,
+                      "required": 4165888000,
+                      "remaining": 4424046592
+                    },
+                    {
+                      "deviceId": "g1",
+                      "weights": 4000000000,
+                      "cache": 165888000,
+                      "required": 4165888000,
+                      "remaining": 129079296
+                    }
+                  ],
+                  "trial": [
+                    {
+                      "deviceId": "gpu",
+                      "weights": 4000000000,
+                      "cache": 313344000,
+                      "required": 4313344000,
+                      "remaining": 4276590592
+                    },
+                    {
+                      "deviceId": "g1",
+                      "weights": 4000000000,
+                      "cache": 313344000,
+                      "required": 4313344000,
+                      "remaining": -18376704
+                    }
+                  ]
+                }
+              }
+            },
+            "left": {
+              "summary": {
+                "completed": 3,
+                "rejected": 1,
+                "output": 4,
+                "last": 3,
+                "totalWait": 4,
+                "maxWait": 2,
+                "peak": {
+                  "step": 0,
+                  "bill": {
+                    "logical": 9000,
+                    "independent": 9000,
+                    "shared": 0,
+                    "private": 9000,
+                    "slots": 9000,
+                    "padding": 0,
+                    "saved": 0,
+                    "weights": 8000000000,
+                    "cache": 331776000,
+                    "required": 8331776000,
+                    "remaining": 129079296
+                  }
+                }
+              },
+              "requests": [
+                {
+                  "id": "X",
+                  "kind": "rejected",
+                  "attempt": {
+                    "logical": 16004,
+                    "independent": 16004,
+                    "shared": 0,
+                    "private": 16004,
+                    "slots": 16004,
+                    "padding": 0,
+                    "saved": 0,
+                    "weights": 8000000000,
+                    "cache": 589971456,
+                    "required": 8589971456,
+                    "remaining": -18432
+                  }
+                },
+                {
+                  "id": "A",
+                  "kind": "completed",
+                  "start": 0,
+                  "end": 2,
+                  "waited": 0,
+                  "wave": 1
+                },
+                {
+                  "id": "B",
+                  "kind": "completed",
+                  "start": 2,
+                  "end": 3,
+                  "waited": 2,
+                  "wave": 2
+                },
+                {
+                  "id": "C",
+                  "kind": "completed",
+                  "start": 2,
+                  "end": 3,
+                  "waited": 2,
+                  "wave": 2
+                }
+              ]
+            },
+            "right": {
+              "summary": {
+                "completed": 3,
+                "rejected": 1,
+                "output": 4,
+                "last": 3,
+                "totalWait": 4,
+                "maxWait": 2,
+                "peak": {
+                  "step": 0,
+                  "bill": {
+                    "logical": 9000,
+                    "independent": 9000,
+                    "shared": 0,
+                    "private": 9000,
+                    "slots": 9000,
+                    "padding": 0,
+                    "saved": 0,
+                    "weights": 8000000000,
+                    "cache": 331776000,
+                    "required": 8331776000,
+                    "remaining": 129079296
+                  }
+                }
+              },
+              "requests": [
+                {
+                  "id": "X",
+                  "kind": "rejected",
+                  "attempt": {
+                    "logical": 16004,
+                    "independent": 16004,
+                    "shared": 0,
+                    "private": 16004,
+                    "slots": 16004,
+                    "padding": 0,
+                    "saved": 0,
+                    "weights": 8000000000,
+                    "cache": 589971456,
+                    "required": 8589971456,
+                    "remaining": -18432
+                  }
+                },
+                {
+                  "id": "A",
+                  "kind": "completed",
+                  "start": 0,
+                  "end": 2,
+                  "waited": 0,
+                  "wave": 1
+                },
+                {
+                  "id": "B",
+                  "kind": "completed",
+                  "start": 2,
+                  "end": 3,
+                  "waited": 2,
+                  "wave": 2
+                },
+                {
+                  "id": "C",
+                  "kind": "completed",
+                  "start": 2,
+                  "end": 3,
+                  "waited": 2,
+                  "wave": 2
+                }
+              ]
+            },
+            "checkpoint": {
+              "bill": {
+                "logical": 9000,
+                "independent": 9000,
+                "shared": 0,
+                "private": 9000,
+                "slots": 9000,
+                "padding": 0,
+                "saved": 0,
+                "weights": 8000000000,
+                "cache": 331776000,
+                "required": 8331776000,
+                "remaining": 129079296
+              },
+              "active": null,
+              "waiting": {
+                "id": "B",
+                "reason": "memory",
+                "attempt": {
+                  "logical": 17000,
+                  "independent": 17000,
+                  "shared": 0,
+                  "private": 17000,
+                  "slots": 17000,
+                  "padding": 0,
+                  "saved": 0,
+                  "weights": 8000000000,
+                  "cache": 626688000,
+                  "required": 8626688000,
+                  "remaining": -18376704
+                },
+                "before": {
+                  "logical": 9000,
+                  "independent": 9000,
+                  "shared": 0,
+                  "private": 9000,
+                  "slots": 9000,
+                  "padding": 0,
+                  "saved": 0,
+                  "weights": 8000000000,
+                  "cache": 331776000,
+                  "required": 8331776000,
+                  "remaining": 129079296
+                }
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "rules": {
+    "experiment": "offline-experiment/5",
+    "config": "offline-config/1",
+    "faults": "offline-faults/1",
+    "engines": {
+      "llama.cpp": "v1.1.1",
+      "ollama": "v0.40.22",
+      "vllm": "v0.35.0",
+      "sglang": "v1.0.0"
+    },
+    "resource": "phase3-resource-v1",
+    "historicalResource": "phase2-resource-v1",
+    "inference": {
+      "vllm": "vllm-block16-v1",
+      "sglang": "sglang-token-v1"
+    },
+    "architecture": {
+      "weights": "moe-full-resident-v1",
+      "cache": "mla-latent-rope-fp16-v1"
+    },
+    "sharedPrefix": "shared-prefix-v1",
+    "sharding": "layer-shard-v1"
+  },
+  "active": "A",
+  "a": {
+    "workspace": {
+      "schemaVersion": 1,
+      "projectId": "phase28",
+      "name": "Phase 28",
+      "createdAt": "2026-12-21T00:00:00.000Z",
+      "updatedAt": "2026-12-21T00:00:00.000Z",
+      "devices": [
+        {
+          "id": "host",
+          "kind": "host",
+          "name": "host",
+          "enabled": true
+        },
+        {
+          "id": "cpu",
+          "kind": "cpu",
+          "name": "cpu",
+          "enabled": true
+        },
+        {
+          "id": "gpu",
+          "kind": "gpu",
+          "capacityBytes": 8589934592,
+          "name": "gpu",
+          "enabled": true
+        },
+        {
+          "id": "ram",
+          "kind": "ram",
+          "capacityBytes": 17179869184,
+          "name": "ram",
+          "enabled": true
+        },
+        {
+          "id": "os",
+          "kind": "os",
+          "name": "os",
+          "enabled": true
+        },
+        {
+          "id": "engine",
+          "kind": "engine",
+          "name": "engine",
+          "enabled": true
+        },
+        {
+          "id": "model",
+          "kind": "model",
+          "name": "model",
+          "enabled": true
+        },
+        {
+          "id": "g1",
+          "kind": "gpu",
+          "enabled": true,
+          "name": "同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡",
+          "capacityBytes": 4294967296
+        }
+      ],
+      "connections": [
+        {
+          "id": "has-cpu",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "cpu"
+        },
+        {
+          "id": "has-gpu",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "gpu"
+        },
+        {
+          "id": "has-ram",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "ram"
+        },
+        {
+          "id": "has-os",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "os"
+        },
+        {
+          "id": "runs-on",
+          "kind": "RUNS_ON",
+          "from": "engine",
+          "to": "os"
+        },
+        {
+          "id": "loads",
+          "kind": "LOADS",
+          "from": "engine",
+          "to": "model"
+        },
+        {
+          "id": "has-g1",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "g1"
+        }
+      ],
+      "environments": [
+        {
+          "deviceId": "os",
+          "platform": "windows",
+          "version": "11",
+          "hostname": "lab",
+          "variables": [],
+          "software": [
+            {
+              "id": "llama.cpp",
+              "status": "INSTALLED",
+              "support": "configuration-only"
+            },
+            {
+              "id": "sglang",
+              "status": "INSTALLED",
+              "support": "metadata-only"
+            }
+          ]
+        }
+      ],
+      "files": [],
+      "customModels": [],
+      "deployment": {
+        "engineDeviceId": "engine",
+        "modelDeviceId": "model",
+        "engine": "sglang",
+        "model": "lab:moe-mla-4b",
+        "context": 16384,
+        "parallel": 3,
+        "gpuLayers": 32,
+        "precision": "fp16",
+        "gpuPlacement": {
+          "rule": "layer-shard-v1",
+          "shards": [
+            {
+              "layers": 16,
+              "deviceId": "gpu"
+            },
+            {
+              "layers": 16,
+              "deviceId": "g1"
+            }
+          ]
+        }
+      },
+      "positions": []
+    },
+    "configOrigin": {
+      "rule": "offline-config/1",
+      "engineVersion": "v1.0.0",
+      "fields": [
+        {
+          "field": "engine",
+          "kind": "GUI",
+          "location": "engine",
+          "input": "sglang",
+          "normalized": "sglang"
+        },
+        {
+          "field": "model",
+          "kind": "GUI",
+          "location": "model",
+          "input": "lab:moe-mla-4b",
+          "normalized": "lab:moe-mla-4b"
+        },
+        {
+          "field": "context",
+          "kind": "GUI",
+          "location": "context",
+          "input": 16384,
+          "normalized": 16384
+        },
+        {
+          "field": "parallel",
+          "kind": "GUI",
+          "location": "parallel",
+          "input": 3,
+          "normalized": 3
+        },
+        {
+          "field": "gpuLayers",
+          "kind": "GUI",
+          "location": "gpuLayers",
+          "input": 32,
+          "normalized": 32
+        },
+        {
+          "field": "precision",
+          "kind": "GUI",
+          "location": "precision",
+          "input": "fp16",
+          "normalized": "fp16"
+        }
+      ]
+    },
+    "faults": []
+  }
+}

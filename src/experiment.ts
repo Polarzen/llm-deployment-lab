@@ -50,7 +50,7 @@ export type Experiment = {
   createdAt: string;
   active: ScenarioId;
   sourceSchema?: 1 | 2 | 3 | 4 | 5 | 6;
-  fileSchema?: 7 | 8;
+  fileSchema?: 7 | 8 | 9;
   schedulingRecords?: readonly SchedulingRecord[];
   a: Scenario;
   b?: Scenario;
@@ -224,7 +224,9 @@ export function decodeExperiment(text: string): Experiment {
       sourceSchema: 1,
     };
   }
-  const outerVersion = (parsed as Dict).schemaVersion;
+  const fileVersion = (parsed as Dict).schemaVersion;
+  const multi = fileVersion === 9;
+  const outerVersion = multi ? ((parsed as Dict).baseSchemaVersion === 8 ? 8 : 7) : fileVersion;
   if (
     outerVersion !== 2 &&
     outerVersion !== 3 &&
@@ -236,7 +238,7 @@ export function decodeExperiment(text: string): Experiment {
   )
     throw new Error("Unsupported experiment schema version");
   const root =
-    outerVersion === 7
+    outerVersion === 7 || multi
       ? record(
           parsed,
           ["schemaVersion", "baseSchemaVersion", "rules", "active", "a", "scheduling"],
@@ -253,7 +255,7 @@ export function decodeExperiment(text: string): Experiment {
     throw new Error("Unsupported experiment schema version");
   const schedulingRecords =
     outerVersion === 7 || (outerVersion === 8 && Object.hasOwn(root, "scheduling"))
-      ? readSchedulingRecords(root.scheduling, Object.hasOwn(root, "b"))
+      ? readSchedulingRecords(root.scheduling, Object.hasOwn(root, "b"), multi)
       : undefined;
   if (outerVersion === 8) {
     const saved = record(root.rules, Object.keys(rules8));
@@ -321,7 +323,7 @@ export function decodeExperiment(text: string): Experiment {
     active: root.active,
     sourceSchema: version,
     ...(outerVersion === 7 || outerVersion === 8
-      ? { fileSchema: outerVersion, schedulingRecords }
+      ? { fileSchema: multi ? 9 : outerVersion, schedulingRecords }
       : {}),
     a,
     b,
@@ -374,19 +376,46 @@ export function needsExperimentV8(project: Experiment, includeTrace?: boolean) {
   );
 }
 
+/** The file envelope is independent of the deployment schema used by sweep plans. */
+export function experimentEnvelope(
+  project: Experiment,
+  includeTrace?: boolean,
+): 7 | 8 | 9 | undefined {
+  if (project.schedulingRecords?.some((r) => r.source.sharding)) return 9;
+  if (needsExperimentV8(project, includeTrace)) return 8;
+  return project.schedulingRecords?.length ? 7 : undefined;
+}
+
 export function encodeExperiment(project: Experiment, includeTrace?: boolean): string {
   const a = scenarioInput(project, project.a, includeTrace);
   const b = project.b ? scenarioInput(project, project.b, includeTrace) : undefined;
   const schemaVersion = projectWriteSchema(project, includeTrace);
   const sharded = needsExperimentV8(project, includeTrace);
-  const scheduling = project.schedulingRecords?.length
-    ? { version: schedulingRecordVersion, records: project.schedulingRecords }
-    : undefined;
+  const envelope = experimentEnvelope(project, includeTrace);
+  const multi = envelope === 9;
+  const scheduling = multi
+    ? {
+        version: 2,
+        records: project.schedulingRecords?.map((record) => ({
+          kind: record.source.sharding ? "sharded" : "single",
+          record,
+        })),
+      }
+    : project.schedulingRecords?.length
+      ? { version: schedulingRecordVersion, records: project.schedulingRecords }
+      : undefined;
   const text = JSON.stringify(
     {
-      schemaVersion: sharded ? 8 : scheduling ? 7 : schemaVersion,
+      schemaVersion: envelope ?? schemaVersion,
       ...(scheduling
-        ? { ...(sharded ? {} : { baseSchemaVersion: schemaVersion }), scheduling }
+        ? {
+            ...(multi
+              ? { baseSchemaVersion: sharded ? 8 : schemaVersion }
+              : sharded
+                ? {}
+                : { baseSchemaVersion: schemaVersion }),
+            scheduling,
+          }
         : {}),
       rules: sharded
         ? rules8

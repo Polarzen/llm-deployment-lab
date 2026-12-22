@@ -2,6 +2,12 @@
 
 [从零开始学习](docs/learning/zh-CN/README.md)
 
+## Phase 28 · 多 GPU 请求调度
+
+在空闲的全层 FP16 分片上打开「请求调度」，点击「重新读取部署」。固定批次、连续补位、预填充和前缀复用都使用同一份有序设备列表。选择等待请求，查看「逐卡资源」中的当前需求、试算与缺口，再从「定位设备」返回。多卡实验收录后需另存为 v9。旧版客户端请保留原文件。
+
+[操作与十组算例](docs/PHASE_28_EXPERIMENTS.md) · [验收矩阵与证据索引](docs/PHASE_28_TEST_REPORT.md) · [手动拼音](docs/evidence/phase28/manual-ime-2f92b13.json) · [交付边界](docs/PHASE_28_FINAL_REPORT.md)。运行 `npm run example:phase28` 可在 `dist/phase28/` 生成离线合成工程。
+
 ## 工作台：从参考实验到部署修复
 
 在 Windows 运行 npm ci --ignore-scripts --no-audit --no-fund、node node_modules/electron/install.js，再使用 npm run desktop。默认打开单机参考实验，不会自行部署。工程菜单用于新建、打开、保存和查看附带轨迹设置。

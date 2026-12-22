@@ -23,6 +23,9 @@ export const schedulingRecordVersion = 1;
 
 function rules(input: SchedulingInput, facts: SchedulingFacts) {
   return {
+    ...(facts.sharding
+      ? { placement: facts.sharding.rule, admission: "sharded-admission-v1" }
+      : {}),
     framework: inferenceRules[facts.settings.engine],
     weights: architectureRules.weights,
     cache: architectureRules.cache,
@@ -135,7 +138,12 @@ const observation = shape({
   shared: shape(progress),
 });
 
-function ruleEvidence(value: unknown, input: SchedulingInput, point: SchedulingCheckpoint | null) {
+function ruleEvidence(
+  value: unknown,
+  input: SchedulingInput,
+  point: SchedulingCheckpoint | null,
+  facts: SchedulingFacts,
+) {
   const ids = input.rows.map(({ id }) => id);
   const id = eq(...ids);
   const origin = shape({
@@ -279,7 +287,68 @@ function ruleEvidence(value: unknown, input: SchedulingInput, point: SchedulingC
             })(v, p);
           else prefillSide(false)(v, p);
         };
+  const orderedCards =
+    (fields: Shape): Verify =>
+    (v, p) => {
+      const pools = facts.sharding?.pools;
+      if (!pools || !Array.isArray(v) || v.length !== pools.length) return fail(p);
+      for (const [i, pool] of pools.entries()) {
+        const path = p + "[" + i + "]";
+        shape({ ...fields, deviceId: eq(pool.deviceId) })(v[i], path);
+        const peak = object(v[i], path).peak;
+        if (peak) eq(pool.deviceId)(object(peak, path).deviceId, path + ".peak.deviceId");
+      }
+    };
+  const costs = {
+    weights: bytes,
+    cache: bytes,
+    required: bytes,
+    remaining: n(-Number.MAX_SAFE_INTEGER),
+  };
+  const trial = orderedCards(costs);
+  const shardSide = (selected: boolean) =>
+    shape({
+      blocked: steps,
+      first: maybe(shape({ start: steps, end: steps, id, trial })),
+      cards: orderedCards({
+        blocked: steps,
+        perSlot: bytes,
+        budget: bytes,
+        maxSlots: bytes,
+        peak: (v, p) => {
+          if (v === null) return;
+          const deviceId = object(v, p).deviceId;
+          shape({
+            ...costs,
+            step: steps,
+            deviceId: eq(...(facts.sharding?.pools.map((c) => c.deviceId) ?? [])),
+          })(v, p);
+          if (!deviceId) fail(p);
+        },
+      }),
+      rejected: list(shape({ id, trial })),
+      observation: selected
+        ? shape({
+            actual: orderedCards({
+              ...costs,
+              ...(input.view === "batch" ? {} : { written: bytes, gaps: bytes, untouched: bytes }),
+            }),
+            trial: maybe(trial),
+          })
+        : eq(null),
+    });
   shape({
+    ...(facts.sharding
+      ? {
+          shards: shape({
+            left:
+              input.view === "prefill"
+                ? maybe(shardSide(point?.side === "left"))
+                : shardSide(point?.side === "left"),
+            right: shardSide(point?.side === "right"),
+          }),
+        }
+      : {}),
     origin,
     left,
     right: input.view === "batch" ? batchSide : prefillSide(input.view === "reuse"),
@@ -287,11 +356,21 @@ function ruleEvidence(value: unknown, input: SchedulingInput, point: SchedulingC
   })(value, "expected");
 }
 
-function readCheckpoint(raw: unknown, input: SchedulingInput): SchedulingCheckpoint | null {
+function readCheckpoint(
+  raw: unknown,
+  input: SchedulingInput,
+  facts: SchedulingFacts,
+): SchedulingCheckpoint | null {
   if (raw === null) return null;
   const value = exact(
     raw,
-    ["side", "requestId", "step", ...(input.view === "batch" ? [] : ["phase"])],
+    [
+      ...(facts.sharding ? ["deviceId"] : []),
+      "side",
+      "requestId",
+      "step",
+      ...(input.view === "batch" ? [] : ["phase"]),
+    ],
     "checkpoint",
   );
   if (
@@ -302,10 +381,13 @@ function readCheckpoint(raw: unknown, input: SchedulingInput): SchedulingCheckpo
   )
     fail("checkpoint");
   n(0, input.view === "batch" ? maxScheduleStep : 282560)(value.step, "checkpoint.step");
+  if (facts.sharding && !facts.sharding.pools.some((p) => p.deviceId === value.deviceId))
+    fail("checkpoint.deviceId");
   const phase = value.phase;
   if (input.view !== "batch" && phase !== "start" && phase !== "write" && phase !== "release")
     fail("checkpoint.phase");
   return {
+    ...(facts.sharding ? { deviceId: String(value.deviceId) } : {}),
     side: value.side,
     requestId: value.requestId,
     step: value.step,
@@ -335,8 +417,8 @@ export function readSchedulingRecord(raw: unknown): SchedulingRecord {
   const foundRules = exact(r.rules, Object.keys(expectedRules), "rules");
   for (const [key, rule] of Object.entries(expectedRules))
     if (foundRules[key] !== rule) fail(`rules.${key}`);
-  const checkpoint = readCheckpoint(r.checkpoint, input);
-  ruleEvidence(r.expected, input, checkpoint);
+  const checkpoint = readCheckpoint(r.checkpoint, input, source);
+  ruleEvidence(r.expected, input, checkpoint, source);
   return {
     id: r.id,
     name,
@@ -350,9 +432,13 @@ export function readSchedulingRecord(raw: unknown): SchedulingRecord {
   };
 }
 
-export function readSchedulingRecords(raw: unknown, hasB: boolean): SchedulingRecord[] {
+export function readSchedulingRecords(
+  raw: unknown,
+  hasB: boolean,
+  multi = false,
+): SchedulingRecord[] {
   const value = exact(raw, ["version", "records"], "scheduling");
-  if (value.version !== schedulingRecordVersion) fail("scheduling.version");
+  if (value.version !== (multi ? 2 : schedulingRecordVersion)) fail("scheduling.version");
   if (
     !Array.isArray(value.records) ||
     value.records.length < 1 ||
@@ -363,9 +449,13 @@ export function readSchedulingRecords(raw: unknown, hasB: boolean): SchedulingRe
     );
   const ids = new Set<string>();
   const names = new Set<string>();
-  return value.records.map((item, i) => {
+  const records = value.records.map((item, i) => {
     try {
-      const r = readSchedulingRecord(item);
+      const entry = multi
+        ? exact(item, ["kind", "record"], "entry")
+        : { kind: "single", record: item };
+      const r = readSchedulingRecord(entry.record);
+      if (entry.kind !== (r.source.sharding ? "sharded" : "single")) fail("kind");
       if (r.scene === "B" && !hasB) fail("scene: 缺少 B");
       if (ids.has(r.id) || names.has(r.name)) fail("id / name: 已存在");
       ids.add(r.id);
@@ -377,6 +467,8 @@ export function readSchedulingRecords(raw: unknown, hasB: boolean): SchedulingRe
       );
     }
   });
+  if (multi && !records.some((r) => r.source.sharding)) fail("scheduling.version");
+  return records;
 }
 
 export function createSchedulingRecord(
@@ -388,7 +480,7 @@ export function createSchedulingRecord(
   const actualSource = readSchedulingFacts(source);
   const derive = deriveSchedulingSource(actualSource, null);
   const input = readSchedulingInput(rawInput, derive);
-  const point = readCheckpoint(checkpoint, input);
+  const point = readCheckpoint(checkpoint, input, actualSource);
   const { evidence } = runSchedulingExperiment(derive, input, point);
   return readSchedulingRecord({
     ...identity,

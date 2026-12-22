@@ -1,0 +1,171 @@
+{
+  "coverage": "Windows staged runs across Phase 28 development",
+  "commands": [
+    {
+      "command": "desktop:smoke",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:restart",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:review",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:review-restart",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:sampling",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:sampling-restart",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:adapter",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:adapter-restart",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:sequence",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:sequence-restart",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:transition",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:transition-restart",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:sensitivity",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:sensitivity-restart",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:capacity",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:capacity-restart",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:diagnosis",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:diagnosis-restart",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:identity",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:identity-restart",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:frameworks",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:frameworks-restart",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:architectures",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:architectures-restart",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:prefix",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:prefix-restart",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:repair-options",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:repair-options-restart",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:repair-options-production",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:workbench",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:workbench-blank",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:workbench-restart",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:workbench-production",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:scheduling",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:scheduling-restart",
+      "exit": 0
+    },
+    {
+      "command": "desktop:smoke:gpu-sharding-production",
+      "exit": 0
+    }
+  ],
+  "production": [
+    "Phase 22 Windows production PASS 28780",
+    "Phase 26 Windows native file and independent restart PASS 26348",
+    "Phase 28 native PASS 62160 33496"
+  ],
+  "layout100": [
+    "desktop:smoke:reproduction",
+    "desktop:smoke:gpu-sharding-layout",
+    "desktop:smoke:multi-gpu-scheduling"
+  ],
+  "newTestsAt": "0f337fa83610d4a5d3fb318aa04842cf40f66293",
+  "tests": [
+    "ℹ tests 331",
+    "ℹ suites 0",
+    "ℹ pass 331",
+    "ℹ fail 0",
+    "ℹ cancelled 0",
+    "ℹ skipped 0",
+    "ℹ todo 0",
+    "ℹ duration_ms 1956.3322"
+  ],
+  "nativeFileSha256": "B8281D24C17066596BA05F2F1BEE1EF987C1640FD418C54762A5C898FBE5EE2B"
+}

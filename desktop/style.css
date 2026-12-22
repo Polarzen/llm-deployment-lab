@@ -147,6 +147,14 @@ main:not(.sweep-mode):has(.request-scheduling[open]){grid-template-rows:auto aut
 .schedule-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
 .schedule-side{min-width:0;background:#141e2b;border:1px solid #40526a;border-radius:6px;padding:.65rem;overflow-wrap:anywhere}
 .schedule-scroll{overflow:auto;max-height:22rem;margin-block:.45rem}
+.scheduling-ledger{font-variant-numeric:tabular-nums}
+.scheduling-ledger table :is(td,th){padding:.35rem .65rem;text-align:right;border-bottom:1px solid #33465a}
+.scheduling-ledger tr>th:first-child{position:sticky;left:0;z-index:1;text-align:left;background:#141e2b}
+.scheduling-ledger tr[aria-current=true]>:is(td,th){background:#1b3946}
+.scheduling-ledger caption{text-align:left;color:#9ddce3;padding:.5rem 0}
+.scheduling-ledger+.scheduling-ledger{margin-top:.6rem}
+[data-testid=scheduling-cards] button{margin:.2rem}
+[data-testid=scheduling-cards] article{padding:.5rem 0;border-top:1px solid #40526a}
 .schedule-scroll table{border-collapse:collapse;width:100%}
 .schedule-scroll th,.schedule-scroll td{padding:.25rem;text-align:left;white-space:nowrap}
 .schedule-track{position:relative;display:block;width:5rem;height:.6rem;background-color:#28374a;border-radius:2px;overflow:hidden}
