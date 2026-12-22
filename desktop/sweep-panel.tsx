@@ -1,3 +1,4 @@
+import { MultiGpuSweepPanel } from "./multi-gpu-sweep-panel.tsx";
 import { sharedPrefixRule } from "../src/shared-prefix.ts";
 import { architectureRules } from "../src/architecture-evidence.ts";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -27,7 +28,12 @@ import planB from "../examples/phase4-b-context.llmplan";
 import planParallel from "../examples/phase4-b-parallel.llmplan";
 import planLayers from "../examples/phase4-a-offload.llmplan";
 
-export function SweepPanel({project,session,visible,includeTrace}:{project:Experiment;session:number;visible:boolean;includeTrace:boolean}){
+type SweepPanelProps={project:Experiment;session:number;visible:boolean;includeTrace:boolean;draftPending?:boolean;locateCard?:(id:string,origin?:HTMLElement)=>void};
+export function SweepPanel(props:SweepPanelProps){
+  const [multi,setMulti]=useState(false);
+  return <div className="sweep-mode-container" hidden={!props.visible}><div className="row" aria-label="批量实验模式"><button aria-pressed={!multi} onClick={()=>setMulti(false)}>单变量实验</button><button aria-pressed={multi} onClick={()=>setMulti(true)}>多 GPU 方案对比</button></div><LegacySweepPanel {...props} visible={props.visible&&!multi}/><MultiGpuSweepPanel {...props} visible={props.visible&&multi}/></div>;
+}
+function LegacySweepPanel({project,session,visible,includeTrace}:SweepPanelProps){
   const [scene,setScene]=useState<ScenarioId>(project.active);
   const [axis,setAxis]=useState<SweepAxis>("context");
   const [values,setValues]=useState("8192, 8472, 8473");

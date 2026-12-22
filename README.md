@@ -278,3 +278,8 @@ Windows 先运行 npm.cmd run desktop:build，再运行 npm.cmd run desktop。�
 [复核操作及合成示例](docs/PHASE_26_EXPERIMENTS.md) · [测试索引](docs/PHASE_26_TEST_REPORT.md) · [交付状态](docs/PHASE_26_FINAL_REPORT.md)
 
 Phase 27 候选：[有序虚拟 GPU 分片](docs/architecture/MULTI_GPU_SHARDING.md)复用既有模型成本，按稳定设备 ID 独立核对；多卡不是实际框架支持或硬件性能承诺。
+
+
+## Phase 29 · 多 GPU 批量实验与方案对比
+
+在正式多卡部署的空闲场景中，从「实验工具 → 批量实验 → 多 GPU 方案对比」固定设备顺序、模型、框架与总卸载层数；显式填写上下文、并发、层向量，预览后运行最多 64 组合。按同 C/P 和检查范围比较单卡需求占比与余量，可选固定 Phase 28 队列评价，支持两行对照、显式应用及 v5 脱敏报告/v3 摘要。离线估算不代表真实硬件性能。见 [Phase 29 操作手册](docs/PHASE_29_EXPERIMENTS.md) 与 [测试索引](docs/PHASE_29_TEST_REPORT.md)。

@@ -1,0 +1,121 @@
+{
+  "sha": "850b0e06a0fa9e1de5143391094b8d7920a593b5",
+  "pid": 33020,
+  "actions": [
+    {
+      "label": "工具",
+      "reverse": false,
+      "tabs": 3,
+      "press": "Enter",
+      "focusVisible": true
+    },
+    {
+      "label": "批量实验",
+      "reverse": false,
+      "tabs": 4,
+      "press": "Space",
+      "focusVisible": true
+    },
+    {
+      "label": "多卡模式",
+      "reverse": false,
+      "tabs": 9,
+      "press": "Space",
+      "focusVisible": true
+    },
+    {
+      "label": "读取来源",
+      "reverse": false,
+      "tabs": 2,
+      "press": "Space",
+      "focusVisible": true
+    },
+    {
+      "label": "上下文输入",
+      "reverse": false,
+      "tabs": 2,
+      "press": null,
+      "focusVisible": true
+    },
+    {
+      "label": "示例候选",
+      "reverse": true,
+      "tabs": 1,
+      "press": "Space",
+      "focusVisible": true
+    },
+    {
+      "label": "预览",
+      "reverse": false,
+      "tabs": 21,
+      "press": "Enter",
+      "focusVisible": true
+    },
+    {
+      "label": "运行",
+      "reverse": false,
+      "tabs": 4,
+      "press": "Space",
+      "focusVisible": true
+    },
+    {
+      "label": "筛选上下文",
+      "reverse": false,
+      "tabs": 1,
+      "press": null,
+      "focusVisible": true
+    },
+    {
+      "label": "筛选并发",
+      "reverse": false,
+      "tabs": 1,
+      "press": null,
+      "focusVisible": true
+    },
+    {
+      "label": "固定左侧",
+      "reverse": false,
+      "tabs": 11,
+      "press": "Space",
+      "focusVisible": true
+    },
+    {
+      "label": "固定右侧",
+      "reverse": false,
+      "tabs": 4,
+      "press": "Space",
+      "focusVisible": true
+    },
+    {
+      "label": "选择可行坐标",
+      "reverse": true,
+      "tabs": 2,
+      "press": "Space",
+      "focusVisible": true
+    },
+    {
+      "label": "应用预览",
+      "reverse": false,
+      "tabs": 9,
+      "press": "Enter",
+      "focusVisible": true
+    },
+    {
+      "label": "交换左右",
+      "reverse": false,
+      "tabs": 1,
+      "press": "Space",
+      "focusVisible": true
+    },
+    {
+      "label": "键盘导出",
+      "reverse": false,
+      "tabs": 3,
+      "press": "Enter",
+      "focusVisible": true
+    }
+  ],
+  "osImeTested": false,
+  "ime": [],
+  "pass": true
+}

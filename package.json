@@ -83,7 +83,12 @@
     "example:phase28": "node examples/phase28.ts",
     "example:phase27": "node examples/phase27.ts",
     "desktop:smoke:reproduction-production": "node desktop/prefix-production-smoke.cjs --reproduction",
-    "desktop:smoke:reproduction": "electron desktop/reproduction-layout-smoke.cjs"
+    "desktop:smoke:reproduction": "electron desktop/reproduction-layout-smoke.cjs",
+    "example:phase29": "node examples/phase29.ts",
+    "desktop:smoke:multi-gpu-sweep": "npm run example:phase29 && electron desktop/multi-gpu-sweep-smoke.cjs --force-device-scale-factor=1",
+    "desktop:smoke:multi-gpu-sweep-production": "npm run example:phase29 && node desktop/prefix-production-smoke.cjs --multi-gpu-sweep",
+    "desktop:smoke:multi-gpu-sweep-restart": "npm run desktop:smoke:multi-gpu-sweep-production",
+    "desktop:smoke:multi-gpu-sweep-keyboard": "npm run example:phase29 && node desktop/prefix-production-smoke.cjs --p29-keyboard"
   },
   "devDependencies": {
     "@biomejs/biome": "2.3.11",

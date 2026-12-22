@@ -70,3 +70,7 @@ Phase 7 已经通过 PR #8 合入（`a5be4d3`）。`cff6f7b` 是独立的课堂�
 Phase 28 候选 · [多 GPU 请求调度](../PHASE_28_EXPERIMENTS.md)支持固定分片共同准入、三视角与工程 v9。见[验收记录](../PHASE_28_TEST_REPORT.md)。
 
 Phase 27 已合入 main（PR #32，46a73b2）。[有序虚拟 GPU 分片](../architecture/MULTI_GPU_SHARDING.md)复用既有模型成本，按稳定设备 ID 独立核对；多卡不是实际框架支持或硬件性能承诺。
+
+
+Phase 28 已通过审查并合入 PR #33：main f67a2e0；合并后 CI #50983737883 三项成功，旧交付报告保留历史状态。
+Phase 29 在独立分支执行多 GPU 组合计划、逐卡隔离模拟、队列评价、报告 v5 与比较摘要 v3。见 [GOAL](PHASE_29_GOAL.zh-CN.md) 与 [验收索引](../PHASE_29_TEST_REPORT.md)。最终完成状态以交付报告及最末 CI 为准。

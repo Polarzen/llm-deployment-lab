@@ -20,3 +20,8 @@ v2 binds to project schema 4, including a legacy scene inside a mixed project. F
 ## Phase 18：计划版本 4
 
 正 S 作为固定的方案输入，不增加扫描轴。原 context、parallel、gpuLayers 轴保留。C<S 或其他非法点逐行记录，不缩短 S、不终止整批。应用前复核候选和版本。
+
+
+## Phase 29 · v5 组合计划
+
+v1–v4 单轴不变。v5 要求目标场景自身具备 2–4 卡正式有序分片，分片基础 v8 或 v9，历史调度记录不能代替当前 `gpuPlacement`。文件外层、内部基础版本与工作区当前配置独立核对。C/P/层向量三个显式集合先验证重复、整数、规则及 N≤64，再按 C、P、向量逐元素升序执行，保留原索引。计划只含虚拟 ID 和数值负载。每个候选 forkIdle 后通过正式配置及 Run 检查，额外基线独立标记；部分批次无应用票据。通过或明确失败复现才可在同可编辑场景一次提交 C、P、分片。旧单卡路径保持阻断多卡来源。
