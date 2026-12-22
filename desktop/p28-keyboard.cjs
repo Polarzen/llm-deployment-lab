@@ -1,9 +1,9 @@
 const assert=require("node:assert/strict");
 const path=require("node:path");
 const fs=require("node:fs/promises");
-const exec=require("node:util").promisify(require("node:child_process").execFile);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 module.exports=async({pid,js,cdp,key,dialog,wait,shot,status,dir,out,engineeringPaths})=>{
+ if(process.argv.includes("--p28-ime"))throw Error("OS IME must be tested manually; automated system key injection was removed.");
  const evidence={sha:process.env.P28_SHA??null,pid,engineeringPaths,actions:[],ime:[],osImeTested:false};
  const q=selector=>"document.querySelector("+JSON.stringify(selector)+")";
  const tid=id=>q("[data-testid="+id+"]");
@@ -49,36 +49,10 @@ module.exports=async({pid,js,cdp,key,dialog,wait,shot,status,dir,out,engineering
  await go(tid("schedule-save-record"),"保存实验",true);
  const box=q('[aria-label="实验名称"]');
  await wait(()=>js("document.activeElement==="+box),"experiment name");
- const ime=process.argv.includes("--p28-ime");
- const title=ime?"实验":"28";
- if(ime){
- await cdp("Emulation.setFocusEmulationEnabled",{enabled:false});await cdp("Page.bringToFront");await sleep(350);
- await wait(()=>js("document.hasFocus()&&document.activeElement==="+box),"real focus");
- await js(`(()=>{const e=${box};window.__p28=[];for(const type of ["compositionstart","compositionupdate","compositionend","input","keydown"])e.addEventListener(type,event=>{if(window.__p28.length<80)window.__p28.push({type,trusted:event.isTrusted,key:event.key??null,inputType:event.inputType??null,data:event.data??null,composing:event.isComposing??null,value:e.value,connected:e.isConnected&&e===${box},focused:document.hasFocus()&&document.activeElement===e});});})()`);
- const args=["-NoProfile","-File",path.resolve("desktop/p28-pinyin.ps1"),"-Owner",String(pid)];
- if(process.env.P28_TOGGLE==="1")args.push("-Toggle");
- const result=await exec("powershell.exe",args,{timeout:80000,windowsHide:true}).catch(async error=>{
-  evidence.ime=await js("window.__p28");
-  evidence.stop=error.stderr.split(/\r?\n/)[0];
-  throw error;
- });
- evidence.locale=result.stdout.trim();
- evidence.ime=await js("window.__p28");
- const events=evidence.ime, start=events.findIndex(e=>e.type==="compositionstart"),end=events.findIndex(e=>e.type==="compositionend");
- const last=events[end-1],finish=events[end],tab=events[end+1];
- console.log("composition",start,end,await js(box+"?.value"));
- assert(start>=0&&events[start].trusted&&end>start);
- assert(events.every(e=>e.connected&&e.focused));
- assert(events.slice(start,end).some(e=>e.type==="compositionupdate"&&e.trusted&&/^shi[' ]?yan$/i.test(e.data)));
- assert(last?.type==="input"&&last.trusted&&last.inputType==="insertCompositionText"&&last.data==="实验"&&last.value==="实验");
- assert(finish.data==="实验"&&finish.value==="实验");
- assert(tab?.trusted&&tab.key==="Tab"&&!tab.composing&&end+2===events.length);
- assert(await js("document.activeElement===document.querySelector('form[aria-label=保存实验] input[type=checkbox]')"));
- evidence.osImeTested=true;
- }else{
-  await key("2");await key("8");await key("Tab");
-  assert.equal(await js(box+".value"),title);
- }
+ const title="28";
+ // OS IME evidence requires manual input. This fixture only uses the app-scoped keyboard.
+ await key("2");await key("8");await key("Tab");
+ assert.equal(await js(box+".value"),title);
  await go(named("收录到工程"),"收录",false,"Enter");
  await wait(()=>js(tid("schedule-records")+".innerText.includes("+JSON.stringify(title)+")"),"collected");
  await go(tid("schedule-reproduce"),"复算",false,"Enter");

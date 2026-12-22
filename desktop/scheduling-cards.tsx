@@ -14,6 +14,7 @@ type Props = {
   phase: KvObservation;
   selected: string;
   device: string;
+  side: "left" | "right";
   choose: (id: string) => void;
   select: (id: string) => void;
   jump: (t: number) => void;
@@ -56,6 +57,7 @@ export function SchedulingCards({
   phase,
   selected,
   device,
+  side,
   choose,
   select,
   jump,
@@ -70,12 +72,14 @@ export function SchedulingCards({
     [timeline, batch, cards],
   );
   if (!cards) return null;
-  const focused = device || defaultDevice(timeline, step, selected, "right");
+  const focused = device || defaultDevice(timeline, step, selected, side);
   const limit = Math.min(...cards.map((c) => c.maxSlots));
   const sides = batch ? [timeline.fixed, timeline.continuous] : [timeline.whole, timeline.chunked];
   return (
     <section
       data-testid="scheduling-cards"
+      data-observation-side={side}
+      data-observation-device={focused}
       style={{ minWidth: 0, maxWidth: "100%", overflowWrap: "anywhere" }}
     >
       <h4>

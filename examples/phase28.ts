@@ -271,6 +271,20 @@ const batches = [384, 381, 380].map((prefix) => {
     at0: cardBills(base, continuous.boundaries[0].bill),
   };
 });
+// The native observation regression depends on a real asymmetric trial at t=1.
+const sideObservation = compareScheduling(base, referenceRequests, 380);
+const leftWait = scheduleAt(sideObservation.fixed, 1).waiting.find((row) => row.id === "B");
+const rightWait = scheduleAt(sideObservation.continuous, 1).waiting.find((row) => row.id === "B");
+assert.equal(leftWait?.reason, "batch");
+assert.equal(leftWait?.attempt, undefined);
+assert.equal(rightWait?.reason, "memory");
+assert(rightWait?.attempt);
+assert.deepEqual(
+  cardBills(base, rightWait.attempt)
+    ?.filter((card) => card.remaining < 0)
+    .map((card) => [card.deviceId, card.remaining]),
+  [["g1", -18432]],
+);
 const prefill = comparePrefill(schedulingSource(triple.snapshot), prefillReference, 4, 0);
 assert(prefill.whole);
 for (const run of [prefill.whole, prefill.chunked]) {

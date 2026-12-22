@@ -357,6 +357,58 @@ async function main() {
         },null,2));
         await fs.writeFile(path.join(out,"p28-native.json"),JSON.stringify({prior,pid,results,reviews,cancelledSave:true,invalidProtected:true,size:Buffer.byteLength(bytes),engineeringPaths},null,2));
         await fs.writeFile(path.join(out,"p28-native.llmlab"),bytes);
+        // A fixed batch is still running at t=1, so B has no left-side trial.
+        // Continuous scheduling retries B and its second card alone is short.
+        await dialog("打开",source);await status("idle");await button("已保存实验");
+        await button("重新读取部署");await button("载入四请求示例");
+        await field("实验公共前缀","380");await button("比较调度");
+        await js("document.querySelector('[data-testid=schedule-next]').click()");
+        const live=current+":not([data-testid=schedule-record-review] *)";
+        const pickRequest=async side=>js("document.querySelector('[data-testid=schedule-"+side+"] tbody tr:nth-child(2) button').click()");
+        const assertObservation=async(selector,side,id)=>{
+          const panel="document.querySelector("+JSON.stringify(selector)+")";
+          await wait(()=>js(panel+"?.dataset.observationSide==="+JSON.stringify(side)+"&&"+panel+".dataset.observationDevice==="+JSON.stringify(id)),"observation "+side+" "+id);
+          assert(await js(panel+".querySelector('button[aria-pressed=true]').textContent.includes("+JSON.stringify(id)+")"));
+          const rows=await js("[..."+panel+".querySelectorAll('tr[aria-current=true]')].map(row=>row.dataset.device)");
+          assert.deepEqual(rows,[id,id]);
+        };
+        await pickRequest("continuous");
+        await assertObservation(live,"right","g1");
+        assert.equal(await js("document.querySelector("+JSON.stringify(live+" article:last-child [data-device=g1]") +").dataset.trialMargin"),"-18432");
+        await pickRequest("fixed");
+        await assertObservation(live,"left","gpu");
+        await button("保存实验");
+        const preview="document.querySelector('[data-testid=schedule-observation-preview]')";
+        const sideSelect=async value=>{
+          await js("(()=>{const e=document.querySelector('[aria-label=观察侧]');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(e,"+JSON.stringify(value)+");e.dispatchEvent(new Event('change',{bubbles:true}));})()");
+        };
+        for(const [side,id] of [["right","g1"],["left","gpu"],["right","g1"]]){
+          await sideSelect(side);
+          await assertObservation(live,side,id);
+          await wait(()=>js(preview+"?.dataset.device==="+JSON.stringify(id)+"&&"+preview+".dataset.side==="+JSON.stringify(side)),"save observation preview");
+        }
+        await field("实验名称","左右观察卡差异");await button("收录到工程");
+        const observationFile=path.join(dir,"side-observation.llmlab");
+        await dialog("保存 / 另存为",observationFile);
+        const observationBytes=await readNativeSave(observationFile,"side-specific native save");
+        const observation=JSON.parse(observationBytes).scheduling.records.at(-1).record;
+        assert.deepEqual(observation.checkpoint,{deviceId:"g1",side:"right",requestId:"B",step:1});
+        const observationPid=pid;
+        await cdp("Browser.close").catch(error=>{if(error.message!=="Production DevTools connection closed")throw error;});
+        await wait(()=>{try{process.kill(observationPid,0);return false;}catch(error){if(error.code==="ESRCH")return true;throw error;}},"observation process exited");
+        launch=launchDesktop();pid=undefined;await connect();assert.notEqual(observationPid,pid);
+        await dialog("打开",observationFile);await status("idle");await button("已保存实验");
+        await button("左右观察卡差异");await button("按原条件复算");
+        const historical="[data-testid=schedule-record-review] "+current;
+        await assertObservation(historical,"right","g1");
+        await wait(()=>js("document.querySelector('[data-testid=schedule-record-review] input[type=range]')?.value==='1'"),"stored logic step");
+        await wait(()=>js("document.querySelector('[data-testid=schedule-record-review]')?.innerText.includes('已复核一致')"),"observation replay");
+        await js("document.querySelector("+JSON.stringify(historical+" > button:first-of-type") +").click()");
+        await assertObservation(historical,"right","gpu");
+        await button("回到记录中的观察点");
+        await assertObservation(historical,"right","g1");
+        await fs.writeFile(path.join(out,"p28-side-observation.json"),JSON.stringify({sha:process.env.P28_SHA||process.env.GITHUB_SHA,previousPid:observationPid,pid,checkpoint:observation.checkpoint,previewMatched:true,reopened:true,restoreMatched:true},null,2));
+        console.log("Phase 28 side observation PASS",observationPid,pid);
         console.log("Phase 28 native PASS",prior,pid);return;
       }
       await run("ready");

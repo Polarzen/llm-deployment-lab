@@ -204,6 +204,7 @@ export function RequestSchedulingPanel({locateCard,snapshot,scene,workspace,draf
   const [saveName,setSaveName]=useState<string|null>(null);
   const [device,choose]=useState(""),[historyDevice,chooseHistory]=useState("");
   const [checkpointSide,setCheckpointSide]=useState<"left"|"right">("right");
+  const [historySide,setHistorySide]=useState<"left"|"right">("right");
   const [storePoint,setStorePoint]=useState(true);
   const [historyOpen,setHistoryOpen]=useState(false);
   const [recordId,setRecordId]=useState("");
@@ -231,6 +232,7 @@ export function RequestSchedulingPanel({locateCard,snapshot,scene,workspace,draf
   const stale=origin.revision!==snapshot.revision;
 
   const timeline=stale?null:(prefill??comparison);
+  const observationDevice=timeline?.origin.cards?(device||defaultDevice(timeline,step,selected,checkpointSide)):"";
   function invalidate(){setCheckpointSide("right");choose("");setEvaluated(null);setSaveName(null);setComparison(null);setPrefill(null);setError("");setStep(0);setGoto("0");setPhase("start");}
   function reset(){sequence.current=0;setDraft([]);setBudget("4");setPrefix(String(origin.source?.prefix??0));setSelected("");invalidate();}
   function id(){
@@ -288,7 +290,7 @@ export function RequestSchedulingPanel({locateCard,snapshot,scene,workspace,draf
       const name=schedulingRecordName(saveName);
       if(records.some(row=>row.name===name))throw new Error("同名实验已存在，请改名。");
       if(records.length>=schedulingRecordLimit)throw new Error(`已经收录 ${records.length}/${schedulingRecordLimit} 条。删除不需要的记录后再保存。`);
-      const checkpoint:SchedulingCheckpoint|null=storePoint&&selected?{...(timeline.origin.cards?{deviceId:device||defaultDevice(timeline,step,selected,checkpointSide)}:{}),side:checkpointSide,requestId:selected,step,...(evaluated.input.view==="batch"?{}:{phase})}:null;
+      const checkpoint:SchedulingCheckpoint|null=storePoint&&selected?{...(timeline.origin.cards?{deviceId:observationDevice}:{}),side:checkpointSide,requestId:selected,step,...(evaluated.input.view==="batch"?{}:{phase})}:null;
       const created=createSchedulingRecord({id:crypto.randomUUID(),name,scene,createdAt:new Date().toISOString()},evaluated.source,evaluated.input,checkpoint);
       updateRecords([...records,created]);setSaveName(null);setHistoryOpen(true);setRecordId(created.id);
       requestAnimationFrame(()=>recordButtons.current.get(created.id)?.focus());
@@ -319,7 +321,8 @@ export function RequestSchedulingPanel({locateCard,snapshot,scene,workspace,draf
   }
   function restorePoint(row:SchedulingRecord,end=reviewed[row.id]?.run.end??0){
     const point=row.checkpoint;
-    chooseHistory("");
+    chooseHistory(point?.deviceId??"");
+    setHistorySide(point?.side??"right");
     setHistorySelected(point?.requestId??row.input.rows[0].id);
     if(!point||point.step>end)moveHistory(end,0);
     else moveHistory(end,point.step,point.phase);
@@ -406,7 +409,7 @@ export function RequestSchedulingPanel({locateCard,snapshot,scene,workspace,draf
       {evaluated&&<p>来源 {scene} · {viewLabel[evaluated.input.view]} · {evaluated.input.rows.length} 项请求 · 正式前缀 {evaluated.source.settings.sharedPrefixTokens??0} · S = {evaluated.input.prefix}{evaluated.input.view!=="batch"&&` · T = ${evaluated.input.budget}`}{selected&&` · 当前观察 ${selected} / t = ${step} / ${phase}`}</p>}
       <label>实验名称 <input aria-label="实验名称" autoFocus value={saveName} onChange={e=>setSaveName(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&e.nativeEvent.isComposing)e.preventDefault();}}/></label>
       <label><input type="checkbox" checked={storePoint} disabled={!selected} onChange={e=>setStorePoint(e.target.checked)}/>随记录保留当前观察点</label>
-      {storePoint&&<label>观察侧 <select aria-label="观察侧" value={checkpointSide} onChange={e=>setCheckpointSide(e.target.value==="left"?"left":"right")}><option value="left">左侧</option><option value="right">右侧</option></select></label>}
+      {storePoint&&<><label>观察侧 <select aria-label="观察侧" value={checkpointSide} onChange={e=>setCheckpointSide(e.target.value==="left"?"left":"right")}><option value="left">左侧</option><option value="right">右侧</option></select></label>{observationDevice&&<p data-testid="schedule-observation-preview" data-device={observationDevice} data-side={checkpointSide}>将保存观察卡 {observationDevice} · {checkpointSide==="left"?"左侧":"右侧"} · {selected} / t = {step}{evaluated?.input.view!=="batch"&&` / ${phase}`}</p>}</>}
       <button type="submit">收录到工程</button> <button type="button" onClick={()=>{setSaveName(null);saveButton.current?.focus();}}>取消</button>
     </form>}
     {historyError&&<p role="alert">{historyError}</p>}
@@ -456,18 +459,18 @@ export function RequestSchedulingPanel({locateCard,snapshot,scene,workspace,draf
             moveHistory(review.run.end,jump);
           });}}><label>复算跳转 t <input inputMode="numeric" aria-label="复算跳转 t" value={historyGoto} onChange={e=>setHistoryGoto(e.target.value)}/></label><button>跳转到复算逻辑步</button></form>
           <label>复算逻辑步 <input aria-label="复算逻辑步" type="range" min={0} max={review.run.end} value={historyStep} onChange={e=>moveHistory(review.run.end,Number(e.target.value))}/>{historyStep}</label>
-          <SchedulingCards select={setHistorySelected} timeline={review.run} step={historyStep} phase={historyPhase} selected={historySelected} device={historyDevice||record.checkpoint?.deviceId||""} choose={chooseHistory} jump={t=>moveHistory(review.run.end,t)}/>
+          <SchedulingCards select={setHistorySelected} timeline={review.run} step={historyStep} phase={historyPhase} selected={historySelected} device={historyDevice} side={historySide} choose={chooseHistory} jump={t=>moveHistory(review.run.end,t)} onSide={setHistorySide}/>
           {"fixed" in review.run?<div className="schedule-pair">
-            {[review.run.fixed,review.run.continuous].map(run=><Side key={run.strategy} run={run} step={Math.min(historyStep,run.end)} end={review.run.end} selected={historySelected} select={setHistorySelected} jump={t=>moveHistory(review.run.end,t)}/>)}
+            {[review.run.fixed,review.run.continuous].map((run,index)=><Side key={run.strategy} run={run} step={Math.min(historyStep,run.end)} end={review.run.end} selected={historySelected} select={id=>{setHistorySide(index===0?"left":"right");chooseHistory("");setHistorySelected(id)}} jump={t=>moveHistory(review.run.end,t)}/>)}
           </div>:<>
             <KvCoveragePanel comparison={review.run} step={historyStep} phase={historyPhase} setPhase={setHistoryPhase} selected={historySelected} select={setHistorySelected} jump={(t,at)=>moveHistory(review.run.end,t,at)}/>
-            <div className="schedule-pair">{[review.run.whole,review.run.chunked].map((run,index)=>run?<PrefillSide key={index} run={run} comparisonSide={record.input.view==="reuse"?(index===0?"cold":"warm"):undefined} step={Math.min(historyStep,run.end)} end={review.run.end} selected={historySelected} select={setHistorySelected} jump={(t,at)=>moveHistory(review.run.end,t,at)}/>:<p key={index}>整段策略不适用，最低 T = {"wholeUnavailable" in review.run&&review.run.wholeUnavailable?.minimum}</p>)}</div>
+            <div className="schedule-pair">{[review.run.whole,review.run.chunked].map((run,index)=>run?<PrefillSide key={index} run={run} comparisonSide={record.input.view==="reuse"?(index===0?"cold":"warm"):undefined} step={Math.min(historyStep,run.end)} end={review.run.end} selected={historySelected} select={id=>{setHistorySide(index===0?"left":"right");chooseHistory("");setHistorySelected(id)}} jump={(t,at)=>moveHistory(review.run.end,t,at)}/>:<p key={index}>整段策略不适用，最低 T = {"wholeUnavailable" in review.run&&review.run.wholeUnavailable?.minimum}</p>)}</div>
           </>}
         </section>}
       </section>}
     </section>}
     {error&&!stale&&<p role="alert">{error}</p>}
-    {timeline&&<SchedulingCards select={setSelected} timeline={timeline} step={step} phase={phase} selected={selected} device={device} choose={choose} jump={jump} onSide={setCheckpointSide} locate={locateCard}/>}
+    {timeline&&<SchedulingCards select={setSelected} timeline={timeline} step={step} phase={phase} selected={selected} device={observationDevice} side={checkpointSide} choose={choose} jump={jump} onSide={setCheckpointSide} locate={locateCard}/>}
     {timeline&&<section data-testid={prefill?"prefill-result":"scheduling-result"} data-step={step} data-end={timeline.end}>
       {prefill&&<h3>t = {step} / {timeline.end} · {prefill.chunked.reuse?"复用减不复用":"分块减整段"}：平均首个输出等待 {(prefill.difference.first===null?"未计算":n(prefill.difference.first))} · 完成步 {(prefill.difference.last===null?"未计算":n(prefill.difference.last))} · 峰值 {(prefill.difference.peak===null?"未计算":n(prefill.difference.peak))} B</h3>}
       {comparison&&<h3>t = {step} / {comparison.end} · 连续减固定：完成步 {n(comparison.difference.last)} · 总等待 {n(comparison.difference.totalWait)} · 峰值 {n(comparison.difference.peak)} B</h3>}
