@@ -79,6 +79,8 @@ async function main(){
  await button("运行多卡批量实验");
  await wait(q(result)+"?.innerText.includes('cancelled')","cancelled five");
  assert.match(await js(q(result)+".innerText"),/未运行 7/);
+ assert.equal(await js(q(result+" tr[data-status=not-run] [data-testid=p29-shortage]")+".textContent"),"未运行");
+ assert.equal(await js(q(result+" tr[data-status=not-run] [data-testid=p29-scope]")+".textContent"),"未运行");
  evidence.actions.push({case:"B07",cancelledAfter:5,notRun:7});
  await run();await button("返回工作区");
  await js("void (window.confirm=()=>true)");await button("冻结 A 并复制 B");
@@ -160,6 +162,18 @@ async function main(){
  await click(q("[data-testid=open-right]"));await wait(q("[data-testid=multi-gpu-review-alignment]")+".innerText.includes('incompatible-format')");
  assert.match(await js(q("[data-testid=review-incompatible]")+".innerText"),/single-axis \/ grid/);
  evidence.actions.push({case:"legacy-v5",incompatibleFormat:true});
+ await button("返回工作区");
+ await openProject("b07-rejected.llmlab");await openSweep();await loadPlan("b07-rejected.llmplan");await run();await button("显示全部");
+ const rejectedRow=row(JSON.stringify([383,2,16,16]));
+ assert.equal(await js(rejectedRow+".dataset.status"),"rejected");
+ assert.equal(await js(rejectedRow+".querySelector('[data-testid=p29-shortage]').textContent"),"未检查 · Unknown");
+ assert.equal(await js(rejectedRow+".querySelector('[data-testid=p29-scope]').textContent"),"未检查");
+ await button("返回工作区");
+ await openProject("b04-unavailable.llmlab");await openSweep();await loadPlan("b04-unavailable.llmplan");await run();await button("显示全部");
+ const unknownRow=row(JSON.stringify([8192,1,16,16]));
+ assert.equal(await js(unknownRow+".dataset.status"),"failed");
+ assert.match(await js(unknownRow+".querySelector('[data-testid=p29-shortage]').textContent"),/未知：virtual-gpu-1 · Unknown/);
+ evidence.actions.push({case:"P29-review-scope",rejectedUnknown:true,unavailableUnknown:true,notRunDistinct:true});
  await button("返回工作区");
  await openProject("b04-four.llmlab");await openSweep();await loadPlan("large.llmplan");await run();
  assert.match(await js(q(result)+".innerText"),/全部 64/);

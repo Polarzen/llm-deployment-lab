@@ -280,6 +280,39 @@ async function example() {
   writeFileSync(out + "/b06.llmlab", encodeExperiment(b06.project, false));
   writeFileSync(out + "/b06.llmplan", JSON.stringify(b06plan, null, 2));
   await run("b06", b06, b06plan);
+  // B07 rows with no resource check and B04 unavailable-card evidence for real UI regression.
+  const rejected = makePhase29Fixture({ modern: true, context: 8192, parallel: 2 });
+  const formal = rejected.project.a.workspace.snapshot.deployment;
+  assert(formal);
+  const { status: _status, events: _events, ...formalSettings } = formal;
+  rejected.send({
+    type: "CONFIGURE_DEPLOYMENT",
+    settings: { ...formalSettings, sharedPrefixTokens: 384 },
+  });
+  const rejectPlan = {
+    ...rejected.plan({ contexts: [383, 384], parallels: [2], layerSplits: [[16, 16]] }),
+    sharedPrefixTokens: 384,
+  };
+  writeFileSync(out + "/b07-rejected.llmlab", encodeExperiment(rejected.project, false));
+  writeFileSync(out + "/b07-rejected.llmplan", JSON.stringify(rejectPlan, null, 2));
+  const unavailable = makePhase29Fixture();
+  unavailable.send({
+    type: "PUT_FAULT",
+    fault: {
+      id: "fixture-unavailable",
+      target: "virtual-gpu-1",
+      kind: "gpu-unavailable",
+      enabled: true,
+      duration: "run",
+    },
+  });
+  const unavailablePlan = unavailable.plan({
+    contexts: [8192],
+    parallels: [1],
+    layerSplits: [[16, 16]],
+  });
+  writeFileSync(out + "/b04-unavailable.llmlab", encodeExperiment(unavailable.project, false));
+  writeFileSync(out + "/b04-unavailable.llmplan", JSON.stringify(unavailablePlan, null, 2));
   const l = await run(
     "b09-left",
     b01,

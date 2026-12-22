@@ -25,6 +25,17 @@ function numbers(text:string,label:string){
 function statusLabel(p:MultiGpuPoint){
   return !completedPoint(p)?stateText[p.status]:p.scope==="memory-only"&&p.status==="ready"?"仅内存通过":stateText[p.status];
 }
+function scopeLabel(p:MultiGpuPoint){
+  if(!completedPoint(p))return "未运行";
+  return p.scope==="modeled-pools"?"已建模全部资源":p.scope==="memory-only"?"仅内存":"未检查";
+}
+function shortageLabel(p:MultiGpuPoint){
+  if(!completedPoint(p))return "未运行";
+  if(p.scope==="not-checked"||!p.cards.length)return "未检查 · Unknown";
+  const insufficient=p.cards.filter(c=>c.marginBytes!==null&&c.marginBytes<0).map(c=>c.deviceId);
+  const unknown=p.cards.filter(c=>c.availableBytes===null||c.marginBytes===null).map(c=>c.deviceId);
+  return [insufficient.length?"不足："+insufficient.join("、"):"",unknown.length?"未知："+unknown.join("、")+" · Unknown":""].filter(Boolean).join("；")||"无";
+}
 function minimum(p:MultiGpuPoint){
   if(!completedPoint(p)||!p.cards.length||p.cards.some(c=>c.marginBytes===null))return null;
   return Math.min(...p.cards.map(c=>c.marginBytes??0));
@@ -212,8 +223,8 @@ export function MultiGpuSweepPanel({project,session,visible,draftPending,locateC
       <label>排序 <select value={sort} onChange={e=>setSort(e.target.value)}><option value="coordinate">规范坐标</option><option value="margin">最小余量降序</option>{result.plan.deviceIds.map(id=><option key={id} value={id}>{id} 余量降序</option>)}</select></label>
       <button onClick={()=>{setMinC("");setMinP("");setPass(false);setQueue("");setScope("");setSort("coordinate")}}>显示全部</button></div>
       <p>显示 {filtered.length}/{result.points.length}。排名只在同 C、P、检查范围内比较最高需求占比，再比较最小余量。</p>
-      <div className="schedule-scroll" role="region" tabIndex={0} aria-label="多卡候选结果"><table><thead><tr><th>坐标</th><th>状态</th><th>最高占比</th><th>最小余量</th><th>不足卡</th><th>队列最后完成（左 / 右）</th><th>组内排名</th><th>对照</th><th>与源基线逐卡需求差</th></tr></thead><tbody>
-      {filtered.map(p=>{const key=coordinateKey(p.coordinate);return <tr key={key} data-coordinate={key} data-status={p.status}><th><button aria-pressed={selection===key} onClick={()=>{bound?.discardPreview();setTicket(undefined);setSelection(key)}}>{caption(p.coordinate)}</button></th><td>{statusLabel(p)}</td><td>{peak(p)}</td><td>{marginLabel(p)}</td><td>{completedPoint(p)?p.cards.filter(c=>!c.fits).map(c=>c.deviceId).join("、")||"无":"未运行"}</td><td>{completedPoint(p)&&p.workload.status==="evaluated"?String(p.workload.left?.last??"不适用")+" / "+String(p.workload.right.last??"无成功请求"):"不适用"}</td><td>{rankOf(p)??"不参与"}</td><td><button disabled={!completedPoint(p)} onClick={()=>setLeft(key)}>左</button><button disabled={!completedPoint(p)} onClick={()=>setRight(key)}>右</button></td><td>{result.baseline&&completedPoint(p)?compareMultiGpuPoints(result.baseline,p).evidence?.cards.map(c=>c.deviceId+": "+bytes(c.difference.demand)).join("；"):"Unknown"}</td></tr>})}
+      <div className="schedule-scroll" role="region" tabIndex={0} aria-label="多卡候选结果"><table><thead><tr><th>坐标</th><th>状态</th><th>最高占比</th><th>最小余量</th><th>不足卡</th><th>队列最后完成（左 / 右）</th><th>组内排名</th><th>对照</th><th>与源基线逐卡需求差</th><th>检查范围</th><th>队列完成数（左 / 右）</th></tr></thead><tbody>
+      {filtered.map(p=>{const key=coordinateKey(p.coordinate);return <tr key={key} data-coordinate={key} data-status={p.status}><th><button aria-pressed={selection===key} onClick={()=>{bound?.discardPreview();setTicket(undefined);setSelection(key)}}>{caption(p.coordinate)}</button></th><td>{statusLabel(p)}</td><td>{peak(p)}</td><td>{marginLabel(p)}</td><td data-testid="p29-shortage">{shortageLabel(p)}</td><td>{completedPoint(p)&&p.workload.status==="evaluated"?String(p.workload.left?.last??"不适用")+" / "+String(p.workload.right.last??"无成功请求"):"不适用"}</td><td>{rankOf(p)??"不参与"}</td><td><button disabled={!completedPoint(p)} onClick={()=>setLeft(key)}>左</button><button disabled={!completedPoint(p)} onClick={()=>setRight(key)}>右</button></td><td>{result.baseline&&completedPoint(p)?compareMultiGpuPoints(result.baseline,p).evidence?.cards.map(c=>c.deviceId+": "+bytes(c.difference.demand)).join("；"):"Unknown"}</td><td data-testid="p29-scope">{scopeLabel(p)}</td><td>{completedPoint(p)&&p.workload.status==="evaluated"?String(p.workload.left?.completed??"不适用")+" / "+String(p.workload.right.completed):"不适用"}</td></tr>})}
       </tbody></table></div>
       {result.baseline&&<p>源基线 {caption(result.baseline.coordinate)} <button onClick={()=>setLeft("baseline")}>基线作左</button> <button onClick={()=>setRight("baseline")}>基线作右</button></p>}
       {selection&&!filtered.some(p=>coordinateKey(p.coordinate)===selection)&&chosen&&<p>隐藏的已选坐标：{caption(chosen.coordinate)}</p>}
