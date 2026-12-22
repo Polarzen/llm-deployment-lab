@@ -16,7 +16,8 @@ const nativeKeyboard=process.argv.includes("--p28-keyboard");
 const multiScheduling=nativeKeyboard||process.argv.includes("--multi-gpu-scheduling");
 const p29Keyboard=process.argv.includes("--p29-keyboard")||process.argv.includes("--p29-manual-ime");
 const multiSweep=p29Keyboard||process.argv.includes("--multi-gpu-sweep");
-const sharding = multiSweep||multiScheduling||process.argv.includes("--gpu-sharding");
+const routingProduction=process.argv.includes("--routing")||process.argv.includes("--p30-manual-ime");
+const sharding = routingProduction||multiSweep||multiScheduling||process.argv.includes("--gpu-sharding");
 
 async function main() {
   assert.equal(process.platform, "win32");
@@ -203,7 +204,7 @@ async function main() {
       const count = async () => js("[...document.querySelectorAll('.react-flow__node')].filter(n=>n.querySelector('[data-role=gpu]')).length");
       const active = (title) => "Array.from(document.querySelectorAll('button')).find(e=>!e.disabled&&e.textContent.trim()==="+JSON.stringify(title)+")";
       async function key(name, modifiers = 0) {
-        const codes={Space:32,Enter:13,Tab:9,Escape:27,KeyA:65};
+        const codes={Space:32,Enter:13,Tab:9,Escape:27,KeyA:65,ArrowDown:40,ArrowUp:38,ArrowLeft:37,ArrowRight:39};
         const digit=/^[0-9]$/.test(name);
         const n=digit?name.charCodeAt(0):codes[name], k=name==="Space"?" ":name==="KeyA"?"a":name;
         const event={key:k,code:digit?"Digit"+name:name,modifiers,windowsVirtualKeyCode:n,nativeVirtualKeyCode:n};
@@ -265,6 +266,10 @@ async function main() {
       const run=async value=>{await button("Run");await status(value);return results("本轮逐卡检查与实际新增");};
       const gpuAllocated=()=>js("document.querySelector('#deployment-ledger').dataset.gpuAllocated");
       if(p29Keyboard){await require("./p29-keyboard.cjs")({js,button,dialog,status,wait,shot,dir,out,pid,cdp,key});return;}
+      if(routingProduction){
+        const restart=async()=>{const previous=pid;await cdp("Browser.close").catch(error=>{if(error.message!=="Production DevTools connection closed")throw error;});await wait(()=>{try{process.kill(previous,0);return false;}catch(error){if(error.code==="ESRCH")return true;throw error;}},"first production process exited");launch=launchDesktop();pid=undefined;await connect();assert.notEqual(previous,pid);};
+        await require("./p30-production.cjs")({js,button,dialog,status,wait,shot,dir,out,readNativeSave,restart,getPid:()=>pid,cdp,key});return;
+      }
       if(multiSweep){
         const restart=async()=>{const previous=pid;await cdp("Browser.close").catch(error=>{if(error.message!=="Production DevTools connection closed")throw error;});await wait(()=>{try{process.kill(previous,0);return false;}catch(error){if(error.code==="ESRCH")return true;throw error;}},"first production process exited");launch=launchDesktop();pid=undefined;await connect();assert.notEqual(previous,pid);};
         await require("./p29-production.cjs")({js,button,dialog,status,wait,shot,dir,out,readNativeSave,restart,getPid:()=>pid});return;

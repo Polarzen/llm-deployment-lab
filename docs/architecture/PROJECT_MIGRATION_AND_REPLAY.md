@@ -90,3 +90,7 @@ Project v4 reuses the stopped v1-shaped workspace payload. It is required by a v
 v1 旧工程仍可导入；保存时按原有规则选取新版。v7 严格按字段读取，内嵌记录引用 A 或已存在的 B，名字最多 64 个 Unicode 码点，文件整体上限 1,048,576 UTF-8 字节、JSON 深度上限 20。移除全部记录后另存会回到基础写出规则，不改写已另存的原件。打开发现结构问题时原工作区保留。v7 不向旧客户端兼容，保留旧文件请使用另存为。
 
 Phase 27 已合入（PR #32）。[有序虚拟 GPU 分片](MULTI_GPU_SHARDING.md)复用既有模型成本，按稳定设备 ID 独立核对；多卡不是实际框架支持或硬件性能承诺。
+
+## 工程 v10 · 独立路由记录
+
+只有至少一条路由记录时写入 v10；先生成原有 v2–v9 工程，保留为 priorSchemaVersion 并加 routing.version=1。baseSchemaVersion 仅沿用原文件的真实基础。原分片、轨迹与调度记录保持；删除最后一条路由记录后按原写入规则重新选版本。读取先严格还原旧结构再验证路由记录；历史复算独立于当前工作区，不自动执行。整个文件仍限制 1 MiB UTF-8。详见 [INSTANCE_ROUTING](INSTANCE_ROUTING.md)。

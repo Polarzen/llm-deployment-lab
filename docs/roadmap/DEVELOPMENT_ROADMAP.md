@@ -74,3 +74,7 @@ Phase 27 已合入 main（PR #32，46a73b2）。[有序虚拟 GPU 分片](../arc
 
 Phase 28 已通过审查并合入 PR #33：main f67a2e0；合并后 CI #50983737883 三项成功，旧交付报告保留历史状态。
 Phase 29 在独立分支执行多 GPU 组合计划、逐卡隔离模拟、队列评价、报告 v5 与比较摘要 v3。见 [GOAL](PHASE_29_GOAL.zh-CN.md) 与 [验收索引](../PHASE_29_TEST_REPORT.md)。最终完成状态以交付报告及最末 CI 为准。
+
+### Phase 30 · 多模型实例与请求路由
+
+Phase 29 PR #34 已合入 main f43d1d0，[合并后 CI](https://github.com/Polarzen/llm-deployment-lab/actions/runs/51021187024) 三项成功。Phase 30 在独立开发分支实现实例绑定、共同驻留、同模型路由与异构服务、三策略、受限离线重派、可视化和 v10 历史。依据 [GOAL](PHASE_30_GOAL.zh-CN.md) 及 [验收记录](../PHASE_30_TEST_REPORT.md)；未完成最终验收前保持候选状态。不自动进入后续阶段。

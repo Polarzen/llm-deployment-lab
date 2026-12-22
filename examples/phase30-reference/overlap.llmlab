@@ -1,0 +1,275 @@
+{
+  "schemaVersion": 8,
+  "rules": {
+    "experiment": "offline-experiment/5",
+    "config": "offline-config/1",
+    "faults": "offline-faults/1",
+    "engines": {
+      "llama.cpp": "v1.1.1",
+      "ollama": "v0.40.22",
+      "vllm": "v0.35.0",
+      "sglang": "v1.0.0"
+    },
+    "resource": "phase3-resource-v1",
+    "historicalResource": "phase2-resource-v1",
+    "inference": {
+      "vllm": "vllm-block16-v1",
+      "sglang": "sglang-token-v1"
+    },
+    "architecture": {
+      "weights": "moe-full-resident-v1",
+      "cache": "mla-latent-rope-fp16-v1"
+    },
+    "sharedPrefix": "shared-prefix-v1",
+    "sharding": "layer-shard-v1"
+  },
+  "active": "A",
+  "a": {
+    "workspace": {
+      "schemaVersion": 1,
+      "projectId": "phase30-overlap",
+      "name": "Phase 30 · overlap",
+      "createdAt": "2026-12-22T00:00:00.000Z",
+      "updatedAt": "2026-12-22T00:00:00.000Z",
+      "devices": [
+        {
+          "id": "host",
+          "kind": "host",
+          "name": "host",
+          "enabled": true
+        },
+        {
+          "id": "cpu",
+          "kind": "cpu",
+          "name": "cpu",
+          "enabled": true
+        },
+        {
+          "id": "gpu",
+          "kind": "gpu",
+          "capacityBytes": 8589934592,
+          "name": "gpu",
+          "enabled": true,
+          "reservedBytes": 0
+        },
+        {
+          "id": "ram",
+          "kind": "ram",
+          "capacityBytes": 17179869184,
+          "name": "ram",
+          "enabled": true
+        },
+        {
+          "id": "os",
+          "kind": "os",
+          "name": "os",
+          "enabled": true
+        },
+        {
+          "id": "engine",
+          "kind": "engine",
+          "name": "engine",
+          "enabled": true
+        },
+        {
+          "id": "model",
+          "kind": "model",
+          "name": "model",
+          "enabled": true
+        },
+        {
+          "id": "virtual-gpu-1",
+          "kind": "gpu",
+          "name": "同名合成GPU",
+          "enabled": true,
+          "capacityBytes": 8589934592
+        },
+        {
+          "id": "virtual-gpu-2",
+          "kind": "gpu",
+          "name": "同名合成GPU",
+          "enabled": true,
+          "capacityBytes": 8589934592
+        },
+        {
+          "id": "replica-1",
+          "kind": "engine",
+          "name": "SGLang 实例 2",
+          "enabled": true
+        }
+      ],
+      "connections": [
+        {
+          "id": "has-cpu",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "cpu"
+        },
+        {
+          "id": "has-gpu",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "gpu"
+        },
+        {
+          "id": "has-ram",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "ram"
+        },
+        {
+          "id": "has-os",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "os"
+        },
+        {
+          "id": "runs-on",
+          "kind": "RUNS_ON",
+          "from": "engine",
+          "to": "os"
+        },
+        {
+          "id": "loads",
+          "kind": "LOADS",
+          "from": "engine",
+          "to": "model"
+        },
+        {
+          "id": "host-card-1",
+          "from": "host",
+          "to": "virtual-gpu-1",
+          "kind": "CONTAINS"
+        },
+        {
+          "id": "host-card-2",
+          "from": "host",
+          "to": "virtual-gpu-2",
+          "kind": "CONTAINS"
+        },
+        {
+          "id": "runs-1",
+          "from": "replica-1",
+          "to": "os",
+          "kind": "RUNS_ON"
+        },
+        {
+          "id": "loads-1",
+          "from": "replica-1",
+          "to": "model",
+          "kind": "LOADS"
+        }
+      ],
+      "environments": [
+        {
+          "deviceId": "os",
+          "platform": "windows",
+          "version": "11",
+          "hostname": "lab",
+          "variables": [],
+          "software": [
+            {
+              "id": "llama.cpp",
+              "status": "INSTALLED",
+              "support": "configuration-only"
+            },
+            {
+              "id": "sglang",
+              "status": "INSTALLED",
+              "support": "metadata-only"
+            },
+            {
+              "id": "vllm",
+              "status": "INSTALLED",
+              "support": "metadata-only"
+            }
+          ]
+        }
+      ],
+      "files": [],
+      "customModels": [],
+      "deployment": {
+        "engineDeviceId": "engine",
+        "modelDeviceId": "model",
+        "engine": "sglang",
+        "model": "lab:moe-mla-4b",
+        "context": 16384,
+        "parallel": 1,
+        "gpuLayers": 32,
+        "precision": "fp16",
+        "gpuPlacement": {
+          "rule": "layer-shard-v1",
+          "shards": [
+            {
+              "deviceId": "gpu",
+              "layers": 16
+            },
+            {
+              "deviceId": "virtual-gpu-1",
+              "layers": 16
+            }
+          ]
+        }
+      },
+      "positions": []
+    },
+    "configOrigin": {
+      "rule": "offline-config/1",
+      "engineVersion": "v1.0.0",
+      "fields": [
+        {
+          "field": "engine",
+          "kind": "Reference",
+          "location": "engine",
+          "input": "sglang",
+          "normalized": "sglang"
+        },
+        {
+          "field": "model",
+          "kind": "Reference",
+          "location": "model",
+          "input": "lab:moe-mla-4b",
+          "normalized": "lab:moe-mla-4b"
+        },
+        {
+          "field": "context",
+          "kind": "Reference",
+          "location": "context",
+          "input": 16384,
+          "normalized": 16384
+        },
+        {
+          "field": "parallel",
+          "kind": "Reference",
+          "location": "parallel",
+          "input": 1,
+          "normalized": 1
+        },
+        {
+          "field": "gpuLayers",
+          "kind": "Reference",
+          "location": "gpuLayers",
+          "input": 32,
+          "normalized": 32
+        },
+        {
+          "field": "precision",
+          "kind": "Reference",
+          "location": "precision",
+          "input": "fp16",
+          "normalized": "fp16"
+        }
+      ]
+    },
+    "faults": [
+      {
+        "id": "one-byte-pressure",
+        "kind": "vram-pressure",
+        "target": "virtual-gpu-1",
+        "enabled": true,
+        "duration": "run",
+        "bytes": 1
+      }
+    ]
+  }
+}

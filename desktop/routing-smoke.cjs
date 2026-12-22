@@ -1,0 +1,74 @@
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const os=require("node:os");
+const {app,dialog,screen}=require("electron");
+const {start}=require("./main.cjs");
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function main(){
+ app.setPath("userData",fs.mkdtempSync(path.join(os.tmpdir(),"p30-routing-ui-")));
+ app.commandLine.appendSwitch("disable-renderer-backgrounding");app.disableHardwareAcceleration();
+ const win=await start({offline:true}),wc=win.webContents;
+ const js=s=>wc.executeJavaScript(s);
+ const q=s=>"document.querySelector("+JSON.stringify(s)+")";
+ const panel="[data-testid=routing-panel]";
+ const name=(s,root="document")=>"Array.from("+root+".querySelectorAll('button')).find(e=>!e.disabled&&e.getClientRects().length&&e.textContent.trim()==="+JSON.stringify(s)+")";
+ async function wait(expr,label=expr){for(let i=0;i<250;i++){if(await js("Boolean("+expr+")"))return;await sleep(30);}throw Error("Timeout: "+label+" status="+await js("document.body.innerText.slice(-1400)"));}
+ async function click(expr){await wait(expr);await js("void ("+expr+").click()");await sleep(45);}
+ const button=(s,root)=>click(name(s,root));
+ const out=path.resolve("dist/desktop-smoke");fs.mkdirSync(out,{recursive:true});
+ const evidence={sha:process.env.GITHUB_SHA||process.env.P30_SHA||null,pid:process.pid,nativeDialogs:false,osImeTested:false,windows:[],cases:[]};
+ const fixture=kind=>path.resolve("dist/phase30/"+kind+".llmlab");
+ async function openProject(file){dialog.showOpenDialog=async()=>({canceled:false,filePaths:[file]});await button("工程");await button("打开");await wait(q("[aria-controls=workbench-files]")+".getAttribute('aria-busy')==='false'");}
+ async function openRouting(){await button("实验工具");await button("多实例路由 · Simulation");await wait(q(panel)+"?.getClientRects().length");}
+ async function select(expr,value){await wait(expr);await js("(()=>{const e="+expr+";Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(e,"+JSON.stringify(value)+");e.dispatchEvent(new Event('change',{bubbles:true}));})()");await sleep(35);}
+ async function numeric(expr,value){await wait(expr);await js("(()=>{const e="+expr+";Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"+JSON.stringify(String(value))+");e.dispatchEvent(new Event('input',{bubbles:true}));})()");await sleep(35);}
+ const fieldset=i=>"document.querySelectorAll("+JSON.stringify(panel+" fieldset")+")["+i+"]";
+ const selectAt=(i,j)=>fieldset(i)+".querySelectorAll('select')["+j+"]";
+ const inputAt=(i,j)=>fieldset(i)+".querySelectorAll('input')["+j+"]";
+ async function configure(kind){
+   const file=fixture(kind);await openProject(file);await openRouting();
+   const data=JSON.parse(fs.readFileSync(file.replace(/\.llmlab$/,'.json'),'utf8'));
+   for(const [i,r] of data.rows.entries()){
+     if(i>0)await button("复制配置",fieldset(0));
+     await select(selectAt(i,0),r.engineDeviceId);await select(selectAt(i,1),r.modelDeviceId);
+     await select(selectAt(i,2),r.model);await select(selectAt(i,3),r.engine);
+     await numeric(inputAt(i,0),r.context);await numeric(inputAt(i,1),r.parallel);
+     for(let j=0;j<r.shards.length;j++){await select(selectAt(i,4+j),r.shards[j].deviceId);await numeric(inputAt(i,2+j),r.shards[j].layers);}
+   }
+ }
+ async function run(){await click(q("[data-testid=routing-run]"));await wait(q("[data-testid=routing-round-robin]"),"routing result");}
+ const totals=async()=>Promise.all(["round-robin","least-requests","resource-aware"].map(k=>js(q("[data-testid=routing-"+k+"]")+".dataset.wait")));
+ async function snap(label,w,h,z){win.setSize(w,h);wc.setZoomFactor(z);await sleep(150);assert.deepEqual(win.getSize(),[w,h]);
+   const overflow=await js("document.documentElement.scrollWidth>document.documentElement.clientWidth");
+   assert.equal(overflow,false);let captureError=null;try{win.show();win.focus();await sleep(250);const image=await wc.capturePage();assert(!image.isEmpty());fs.writeFileSync(path.join(out,"p30-"+label+".png"),image.toPNG());}catch(e){captureError=String(e);}
+   evidence.windows.push({label,bounds:win.getSize(),zoom:wc.getZoomFactor(),systemScale:screen.getDisplayMatching(win.getBounds()).scaleFactor,overflow,captureError});
+ }
+ await wait(q(".react-flow__node"));await js("void(window.confirm=()=>true)");
+ await configure("dual");await run();assert.deepEqual(await totals(),["0","0","0"]);
+ assert.match(await js(q("[data-testid=routing-resource-aware]")+".innerText"),/Y|replica-1/);
+ for(const [w,h,z] of [[1380,900,1],[1040,760,1],[1040,760,1.25],[960,680,1]])await snap("R01-"+w+"-"+z,w,h,z);
+ evidence.cases.push({case:"R01",waits:await totals()});
+ await button("gpu",q(panel));await wait(q("#back-origin"));await click(q("#back-origin"));await wait(q(panel)+"?.getClientRects().length");assert.deepEqual(await totals(),["0","0","0"]);evidence.cases.push({case:"P30-21",cardRoundTrip:true});
+ await button("R02");await run();assert.deepEqual(await totals(),["0","0","2"]);evidence.cases.push({case:"R02",waits:await totals()});
+ await select(selectAt(0,3),"vllm");await button("R06");await run();assert.match(await js(q("[data-testid=routing-round-robin]")+".innerText"),/479,232 B/);evidence.cases.push({case:"R06",alignedShortage:479232});
+ await button("返回工作区",q(panel));await configure("mixed");await button("R03");await run();assert.deepEqual(await totals(),["2","2","2"]);evidence.cases.push({case:"R03",waits:await totals()});
+ await button("返回工作区",q(panel));await configure("shared");await button("R04");await run();assert.match(await js(q("[data-testid=routing-round-robin]")+".innerText"),/17,179,869,184/);evidence.cases.push({case:"R04",peak:17179869184});
+ await button("返回工作区",q(panel));await configure("shared-pressure");await button("R04");await run();assert.deepEqual(await totals(),["2","2","2"]);await button("B",q("[data-testid=routing-round-robin]"));assert.match(await js(q("[data-testid=routing-round-robin]")+".innerText"),/缺 1 B/);evidence.cases.push({case:"R04-1B",waits:await totals()});
+ await button("返回工作区",q(panel));await configure("shared-blocked");await button("R04");await click(q("[data-testid=routing-run]"));await wait(q(panel)+".innerText.includes('共同驻留预检 阻断')");assert.match(await js(q(panel)+".innerText"),/7,410,065,408/);assert.equal(await js("Boolean("+q("[data-testid=routing-round-robin]")+")"),false);evidence.cases.push({case:"R04-blocked",noPartial:true});
+ await button("返回工作区",q(panel));await configure("overlap");await button("R05");await run();assert.deepEqual(await totals(),["2","2","2"]);assert.match(await js(q("[data-testid=routing-round-robin]")+".innerText"),/8,589,934,59/);
+ await button("收录当前比较");assert.match(await js(q(panel)+".innerText"),/历史（1\/4）/);
+ const save=path.join(out,"p30-ui-record.llmlab");dialog.showSaveDialog=async()=>({canceled:false,filePath:save});await button("工程");await button("保存 / 另存为");
+ await wait(q("[aria-controls=workbench-files]")+".getAttribute('aria-busy')==='false'");const raw=JSON.parse(fs.readFileSync(save,"utf8"));assert.equal(raw.schemaVersion,10);assert.equal(raw.routing.records.length,1);
+ await button("返回工作区",q(panel));await openProject(save);await openRouting();await button("独立复算");await wait(q(panel)+".innerText.includes('一致 · 差异 0')");evidence.cases.push({case:"R09",opened:true,version:10,differences:0});
+ await button("预览载入当前草稿");await button("取消",q("[aria-label='载入路由记录']"));await button("预览载入当前草稿");await button("确认载入草稿");await run();assert.deepEqual(await totals(),["2","2","2"]);evidence.cases.push({case:"R05",waits:await totals(),reloaded:true});
+ await button("返回工作区",q(panel));await configure("fault");await button("R07");await run();assert.deepEqual(await totals(),["5","5","5"]);assert.match(await js(q("[data-testid=routing-round-robin]")+".innerText"),/尝试 4 · 重派 1 · 中断 1 · 交付 7 · 丢弃 2/);
+ evidence.cases.push({case:"R07",waits:await totals()});
+ await button("R08");await run();assert.match(await js(q("[data-testid=routing-round-robin]")+".innerText"),/完成 1 · 拒绝 1 · 失败 1/);evidence.cases.push({case:"R08",failed:1,rejected:1});
+ await button("返回工作区",q(panel));await configure("four");await button("R10");await run();assert.equal(await js(q(panel+" tbody")+".querySelectorAll('tr').length"),32);
+ await snap("R10-small",960,680,1);evidence.cases.push({case:"R10",requests:32,instances:4});
+ await js("(()=>{const o=new MutationObserver(()=>{const b=Array.from(document.querySelectorAll('button')).find(x=>x.textContent.trim()==='停止计算'&&!x.disabled);if(b){o.disconnect();b.click();}});o.observe(document.body,{subtree:true,childList:true,attributes:true});})()");await click(q("[data-testid=routing-run]"));await wait(q(panel)+".innerText.includes('比较已取消')");assert.equal(await js("Boolean("+q("[data-testid=routing-round-robin]")+")"),false);evidence.cases.push({case:"P30-23",cancelNoPartial:true});
+ fs.writeFileSync(path.join(out,"p30-routing-ui.json"),JSON.stringify(evidence,null,2));
+ console.log(JSON.stringify(evidence));win.destroy();app.exit(evidence.windows.some(w=>w.captureError)?1:0);
+}
+main().catch(e=>{console.error(e);app.exit(1);});
