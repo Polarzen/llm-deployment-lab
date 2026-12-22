@@ -346,6 +346,9 @@ test("P29 v5 report independently reconstructs grid, hides IDs and rejects per-c
   first.cards[0].requiredBytes++;
   first.cards[1].requiredBytes--;
   assert.throws(() => readMultiGpuReport(text(report)), /requiredBytes/);
+  const typeMismatch = JSON.parse(json);
+  typeMismatch.status = ["complete"];
+  assert.throws(() => readMultiGpuReport(text(typeMismatch)), /contract/);
   const broken = JSON.parse(json);
   broken.stats.ready++;
   assert.throws(() => readMultiGpuReport(text(broken)), /stats.ready/);
@@ -445,6 +448,9 @@ test("P29 targeted pressure, reserve and external allocation are counted exactly
     assert.deepEqual(f.workspace.snapshot, before);
     reports.push(readMultiGpuReport(multiGpuReportJson(result, bound.fixed)));
   }
+  const tamperedRole = JSON.parse(text(reports[0]));
+  tamperedRole.source.externalReservations[0].kind = ["KV_CACHE"];
+  assert.throws(() => readMultiGpuReport(text(tamperedRole)), /kind/);
   const forward = compareMultiGpuReports(reports[0], reports[1]),
     reverse = compareMultiGpuReports(reports[1], reports[0]);
   assert.deepEqual(

@@ -329,7 +329,7 @@ function readSource(raw: unknown, plan: MultiGpuSweepPlan): FixedSource {
         "RUNTIME_OVERHEAD",
         "SYSTEM_RESERVED",
         "VIRTUAL_STORAGE",
-      ].includes(String(r.kind)) ||
+      ].includes(typeof r.kind === "string" ? r.kind : "") ||
       (r.method !== "analytical" && r.method !== "configured")
     )
       throw new Error("source.externalReservations: invalid role or kind");
@@ -743,7 +743,8 @@ export function readMultiGpuReport(text: string): MultiGpuReport {
     root.kind !== kind ||
     root.version !== 5 ||
     root.mode !== "Simulation" ||
-    !["complete", "cancelled", "invalidated", "interrupted"].includes(String(root.status))
+    typeof root.status !== "string" ||
+    !["complete", "cancelled", "invalidated", "interrupted"].includes(root.status)
   )
     throw new Error("report: unsupported contract");
   const status = root.status as MultiGpuSweepResults["status"];
