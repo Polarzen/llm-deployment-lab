@@ -489,6 +489,9 @@ export function bindSweep(project: Experiment, text: string, session: number) {
   if (
     project.fileSchema === 8 ||
     (project.fileSchema === 10 && project.priorSchemaVersion === 8) ||
+    (project.fileSchema === 11 &&
+      (project.preClusterSchemaVersion === 8 ||
+        (project.preClusterSchemaVersion === 10 && project.priorSchemaVersion === 8))) ||
     needsExperimentV8(project)
   )
     throw new Error("批量实验不适用：请另存兼容的单卡工程");

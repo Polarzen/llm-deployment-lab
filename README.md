@@ -287,3 +287,8 @@ Phase 27 候选：[有序虚拟 GPU 分片](docs/architecture/MULTI_GPU_SHARDING
 ## Phase 30 · 多模型实例与请求路由
 
 Phase 29 已由 PR #34 合入 main（f43d1d0，合并后三项 CI 成功）。Phase 30 开发候选通过原有实验工具进入「多实例路由」，支持同一虚拟主机多模型/副本、共享物理池的精确驻留与逐卡准入、三策略同源比较、逻辑离线与受限重派、独立路由记录及工程 v10 复核。运行期保持离线模拟。操作见 [实验手册](docs/PHASE_30_EXPERIMENTS.md)，实现规则见 [INSTANCE_ROUTING](docs/architecture/INSTANCE_ROUTING.md)，最终验收以 [测试报告](docs/PHASE_30_TEST_REPORT.md) 为准。
+
+
+## Phase 31 · 多主机部署与集群调度
+
+Phase 30 已审查合入 PR #35，main 71f3f6a，[主线 CI](https://github.com/Polarzen/llm-deployment-lab/actions/runs/51232807303) 三项成功。Phase 31 在「实验工具 → 集群调度」组合独立节点与同模型副本，按实际逐卡预算和双向合成链路比较轮询、最少活跃、资源感知及网络开销优先。支持计算离线/重派、返回交付、节点/链路定位及 v11 配置和历史。参见 [架构规则](docs/architecture/CLUSTER_SCHEDULING.md)、[实验手册](docs/PHASE_31_EXPERIMENTS.md)、[测试报告](docs/PHASE_31_TEST_REPORT.md)。候选状态以实际验收和最终 CI 为准。

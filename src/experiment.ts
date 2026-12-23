@@ -3,6 +3,7 @@ import {
   architectureSchemaNeeded,
   isLatentFault,
 } from "./architecture-evidence.ts";
+import { type ClusterArchive, readClusterArchive } from "./cluster-record.ts";
 import { configRule, readStrictJson } from "./config-draft.ts";
 import { simulateDeployment, workspaceContextCapacity } from "./deployment.ts";
 import { resolveDeployment } from "./deployment-binding.ts";
@@ -51,7 +52,9 @@ export type Experiment = {
   createdAt: string;
   active: ScenarioId;
   sourceSchema?: 1 | 2 | 3 | 4 | 5 | 6;
-  fileSchema?: 7 | 8 | 9 | 10;
+  fileSchema?: 7 | 8 | 9 | 10 | 11;
+  preClusterSchemaVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+  cluster?: ClusterArchive;
   priorSchemaVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
   routingRecords?: readonly RoutingRecord[];
   fileBaseSchema?: 1 | 2 | 3 | 4 | 5 | 6 | 8;
@@ -217,6 +220,30 @@ export function decodeExperiment(text: string): Experiment {
   const parsed = readStrictJson(text, projectLimit, 20);
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
     throw new Error("Invalid experiment");
+  if ((parsed as Dict).schemaVersion === 11) {
+    const { cluster, preClusterSchemaVersion, ...base } = parsed as Dict;
+    if (
+      preClusterSchemaVersion !== 2 &&
+      preClusterSchemaVersion !== 3 &&
+      preClusterSchemaVersion !== 4 &&
+      preClusterSchemaVersion !== 5 &&
+      preClusterSchemaVersion !== 6 &&
+      preClusterSchemaVersion !== 7 &&
+      preClusterSchemaVersion !== 8 &&
+      preClusterSchemaVersion !== 9 &&
+      preClusterSchemaVersion !== 10
+    )
+      throw new Error("Invalid preClusterSchemaVersion");
+    const old = decodeExperiment(
+      JSON.stringify({ ...base, schemaVersion: preClusterSchemaVersion }),
+    );
+    return {
+      ...old,
+      fileSchema: 11,
+      preClusterSchemaVersion,
+      cluster: readClusterArchive(cluster, Boolean(old.b)),
+    };
+  }
   if ((parsed as Dict).schemaVersion === 10) {
     const { routing, priorSchemaVersion, ...base } = parsed as Dict;
     if (
@@ -414,11 +441,31 @@ export function legacyExperimentEnvelope(
 export function experimentEnvelope(
   project: Experiment,
   includeTrace?: boolean,
-): 7 | 8 | 9 | 10 | undefined {
+): 7 | 8 | 9 | 10 | 11 | undefined {
+  if (project.cluster && (project.cluster.setups.length || project.cluster.records.length))
+    return 11;
   return project.routingRecords?.length ? 10 : legacyExperimentEnvelope(project, includeTrace);
 }
 
 export function encodeExperiment(project: Experiment, includeTrace?: boolean): string {
+  if (project.cluster && (project.cluster.setups.length || project.cluster.records.length)) {
+    const old = JSON.parse(
+      encodeExperiment({ ...project, cluster: undefined }, includeTrace),
+    ) as Dict;
+    const text = JSON.stringify({
+      ...old,
+      schemaVersion: 11,
+      preClusterSchemaVersion: old.schemaVersion,
+      cluster: project.cluster,
+    });
+    const size = new TextEncoder().encode(text).length;
+    if (size > projectLimit)
+      throw new Error(
+        `Experiment exceeds 1 MiB: ${size} / ${projectLimit} UTF-8 B. Remove a cluster record or setup explicitly.`,
+      );
+    decodeExperiment(text);
+    return text;
+  }
   if (project.routingRecords?.length) {
     const oldText = encodeExperiment({ ...project, routingRecords: undefined }, includeTrace);
     const old = JSON.parse(oldText) as Dict;

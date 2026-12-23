@@ -78,3 +78,8 @@ Phase 29 在独立分支执行多 GPU 组合计划、逐卡隔离模拟、队列
 ### Phase 30 · 多模型实例与请求路由
 
 Phase 29 PR #34 已合入 main f43d1d0，[合并后 CI](https://github.com/Polarzen/llm-deployment-lab/actions/runs/51021187024) 三项成功。Phase 30 在独立开发分支实现实例绑定、共同驻留、同模型路由与异构服务、三策略、受限离线重派、可视化和 v10 历史。依据 [GOAL](PHASE_30_GOAL.zh-CN.md) 及 [验收记录](../PHASE_30_TEST_REPORT.md)；未完成最终验收前保持候选状态。不自动进入后续阶段。
+
+
+### Phase 31 · 多主机部署与集群调度
+
+Phase 30 已通过审查合并 PR #35，main 71f3f6a，[主线 CI](https://github.com/Polarzen/llm-deployment-lab/actions/runs/51232807303) 三项成功。Phase 31 依据 [GOAL](PHASE_31_GOAL.zh-CN.md) 在独立分支开发节点内局部资源、直连链路、请求交付、故障降级、四策略及 v11 独立复核。参见[测试报告](../PHASE_31_TEST_REPORT.md)，候选直到完整 P0 与远端最终 CI 成功前不标 PASS；不自动进入 Phase32。

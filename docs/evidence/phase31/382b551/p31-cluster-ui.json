@@ -1,0 +1,205 @@
+{
+  "sha": "382b551f89aa9d475edbcb59e7fd2c2f0e2646ea",
+  "pid": 51248,
+  "nativeDialogs": false,
+  "osImeTested": false,
+  "cases": [
+    {
+      "id": "P31-02-draft",
+      "hiddenInvalidBlocked": true,
+      "rawRetained": true,
+      "recovered": true
+    },
+    {
+      "id": "P31-23",
+      "cancelNoPartial": true
+    },
+    {
+      "id": "C01",
+      "ends": [
+        10,
+        10,
+        10,
+        10
+      ]
+    },
+    {
+      "id": "P31-22",
+      "invalidStepRejected": true,
+      "validStep": true
+    },
+    {
+      "id": "C02",
+      "ends": [
+        2,
+        2,
+        7,
+        2
+      ]
+    },
+    {
+      "id": "C02-change",
+      "twoColumns": true,
+      "asymmetricEnd": 8
+    },
+    {
+      "id": "C03",
+      "ends": [
+        9,
+        9,
+        9,
+        9
+      ]
+    },
+    {
+      "id": "C03-observed",
+      "currentDeliveries": 0,
+      "compute": 0,
+      "returnQueue": 1,
+      "returning": 1
+    },
+    {
+      "id": "C04",
+      "ends": [
+        10,
+        10,
+        10,
+        10
+      ]
+    },
+    {
+      "id": "C05",
+      "ends": [
+        4,
+        4,
+        4,
+        4
+      ]
+    },
+    {
+      "id": "C07",
+      "ends": [
+        12,
+        12,
+        12,
+        12
+      ]
+    },
+    {
+      "id": "C08",
+      "ends": [
+        10,
+        10,
+        10,
+        10
+      ]
+    },
+    {
+      "id": "C08-compute",
+      "end": 15,
+      "sent": 52
+    },
+    {
+      "id": "C09",
+      "ends": [
+        12,
+        12,
+        12,
+        12
+      ]
+    },
+    {
+      "id": "P31-25-write",
+      "originalPreserved": true,
+      "comparisonPreserved": true
+    },
+    {
+      "id": "C09-save",
+      "schema": 11,
+      "bytes": 33942,
+      "recomputed": true
+    },
+    {
+      "id": "C10",
+      "ends": [
+        135808,
+        135808,
+        135808,
+        135808
+      ]
+    },
+    {
+      "id": "MAX",
+      "ends": [
+        4096,
+        4096,
+        4096,
+        4096
+      ]
+    },
+    {
+      "id": "C06",
+      "blocked": true,
+      "shortage": 3705032704
+    }
+  ],
+  "windows": [
+    {
+      "target": [
+        1380,
+        900
+      ],
+      "bounds": [
+        1380,
+        900
+      ],
+      "zoom": 1,
+      "systemScale": 1,
+      "dpr": 1,
+      "overflow": false
+    },
+    {
+      "target": [
+        1040,
+        760
+      ],
+      "bounds": [
+        1040,
+        760
+      ],
+      "zoom": 1,
+      "systemScale": 1,
+      "dpr": 1,
+      "overflow": false
+    },
+    {
+      "target": [
+        1040,
+        760
+      ],
+      "bounds": [
+        1040,
+        760
+      ],
+      "zoom": 1.25,
+      "systemScale": 1,
+      "dpr": 1.25,
+      "overflow": false
+    },
+    {
+      "target": [
+        960,
+        680
+      ],
+      "bounds": [
+        960,
+        680
+      ],
+      "zoom": 1,
+      "systemScale": 1,
+      "dpr": 1,
+      "overflow": false
+    }
+  ],
+  "pass": true
+}
