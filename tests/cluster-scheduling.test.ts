@@ -483,3 +483,41 @@ test("invalid size/reference boundaries without mutation", () => {
   f.requests = [req("R", "H1", "missing", 0, 1, 1)];
   assert.throws(() => readClusterFacts(f), /unknown model/);
 });
+
+test("C06 repair remains within each host; explicit local 16/16 shards", () => {
+  const f = facts(
+    [node("H1", [instance("X")], 4 * GiB), node("H2", [instance("Y")], 4 * GiB)],
+    [req("A", "H1", M, 0, 16001, 2)],
+  );
+  for (const n of f.nodes) {
+    n.facts.pools.push({ id: "gpu-2", kind: "gpu", capacity: 4 * GiB, reserved: 0, owners: [] });
+    n.facts.instances[0].shards = [
+      { deviceId: "gpu", layers: 16 },
+      { deviceId: "gpu-2", layers: 16 },
+    ];
+  }
+  const r = complete(f)[0];
+  assert.equal(r.end, 2);
+  assert.deepEqual(
+    r.cards.filter((c) => c.node === "H1").map((c) => [c.resident, c.peak]),
+    [
+      [4000000000, 4294967296],
+      [4000000000, 4294967296],
+    ],
+  );
+});
+test("custom definition collision and known model without service are distinct", () => {
+  const m = workspaceModels.find((x) => x.id === M);
+  assert(m);
+  const first = { ...m, id: "custom:cluster-model" },
+    second = { ...first, parameters: first.parameters + 1 };
+  const a = node("H1", [instance("X")]),
+    b = node("H2", [instance("Y")]);
+  a.facts.models.push(modelFacts(first));
+  b.facts.models.push(modelFacts(second));
+  const f = facts([a, b], [req("A", "H1", M, 0, 1, 1)]);
+  assert.throws(() => readClusterFacts(f), /conflicting definition\/revision/);
+  b.facts.models = b.facts.models.filter((x) => x.definition.id !== second.id);
+  f.requests = [req("A", "H1", first.id, 0, 1, 1)];
+  assert.equal(complete(f)[0].result[0].reason, "no-instance");
+});

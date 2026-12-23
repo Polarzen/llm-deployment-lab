@@ -19,6 +19,7 @@ module.exports=async({js,button,dialog,status,wait,shot,dir,out,readNativeSave,r
   await go(named("从当前空闲场景创建节点"),"从当前场景创建节点");await wait(()=>js(panel+".innerText.includes('节点 H1')"),"source H1");
   await go(named("复制"),"复制第二节点");await wait(()=>js(panel+".innerText.includes('节点 H2')"),"copy H2");
   await go(named("新增单向链路"),"新增方向");
+  const direction=q('[aria-label="方向起点"]');await go(direction,"方向键编辑起点",false,null);const originalDirection=await js(direction+".value");await key("ArrowDown");await key("ArrowUp");assert.equal(await js(direction+".value"),originalDirection);e.checks.push("direction ArrowDown/ArrowUp keyboard round trip");
   await go(named("复制至反向"),"反向方向",true);
   await go(named("添加离线"),"添加离线");
   await go(named("删除故障"),"删除离线",true,"Enter");

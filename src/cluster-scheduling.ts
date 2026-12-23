@@ -148,6 +148,10 @@ export type ClusterEvent = {
       bytes: number;
     };
     queue: string[];
+    sent: number;
+    completeInput: number;
+    deliveredOutput: number;
+    interruptedInput: number;
   }[];
   requests: { id: string; status: Status }[];
 };
@@ -268,6 +272,10 @@ function* runCluster(group: Group, strategy: ClusterStrategy) {
         from: l.link.from,
         to: l.link.to,
         queue: l.queue.map((r) => r.input.id),
+        sent: l.sent,
+        completeInput: l.completeInput,
+        deliveredOutput: l.deliveredOutput,
+        interruptedInput: l.interruptedInput,
         active: l.active
           ? {
               request: l.active.request.input.id,
@@ -556,6 +564,12 @@ function* runCluster(group: Group, strategy: ClusterStrategy) {
         ),
     );
     for (const i of lost) i.online = false;
+    for (const n of source.nodes)
+      if (
+        failures.some((f) => f.node === n.id && f.instance === null) &&
+        !lost.some((i) => i.node === n.id)
+      )
+        emit("node-offline", { node: n.id, reason: "node" });
     for (const i of lost)
       emit("offline", {
         node: i.node,

@@ -83,10 +83,16 @@ function compactRun(run: ClusterRun) {
   };
 }
 type CompactRun = ReturnType<typeof compactRun>;
+export type ClusterOrigin = {
+  sourceRevision: number | null;
+  draftRevision: number | null;
+  session: number | null;
+};
 export type ClusterRecord = {
   id: string;
   name: string;
   scene: "A" | "B";
+  origin: ClusterOrigin;
   source: ClusterFacts;
   expected: CompactRun[];
 };
@@ -100,6 +106,7 @@ export function createClusterRecord(
   name: string,
   scene: "A" | "B",
   comparison: ClusterComparison,
+  origin: ClusterOrigin = { sourceRevision: null, draftRevision: null, session: null },
 ): ClusterRecord {
   if (comparison.status !== "complete" || comparison.results.length !== 4)
     throw new Error("record requires completed cluster comparison");
@@ -108,6 +115,7 @@ export function createClusterRecord(
       id,
       name,
       scene,
+      origin,
       source: structuredClone(comparison.group.source),
       expected: comparison.results.map(compactRun),
     },
@@ -396,7 +404,11 @@ function readRun(raw: unknown, source: ClusterFacts, index: number): CompactRun 
   return structuredClone(raw) as CompactRun;
 }
 export function readClusterRecord(value: unknown, hasB: boolean): ClusterRecord {
-  const r = clusterFields(value, ["id", "name", "scene", "source", "expected"], "cluster record");
+  const r = clusterFields(
+    value,
+    ["id", "name", "scene", "origin", "source", "expected"],
+    "cluster record",
+  );
   if (
     typeof r.id !== "string" ||
     !/^[A-Za-z0-9_-]{1,64}$/.test(r.id) ||
@@ -406,11 +418,23 @@ export function readClusterRecord(value: unknown, hasB: boolean): ClusterRecord 
   )
     throw new Error("invalid cluster record identity");
   if (r.scene !== "A" && (r.scene !== "B" || !hasB)) throw new Error("cluster record scene");
+  const metadata = clusterFields(
+    r.origin,
+    ["sourceRevision", "draftRevision", "session"],
+    "record.origin",
+  );
+  const origin = {
+    sourceRevision:
+      metadata.sourceRevision === null ? null : integer(metadata.sourceRevision, "sourceRevision"),
+    draftRevision:
+      metadata.draftRevision === null ? null : integer(metadata.draftRevision, "draftRevision"),
+    session: metadata.session === null ? null : integer(metadata.session, "session"),
+  };
   const source = readClusterFacts(r.source);
   const expected = clusterArray(r.expected, 4, 4, "strategies").map((raw, index) =>
     readRun(raw, source, index),
   );
-  return { id: r.id, name: r.name, scene: r.scene, source, expected };
+  return { id: r.id, name: r.name, scene: r.scene, origin, source, expected };
 }
 export function readClusterArchive(value: unknown, hasB: boolean): ClusterArchive {
   const r = clusterFields(value, ["version", "setups", "records"], "cluster envelope");

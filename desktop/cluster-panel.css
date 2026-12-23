@@ -10,3 +10,5 @@
 .cluster-panel button{white-space:normal;max-width:100%;min-width:0}
 .cluster-panel [role=dialog]{position:sticky;bottom:0;padding:14px;background:#252d37;border:2px solid #65aafa;z-index:2}
 .cluster-panel p{overflow-wrap:anywhere;margin:6px 0}
+
+.cluster-panel [data-cluster-results]{scroll-margin-top:14px}

@@ -30,8 +30,13 @@ async function main(){
    for(const val of ["1.5","-1","1e3","99999"]){await input(axis,val);assert.equal(await js(axis+".value"),"7");}
    ev.cases.push({id:"P31-22",invalidStepRejected:true,validStep:true});
   }
+  if(id==="C02"){
+   await select(q('[aria-label="主策略列"]'),"resource-aware");await select(q('[aria-label="第二策略列"]'),"network-cost");assert.equal((await results()).length,2);await select(q('[aria-label="主策略列"]'),"all");assert.equal((await results()).length,4);
+   await click(button("返回配置",panel));await input(q('[aria-label="H1→H2 B/步"]'),"4");await click(run);await wait(panel+".querySelectorAll('article').length===4","asymmetric rerun");assert.deepEqual((await results()).map(x=>Number(x.match(/终态 (\d+)/)?.[1])),[2,2,8,2]);ev.cases.push({id:"C02-change",twoColumns:true,asymmetricEnd:8});
+  }
   if(id==="C09"){
    await click(button("保留当前配置",panel));await click(button("收录完整比较",panel));await wait(panel+".innerText.includes('集群对照 · A')");
+   const blocked=path.join(app.getPath("userData"),"blocked.llmlab");fs.mkdirSync(blocked);const marker=path.join(blocked,"original.txt");fs.writeFileSync(marker,"synthetic original");const before=await results();dialog.showSaveDialog=async()=>({canceled:false,filePath:blocked});await click(button("工程"));await click(button("保存 / 另存为"));await wait(q("[aria-controls=workbench-files]")+".getAttribute('aria-busy')==='false'&&"+q(".workbench-announcement")+"?.textContent.includes('previous file was not replaced')","controlled save failure");assert.equal(fs.readFileSync(marker,"utf8"),"synthetic original");assert.deepEqual(await results(),before);assert(await js(panel+".innerText.includes('集群对照 · A')"));ev.cases.push({id:"P31-25-write",originalPreserved:true,comparisonPreserved:true});
    const file=path.join(out,"p31-ui.llmlab");dialog.showSaveDialog=async()=>({canceled:false,filePath:file});
    await click(button("工程"));await click(button("保存 / 另存为"));await wait(q("[aria-controls=workbench-files]")+".getAttribute('aria-busy')==='false'");
    assert(fs.existsSync(file));const saved=JSON.parse(fs.readFileSync(file,"utf8"));assert.equal(saved.schemaVersion,11);assert.equal(saved.cluster.records.length,1);assert.equal(saved.cluster.setups.length,1);
