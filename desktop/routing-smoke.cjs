@@ -42,12 +42,20 @@ async function main(){
  }
  async function run(){await click(q("[data-testid=routing-run]"));await wait(q("[data-testid=routing-round-robin]"),"routing result");}
  const totals=async()=>Promise.all(["round-robin","least-requests","resource-aware"].map(k=>js(q("[data-testid=routing-"+k+"]")+".dataset.wait")));
- async function snap(label,w,h,z){win.setSize(w,h);wc.setZoomFactor(z);await sleep(150);assert.deepEqual(win.getSize(),[w,h]);
+ async function snap(label,w,h,z){
+   win.setSize(w,h);wc.setZoomFactor(z);await sleep(150);
+   if(requireRealScale){
+     // Win32 rounds its physical frame to integral pixels at fractional DPI.
+     // Adjust the request to keep the measured DIP envelope no larger than the target.
+     let requested=[w,h];
+     for(let i=0;i<4;i++){const actual=win.getSize();if(actual[0]<=w&&actual[1]<=h&&w-actual[0]<=2&&h-actual[1]<=2)break;requested=[requested[0]+w-actual[0],requested[1]+h-actual[1]];win.setSize(...requested);await sleep(150);}
+     const [aw,ah]=win.getSize();assert(aw<=w&&ah<=h&&w-aw<=2&&h-ah<=2,"actual DPI window must fit the target DIP envelope: "+aw+"x"+ah);
+   }else assert.deepEqual(win.getSize(),[w,h]);
    const overflow=await js("document.documentElement.scrollWidth>document.documentElement.clientWidth");
    assert.equal(overflow,false);let captureError=null;try{win.show();win.focus();await sleep(250);const image=await wc.capturePage();assert(!image.isEmpty());fs.writeFileSync(path.join(out,"p30-"+label+".png"),image.toPNG());}catch(e){captureError=String(e);}
    const systemScale=screen.getDisplayMatching(win.getBounds()).scaleFactor;
    if(requireRealScale){assert.equal(systemScale,1.25);assert.equal(wc.getZoomFactor(),1);assert.equal(await js("window.devicePixelRatio"),1.25);}
-   evidence.windows.push({label,bounds:win.getSize(),zoom:wc.getZoomFactor(),systemScale,devicePixelRatio:await js("window.devicePixelRatio"),overflow,captureError});
+   evidence.windows.push({label,targetBounds:[w,h],bounds:win.getSize(),zoom:wc.getZoomFactor(),systemScale,devicePixelRatio:await js("window.devicePixelRatio"),overflow,captureError});
  }
  await wait(q(".react-flow__node"));await js("void(window.confirm=()=>true)");
  await configure("dual");
