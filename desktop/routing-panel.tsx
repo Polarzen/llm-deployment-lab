@@ -119,7 +119,7 @@ export function RoutingPanel(p:Prop){
   const steps=Array.from(new Set(events)).sort((a,b)=>a-b);
   const go=(next:number)=>{setStep(Math.max(0,Math.min(end,next)));setEventOrder({});setPlaying(false);};
   const updateCards=(i:number,j:number,delta:Partial<Draft["shards"][number]>)=>change(i,{shards:rows[i].shards.map((s,k)=>k===j?{...s,...delta}:s)});
-  return <section hidden={!p.visible} className="routing-panel panel" data-testid="routing-panel" onKeyDown={e=>{if(e.key==="Enter"&&(e.nativeEvent.isComposing||e.nativeEvent.keyCode===229)){e.stopPropagation();return;}if(e.key==="Escape"&&!e.nativeEvent.isComposing){e.stopPropagation();if(preview||deleteId)closeDialog();else if(running)cancel();else if(playing)setPlaying(false);else p.onClose();}}}>
+  return <section hidden={!p.visible} className="routing-panel panel" data-testid="routing-panel" onKeyDown={e=>{if((e.key==="Enter"||e.code==="Enter"||e.code==="NumpadEnter")&&(e.nativeEvent.isComposing||e.nativeEvent.keyCode===229)){e.stopPropagation();return;}if(e.key==="Escape"&&!e.nativeEvent.isComposing){e.stopPropagation();if(preview||deleteId)closeDialog();else if(running)cancel();else if(playing)setPlaying(false);else p.onClose();}}}>
     <header className="row"><h2>多实例路由 · Simulation</h2><span>来源 {scene} · 修订 {snapshot.revision}</span><button type="button" onClick={()=>{if(running)cancel();setPlaying(false);p.onClose();}}>返回工作区</button></header>
     <p>合成逻辑时间；不执行真实推理。S=0 · 全层 GPU · FP16 权重 / KV。</p>
     <div role="status" className={error?"warn":""}>{error}{stale?" · 旧结果已过期，不可收录":""}{running?" 正在计算":""}</div>
