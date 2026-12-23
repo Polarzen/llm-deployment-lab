@@ -72,6 +72,11 @@ async function main(){
  await wait("document.activeElement===("+invalidRequest+")","P30-29 exact invalid request focus");
  await numeric(invalidRequest,"1");await run();assert.deepEqual(await totals(),["0","0","0"]);
  evidence.cases.push({case:"P30-29",invalidRequestRejected:true,exactFieldFocus:true,recovered:true});
+ const stepInput=q('[aria-label="路由绝对步"]');
+ for(const invalid of ["0.5","-1","99999","1e0"]){await numeric(stepInput,invalid);assert.equal(await js(stepInput+".value"),"0","illegal logical step "+invalid+" must not change observation");assert.match(await js(q(panel)+".innerText"),/逻辑步必须是/);}assert.deepEqual(await totals(),["0","0","0"]);
+ await numeric(stepInput,"1");assert.equal(await js(stepInput+".value"),"1");
+ await button("初始");assert.equal(await js(stepInput+".value"),"0");
+ evidence.cases.push({case:"P30-22-step",fractionRejected:true,integerAccepted:true,resultsUnchanged:true});
  // Synthetic DOM regression for the exact physical Enter shape observed in Windows IME.
  // This verifies propagation and application state, not OS input method behavior.
  const recordInput="Array.from("+q(panel)+".querySelectorAll('input')).find(e=>e.parentElement?.textContent.includes('记录名称'))";
