@@ -1,0 +1,196 @@
+{
+  "sha": "f19837831cfc03e1841350ee2f0fe809dea8e457",
+  "pid": 36844,
+  "nativeDialogs": false,
+  "osImeTested": false,
+  "forcedDeviceScale": "1",
+  "requireRealScale": false,
+  "windows": [
+    {
+      "label": "R01-1380-1",
+      "targetBounds": [
+        1380,
+        900
+      ],
+      "bounds": [
+        1380,
+        900
+      ],
+      "zoom": 1,
+      "systemScale": 1,
+      "devicePixelRatio": 1,
+      "overflow": false,
+      "captureError": null
+    },
+    {
+      "label": "R01-1040-1",
+      "targetBounds": [
+        1040,
+        760
+      ],
+      "bounds": [
+        1040,
+        760
+      ],
+      "zoom": 1,
+      "systemScale": 1,
+      "devicePixelRatio": 1,
+      "overflow": false,
+      "captureError": null
+    },
+    {
+      "label": "R01-1040-1.25",
+      "targetBounds": [
+        1040,
+        760
+      ],
+      "bounds": [
+        1040,
+        760
+      ],
+      "zoom": 1.25,
+      "systemScale": 1,
+      "devicePixelRatio": 1.25,
+      "overflow": false,
+      "captureError": null
+    },
+    {
+      "label": "R01-960-1",
+      "targetBounds": [
+        960,
+        680
+      ],
+      "bounds": [
+        960,
+        680
+      ],
+      "zoom": 1,
+      "systemScale": 1,
+      "devicePixelRatio": 1,
+      "overflow": false,
+      "captureError": null
+    },
+    {
+      "label": "R10-small",
+      "targetBounds": [
+        960,
+        680
+      ],
+      "bounds": [
+        960,
+        680
+      ],
+      "zoom": 1,
+      "systemScale": 1,
+      "devicePixelRatio": 1,
+      "overflow": false,
+      "captureError": null
+    }
+  ],
+  "cases": [
+    {
+      "case": "P30-29",
+      "invalidRequestRejected": true,
+      "exactFieldFocus": true,
+      "recovered": true
+    },
+    {
+      "case": "P30-29-IME-GUARD",
+      "syntheticDom": true,
+      "processEnterBubblingBlocked": true,
+      "recordsAndRequestsUnchanged": true
+    },
+    {
+      "case": "R01",
+      "waits": [
+        "0",
+        "0",
+        "0"
+      ]
+    },
+    {
+      "case": "P30-21",
+      "cardRoundTrip": true
+    },
+    {
+      "case": "R02",
+      "waits": [
+        "0",
+        "0",
+        "2"
+      ]
+    },
+    {
+      "case": "R06",
+      "alignedShortage": 479232
+    },
+    {
+      "case": "R03",
+      "waits": [
+        "2",
+        "2",
+        "2"
+      ]
+    },
+    {
+      "case": "R04",
+      "peak": 17179869184
+    },
+    {
+      "case": "R04-1B",
+      "waits": [
+        "2",
+        "2",
+        "2"
+      ]
+    },
+    {
+      "case": "R04-blocked",
+      "noPartial": true
+    },
+    {
+      "case": "P30-25",
+      "controlledWriteFailure": true,
+      "originalPreserved": true,
+      "dirtyPreserved": true,
+      "comparisonPreserved": true
+    },
+    {
+      "case": "R09",
+      "opened": true,
+      "version": 10,
+      "differences": 0
+    },
+    {
+      "case": "R05",
+      "waits": [
+        "2",
+        "2",
+        "2"
+      ],
+      "reloaded": true
+    },
+    {
+      "case": "R07",
+      "waits": [
+        "5",
+        "5",
+        "5"
+      ]
+    },
+    {
+      "case": "R08",
+      "failed": 1,
+      "rejected": 1
+    },
+    {
+      "case": "R10",
+      "requests": 32,
+      "instances": 4
+    },
+    {
+      "case": "P30-23",
+      "cancelNoPartial": true
+    }
+  ]
+}

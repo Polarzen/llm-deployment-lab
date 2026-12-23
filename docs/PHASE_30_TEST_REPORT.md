@@ -81,3 +81,14 @@
 已获授权的草稿 [PR #35](https://github.com/Polarzen/llm-deployment-lab/pull/35) 首次 head 3451788409c3fd63c8e8386c6281e2d48948eb9e 的远端 [CI 51086839289](https://github.com/Polarzen/llm-deployment-lab/actions/runs/51086839289) 为 3/3 success。后续审查在 Windows Electron 合成 dual 工程中复现请求 2 的 inputTokens=1.5：计算拒绝但未标记错误字段（PID4344 exit1）。修复后标注实例、请求、离线字段并定位首个非法字段，增加可见错误边框；真正的领域验证仍为权威。自动实窗和生产键盘路径均新增“拒绝、精确聚焦、修正、再次比较”断言。开发期 PID22264 的全量检查、自动实窗及原生独立进程 46344→29664 exit0。此为修复开发期结果，最终提交仍需重跑。
 
 真实 125% 模式命令：先在 Windows 显示设置选择125%，执行 npm run example:phase30，再运行 node_modules/.bin/electron.cmd desktop/routing-smoke.cjs --p30-real-scale。该模式不强制设备比例，逐窗口验证系统 scaleFactor=1.25、页面缩放1、devicePixelRatio=1.25；否则失败。真实微软拼音模式独立记录组合输入与Enter事件（如传递到页面）、Tab、误操作与主动收录；未实际完成前不标PASS。旧CI结果不得用于新提交。
+
+
+## 2026-12-23 真实输入法及系统缩放续验
+
+- PR #35 候选 a3c82635f8776229869d6d10e5401aeb8a167236 对应远端 [CI 51172029472](https://github.com/Polarzen/llm-deployment-lab/actions/runs/51172029472) 3/3 success。此结果仅对应旧候选。
+- 用户真实微软拼音：a3c8263，PID45168 exit0，原生 26864→50372；[结构证据与截图](evidence/phase30/a3c8263/) 显示可信 compositionstart、input insertCompositionText=实验、可信 Tab，收录前历史、请求及对照结果保持，主动收录成功。该次用户明确未在组合期间按 Enter。
+- 实际 Windows 125%：b14b9b2c2a1df8c1b7119ea1b4a99f787d973b18（仅测试脚本变更），PID37136 exit0。[证据与窗口截图](evidence/phase30/b14b9b2/)：无强制设备比例、系统 scaleFactor=1.25、DPR=1.25，页面 zoom=1；实际1379×899、1039×759；应用最小框受 Win32 取整为962×682，旧100%矩阵为960×680整值。R01–R10 包括32行、4实例、错误定位、文件写失败及取消全过，均零根横向溢出、截图成功。首次真实125%测试因窗口 DIP 整数边界失败后仅修测试脚本，没有将较大窗口冒充1040×760。
+- 第二次真人组合输入日志（0f5aac3f1eeaf8f594f170895fafd06762218514，[部分证据](evidence/phase30/0f5aac3/)）真实捕获两次 key=Process、code=Enter、keyCode=229、composing=true、trusted=true，且最后输入状态达到实验后离开字段；日志100条上限截断结尾，因此该次整体断言失败，不能作为同轮完整验证。应用改为识别物理 Enter code 并隔离组合期事件冒泡，日志上限增至1000；37e98a8 复验等待期间未收到操作者输入，超时证据保留（[超时记录](evidence/phase30/37e98a8/)）。
+- f19837831cfc03e1841350ee2f0fe809dea8e457 新增实际 Electron 界面中明确标为 synthetic DOM 的 Process Enter 冒泡阻断回归，不将该人工构造事件描述为 OS IME。当前人工完成中文实验、Tab、真实DPI，真实按键形态已捕获；仍须确认应用修复后同一轮的真实组合Enter、不误操作、选词及Tab全链路。P30-29保留 PARTIAL，其他验收按实际证据。已结束测试窗口，不自动改变用户显示设置。
+
+续验 f19837831cfc03e1841350ee2f0fe809dea8e457：PID49068 exit0，npm run check、自动四尺寸及 R01–R10、原生独立进程39568→39012全通过；[结构证据](evidence/phase30/f198378/) 中 P30-29-IME-GUARD 的 syntheticDom、processEnterBubblingBlocked、recordsAndRequestsUnchanged 均 true，错误字段聚焦和修正重跑仍通过。此为应用边界自动回归；没有将模拟事件当作真人操作。
