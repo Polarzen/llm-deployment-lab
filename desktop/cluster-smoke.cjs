@@ -1,0 +1,54 @@
+const assert=require("node:assert/strict");
+const fs=require("node:fs"),path=require("node:path"),os=require("node:os");
+const {app,dialog,screen}=require("electron"),{start}=require("./main.cjs");
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function main(){
+ app.setPath("userData",fs.mkdtempSync(path.join(os.tmpdir(),"p31-cluster-ui-")));
+ app.commandLine.appendSwitch("disable-renderer-backgrounding");app.disableHardwareAcceleration();
+ const win=await start({offline:true}),wc=win.webContents,js=s=>wc.executeJavaScript(s);
+ const q=s=>"document.querySelector("+JSON.stringify(s)+")",panel=q("[data-testid=cluster-panel]");
+ const button=(s,scope="document")=>"Array.from("+scope+".querySelectorAll('button')).find(e=>!e.disabled&&e.getClientRects().length&&e.textContent.trim()==="+JSON.stringify(s)+")";
+ async function wait(expr,label=expr){for(let i=0;i<260;i++){if(await js("Boolean("+expr+")"))return;await sleep(30);}throw new Error("Timeout: "+label+" "+await js("document.body.innerText.slice(-1800)"));}
+ async function click(expr){await wait(expr);await js("void ("+expr+").click()");await sleep(50);}
+ async function select(expr,value){await wait(expr);await js("(()=>{const e="+expr+";Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(e,"+JSON.stringify(value)+");e.dispatchEvent(new Event('change',{bubbles:true}));})()");await sleep(50);}
+ async function input(expr,value){await wait(expr);await js("(()=>{const e="+expr+";e.focus();Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"+JSON.stringify(value)+");e.dispatchEvent(new Event('input',{bubbles:true}));e.blur();})()");await sleep(50);}
+ const results=()=>js("Array.from("+panel+".querySelectorAll('article')).map(e=>e.innerText)");
+ const ev={sha:process.env.GITHUB_SHA||process.env.P31_SHA||null,pid:process.pid,nativeDialogs:false,osImeTested:false,cases:[],windows:[]};
+ const out=path.resolve("dist/desktop-smoke");fs.mkdirSync(out,{recursive:true});
+ await wait(q("[aria-controls=workbench-tools]"));await js("void(window.confirm=()=>true)");
+ await click(button("实验工具"));await click(button("集群调度 · Simulation"));await wait(panel+"?.getClientRects().length");
+ const ref=q('[aria-label="集群参考工程"]'),run=q("[data-testid=cluster-run]");
+ await select(ref,"C01");await click(button("编辑/定位 H1",panel));const bad=q('[aria-label="gpu-0 容量 B"]');await input(bad,"0x2000");await click(button("编辑/定位 H2",panel));await click(run);await wait(panel+".innerText.includes('尚未正确应用')","blocked hidden node draft");assert.deepEqual(await results(),[]);await wait(bad+"?.value==='0x2000'","invalid raw restored");await input(bad,"8589934592");await click(run);await wait(panel+".querySelectorAll('article').length===4","recovered draft");ev.cases.push({id:"P31-02-draft",hiddenInvalidBlocked:true,rawRetained:true,recovered:true});
+ await select(ref,"MAX");await js("(()=>{const o=new MutationObserver(()=>{const b=Array.from(document.querySelectorAll('button')).find(x=>x.textContent.trim()==='取消比较'&&!x.disabled);if(b){o.disconnect();b.click();}});o.observe(document.body,{subtree:true,childList:true,attributes:true});})()");await click(run);await wait(panel+".innerText.includes('比较已取消')","cancel");assert.deepEqual(await results(),[]);ev.cases.push({id:"P31-23",cancelNoPartial:true});
+ const expected={C01:[10,10,10,10],C02:[2,2,7,2],C03:[9,9,9,9],C04:[10,10,10,10],C05:[4,4,4,4],C07:[12,12,12,12],C08:[10,10,10,10],C09:[12,12,12,12],C10:[135808,135808,135808,135808],MAX:[4096,4096,4096,4096]};
+ for(const [id,ends] of Object.entries(expected)){
+  await select(ref,id);await click(run);await wait(panel+".querySelectorAll('article').length===4",id);
+  const actual=(await results()).map(x=>Number(x.match(/终态 (\d+)/)?.[1]));
+  assert.deepEqual(actual,ends,id);ev.cases.push({id,ends:actual});
+  if(id==="C01"){
+   const axis=q('[aria-label="逻辑步"]');await input(axis,"7");assert.equal(await js(axis+".value"),"7");
+   for(const val of ["1.5","-1","1e3","99999"]){await input(axis,val);assert.equal(await js(axis+".value"),"7");}
+   ev.cases.push({id:"P31-22",invalidStepRejected:true,validStep:true});
+  }
+  if(id==="C09"){
+   await click(button("保留当前配置",panel));await click(button("收录完整比较",panel));await wait(panel+".innerText.includes('集群对照 · A')");
+   const file=path.join(out,"p31-ui.llmlab");dialog.showSaveDialog=async()=>({canceled:false,filePath:file});
+   await click(button("工程"));await click(button("保存 / 另存为"));await wait(q("[aria-controls=workbench-files]")+".getAttribute('aria-busy')==='false'");
+   assert(fs.existsSync(file));const saved=JSON.parse(fs.readFileSync(file,"utf8"));assert.equal(saved.schemaVersion,11);assert.equal(saved.cluster.records.length,1);assert.equal(saved.cluster.setups.length,1);
+   await click(button("独立重算",panel));await wait(panel+".innerText.includes('consistent')");ev.cases.push({id:"C09-save",schema:11,bytes:fs.statSync(file).size,recomputed:true});
+  }
+ }
+ await select(ref,"C06");await click(run);await wait(panel+".innerText.includes('3,705,032,704')");assert.deepEqual(await results(),[]);ev.cases.push({id:"C06",blocked:true,shortage:3705032704});
+ await select(ref,"MAX");await click(run);await wait(panel+".querySelectorAll('article').length===4");
+ const real=process.argv.includes("--p31-real-scale");const matrix=real?[[1040,760,1]]:[[1380,900,1],[1040,760,1],[1040,760,1.25],[960,680,1]];
+ for(const [w,h,z] of matrix){
+  win.setSize(w,h);wc.setZoomFactor(z);await sleep(200);win.show();win.focus();await sleep(150);
+  const overflow=await js("document.documentElement.scrollWidth>document.documentElement.clientWidth");assert.equal(overflow,false);
+  const scale=screen.getDisplayMatching(win.getBounds()).scaleFactor,dpr=await js("window.devicePixelRatio");
+  if(real){assert.equal(scale,1.25);assert.equal(dpr,1.25);assert.equal(wc.getZoomFactor(),1);assert(!app.commandLine.hasSwitch("force-device-scale-factor"));}
+  const image=await wc.capturePage();assert(!image.isEmpty());fs.writeFileSync(path.join(out,"p31-"+w+"-"+z+(real?"-real":"")+".png"),image.toPNG());
+  ev.windows.push({target:[w,h],bounds:win.getSize(),zoom:wc.getZoomFactor(),systemScale:scale,dpr,overflow});
+ }
+ ev.pass=true;fs.writeFileSync(path.join(out,real?"p31-real-scale.json":"p31-cluster-ui.json"),JSON.stringify(ev,null,2));console.log(JSON.stringify(ev));app.exit(0);
+}
+main().catch(e=>{console.error(e);app.exit(1);});

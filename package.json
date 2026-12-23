@@ -93,7 +93,12 @@
     "desktop:smoke:routing": "npm run example:phase30 && electron desktop/routing-smoke.cjs --force-device-scale-factor=1",
     "desktop:smoke:routing-production": "npm run example:phase30 && node desktop/prefix-production-smoke.cjs --routing",
     "desktop:smoke:routing-restart": "npm run desktop:smoke:routing-production",
-    "desktop:smoke:routing-ime": "npm run example:phase30 && node desktop/prefix-production-smoke.cjs --p30-manual-ime"
+    "desktop:smoke:routing-ime": "npm run example:phase30 && node desktop/prefix-production-smoke.cjs --p30-manual-ime",
+    "example:phase31": "node examples/phase31.ts",
+    "desktop:smoke:cluster": "npm run example:phase31 && electron desktop/cluster-smoke.cjs --force-device-scale-factor=1",
+    "desktop:smoke:cluster-production": "npm run example:phase31 && node desktop/prefix-production-smoke.cjs --cluster",
+    "desktop:smoke:cluster-restart": "npm run desktop:smoke:cluster-production",
+    "desktop:smoke:cluster-ime": "npm run example:phase31 && node desktop/prefix-production-smoke.cjs --p31-manual-ime"
   },
   "devDependencies": {
     "@biomejs/biome": "2.3.11",

@@ -48,6 +48,7 @@ jobs:
       - run: npm run example:phase28
       - run: npm run example:phase29
       - run: npm run example:phase30
+      - run: npm run example:phase31
 
       - name: Install checksum-verified desktop runtime
         if: runner.os == 'Windows'
@@ -285,6 +286,16 @@ jobs:
         env:
           P30_SHA: ${{ github.sha }}
         run: npm run desktop:smoke:routing-production
+      - name: Verify Phase 31 cluster workbench and window matrix
+        if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
+        env:
+          P31_SHA: ${{ github.sha }}
+        run: npm run desktop:smoke:cluster
+      - name: Verify Phase 31 native save and independent reopen
+        if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
+        env:
+          P31_SHA: ${{ github.sha }}
+        run: npm run desktop:smoke:cluster-production
       - name: Preserve scheduling desktop evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -298,6 +309,9 @@ jobs:
             dist/phase29/
             dist/desktop-smoke/p30-*
             dist/phase30/
+            dist/desktop-smoke/p31-*
+            dist/phase31/
+            docs/PHASE_31_TEST_REPORT.md
             docs/PHASE_30_TEST_REPORT.md
             dist/phase28/
             dist/p28-admission/results.json
