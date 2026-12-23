@@ -554,3 +554,26 @@ test("long delay changes times not number of event observations", () => {
   assert.equal(second.end - first.end, 128);
   assert.equal(second.events.length, first.events.length);
 });
+
+test("global eight-instance limit and strict direction/fault integers", () => {
+  const ns = Array.from({ length: 3 }, (_, i) =>
+    node(`H${i + 1}`, [instance("X"), instance("Y"), instance("Z")], 64 * GiB),
+  );
+  const tooMany = facts(ns, [req("A", "H1", M, 0, 1, 1)]);
+  assert.throws(() => readClusterFacts(tooMany), /instance limit 8/);
+  ns[2].facts.instances.pop();
+  assert.equal(readClusterFacts(tooMany).nodes.length, 3);
+  tooMany.links[0].bandwidth = 0;
+  assert.throws(() => readClusterFacts(tooMany), /bandwidth/);
+  tooMany.links[0].bandwidth = 8;
+  tooMany.links[0].latency = 65;
+  assert.throws(() => readClusterFacts(tooMany), /latency/);
+  tooMany.links[0].latency = 1;
+  tooMany.offline = [{ node: "H1", instance: "X", step: 4097 }];
+  assert.throws(() => readClusterFacts(tooMany), /step/);
+  tooMany.offline = [
+    { node: "H1", instance: "X", step: 0 },
+    { node: "H1", instance: "X", step: 1 },
+  ];
+  assert.throws(() => readClusterFacts(tooMany), /duplicate target/);
+});

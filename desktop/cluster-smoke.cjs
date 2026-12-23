@@ -26,13 +26,19 @@ async function main(){
   const actual=(await results()).map(x=>Number(x.match(/终态 (\d+)/)?.[1]));
   assert.deepEqual(actual,ends,id);ev.cases.push({id,ends:actual});
   if(id==="C01"){
-   const axis=q('[aria-label="逻辑步"]');await input(axis,"7");assert.equal(await js(axis+".value"),"7");
+   const axis=q('[aria-label="逻辑步"]');await input(axis,"7");assert.equal(await js(axis+".value"),"7");assert.match((await results())[0],/当前交付 1.*回传 1/);
    for(const val of ["1.5","-1","1e3","99999"]){await input(axis,val);assert.equal(await js(axis+".value"),"7");}
    ev.cases.push({id:"P31-22",invalidStepRejected:true,validStep:true});
   }
   if(id==="C02"){
    await select(q('[aria-label="主策略列"]'),"resource-aware");await select(q('[aria-label="第二策略列"]'),"network-cost");assert.equal((await results()).length,2);await select(q('[aria-label="主策略列"]'),"all");assert.equal((await results()).length,4);
    await click(button("返回配置",panel));await input(q('[aria-label="H1→H2 B/步"]'),"4");await click(run);await wait(panel+".querySelectorAll('article').length===4","asymmetric rerun");assert.deepEqual((await results()).map(x=>Number(x.match(/终态 (\d+)/)?.[1])),[2,2,8,2]);ev.cases.push({id:"C02-change",twoColumns:true,asymmetricEnd:8});
+  }
+  if(id==="C03"){
+   await input(q('[aria-label="逻辑步"]'),"6");assert.match((await results())[0],/当前交付 0.*计算 0.*返回队列 1.*回传 1/);ev.cases.push({id:"C03-observed",currentDeliveries:0,compute:0,returnQueue:1,returning:1});
+  }
+  if(id==="C08"){
+   await click(button("返回配置",panel));await input(q('[aria-label="离线步"]'),"5");await click(run);await wait(panel+".querySelectorAll('article').length===4","compute fault rerun");assert.deepEqual((await results()).map(x=>Number(x.match(/终态 (\d+)/)?.[1])),[15,15,15,15]);assert.match((await results())[0],/发送 52 B/);ev.cases.push({id:"C08-compute",end:15,sent:52});
   }
   if(id==="C09"){
    await click(button("保留当前配置",panel));await click(button("收录完整比较",panel));await wait(panel+".innerText.includes('集群对照 · A')");
@@ -47,7 +53,7 @@ async function main(){
  await select(ref,"MAX");await click(run);await wait(panel+".querySelectorAll('article').length===4");
  const real=process.argv.includes("--p31-real-scale");const matrix=real?[[1040,760,1]]:[[1380,900,1],[1040,760,1],[1040,760,1.25],[960,680,1]];
  for(const [w,h,z] of matrix){
-  win.setSize(w,h);wc.setZoomFactor(z);await sleep(200);win.show();win.focus();await sleep(150);
+  win.setSize(w,h);wc.setZoomFactor(z);await sleep(200);if(real){let target=[w,h];for(let i=0;i<4;i++){const got=win.getSize();if(got[0]<=w&&got[1]<=h&&w-got[0]<=2&&h-got[1]<=2)break;target=[target[0]+w-got[0],target[1]+h-got[1]];win.setSize(...target);await sleep(150);}const got=win.getSize();assert(got[0]<=w&&w-got[0]<=2&&got[1]<=h&&h-got[1]<=2,"actual 125% DIP envelope "+got);}else assert.deepEqual(win.getSize(),[w,h]);win.show();win.focus();await sleep(150);
   const overflow=await js("document.documentElement.scrollWidth>document.documentElement.clientWidth");assert.equal(overflow,false);
   const scale=screen.getDisplayMatching(win.getBounds()).scaleFactor,dpr=await js("window.devicePixelRatio");
   if(real){assert.equal(scale,1.25);assert.equal(dpr,1.25);assert.equal(wc.getZoomFactor(),1);assert(!app.commandLine.hasSwitch("force-device-scale-factor"));}

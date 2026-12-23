@@ -1,0 +1,93 @@
+{
+  "sha": "c15328425bbe687cac87f66f94577578eecab049",
+  "first": 47240,
+  "nativeDialogs": true,
+  "osImeTested": false,
+  "checks": [
+    "direction ArrowDown/ArrowUp keyboard round trip",
+    "v11 + old v10/v9/v8; native cancel no file; original unchanged",
+    "independent process idle; history not auto-verified; recompute, cancel, confirmed reload; saved original unchanged"
+  ],
+  "keyboard": [
+    {
+      "label": "从当前场景创建节点",
+      "tabs": 8,
+      "reverse": false,
+      "press": "Space"
+    },
+    {
+      "label": "复制第二节点",
+      "tabs": 5,
+      "reverse": false,
+      "press": "Space"
+    },
+    {
+      "label": "新增方向",
+      "tabs": 90,
+      "reverse": false,
+      "press": "Space"
+    },
+    {
+      "label": "方向键编辑起点",
+      "tabs": 1,
+      "reverse": false,
+      "press": null
+    },
+    {
+      "label": "反向方向",
+      "tabs": 124,
+      "reverse": true,
+      "press": "Space"
+    },
+    {
+      "label": "添加离线",
+      "tabs": 18,
+      "reverse": false,
+      "press": "Space"
+    },
+    {
+      "label": "删除离线",
+      "tabs": 1,
+      "reverse": true,
+      "press": "Enter"
+    },
+    {
+      "label": "键盘运行四策略",
+      "tabs": 1,
+      "reverse": false,
+      "press": "Enter"
+    },
+    {
+      "label": "保留配置",
+      "tabs": 2,
+      "reverse": true,
+      "press": "Enter"
+    },
+    {
+      "label": "收录记录",
+      "tabs": 98,
+      "reverse": false,
+      "press": "Enter"
+    },
+    {
+      "label": "预览载入",
+      "tabs": 72,
+      "reverse": false,
+      "press": "Enter"
+    },
+    {
+      "label": "第二次预览",
+      "tabs": 0,
+      "reverse": false,
+      "press": "Enter"
+    },
+    {
+      "label": "确认载入",
+      "tabs": 0,
+      "reverse": false,
+      "press": "Enter"
+    }
+  ],
+  "second": 52328,
+  "pass": true
+}
