@@ -92,3 +92,13 @@
 - f19837831cfc03e1841350ee2f0fe809dea8e457 新增实际 Electron 界面中明确标为 synthetic DOM 的 Process Enter 冒泡阻断回归，不将该人工构造事件描述为 OS IME。当前人工完成中文实验、Tab、真实DPI，真实按键形态已捕获；仍须确认应用修复后同一轮的真实组合Enter、不误操作、选词及Tab全链路。P30-29保留 PARTIAL，其他验收按实际证据。已结束测试窗口，不自动改变用户显示设置。
 
 续验 f19837831cfc03e1841350ee2f0fe809dea8e457：PID49068 exit0，npm run check、自动四尺寸及 R01–R10、原生独立进程39568→39012全通过；[结构证据](evidence/phase30/f198378/) 中 P30-29-IME-GUARD 的 syntheticDom、processEnterBubblingBlocked、recordsAndRequestsUnchanged 均 true，错误字段聚焦和修正重跑仍通过。此为应用边界自动回归；没有将模拟事件当作真人操作。
+
+
+## 09:44 最后一次真实组合输入通过
+
+精确 75ce253b51dab730ed14d15250e8f2ee5fc48213：第二次等待窗口未获输入后，用户明确要求重试；PID40524 exit0，真实 Win32 原生 PID42068→31260。用户切回真实窗口点击记录名称；[最终真人证据](evidence/phase30/75ce253/) 同一轮 `trusted=true`、`key=Process`、`code=Enter`、`keyCode=229`、`isComposing=true`，后续真实 `insertCompositionText=实验`、可信 Tab。`osImeTested`、`imeCompositionEnterObserved`、`imeNoAccidentalAction`、`pass` 全 true，主动收录成功。此前失败/超时保留历史证据，不作为最终通过依据。75ce253 的 CI 51208169978 首次旧 Phase27 焦点等待超时，重跑后三项 success。后续仅补路由视图的筛选、精确事件定位、逐池视图及长名称断言；未改变真人组合输入的处理器或归档逻辑，仍须验证最新界面和远端CI。
+
+
+## 最后工作台复核 b2bc7546e6551d09f70a73d1e80488ce6d12d18a
+
+PID22944 exit0，npm run check（371项）、desktop:build、自动实窗R01–R10、真实旧/新档原生重启50060→27072通过。[精确证据](evidence/phase30/b2bc754/) 记录 P30-21 从队首、实例和卡首次峰值反查同一步事件；请求显示按跨策略并集筛选保持同一行序，等待/重派/拒绝/失败四项均实测，切换不改变原结果。显示逐实例权重、活跃请求KV、当步余量、完成/中断数及选择依据。P30-29 64字符记录名称归档、原生文件编码与打开复算保持，窄窗无根横向溢出；错误字段定位和明确标注为 synthetic DOM 的组合Enter防冒泡回归仍过。此前真人75ce253证据的输入处理与收录逻辑未修改；真实系统125%证据按 b14b9b2 记录，最新自动四窗口矩阵独立过检。本地验收证据已收录，最终远端以 PR #35 最新提交 CI 终态为准。
