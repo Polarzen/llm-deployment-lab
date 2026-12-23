@@ -423,6 +423,7 @@ export function bindMultiGpuSweep(project: Experiment, text: string, session: nu
     (plan.scene === "A" ? next.a : next.b)?.workspace === source &&
     source.snapshot.revision === state.revision &&
     next.fileSchema === project.fileSchema &&
+    next.priorSchemaVersion === project.priorSchemaVersion &&
     next.fileBaseSchema === project.fileBaseSchema &&
     next.sourceSchema === project.sourceSchema;
   const previewRows = ordered.map((point) => {

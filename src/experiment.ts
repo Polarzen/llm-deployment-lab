@@ -20,6 +20,7 @@ import {
 } from "./project-file.ts";
 import type { TensorManifest } from "./resource-evidence.ts";
 import { phase3ResourceRules, resourceRules } from "./resource-evidence.ts";
+import { type RoutingRecord, readRoutingRecords, routingRecordVersion } from "./routing-record.ts";
 import { normalizedEvent } from "./run-record.ts";
 import {
   makeTrace,
@@ -50,7 +51,9 @@ export type Experiment = {
   createdAt: string;
   active: ScenarioId;
   sourceSchema?: 1 | 2 | 3 | 4 | 5 | 6;
-  fileSchema?: 7 | 8 | 9;
+  fileSchema?: 7 | 8 | 9 | 10;
+  priorSchemaVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+  routingRecords?: readonly RoutingRecord[];
   fileBaseSchema?: 1 | 2 | 3 | 4 | 5 | 6 | 8;
   schedulingRecords?: readonly SchedulingRecord[];
   a: Scenario;
@@ -214,6 +217,23 @@ export function decodeExperiment(text: string): Experiment {
   const parsed = readStrictJson(text, projectLimit, 20);
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
     throw new Error("Invalid experiment");
+  if ((parsed as Dict).schemaVersion === 10) {
+    const { routing, priorSchemaVersion, ...base } = parsed as Dict;
+    if (
+      priorSchemaVersion !== 2 &&
+      priorSchemaVersion !== 3 &&
+      priorSchemaVersion !== 4 &&
+      priorSchemaVersion !== 5 &&
+      priorSchemaVersion !== 6 &&
+      priorSchemaVersion !== 7 &&
+      priorSchemaVersion !== 8 &&
+      priorSchemaVersion !== 9
+    )
+      throw new Error("Invalid routing priorSchemaVersion");
+    const old = decodeExperiment(JSON.stringify({ ...base, schemaVersion: priorSchemaVersion }));
+    const routingRecords = readRoutingRecords(routing, Boolean(old.b));
+    return { ...old, fileSchema: 10, priorSchemaVersion, routingRecords };
+  }
   if ((parsed as Dict).schemaVersion === 1) {
     const old = decodeProject(text);
     return {
@@ -382,7 +402,7 @@ export function needsExperimentV8(project: Experiment, includeTrace?: boolean) {
 }
 
 /** The file envelope is independent of the deployment schema used by sweep plans. */
-export function experimentEnvelope(
+export function legacyExperimentEnvelope(
   project: Experiment,
   includeTrace?: boolean,
 ): 7 | 8 | 9 | undefined {
@@ -391,12 +411,40 @@ export function experimentEnvelope(
   return project.schedulingRecords?.length ? 7 : undefined;
 }
 
+export function experimentEnvelope(
+  project: Experiment,
+  includeTrace?: boolean,
+): 7 | 8 | 9 | 10 | undefined {
+  return project.routingRecords?.length ? 10 : legacyExperimentEnvelope(project, includeTrace);
+}
+
 export function encodeExperiment(project: Experiment, includeTrace?: boolean): string {
+  if (project.routingRecords?.length) {
+    const oldText = encodeExperiment({ ...project, routingRecords: undefined }, includeTrace);
+    const old = JSON.parse(oldText) as Dict;
+    const text = JSON.stringify(
+      {
+        ...old,
+        schemaVersion: 10,
+        priorSchemaVersion: old.schemaVersion,
+        routing: { version: routingRecordVersion, records: project.routingRecords },
+      },
+      null,
+      2,
+    );
+    const size = new TextEncoder().encode(text).length;
+    if (size > projectLimit)
+      throw new Error(
+        `Experiment exceeds 1 MiB: ${size} / ${projectLimit} UTF-8 B. Remove a routing record or explicitly omit an attached trace.`,
+      );
+    decodeExperiment(text);
+    return text;
+  }
   const a = scenarioInput(project, project.a, includeTrace);
   const b = project.b ? scenarioInput(project, project.b, includeTrace) : undefined;
   const schemaVersion = projectWriteSchema(project, includeTrace);
   const sharded = needsExperimentV8(project, includeTrace);
-  const envelope = experimentEnvelope(project, includeTrace);
+  const envelope = legacyExperimentEnvelope(project, includeTrace);
   const multi = envelope === 9;
   const scheduling = multi
     ? {

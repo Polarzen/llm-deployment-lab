@@ -1,0 +1,55 @@
+{
+  "rows": [
+    {
+      "engineDeviceId": "engine",
+      "modelDeviceId": "model",
+      "model": "lab:moe-mla-4b",
+      "context": 16384,
+      "parallel": 1,
+      "engine": "sglang",
+      "precision": "fp16",
+      "sharedPrefixTokens": 0,
+      "shards": [
+        {
+          "deviceId": "gpu",
+          "layers": 32
+        }
+      ]
+    },
+    {
+      "engineDeviceId": "replica-1",
+      "modelDeviceId": "model",
+      "model": "lab:moe-mla-4b",
+      "context": 16384,
+      "parallel": 1,
+      "engine": "sglang",
+      "precision": "fp16",
+      "sharedPrefixTokens": 0,
+      "shards": [
+        {
+          "deviceId": "gpu",
+          "layers": 32
+        }
+      ]
+    }
+  ],
+  "input": {
+    "requests": [
+      {
+        "id": "A",
+        "arrivalStep": 0,
+        "inputTokens": 16001,
+        "outputTokens": 2,
+        "model": "lab:moe-mla-4b"
+      },
+      {
+        "id": "B",
+        "arrivalStep": 0,
+        "inputTokens": 16001,
+        "outputTokens": 2,
+        "model": "lab:moe-mla-4b"
+      }
+    ],
+    "offline": []
+  }
+}

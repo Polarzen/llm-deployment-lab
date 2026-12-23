@@ -1,0 +1,108 @@
+{
+  "rows": [
+    {
+      "engineDeviceId": "engine",
+      "modelDeviceId": "model",
+      "model": "lab:moe-mla-4b",
+      "context": 16384,
+      "parallel": 2,
+      "engine": "sglang",
+      "precision": "fp16",
+      "sharedPrefixTokens": 0,
+      "shards": [
+        {
+          "deviceId": "gpu",
+          "layers": 32
+        }
+      ]
+    },
+    {
+      "engineDeviceId": "replica-1",
+      "modelDeviceId": "model",
+      "model": "lab:moe-mla-4b",
+      "context": 16384,
+      "parallel": 2,
+      "engine": "sglang",
+      "precision": "fp16",
+      "sharedPrefixTokens": 0,
+      "shards": [
+        {
+          "deviceId": "virtual-gpu-1",
+          "layers": 32
+        }
+      ]
+    },
+    {
+      "engineDeviceId": "replica-2",
+      "modelDeviceId": "model",
+      "model": "lab:moe-mla-4b",
+      "context": 16384,
+      "parallel": 2,
+      "engine": "sglang",
+      "precision": "fp16",
+      "sharedPrefixTokens": 0,
+      "shards": [
+        {
+          "deviceId": "virtual-gpu-2",
+          "layers": 32
+        }
+      ]
+    },
+    {
+      "engineDeviceId": "replica-3",
+      "modelDeviceId": "model",
+      "model": "lab:moe-mla-4b",
+      "context": 16384,
+      "parallel": 2,
+      "engine": "sglang",
+      "precision": "fp16",
+      "sharedPrefixTokens": 0,
+      "shards": [
+        {
+          "deviceId": "virtual-gpu-3",
+          "layers": 32
+        }
+      ]
+    }
+  ],
+  "input": {
+    "requests": [
+      {
+        "id": "A",
+        "arrivalStep": 0,
+        "inputTokens": 1,
+        "outputTokens": 1,
+        "model": "lab:moe-mla-4b"
+      },
+      {
+        "id": "B",
+        "arrivalStep": 0,
+        "inputTokens": 1,
+        "outputTokens": 3,
+        "model": "lab:moe-mla-4b"
+      },
+      {
+        "id": "C",
+        "arrivalStep": 1,
+        "inputTokens": 1,
+        "outputTokens": 1,
+        "model": "lab:moe-mla-4b"
+      },
+      {
+        "id": "D",
+        "arrivalStep": 2,
+        "inputTokens": 1,
+        "outputTokens": 4,
+        "model": "lab:moe-mla-4b"
+      },
+      {
+        "id": "E",
+        "arrivalStep": 2,
+        "inputTokens": 1,
+        "outputTokens": 1,
+        "model": "lab:moe-mla-4b"
+      }
+    ],
+    "offline": []
+  }
+}

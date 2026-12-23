@@ -1,4 +1,7 @@
 import type { SchedulingRecord } from "../src/scheduling-record.ts";
+import type { RoutingRecord } from "../src/routing-record.ts";
+import { RoutingPanel } from "./routing-panel.tsx";
+import "./routing-panel.css";
 import { canRestoreRepair, commitRepair, compareRepairEvidence, openRepairComparison, repairCurrent, repairRunEvidence, restoreRepair, type RepairChange, type RepairReceipt, type RepairSession } from "../src/deployment-repair.ts";
 import { RepairComparison, repairChangeLabel } from "./repair-comparison.tsx";
 import { capacityRepairTarget, poolStatus } from "../src/deployment-diagnosis.ts";
@@ -40,7 +43,7 @@ import { resolveDeployment } from "../src/deployment-binding.ts";
 import { workspaceModels as models } from "../src/model-registry.ts";
 import { createReferenceWorkspace } from "../src/reference-workspace.ts";
 import type { Position } from "../src/project-file.ts";
-import { activeScene, copyBaseline, decodeExperiment, encodeExperiment, experimentEnvelope, needsExperimentV8, projectWriteSchema, switchScene, type Experiment, type ScenarioId } from "../src/experiment.ts";
+import { activeScene, copyBaseline, decodeExperiment, encodeExperiment, experimentEnvelope, legacyExperimentEnvelope, needsExperimentV8, projectWriteSchema, switchScene, type Experiment, type ScenarioId } from "../src/experiment.ts";
 import { type Action, type ConnectionKind, type DeviceKind, Workspace } from "../src/workspace.ts";
 import { WorkspaceShell } from "../src/workspace-shell.ts";
 
@@ -165,10 +168,11 @@ function ConfigEditor({workspace, snapshot, busy}: {
   </details>;
 }
 
+function experimentHistorySignature(project:Experiment){return JSON.stringify([project.schedulingRecords??[],project.routingRecords??[]]);}
 function App(){
   const [project,setProject]=useState(()=>initial(true));
-  const [savedScheduling,setSavedScheduling]=useState("[]");
-  const schedulingSignature=JSON.stringify(project.schedulingRecords??[]);
+  const [savedScheduling,setSavedScheduling]=useState("[[],[]]");
+  const schedulingSignature=experimentHistorySignature(project);
   const schedulingDirty=schedulingSignature!==savedScheduling;
   React.useLayoutEffect(()=>{window.schedulingClose.setDirty(schedulingDirty);},[schedulingDirty]);
 
@@ -197,6 +201,8 @@ function App(){
   const [configSession,setConfigSession]=useState(0);
   const [nodeMeasurements,setNodeMeasurements]=useState(new Map<string,{width:number;height:number}>());
   const [sweepOpen,setSweepOpen]=useState(false);
+  const [routingOpen,setRoutingOpen]=useState(false);
+  const [routingVisited,setRoutingVisited]=useState(false);
   const [section,setSection]=useState<"device"|"deploy"|"diagnosis"|"resources">("deploy");
   const [toolsOpen,setToolsOpen]=useState(false);
   const [filesOpen,setFilesOpen]=useState(false);
@@ -284,6 +290,9 @@ function App(){
         return;
       }
     }
+    if(node?.isConnected&&node.closest('[data-testid=routing-panel]')){
+      setRoutingOpen(true);requestAnimationFrame(()=>{if(node.isConnected&&!node.closest('[hidden],[inert]')){node.focus({preventScroll:true});node.scrollIntoView({block:'nearest'});}});return;
+    }
     if(node?.isConnected&&node.closest('[data-testid=multi-gpu-sweep-panel]')){
       setSweepOpen(true);requestAnimationFrame(()=>{if(node.isConnected&&!node.closest('[hidden],[inert]')){node.focus({preventScroll:true});node.scrollIntoView({block:'nearest'});}});return;
     }
@@ -368,7 +377,8 @@ function App(){
     return ()=>clearTimeout(timer);
   },[workspace,deployment?.status,revision]);
   function replace(next:typeof project,preserveSchedulingEdits=false){
-    if(!preserveSchedulingEdits)setSavedScheduling(JSON.stringify(next.schedulingRecords??[]));
+    if(!preserveSchedulingEdits)setSavedScheduling(experimentHistorySignature(next));
+    setRoutingOpen(false);setRoutingVisited(false);
     ++fileTicket.current;
     ++navigationTicket.current;
     sectionScroll.current.clear();
@@ -453,6 +463,11 @@ function App(){
     encodeExperiment(next,false);
     setProject(next);
   }
+  function updateRouting(records:readonly RoutingRecord[]){
+    const next={...project,routingRecords:records};
+    encodeExperiment(next,includeTrace);
+    setProject(next);
+  }
   async function save(){
     if(filing.current)return;
     filing.current=true;setFileBusy(true);
@@ -466,7 +481,8 @@ function App(){
         const sourceSchema=projectWriteSchema(project,includeTrace);
         const fileSchema=experimentEnvelope(project,includeTrace);
         const fileBaseSchema=needsExperimentV8(project,includeTrace)?8:sourceSchema;
-        setProject(old=>activeScene(old).workspace===workspace?{...old,sourceSchema,fileSchema,fileBaseSchema}:old);
+        const priorSchemaVersion=fileSchema===10?(legacyExperimentEnvelope(project,includeTrace)??sourceSchema):undefined;
+        setProject(old=>activeScene(old).workspace===workspace&&experimentHistorySignature(old)===schedulingSignature?{...old,sourceSchema,fileSchema,fileBaseSchema,priorSchemaVersion}:old);
       }
       if(result)setMessage(`已保存 ${result}`);
     } catch(e){if(ticket===fileTicket.current&&liveWorkspace.current===workspace)setMessage(errorText(e));}
@@ -608,18 +624,18 @@ function App(){
     const color=active?"#ffcc6c":"#8ab8db";
     return {id:e.id,source:e.from,target:e.to,label:e.kind,style:{stroke:color,strokeWidth:active?4:2},className:active?"located-edge":"",markerEnd:{type:MarkerType.ArrowClosed,color},labelBgStyle:{fill:'#142334'},labelStyle:{fill:'#e4eff7',fontSize:14,fontWeight:600},domAttributes:{"data-edge-id":e.id,"data-from":e.from,"data-to":e.to,"data-relation":e.kind}};
   });
-  const samplingBlocked=sweepOpen||reviewOpen||deployment?.status==="running"||deployment?.status==="paused";
+  const samplingBlocked=sweepOpen||routingOpen||reviewOpen||deployment?.status==="running"||deployment?.status==="paused";
   const currentRun=currentStatus==="ready"||currentStatus==="failed"?lastDiagnosis:undefined;
   const failure=deployment?.status==="failed"?lastDiagnosis?.events.at(-1):undefined;
   const appliedModel=modelOptions([...models,...snapshot.customModels]).find(entry=>entry.id===deployment?.model)?.label??deployment?.model;
   const statusCaption=({unconfigured:"未配置",idle:"空闲",running:"正在模拟",paused:"已暂停",ready:"模拟就绪",failed:"模拟失败",deploying:"正在部署"} as const)[currentStatus];
-  const reviewBlocked=sweepOpen||deployment?.status==="deploying"||deployment?.status==="paused";
+  const reviewBlocked=sweepOpen||routingOpen||deployment?.status==="deploying"||deployment?.status==="paused";
   const toolBlockReason=sweepOpen?"请先退出批量实验。":reviewOpen||samplingOpen?"请先退出当前实验工具。":"请先结束正在运行或暂停的部署。";
-  const adapterBlocked=samplingOpen||sweepOpen||reviewOpen||deployment?.status==="deploying"||deployment?.status==="running"||deployment?.status==="paused";
-  return <>{adapterOpen&&<AdapterPanel onClose={()=>{restoreAdapterFocus.current=true;setAdapterOpen(false);}}/>}{samplingOpen&&<SamplingPanel onClose={()=>{restoreSamplingFocus.current=true;setSamplingOpen(false);}}/>}{reviewOpen&&<ReportReviewPanel onClose={()=>{restoreReviewFocus.current=true;setReviewOpen(false);}}/>}<main className={reviewOpen||samplingOpen||adapterOpen?"app-review-hidden":sweepOpen?"sweep-mode":undefined} inert={reviewOpen||samplingOpen||adapterOpen}>
-    <header className="top workbench-top"><nav className="workbench-skip" aria-label="跳转到工作台区域">{!sweepOpen&&<><button type="button" onClick={()=>focusControl("#workbench-canvas")}>跳到拓扑</button><button type="button" onClick={()=>focusControl(".workbench-sections [aria-pressed=true]")}>跳到当前分区</button><button type="button" onClick={()=>focusControl("#workspace-shell h2")}>跳到 Shell</button><button type="button" onClick={()=>focusControl("[data-testid=timeline] h2")}>跳到事件</button></>}</nav><h1>LLM Deployment Lab</h1><span className="pill">Simulation</span>
+  const adapterBlocked=samplingOpen||sweepOpen||routingOpen||reviewOpen||deployment?.status==="deploying"||deployment?.status==="running"||deployment?.status==="paused";
+  return <>{adapterOpen&&<AdapterPanel onClose={()=>{restoreAdapterFocus.current=true;setAdapterOpen(false);}}/>}{samplingOpen&&<SamplingPanel onClose={()=>{restoreSamplingFocus.current=true;setSamplingOpen(false);}}/>}{reviewOpen&&<ReportReviewPanel onClose={()=>{restoreReviewFocus.current=true;setReviewOpen(false);}}/>}<main className={reviewOpen||samplingOpen||adapterOpen?"app-review-hidden":sweepOpen||routingOpen?"sweep-mode":undefined} inert={reviewOpen||samplingOpen||adapterOpen}>
+    <header className="top workbench-top"><nav className="workbench-skip" aria-label="跳转到工作台区域">{!sweepOpen&&!routingOpen&&<><button type="button" onClick={()=>focusControl("#workbench-canvas")}>跳到拓扑</button><button type="button" onClick={()=>focusControl(".workbench-sections [aria-pressed=true]")}>跳到当前分区</button><button type="button" onClick={()=>focusControl("#workspace-shell h2")}>跳到 Shell</button><button type="button" onClick={()=>focusControl("[data-testid=timeline] h2")}>跳到事件</button></>}</nav><h1>LLM Deployment Lab</h1><span className="pill">Simulation</span>
       <input value={project.name} maxLength={120} aria-label="项目名称" title={project.name} onChange={e=>setProject({...project,name:e.target.value})}/>
-      <div className="workbench-popover" onKeyDown={e=>{if(e.key==="Escape"&&!e.nativeEvent.isComposing&&filesOpen){e.stopPropagation();setFilesOpen(false);filesEntry.current?.focus();}}}><button type="button" ref={filesEntry} aria-expanded={filesOpen} aria-controls="workbench-files" aria-busy={fileBusy} onClick={()=>{setToolsOpen(false);setFilesOpen(!filesOpen);}}>工程</button><div id="workbench-files" className="workbench-popup" hidden={!filesOpen} onClick={e=>{if((e.target as HTMLElement).closest("button")){setFilesOpen(false);filesEntry.current?.focus();}}}><button onClick={()=>{if(replacementQuestion("新建实验并替换当前工作区？",true,true)){setIncludeTrace(false);replace(initial(false));}}}>新建</button><button onClick={()=>{if(replacementQuestion("加载参考实验并替换当前工作区？",true,true)){setIncludeTrace(false);replace(initial(true));}}}>参考实验</button><button onClick={open} disabled={fileBusy}>打开</button><label><input type="checkbox" aria-label="保存时附带轨迹" checked={includeTrace} onChange={e=>setIncludeTrace(e.target.checked)}/>保存时附带轨迹</label><button onClick={save} disabled={fileBusy}>保存 / 另存为</button>{schedulingDirty&&<small role="status">调度实验有改动，尚未写入工程文件。</small>}</div></div>
+      <div className="workbench-popover" onKeyDown={e=>{if(e.key==="Escape"&&!e.nativeEvent.isComposing&&filesOpen){e.stopPropagation();setFilesOpen(false);filesEntry.current?.focus();}}}><button type="button" ref={filesEntry} aria-expanded={filesOpen} aria-controls="workbench-files" aria-busy={fileBusy} onClick={()=>{setToolsOpen(false);setFilesOpen(!filesOpen);}}>工程</button><div id="workbench-files" className="workbench-popup" hidden={!filesOpen} onClick={e=>{if((e.target as HTMLElement).closest("button")){setFilesOpen(false);filesEntry.current?.focus();}}}><button onClick={()=>{if(replacementQuestion("新建实验并替换当前工作区？",true,true)){setIncludeTrace(false);replace(initial(false));}}}>新建</button><button onClick={()=>{if(replacementQuestion("加载参考实验并替换当前工作区？",true,true)){setIncludeTrace(false);replace(initial(true));}}}>参考实验</button><button onClick={open} disabled={fileBusy}>打开</button><label><input type="checkbox" aria-label="保存时附带轨迹" checked={includeTrace} onChange={e=>setIncludeTrace(e.target.checked)}/>保存时附带轨迹</label><button onClick={save} disabled={fileBusy}>保存 / 另存为</button>{schedulingDirty&&<small role="status">实验历史有改动，尚未写入工程文件。</small>}</div></div>
       <button aria-pressed={project.active==="A"} onClick={()=>changeScene("A")}>场景 A</button><button aria-pressed={project.active==="B"} disabled={!project.b} onClick={()=>changeScene("B")}>场景 B</button>
       <button onClick={copyA}>{project.b?"恢复 B":"冻结 A 并复制 B"}</button><span data-testid="scenario-active">{project.active}{workspace.inputsFrozen?" · 冻结":""}</span>
       <div className="workbench-popover" onKeyDown={e=>{if(e.key==="Escape"&&!e.nativeEvent.isComposing&&toolsOpen){e.stopPropagation();setToolsOpen(false);toolsEntry.current?.focus();}}}><button type="button" ref={toolsEntry} aria-expanded={toolsOpen} aria-controls="workbench-tools" onClick={()=>{setFilesOpen(false);setToolsOpen(!toolsOpen);}}>实验工具</button><div id="workbench-tools" className="workbench-popup" hidden={!toolsOpen} onClick={e=>{if((e.target as HTMLElement).closest("button")){setToolsOpen(false);toolsEntry.current?.focus();}}}>      <button data-testid="toggle-review" aria-describedby="tool-review-hint" disabled={reviewBlocked} onClick={()=>setReviewOpen(true)} title="打开已有实验报告进行只读比较">报告复核 · Simulation</button>
@@ -628,8 +644,9 @@ function App(){
       <small id="tool-sampling-hint">使用合成分布比较采样参数与轨迹。{samplingBlocked&&" "+toolBlockReason}</small>
       <button id="open-adapter" ref={adapterEntry} aria-describedby="tool-adapter-hint" disabled={adapterBlocked} onClick={()=>setAdapterOpen(true)} title="估算合成 LoRA / QLoRA 微调资源">微调资源 · Simulation</button>
       <small id="tool-adapter-hint">使用合成配置估算 LoRA / QLoRA 资源。{adapterBlocked&&" "+toolBlockReason}</small>
-      <button data-testid="toggle-sweep" aria-describedby="tool-sweep-hint" aria-expanded={sweepOpen} onClick={()=>setSweepOpen(v=>!v)} title="以当前场景构建离线单变量对照">{sweepOpen?"返回工作区":"批量实验 · Simulation"}</button>
-      <button type="button" data-testid="open-saved-experiments" disabled={sweepOpen} onClick={()=>showSavedExperiments(n=>n+1)}>已保存实验</button>
+      <button type="button" data-testid="toggle-routing" aria-expanded={routingOpen} disabled={sweepOpen||busy} onClick={()=>{setRoutingVisited(true);setRoutingOpen(v=>!v);}}>{routingOpen?"返回工作区":"多实例路由 · Simulation"}</button>
+      <button data-testid="toggle-sweep" disabled={routingOpen} aria-describedby="tool-sweep-hint" aria-expanded={sweepOpen} onClick={()=>setSweepOpen(v=>!v)} title="以当前场景构建离线单变量对照">{sweepOpen?"返回工作区":"批量实验 · Simulation"}</button>
+      <button type="button" data-testid="open-saved-experiments" disabled={sweepOpen||routingOpen} onClick={()=>showSavedExperiments(n=>n+1)}>已保存实验</button>
       <small id="tool-sweep-hint">{sweepOpen?"返回时取消尚未完成的批量实验。":"读取当前工程场景，构建离线单变量对照。"}</small>
 </div></div>
       {sweepOpen&&<button type="button" onClick={()=>{setSweepOpen(false);toolsEntry.current?.focus();}}>返回工作区</button>}
@@ -649,7 +666,8 @@ function App(){
       {message&&<details className="workbench-message"><summary title={message}>{message}</summary><small className="workbench-message-detail">{message}</small></details>}<span className="message workbench-announcement" role="status">{message}</span></div>
     </section>
     <SweepPanel project={project} session={configSession} visible={sweepOpen} includeTrace={includeTrace} draftPending={draftPending} locateCard={(id,origin)=>{setSweepOpen(false);requestAnimationFrame(()=>chooseShard(id,origin));}}/>
-    <div className="layout" hidden={sweepOpen}>
+    {routingVisited&&<RoutingPanel visible={routingOpen} key={"routing-"+configSession+":"+project.active} snapshot={snapshot} scene={project.active} session={configSession} projectId={project.projectId} draftPending={draftPending} records={project.routingRecords??[]} update={updateRouting} onClose={()=>{setRoutingOpen(false);toolsEntry.current?.focus();}} locateCard={(id,origin)=>{setRoutingOpen(false);requestAnimationFrame(()=>chooseShard(id,origin));}}/>}
+    <div className="layout" hidden={sweepOpen||routingOpen}>
       <aside className="panel" id="device-palette"><h2>设备库</h2><div className="palette">{Object.entries(names).map(([kind,label])=><button key={kind} draggable disabled={editBlocked} onDragStart={e=>e.dataTransfer.setData("application/x-llmlab-device",kind)} onClick={()=>add(kind as DeviceKind)}>{label}</button>)}</div>
         <form className="fields divider" onSubmit={e=>{e.preventDefault();const values=new FormData(e.currentTarget);dispatch({type:"CONNECT_DEVICES",connection:{id:crypto.randomUUID(),kind:edgeType,from:String(values.get("sourceNode")),to:String(values.get("targetNode"))}});}}>
           <label>连线类型<select name="edgeType" value={edgeType} onChange={e=>setEdgeType(e.target.value as ConnectionKind)}>{edges.map(kind=><option key={kind}>{kind}</option>)}</select></label>
@@ -848,9 +866,9 @@ function App(){
       <WorkspaceSplitter axis="x" className="split-palette" label="调整设备库宽度" controls="device-palette" variable="--palette-user" min={100} max={size=>size*.32}/>
       <WorkspaceSplitter axis="x" className="split-inspector" label="调整配置面板宽度" controls="inspector" variable="--inspector-user" direction={-1} min={200} max={size=>size*.45}/>
     </div>
-    <div className="scheduling-slot" id="scheduling-slot" hidden={sweepOpen}>
+    <div className="scheduling-slot" id="scheduling-slot" hidden={sweepOpen||routingOpen}>
       <WorkspaceSplitter axis="y" className="split-scheduling" label="调整调度面板高度" controls="scheduling-slot" variable="--scheduling-user" direction={-1} outer min={112} max={size=>size*.63}/>
-      {schedulingDirty&&<p data-testid="scheduling-dirty" role="status">调度实验有改动，尚未写入文件。使用「工程 → 保存 / 另存为」。</p>}
+      {schedulingDirty&&<p data-testid="scheduling-dirty" role="status">实验历史有改动，尚未写入文件。使用「工程 → 保存 / 另存为」。</p>}
       {experimentEnvelope(project,includeTrace)&&<p data-testid="scheduling-file-version">将写为工程 v{experimentEnvelope(project,includeTrace)}，旧客户端无法打开；可用另存为保留旧文件。{project.fileSchema?" 当前已打开或保存的文件为 v"+project.fileSchema+"。":""}</p>}
       <RequestSchedulingPanel locateCard={chooseShard} records={project.schedulingRecords??[]} schedulingDirty={schedulingDirty} updateRecords={updateScheduling} key={"scheduling-"+configSession+":"+project.active} snapshot={snapshot} draftPending={draftPending} workspace={project.projectId} scene={project.active} openRequest={schedulingRequest} historyRequest={savedExperimentsRequest} returnToDeployment={origin=>{setSchedulingOrigin(origin);showSection("deploy","[name=engine]");}}/>
     </div>

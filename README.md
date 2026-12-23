@@ -283,3 +283,7 @@ Phase 27 候选：[有序虚拟 GPU 分片](docs/architecture/MULTI_GPU_SHARDING
 ## Phase 29 · 多 GPU 批量实验与方案对比
 
 在正式多卡部署的空闲场景中，从「实验工具 → 批量实验 → 多 GPU 方案对比」固定设备顺序、模型、框架与总卸载层数；显式填写上下文、并发、层向量，预览后运行最多 64 组合。按同 C/P 和检查范围比较单卡需求占比与余量，可选固定 Phase 28 队列评价，支持两行对照、显式应用及 v5 脱敏报告/v3 摘要。离线估算不代表真实硬件性能。见 [Phase 29 操作手册](docs/PHASE_29_EXPERIMENTS.md) 与 [测试索引](docs/PHASE_29_TEST_REPORT.md)。
+
+## Phase 30 · 多模型实例与请求路由
+
+Phase 29 已由 PR #34 合入 main（f43d1d0，合并后三项 CI 成功）。Phase 30 开发候选通过原有实验工具进入「多实例路由」，支持同一虚拟主机多模型/副本、共享物理池的精确驻留与逐卡准入、三策略同源比较、逻辑离线与受限重派、独立路由记录及工程 v10 复核。运行期保持离线模拟。操作见 [实验手册](docs/PHASE_30_EXPERIMENTS.md)，实现规则见 [INSTANCE_ROUTING](docs/architecture/INSTANCE_ROUTING.md)，最终验收以 [测试报告](docs/PHASE_30_TEST_REPORT.md) 为准。

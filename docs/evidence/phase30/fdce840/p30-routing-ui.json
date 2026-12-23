@@ -1,0 +1,150 @@
+{
+  "sha": "fdce840906f64afc1506e74bd313029c6bd4541b",
+  "pid": 46844,
+  "nativeDialogs": false,
+  "osImeTested": false,
+  "windows": [
+    {
+      "label": "R01-1380-1",
+      "bounds": [
+        1380,
+        900
+      ],
+      "zoom": 1,
+      "systemScale": 1,
+      "overflow": false,
+      "captureError": null
+    },
+    {
+      "label": "R01-1040-1",
+      "bounds": [
+        1040,
+        760
+      ],
+      "zoom": 1,
+      "systemScale": 1,
+      "overflow": false,
+      "captureError": null
+    },
+    {
+      "label": "R01-1040-1.25",
+      "bounds": [
+        1040,
+        760
+      ],
+      "zoom": 1.25,
+      "systemScale": 1,
+      "overflow": false,
+      "captureError": null
+    },
+    {
+      "label": "R01-960-1",
+      "bounds": [
+        960,
+        680
+      ],
+      "zoom": 1,
+      "systemScale": 1,
+      "overflow": false,
+      "captureError": null
+    },
+    {
+      "label": "R10-small",
+      "bounds": [
+        960,
+        680
+      ],
+      "zoom": 1,
+      "systemScale": 1,
+      "overflow": false,
+      "captureError": null
+    }
+  ],
+  "cases": [
+    {
+      "case": "R01",
+      "waits": [
+        "0",
+        "0",
+        "0"
+      ]
+    },
+    {
+      "case": "P30-21",
+      "cardRoundTrip": true
+    },
+    {
+      "case": "R02",
+      "waits": [
+        "0",
+        "0",
+        "2"
+      ]
+    },
+    {
+      "case": "R06",
+      "alignedShortage": 479232
+    },
+    {
+      "case": "R03",
+      "waits": [
+        "2",
+        "2",
+        "2"
+      ]
+    },
+    {
+      "case": "R04",
+      "peak": 17179869184
+    },
+    {
+      "case": "R04-1B",
+      "waits": [
+        "2",
+        "2",
+        "2"
+      ]
+    },
+    {
+      "case": "R04-blocked",
+      "noPartial": true
+    },
+    {
+      "case": "R09",
+      "opened": true,
+      "version": 10,
+      "differences": 0
+    },
+    {
+      "case": "R05",
+      "waits": [
+        "2",
+        "2",
+        "2"
+      ],
+      "reloaded": true
+    },
+    {
+      "case": "R07",
+      "waits": [
+        "5",
+        "5",
+        "5"
+      ]
+    },
+    {
+      "case": "R08",
+      "failed": 1,
+      "rejected": 1
+    },
+    {
+      "case": "R10",
+      "requests": 32,
+      "instances": 4
+    },
+    {
+      "case": "P30-23",
+      "cancelNoPartial": true
+    }
+  ]
+}

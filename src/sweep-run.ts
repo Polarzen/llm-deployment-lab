@@ -486,7 +486,11 @@ type Ticket = {
 };
 
 export function bindSweep(project: Experiment, text: string, session: number) {
-  if (project.fileSchema === 8 || needsExperimentV8(project))
+  if (
+    project.fileSchema === 8 ||
+    (project.fileSchema === 10 && project.priorSchemaVersion === 8) ||
+    needsExperimentV8(project)
+  )
     throw new Error("批量实验不适用：请另存兼容的单卡工程");
   const plan = readSweepPlan(text);
   const scene = plan.scene === "A" ? project.a : project.b;
