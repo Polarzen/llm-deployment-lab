@@ -870,7 +870,21 @@ export function clusterServicesAt(group: Group, event: ClusterEvent, selected?: 
             source.links.some((l) => l.from === x.node && l.to === entry.id && l.enabled)),
       );
       const tokens = selected?.model === model ? selected.inputTokens + selected.outputTokens : 2;
-      const ready = reachable.filter((x) => {
+      const eligible = reachable.filter((x) => {
+        if (tokens > x.instance.context) return false;
+        const slots = x.instance.engine === "vllm" ? Math.ceil(tokens / 16) * 16 : tokens;
+        return x.instance.cards.every((c) => {
+          const bill = group.nodes
+            .find((n) => n.id === x.node)
+            ?.group.bills.find((b) => b.id === c.deviceId);
+          return (
+            bill &&
+            bill.available !== null &&
+            BigInt(bill.required) + BigInt(c.perSlot) * BigInt(slots) <= BigInt(bill.available)
+          );
+        });
+      });
+      const ready = eligible.filter((x) => {
         const runtime = event.running.find(
           (i) => i.node === x.node && i.instance === x.instance.engineDeviceId,
         );
@@ -906,6 +920,7 @@ export function clusterServicesAt(group: Group, event: ClusterEvent, selected?: 
         deployed: deployed.length,
         online: online.length,
         reachable: reachable.length,
+        eligible: eligible.length,
         ready: ready.length,
         tokens,
         state: !deployed.length
@@ -914,11 +929,15 @@ export function clusterServicesAt(group: Group, event: ClusterEvent, selected?: 
             ? "全部离线"
             : !reachable.length
               ? "入口不可达"
-              : !ready.length
-                ? "当前繁忙/已拆除"
-                : online.length < deployed.length
-                  ? "副本减少，仍可服务"
-                  : "可服务",
+              : !eligible.length
+                ? "单请求容量或上下文不足"
+                : event.kind === "teardown"
+                  ? "本轮已拆除"
+                  : !ready.length
+                    ? "当前繁忙"
+                    : online.length < deployed.length
+                      ? "副本减少，仍可服务"
+                      : "可服务",
       };
     }),
   );

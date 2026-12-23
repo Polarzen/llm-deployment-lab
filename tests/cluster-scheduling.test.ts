@@ -521,3 +521,36 @@ test("custom definition collision and known model without service are distinct",
   f.requests = [req("A", "H1", first.id, 0, 1, 1)];
   assert.equal(complete(f)[0].result[0].reason, "no-instance");
 });
+
+import { clusterServicesAt } from "../src/cluster-scheduling.ts";
+
+test("node calculation offline retains entry and cannot lend capacity; service states", () => {
+  const f = three();
+  f.offline = [{ node: "H1", instance: null, step: 0 }];
+  const comparison = compareCluster(f),
+    r = comparison.results[0];
+  const event = r.events.filter((e) => e.step === 0).at(-1);
+  assert(event);
+  assert.equal(event.nodes.find((n) => n.node === "H1")?.online, false);
+  const services = clusterServicesAt(comparison.group, event, f.requests[0]);
+  const m = services.find((v) => v.entry === "H1" && v.model === M),
+    n = services.find((v) => v.entry === "H1" && v.model === N);
+  assert.equal(m?.deployed, 2);
+  assert.equal(m?.online, 2);
+  assert.equal(m?.reachable, 2);
+  assert.equal(m?.ready, 1);
+  assert.equal(n?.state, "全部离线");
+  assert.equal(r.end, 10);
+});
+test("long delay changes times not number of event observations", () => {
+  const f = facts(
+    [node("H1", [instance("X", N)]), node("H2", [instance("Y")], 16 * GiB)],
+    [req("A", "H1", M, 4096, 100, 20)],
+    pair("H1", "H2", 1, 0),
+  );
+  const first = complete(f)[0];
+  for (const l of f.links) l.latency = 64;
+  const second = complete(f)[0];
+  assert.equal(second.end - first.end, 128);
+  assert.equal(second.events.length, first.events.length);
+});
