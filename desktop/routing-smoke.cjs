@@ -72,6 +72,12 @@ async function main(){
  await wait("document.activeElement===("+invalidRequest+")","P30-29 exact invalid request focus");
  await numeric(invalidRequest,"1");await run();assert.deepEqual(await totals(),["0","0","0"]);
  evidence.cases.push({case:"P30-29",invalidRequestRejected:true,exactFieldFocus:true,recovered:true});
+ // Synthetic DOM regression for the exact physical Enter shape observed in Windows IME.
+ // This verifies propagation and application state, not OS input method behavior.
+ const recordInput="Array.from("+q(panel)+".querySelectorAll('input')).find(e=>e.parentElement?.textContent.includes('记录名称'))";
+ const imeGuard=await js("(()=>{const e="+recordInput+";e.focus();let leaked=0;const listener=()=>leaked++;document.addEventListener('keydown',listener);const before="+q(panel)+".innerText.match(/已保存路由历史（\\d+\\/4）/)?.[0];e.dispatchEvent(new KeyboardEvent('keydown',{key:'Process',code:'Enter',keyCode:229,isComposing:true,bubbles:true,cancelable:true}));document.removeEventListener('keydown',listener);return {leaked,before,after:"+q(panel)+".innerText.match(/已保存路由历史（\\d+\\/4）/)?.[0],result:!!"+q("[data-testid=routing-resource-aware]")+",requests:"+q(panel+" tbody")+".rows.length};})()");
+ assert.equal(imeGuard.leaked,0);assert.equal(imeGuard.before,imeGuard.after);assert.equal(imeGuard.result,true);assert.equal(imeGuard.requests,5);
+ evidence.cases.push({case:"P30-29-IME-GUARD",syntheticDom:true,processEnterBubblingBlocked:true,recordsAndRequestsUnchanged:true});
  assert.match(await js(q("[data-testid=routing-resource-aware]")+".innerText"),/Y|replica-1/);
  for(const [w,h,z] of (requireRealScale?[[1380,900,1],[1040,760,1],[960,680,1]]:[[1380,900,1],[1040,760,1],[1040,760,1.25],[960,680,1]]))await snap("R01-"+w+"-"+z,w,h,z);
  evidence.cases.push({case:"R01",waits:await totals()});
