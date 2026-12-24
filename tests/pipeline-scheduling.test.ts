@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { standardClusterNode } from "../src/cluster-examples.ts";
 import { pipelineExample } from "../src/pipeline-examples.ts";
 import { comparePipeline } from "../src/pipeline-scheduling.ts";
 import {
@@ -398,4 +399,149 @@ test("physical source validation and isolated PP split from complete replica fai
     /H2/,
   );
   assert.notDeepEqual(state.snapshot, saved);
+});
+
+test("node-bound storage RAM and external pressure are independent; unavailable remains blocked", () => {
+  const s = pipelineExample("PP01").source;
+  const a = derivePipeline(s);
+  assert(a.stages.every((x) => x.bills.find((b) => b.kind === "ram")?.required === 0));
+  assert(a.stages.every((x) => x.bills.find((b) => b.kind === "storage")?.unknown === true));
+  const gpu = s.stages[1].pools.find((p) => p.kind === "gpu");
+  assert(gpu);
+  gpu.owners = [{ id: "other", ownerId: "other-job", bytes: 100 }];
+  s.stages[1].faults.push({
+    id: "pressure",
+    target: gpu.id,
+    kind: "vram-pressure",
+    bytes: 200,
+    enabled: true,
+    duration: "run",
+  });
+  const b = derivePipeline(s);
+  assert.equal(b.cards[0].available, 4294967296);
+  assert.equal(b.cards[1].available, 4294966996);
+  assert.equal(b.cards[1].other, 100);
+  assert.equal(b.cards[1].pressure, 200);
+  s.stages[1].faults.push({
+    id: "unavailable",
+    target: gpu.id,
+    kind: "gpu-unavailable",
+    enabled: true,
+    duration: "run",
+  });
+  assert.equal(derivePipeline(s).ok, false);
+  assert.equal(derivePipeline(s).cards[1].available, null);
+});
+test("rejected alignment identifies exact per-card shortage without partial KV", () => {
+  const s = pipelineExample("PP06").source;
+  s.engine = "vllm";
+  const a = comparePipeline(s).runs[1],
+    e = a.events.find((x) => x.kind === "reject-trial");
+  assert(e);
+  const cards = e.details as { shortage: string; kv: string; buffer: number }[];
+  assert.deepEqual(
+    cards.map((x) => x.shortage),
+    ["247808", "247808"],
+  );
+  assert.equal(a.E, 0);
+  assert.equal(a.totals.sent, 0);
+  assert.equal(a.totals.bubble, null);
+  assert(a.cards.every((c) => c.peak === c.weight));
+  assert.equal(a.highestWindow, 0);
+});
+test("historical structural source rejects duplicate local card, wrong model and overlarge limits", () => {
+  const s = pipelineExample("PP01").source;
+  for (const f of [
+    (x: typeof s) => {
+      x.stages[0].shards.push({ ...x.stages[0].shards[0] });
+    },
+    (x: typeof s) => {
+      x.stages[1].model.definition.hidden++;
+    },
+    (x: typeof s) => {
+      x.stages[1].shards[0].deviceId = "remote";
+    },
+    (x: typeof s) => {
+      x.links[0].enabled = false;
+    },
+    (x: typeof s) => {
+      x.links.push({ ...x.links[0] });
+    },
+    (x: typeof s) => {
+      x.requests = Array.from({ length: 33 }, (_, i) => ({ ...x.requests[0], id: "R" + i }));
+    },
+    (x: typeof s) => {
+      x.requests = Array.from({ length: 3 }, (_, i) => ({
+        ...x.requests[0],
+        id: "R" + i,
+        outputTokens: i < 2 ? 512 : 1,
+      }));
+    },
+  ]) {
+    const x = structuredClone(s);
+    f(x);
+    assert.throws(() => readPipelineSource(x));
+  }
+});
+test("non-terminal late fault never extends makespan; feedback in latency is interrupted accurately", () => {
+  const s = pipelineExample("PP01").source;
+  s.requests.push({ ...s.requests[0], id: "B", arrivalStep: 100 });
+  s.offline = [{ node: "H2", step: 40 }];
+  const a = comparePipeline(s).runs[1];
+  assert.deepEqual(
+    a.requests.map((r) => r.terminal),
+    [34, 100],
+  );
+  assert.deepEqual(
+    a.requests.map((r) => r.status),
+    ["delivered", "rejected"],
+  );
+  const x = pipelineExample("PP03").source;
+  x.requests = x.requests.slice(0, 1);
+  x.links[1].latency = 5;
+  x.links[1].bandwidth = 1;
+  x.offline = [{ node: "H2", step: 36 }];
+  const b = comparePipeline(x).runs[1];
+  assert.equal(b.directions[1].sent, 0);
+  assert.equal(b.totals.discardedCompute, 32);
+  assert.equal(b.totals.failed, 1);
+  x.offline[0].step = 40;
+  const c = comparePipeline(x).runs[1];
+  assert.equal(c.directions[1].sent, 2);
+  assert.equal(c.totals.discardedTokens, 0);
+});
+
+test("known virtual file is a full independent file at each host; no CPU offload", () => {
+  const x = pipelineExample("PP01"),
+    s = x.source;
+  const nodes = s.stages.map((stage) =>
+    standardClusterNode(stage.node, stage.node, ["dense"], 16 * 1024 ** 3, 1, 1, 16384),
+  );
+  const source = capturePipeline(
+    nodes,
+    x.selections,
+    "dense",
+    "sglang",
+    16384,
+    2,
+    s.links,
+    s.requests,
+    s.offline,
+  );
+  const a = derivePipeline(source);
+  assert.equal(a.ok, true);
+  assert.deepEqual(
+    a.stages.map((s) => s.bills.find((b) => b.kind === "storage")?.required),
+    [8000000064, 8000000064],
+  );
+  assert.deepEqual(
+    a.stages.map((s) => s.bills.find((b) => b.kind === "ram")?.required),
+    [0, 0],
+  );
+  const disk = source.stages[1].pools.find((p) => p.kind === "storage");
+  assert(disk);
+  disk.capacity = 8000000063;
+  const b = derivePipeline(source);
+  assert.equal(b.ok, false);
+  assert.ok(b.issues.some((x) => x.includes("H2/disk") && x.includes("1 B")));
 });
