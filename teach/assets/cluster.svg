@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 480" role="img" aria-label="从入口 H1 到本机或远端完整模型副本 · 示意">
+<rect width="100%" height="100%" rx="16" fill="#f4f7fb"/>
+<text x="30" y="42" font-size="24" font-family="sans-serif" fill="#172942">从入口 H1 到本机或远端完整副本 · 示意</text>
+<text x="30" y="66" font-size="13" font-family="sans-serif" fill="#172942">请求从入口 H1 进入，只能交给已经部署好的完整副本；跨主机不能把两块卡拼给同一实例。</text>
+
+<rect x="40" y="82" width="300" height="44" rx="22" fill="#fff" stroke="#325b8b" stroke-width="1.5"/>
+<text x="190" y="109" text-anchor="middle" font-size="14" font-family="sans-serif" fill="#172942">请求入口 H1（请求从这里进入）</text>
+<path d="M190 126 V150 m-5 -6 l5 6 l5 -6" fill="none" stroke="#325b8b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+<rect x="30" y="158" width="310" height="230" rx="12" fill="#fff" stroke="#325b8b" stroke-width="2"/>
+<text x="48" y="188" font-size="18" font-weight="bold" font-family="sans-serif" fill="#172942">虚拟主机 H1 · 入口节点</text>
+<text x="48" y="212" font-size="12.5" font-family="sans-serif" fill="#172942">独立 Workspace · CPU / RAM / 存储 / OS / 引擎</text>
+<rect x="48" y="228" width="130" height="56" rx="8" fill="#fff" stroke="#325b8b" stroke-width="1.4"/>
+<text x="113" y="252" text-anchor="middle" font-size="13" font-family="sans-serif" fill="#172942">本地卡 gpu-0</text>
+<text x="113" y="271" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#172942">8 GiB 本地卡</text>
+<rect x="190" y="228" width="134" height="56" rx="8" fill="#fff" stroke="#325b8b" stroke-width="1.4"/>
+<text x="257" y="252" text-anchor="middle" font-size="13" font-family="sans-serif" fill="#172942">模型副本 X</text>
+<text x="257" y="271" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#172942">完整模型 M</text>
+<text x="48" y="310" font-size="12.5" font-family="sans-serif" fill="#172942">A 请求：入口 H1 → 本机副本 X</text>
+<text x="48" y="330" font-size="12.5" font-family="sans-serif" fill="#172942">本地计算 [0,2)；步 2 交付，0 B 传输</text>
+<text x="48" y="350" font-size="12.5" font-family="sans-serif" fill="#172942">B 也从 H1 进入，但只能派给完整副本 Y</text>
+
+<rect x="560" y="158" width="310" height="230" rx="12" fill="#fff" stroke="#325b8b" stroke-width="2"/>
+<text x="578" y="188" font-size="18" font-weight="bold" font-family="sans-serif" fill="#172942">虚拟主机 H2 · 远端节点</text>
+<text x="578" y="212" font-size="12.5" font-family="sans-serif" fill="#172942">独立 Workspace · 另一套本地资源与实例</text>
+<rect x="578" y="228" width="130" height="56" rx="8" fill="#fff" stroke="#325b8b" stroke-width="1.4"/>
+<text x="643" y="252" text-anchor="middle" font-size="13" font-family="sans-serif" fill="#172942">本地卡 gpu-0</text>
+<text x="643" y="271" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#172942">8 GiB 本地卡</text>
+<rect x="720" y="228" width="134" height="56" rx="8" fill="#fff" stroke="#325b8b" stroke-width="1.4"/>
+<text x="787" y="252" text-anchor="middle" font-size="13" font-family="sans-serif" fill="#172942">模型副本 Y</text>
+<text x="787" y="271" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#172942">完整模型 M</text>
+<text x="578" y="310" font-size="12.5" font-family="sans-serif" fill="#172942">B 请求：入口 H1 → 远端副本 Y</text>
+<text x="578" y="330" font-size="12.5" font-family="sans-serif" fill="#172942">输入 20 B [0,4)；计算 [4,7)</text>
+<text x="578" y="350" font-size="12.5" font-family="sans-serif" fill="#172942">回传 12 B [7,10)；步 10 才交付</text>
+
+<text x="450" y="209" text-anchor="middle" font-size="13" font-weight="bold" font-family="sans-serif" fill="#172942">H1→H2 · 输入 4×I B</text>
+<text x="450" y="226" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#172942">8 B/步 · 延迟 1 步（例）</text>
+<path d="M350 244 H548 m-6 -5 l6 5 l-6 5" fill="none" stroke="#325b8b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="450" y="282" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#172942">相反方向独立，可同时传</text>
+<path d="M550 314 H352 m6 -5 l-6 5 l6 5" fill="none" stroke="#325b8b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="450" y="337" text-anchor="middle" font-size="13" font-weight="bold" font-family="sans-serif" fill="#172942">H2→H1 · 结果 4×O B</text>
+<text x="450" y="354" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#172942">8 B/步 · 延迟 1 步（例）</text>
+<text x="450" y="374" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#172942">同方向串行、不抢占</text>
+
+<rect x="30" y="402" width="840" height="60" rx="10" fill="#fff" stroke="#325b8b" stroke-width="1.5"/>
+<text x="48" y="426" font-size="12.5" font-family="sans-serif" fill="#172942">先用驻留预检；请求只会交给本机或远端已有的完整副本，跨主机不拼显存。</text>
+<text x="48" y="447" font-size="12.5" font-family="sans-serif" fill="#172942">终态是入口 H1 收到结果：B 在步 7 释放 H2 的 KV，却到步 10 才交付。逻辑步不是实测网络时延。</text>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 306" role="img" aria-label="四请求的第 1 步 · 示意">
+<rect width="100%" height="100%" rx="16" fill="#f4f7fb"/>
+<text x="30" y="43" font-size="25" font-family="sans-serif" fill="#172942">四请求的第 1 步 · 示意</text>
+<rect x="30.0" y="75" width="241.66666666666669" height="64" rx="9" fill="#fff" stroke="#325b8b" stroke-width="2"/>
+<text x="150.83333333333334" y="113" text-anchor="middle" font-size="16" font-family="sans-serif" fill="#172942">固定批次</text>
+<path d="M274.6666666666667 107h23m-6 -5 6 5-6 5" fill="none" stroke="#325b8b" stroke-width="2"/>
+<rect x="301.6666666666667" y="75" width="241.66666666666669" height="64" rx="9" fill="#fff" stroke="#325b8b" stroke-width="2"/>
+<text x="422.5" y="113" text-anchor="middle" font-size="16" font-family="sans-serif" fill="#172942">B 完成；A 尚在</text>
+<path d="M546.3333333333334 107h23m-6 -5 6 5-6 5" fill="none" stroke="#325b8b" stroke-width="2"/>
+<rect x="573.3333333333334" y="75" width="241.66666666666669" height="64" rx="9" fill="#fff" stroke="#325b8b" stroke-width="2"/>
+<text x="694.1666666666667" y="113" text-anchor="middle" font-size="16" font-family="sans-serif" fill="#172942">C 等待</text>
+<rect x="30.0" y="189" width="241.66666666666669" height="64" rx="9" fill="#fff" stroke="#325b8b" stroke-width="2"/>
+<text x="150.83333333333334" y="227" text-anchor="middle" font-size="16" font-family="sans-serif" fill="#172942">连续补位</text>
+<path d="M274.6666666666667 221h23m-6 -5 6 5-6 5" fill="none" stroke="#325b8b" stroke-width="2"/>
+<rect x="301.6666666666667" y="189" width="241.66666666666669" height="64" rx="9" fill="#fff" stroke="#325b8b" stroke-width="2"/>
+<text x="422.5" y="227" text-anchor="middle" font-size="16" font-family="sans-serif" fill="#172942">B 完成，释放位置</text>
+<path d="M546.3333333333334 221h23m-6 -5 6 5-6 5" fill="none" stroke="#325b8b" stroke-width="2"/>
+<rect x="573.3333333333334" y="189" width="241.66666666666669" height="64" rx="9" fill="#fff" stroke="#325b8b" stroke-width="2"/>
+<text x="694.1666666666667" y="227" text-anchor="middle" font-size="16" font-family="sans-serif" fill="#172942">C 在 t = 1 准入</text>
+</svg>

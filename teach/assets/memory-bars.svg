@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 242" role="img" aria-label="相同尺度下 4096 和 8192 的权重和缓存需求">
+<rect width="100%" height="100%" fill="#f4f7fb" rx="16"/>
+<g font-family="sans-serif" fill="#172942"><text x="24" y="32" font-size="21">同一零点与标尺 · GPU 需求（示意）</text>
+<text x="24" y="104" font-size="17">4096</text>
+<rect x="112" y="82" width="565.2173913043479" height="28" fill="#375e8c"/>
+<rect x="677.2173913043479" y="82" width="37.93109704347826" height="28" fill="#f4cd7e" stroke="#81540f"/>
+<text x="775" y="102" font-size="16">余 53 MB</text>
+<text x="24" y="164" font-size="17">8192</text>
+<rect x="112" y="142" width="565.2173913043479" height="28" fill="#375e8c"/>
+<rect x="677.2173913043479" y="142" width="75.86219408695652" height="28" fill="#f4cd7e" stroke="#81540f"/>
+<text x="775" y="162" font-size="16">缺 484 MB</text>
+<path d="M718.8975526956522 66v116" stroke="#182940" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="666.8975526956522" y="205" font-size="16">8 GiB 界线</text>
+<text x="112" y="205" font-size="16">左：权重｜右：KV；上方标注为近似十进制 MB</text></g></svg>

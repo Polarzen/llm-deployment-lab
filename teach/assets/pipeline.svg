@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 612" role="img" aria-label="跨主机流水线：三个阶段、方向泳道与气泡 · 示意">
+<defs>
+<pattern id="bubble" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+<rect width="8" height="8" fill="#e8eef6"/><line x1="0" y1="0" x2="0" y2="8" stroke="#b9c7d8" stroke-width="2"/>
+</pattern>
+</defs>
+<rect width="100%" height="100%" rx="16" fill="#f4f7fb"/>
+<text x="30" y="42" font-size="24" font-family="sans-serif" fill="#172942">跨主机流水线：一份模型切成 3 段 · 示意</text>
+<text x="30" y="66" font-size="13" font-family="sans-serif" fill="#172942">不同虚拟主机各承担一个阶段；每阶段只驻留本段层与请求缓冲。合成逻辑步示意，不是实测性能。</text>
+<rect x="30" y="82" width="250" height="92" rx="10" fill="#fff" stroke="#325b8b" stroke-width="2"/>
+<text x="46" y="109" font-size="17" font-weight="bold" font-family="sans-serif" fill="#172942">H1 · 前段</text>
+<text x="46" y="130" font-size="12.5" font-family="sans-serif" fill="#172942">本地 GPU（1–4 张）</text>
+<text x="46" y="149" font-size="12.5" font-family="sans-serif" fill="#172942">只驻留本段连续层</text>
+<text x="46" y="167" font-size="12.5" font-family="sans-serif" fill="#172942">阶段首卡付费：请求缓冲</text>
+<rect x="325" y="82" width="250" height="92" rx="10" fill="#fff" stroke="#325b8b" stroke-width="2"/>
+<text x="341" y="109" font-size="17" font-weight="bold" font-family="sans-serif" fill="#172942">H2 · 中段</text>
+<text x="341" y="130" font-size="12.5" font-family="sans-serif" fill="#172942">本地 GPU（1–4 张）</text>
+<text x="341" y="149" font-size="12.5" font-family="sans-serif" fill="#172942">只驻留本段连续层</text>
+<text x="341" y="167" font-size="12.5" font-family="sans-serif" fill="#172942">阶段首卡付费：请求缓冲</text>
+<rect x="620" y="82" width="250" height="92" rx="10" fill="#fff" stroke="#325b8b" stroke-width="2"/>
+<text x="636" y="109" font-size="17" font-weight="bold" font-family="sans-serif" fill="#172942">H3 · 后段</text>
+<text x="636" y="130" font-size="12.5" font-family="sans-serif" fill="#172942">本地 GPU（1–4 张）</text>
+<text x="636" y="149" font-size="12.5" font-family="sans-serif" fill="#172942">只驻留本段连续层</text>
+<text x="636" y="167" font-size="12.5" font-family="sans-serif" fill="#172942">末段算完释放 KV 与缓冲</text>
+<path d="M284 128 h37 m-6 -5 l6 5 l-6 5" fill="none" stroke="#325b8b" stroke-width="2"/>
+<text x="302.5" y="122" text-anchor="middle" font-size="10.5" font-family="sans-serif" fill="#172942">前向</text>
+<path d="M579 128 h37 m-6 -5 l6 5 l-6 5" fill="none" stroke="#325b8b" stroke-width="2"/>
+<text x="597.5" y="122" text-anchor="middle" font-size="10.5" font-family="sans-serif" fill="#172942">前向</text>
+<path d="M745 174 V190 H155 V178 m-5 6 l5 -6 l5 6" fill="none" stroke="#325b8b" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="450" y="187" text-anchor="middle" font-size="11.5" font-family="sans-serif" fill="#172942">末段 → 首段：返回合成 Token ID（4 B）</text>
+<text x="30" y="222" font-size="15" font-weight="bold" font-family="sans-serif" fill="#172942">时间线 · 示意：每段计算 4 步、每段传输 2 步；三条单 Token 请求 A、B、C</text>
+<rect x="620" y="210" width="16" height="12" rx="3" fill="#fff" stroke="#325b8b" stroke-width="1.4"/><text x="642" y="221" font-size="11.5" font-family="sans-serif" fill="#172942">计算</text>
+<rect x="682" y="210" width="16" height="12" rx="3" fill="#dce9f7" stroke="#325b8b" stroke-width="1.2"/><text x="704" y="221" font-size="11.5" font-family="sans-serif" fill="#172942">传输</text>
+<rect x="744" y="210" width="16" height="12" rx="3" fill="url(#bubble)" stroke="#a9b9cb" stroke-width="1"/><text x="766" y="221" font-size="11.5" font-family="sans-serif" fill="#172942">气泡</text>
+<rect x="150" y="252" width="710" height="28" rx="6" fill="#fff" stroke="#c9d5e3" stroke-width="1.5"/>
+<text x="30" y="271" font-size="12.5" font-family="sans-serif" fill="#172942">H1 计算</text>
+<rect x="160.0" y="255" width="106.2" height="22" rx="4" fill="#fff" stroke="#325b8b" stroke-width="1.5"/>
+<text x="213.1" y="270" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#172942">A</text>
+<rect x="266.2" y="255" width="106.2" height="22" rx="4" fill="#fff" stroke="#325b8b" stroke-width="1.5"/>
+<text x="319.2" y="270" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#172942">B</text>
+<rect x="372.3" y="255" width="106.2" height="22" rx="4" fill="#fff" stroke="#325b8b" stroke-width="1.5"/>
+<text x="425.4" y="270" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#172942">C</text>
+<rect x="478.5" y="255" width="371.5" height="22" rx="4" fill="url(#bubble)" stroke="#a9b9cb" stroke-width="1"/>
+<text x="664.2" y="270" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#172942">尾部气泡 14 步</text>
+<rect x="150" y="294" width="710" height="28" rx="6" fill="#fff" stroke="#c9d5e3" stroke-width="1.5"/>
+<text x="30" y="313" font-size="12.5" font-family="sans-serif" fill="#172942">H1→H2 前向</text>
+<rect x="266.2" y="297" width="53.1" height="22" rx="4" fill="#dce9f7" stroke="#325b8b" stroke-width="1.2"/>
+<text x="292.7" y="312" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#172942">A</text>
+<rect x="372.3" y="297" width="53.1" height="22" rx="4" fill="#dce9f7" stroke="#325b8b" stroke-width="1.2"/>
+<text x="398.8" y="312" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#172942">B</text>
+<rect x="478.5" y="297" width="53.1" height="22" rx="4" fill="#dce9f7" stroke="#325b8b" stroke-width="1.2"/>
+<text x="505.0" y="312" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#172942">C</text>
+<rect x="150" y="336" width="710" height="28" rx="6" fill="#fff" stroke="#c9d5e3" stroke-width="1.5"/>
+<text x="30" y="355" font-size="12.5" font-family="sans-serif" fill="#172942">H2 计算</text>
+<rect x="160.0" y="339" width="159.2" height="22" rx="4" fill="url(#bubble)" stroke="#a9b9cb" stroke-width="1"/>
+<text x="239.6" y="354" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#172942">填充气泡 6 步</text>
+<rect x="319.2" y="339" width="106.2" height="22" rx="4" fill="#fff" stroke="#325b8b" stroke-width="1.5"/>
+<text x="372.3" y="354" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#172942">A</text>
+<rect x="425.4" y="339" width="106.2" height="22" rx="4" fill="#fff" stroke="#325b8b" stroke-width="1.5"/>
+<text x="478.5" y="354" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#172942">B</text>
+<rect x="531.5" y="339" width="106.2" height="22" rx="4" fill="#fff" stroke="#325b8b" stroke-width="1.5"/>
+<text x="584.6" y="354" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#172942">C</text>
+<rect x="637.7" y="339" width="212.3" height="22" rx="4" fill="url(#bubble)" stroke="#a9b9cb" stroke-width="1"/>
+<text x="743.8" y="354" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#172942">尾部气泡 8 步</text>
+<rect x="150" y="378" width="710" height="28" rx="6" fill="#fff" stroke="#c9d5e3" stroke-width="1.5"/>
+<text x="30" y="397" font-size="12.5" font-family="sans-serif" fill="#172942">H2→H3 前向</text>
+<rect x="425.4" y="381" width="53.1" height="22" rx="4" fill="#dce9f7" stroke="#325b8b" stroke-width="1.2"/>
+<text x="451.9" y="396" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#172942">A</text>
+<rect x="531.5" y="381" width="53.1" height="22" rx="4" fill="#dce9f7" stroke="#325b8b" stroke-width="1.2"/>
+<text x="558.1" y="396" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#172942">B</text>
+<rect x="637.7" y="381" width="53.1" height="22" rx="4" fill="#dce9f7" stroke="#325b8b" stroke-width="1.2"/>
+<text x="664.2" y="396" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#172942">C</text>
+<rect x="150" y="420" width="710" height="28" rx="6" fill="#fff" stroke="#c9d5e3" stroke-width="1.5"/>
+<text x="30" y="439" font-size="12.5" font-family="sans-serif" fill="#172942">H3 计算</text>
+<rect x="160.0" y="423" width="318.5" height="22" rx="4" fill="url(#bubble)" stroke="#a9b9cb" stroke-width="1"/>
+<text x="319.2" y="438" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#172942">填充气泡 12 步</text>
+<rect x="478.5" y="423" width="106.2" height="22" rx="4" fill="#fff" stroke="#325b8b" stroke-width="1.5"/>
+<text x="531.5" y="438" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#172942">A</text>
+<rect x="584.6" y="423" width="106.2" height="22" rx="4" fill="#fff" stroke="#325b8b" stroke-width="1.5"/>
+<text x="637.7" y="438" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#172942">B</text>
+<rect x="690.8" y="423" width="106.2" height="22" rx="4" fill="#fff" stroke="#325b8b" stroke-width="1.5"/>
+<text x="743.8" y="438" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#172942">C</text>
+<rect x="796.9" y="423" width="53.1" height="22" rx="4" fill="url(#bubble)" stroke="#a9b9cb" stroke-width="1"/>
+<text x="823.5" y="438" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#172942">2 步</text>
+<rect x="150" y="462" width="710" height="28" rx="6" fill="#fff" stroke="#c9d5e3" stroke-width="1.5"/>
+<text x="30" y="481" font-size="12.5" font-family="sans-serif" fill="#172942">H3→H1 返回</text>
+<rect x="584.6" y="465" width="53.1" height="22" rx="4" fill="#dce9f7" stroke="#325b8b" stroke-width="1.2"/>
+<text x="611.2" y="480" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#172942">A</text>
+<rect x="690.8" y="465" width="53.1" height="22" rx="4" fill="#dce9f7" stroke="#325b8b" stroke-width="1.2"/>
+<text x="717.3" y="480" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#172942">B</text>
+<rect x="796.9" y="465" width="53.1" height="22" rx="4" fill="#dce9f7" stroke="#325b8b" stroke-width="1.2"/>
+<text x="823.5" y="480" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#172942">C</text>
+<path d="M150 496 H860" fill="none" stroke="#9fb3c8" stroke-width="1.2"/>
+<path d="M160.0 492 V500" fill="none" stroke="#9fb3c8" stroke-width="1.2"/>
+<text x="160.0" y="514" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#172942">0</text>
+<path d="M266.2 492 V500" fill="none" stroke="#9fb3c8" stroke-width="1.2"/>
+<text x="266.2" y="514" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#172942">4</text>
+<path d="M372.3 492 V500" fill="none" stroke="#9fb3c8" stroke-width="1.2"/>
+<text x="372.3" y="514" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#172942">8</text>
+<path d="M478.5 492 V500" fill="none" stroke="#9fb3c8" stroke-width="1.2"/>
+<text x="478.5" y="514" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#172942">12</text>
+<path d="M584.6 492 V500" fill="none" stroke="#9fb3c8" stroke-width="1.2"/>
+<text x="584.6" y="514" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#172942">16</text>
+<path d="M690.8 492 V500" fill="none" stroke="#9fb3c8" stroke-width="1.2"/>
+<text x="690.8" y="514" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#172942">20</text>
+<path d="M796.9 492 V500" fill="none" stroke="#9fb3c8" stroke-width="1.2"/>
+<text x="796.9" y="514" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#172942">24</text>
+<text x="850.0" y="514" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#172942">26</text>
+<rect x="30" y="528" width="840" height="72" rx="10" fill="#fff" stroke="#325b8b" stroke-width="1.5"/>
+<text x="46" y="549" font-size="12.5" font-family="sans-serif" fill="#172942">示意参数：每请求 1 个输出位置；每段计算 4 步，每段传输 2 步。图中为示意，不是 PP01–PP10 的原表。</text>
+<text x="46" y="568" font-size="12.5" font-family="sans-serif" fill="#172942">气泡 = 某阶段计算泳道中没有计算的时间：填充、等上游、尾部排空。阶段计算与方向传输分泳道。</text>
+<text x="46" y="587" font-size="12.5" font-family="sans-serif" fill="#172942">真实规则：阶段 2–4 个、每阶段 1–4 张本地卡；激活 V = 2H B，返回 4 B；两列全部成功且输出一致才显示加速比。</text>
+</svg>
