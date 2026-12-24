@@ -1,0 +1,127 @@
+{
+  "sha": "1a60333ba36965476818cd34dee14c0404011542",
+  "process": 49324,
+  "actions": [
+    {
+      "case": "B01",
+      "ready": 8,
+      "failed": 4,
+      "filter": 3,
+      "export": 12,
+      "location": true
+    },
+    {
+      "case": "B07",
+      "cancelledAfter": 5,
+      "notRun": 7
+    },
+    {
+      "case": "B08",
+      "applied": true,
+      "manualRun": true,
+      "released": true,
+      "frozenAUnchanged": true,
+      "unappliedDraftBlocked": true,
+      "latePlanDiscarded": true
+    },
+    {
+      "case": "B02",
+      "ratio": "21/11",
+      "best": "22/10"
+    },
+    {
+      "case": "B03",
+      "passMargin": 55296,
+      "failMargin": -10240
+    },
+    {
+      "case": "B05",
+      "text": "complete · 全部 2 · 通过 1 · 失败 1 · 拒绝 0 · 未运行 0\n\n最低上下文\n最低并发\n仅通过\n队列全部完成\n不限\n左侧\n右侧\n检查范围\n全部\n已建模全部资源\n仅内存\n未检查\n排序\n规范坐标\n最小余量降序\ngpu 余量降序\nvirtual-gpu-1 余量降序\n显示全部\n\n显示 2/2。排名只在同 C、P、检查范围内比较最高需求占比，再比较最小余量。\n\n坐标\t状态\t最高占比\t最小余量\t不足卡\t队列最后完成（左 / 右）\t组内排名\t对照\t与源基线逐卡需求差\t检查范围\t队列完成数（左 / 右）\nC=4096 · P=2 · 16 / 16\t失败\t103.7691% · virtual-gpu-1\t-150,773,761 B · virtual-gpu-1\t不足：virtual-gpu-1\t11 / 9\t不参与\t左右\tgpu: 0 B；virtual-gpu-1: 0 B\t仅内存\t3 / 3\nC=4096 · P=2 · 17 / 15\t仅内存通过\t97.2836% · virtual-gpu-1\t108,663,423 B · virtual-gpu-1\t无\t10 / 7\t1\t左右\tgpu: 259,437,184 B；virtual-gpu-1: -259,437,184 B\t仅内存\t3 / 3\n\n源基线 C=4096 · P=2 · 16 / 16 基线作左 基线作右\n\nC=4096 · P=2 · 16 / 16\n\n失败 · resource-shortfall ·\n\n卡与层\t额定\t预留\t占用\t压力\t可用\t权重\tKV\t需求\t余量\t实际新增\ngpu "
+    },
+    {
+      "case": "B06",
+      "wholeUnavailable": true,
+      "chunkedLast": 6
+    },
+    {
+      "case": "B09",
+      "common": 2,
+      "union": 4,
+      "summary": true,
+      "tamperedRejected": true,
+      "inputProtected": true
+    },
+    {
+      "case": "B03-pressure",
+      "rightMinusLeft": -1
+    },
+    {
+      "case": "legacy-v5",
+      "incompatibleFormat": true
+    },
+    {
+      "case": "P29-review-scope",
+      "rejectedUnknown": true,
+      "unavailableUnknown": true,
+      "notRunDistinct": true
+    },
+    {
+      "case": "B04/large",
+      "rows": 64
+    }
+  ],
+  "windows": [
+    {
+      "label": "b01-1380-1",
+      "bounds": [
+        1380,
+        900
+      ],
+      "zoom": 1,
+      "systemScale": 1,
+      "overflow": false
+    },
+    {
+      "label": "b01-1040-1",
+      "bounds": [
+        1040,
+        760
+      ],
+      "zoom": 1,
+      "systemScale": 1,
+      "overflow": false
+    },
+    {
+      "label": "b01-1040-1.25",
+      "bounds": [
+        1040,
+        760
+      ],
+      "zoom": 1.25,
+      "systemScale": 1,
+      "overflow": false
+    },
+    {
+      "label": "b01-960-1",
+      "bounds": [
+        960,
+        680
+      ],
+      "zoom": 1,
+      "systemScale": 1,
+      "overflow": false
+    },
+    {
+      "label": "four-64-960",
+      "bounds": [
+        960,
+        680
+      ],
+      "zoom": 1,
+      "systemScale": 1,
+      "overflow": false
+    }
+  ],
+  "nativeDialogs": false,
+  "forceDeviceScaleFactor": "--force-device-scale-factor=1"
+}

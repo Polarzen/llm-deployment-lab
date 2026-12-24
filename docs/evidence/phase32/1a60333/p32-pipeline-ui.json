@@ -1,0 +1,165 @@
+{
+  "sha": "1a60333ba36965476818cd34dee14c0404011542",
+  "pid": 26280,
+  "nativeDialogs": false,
+  "osImeTested": false,
+  "cases": [
+    {
+      "id": "P32-02",
+      "fromC06": true
+    },
+    {
+      "id": "PP01",
+      "ends": [
+        34,
+        34
+      ]
+    },
+    {
+      "id": "PP02",
+      "ends": [
+        68,
+        50
+      ]
+    },
+    {
+      "id": "PP03",
+      "ends": [
+        136,
+        84
+      ]
+    },
+    {
+      "id": "PP04",
+      "ends": [
+        68,
+        58
+      ]
+    },
+    {
+      "id": "PP05",
+      "ends": [
+        130,
+        97
+      ]
+    },
+    {
+      "id": "PP06",
+      "ends": [
+        34,
+        34
+      ]
+    },
+    {
+      "id": "PP07",
+      "ends": [
+        82,
+        82
+      ]
+    },
+    {
+      "id": "PP10",
+      "ends": [
+        8560640,
+        8560640
+      ]
+    },
+    {
+      "id": "MAX",
+      "ends": [
+        36864,
+        8220
+      ]
+    },
+    {
+      "id": "P32-09",
+      "oneByte": true
+    },
+    {
+      "id": "PP08",
+      "failure": true
+    },
+    {
+      "id": "P32-25",
+      "originalPreserved": true
+    },
+    {
+      "id": "PP09",
+      "schema": 12,
+      "bytes": 15260,
+      "recomputed": true
+    },
+    {
+      "id": "P32-27",
+      "retainedDirection": true
+    },
+    {
+      "id": "P32-24-draft",
+      "blocked": true,
+      "recovered": true
+    },
+    {
+      "id": "P32-24",
+      "cancelled": true
+    }
+  ],
+  "windows": [
+    {
+      "target": [
+        1380,
+        900
+      ],
+      "bounds": [
+        1380,
+        900
+      ],
+      "zoom": 1,
+      "systemScale": 1,
+      "dpr": 1,
+      "overflow": false
+    },
+    {
+      "target": [
+        1040,
+        760
+      ],
+      "bounds": [
+        1040,
+        760
+      ],
+      "zoom": 1,
+      "systemScale": 1,
+      "dpr": 1,
+      "overflow": false
+    },
+    {
+      "target": [
+        1040,
+        760
+      ],
+      "bounds": [
+        1040,
+        760
+      ],
+      "zoom": 1.25,
+      "systemScale": 1,
+      "dpr": 1.25,
+      "overflow": false
+    },
+    {
+      "target": [
+        960,
+        680
+      ],
+      "bounds": [
+        960,
+        680
+      ],
+      "zoom": 1,
+      "systemScale": 1,
+      "dpr": 1,
+      "overflow": false
+    }
+  ],
+  "pass": true
+}
