@@ -98,7 +98,12 @@
     "desktop:smoke:cluster": "npm run example:phase31 && electron desktop/cluster-smoke.cjs --force-device-scale-factor=1",
     "desktop:smoke:cluster-production": "npm run example:phase31 && node desktop/prefix-production-smoke.cjs --cluster",
     "desktop:smoke:cluster-restart": "npm run desktop:smoke:cluster-production",
-    "desktop:smoke:cluster-ime": "npm run example:phase31 && node desktop/prefix-production-smoke.cjs --p31-manual-ime"
+    "desktop:smoke:cluster-ime": "npm run example:phase31 && node desktop/prefix-production-smoke.cjs --p31-manual-ime",
+    "example:phase32": "node examples/phase32.ts",
+    "desktop:smoke:pipeline": "npm run example:phase32 && electron desktop/pipeline-smoke.cjs --force-device-scale-factor=1",
+    "desktop:smoke:pipeline-production": "npm run example:phase32 && node desktop/prefix-production-smoke.cjs --pipeline",
+    "desktop:smoke:pipeline-restart": "npm run desktop:smoke:pipeline-production",
+    "desktop:smoke:pipeline-ime": "npm run example:phase32 && node desktop/prefix-production-smoke.cjs --p32-manual-ime"
   },
   "devDependencies": {
     "@biomejs/biome": "2.3.11",

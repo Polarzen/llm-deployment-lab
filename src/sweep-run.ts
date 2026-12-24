@@ -489,6 +489,12 @@ export function bindSweep(project: Experiment, text: string, session: number) {
   if (
     project.fileSchema === 8 ||
     (project.fileSchema === 10 && project.priorSchemaVersion === 8) ||
+    (project.fileSchema === 12 &&
+      (project.prePipelineSchemaVersion === 8 ||
+        (project.prePipelineSchemaVersion === 10 && project.priorSchemaVersion === 8) ||
+        (project.prePipelineSchemaVersion === 11 &&
+          (project.preClusterSchemaVersion === 8 ||
+            (project.preClusterSchemaVersion === 10 && project.priorSchemaVersion === 8))))) ||
     (project.fileSchema === 11 &&
       (project.preClusterSchemaVersion === 8 ||
         (project.preClusterSchemaVersion === 10 && project.priorSchemaVersion === 8))) ||

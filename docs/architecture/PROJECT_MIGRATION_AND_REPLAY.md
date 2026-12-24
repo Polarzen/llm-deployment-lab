@@ -99,3 +99,5 @@ Phase 27 已合入（PR #32）。[有序虚拟 GPU 分片](MULTI_GPU_SHARDING.md
 ## v11 · 集群配置与记录
 
 显式保存配置或完整集群历史时，外层11包住旧2–10，preClusterSchemaVersion声明实际旧外层；旧 priorSchemaVersion/baseSchemaVersion不变。配置A/B各一份、历史最多2条，旧调度8条和路由4条分别限制。严格 JSON、深度20和整体 1 MiB 保持。删除最后新数据重新计算旧版本，打开只校验结构不自动验证；独立复算、载入当前请求及故障不覆盖现有资源。见 [CLUSTER_SCHEDULING](CLUSTER_SCHEDULING.md)。
+
+工程 v12 新增 pipeline(version=1,setups,records)，prePipelineSchemaVersion 保存去除 PP 后 2–11 外层；严格验证原有工程与 PP，保存 1 MiB/深度20 限制不变。删除最后一个 PP 数据按当前旧数据重新选择外层。

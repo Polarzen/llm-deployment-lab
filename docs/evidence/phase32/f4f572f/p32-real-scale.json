@@ -1,0 +1,127 @@
+{
+  "sha": "f4f572f7c5c6da94dffaa93dc88714df3d7958e0",
+  "pid": 48684,
+  "nativeDialogs": false,
+  "osImeTested": false,
+  "cases": [
+    {
+      "id": "P32-02",
+      "fromC06": true
+    },
+    {
+      "id": "P32-02-blank",
+      "pass": true
+    },
+    {
+      "id": "PP01",
+      "ends": [
+        34,
+        34
+      ]
+    },
+    {
+      "id": "PP02",
+      "ends": [
+        68,
+        50
+      ]
+    },
+    {
+      "id": "PP03",
+      "ends": [
+        136,
+        84
+      ]
+    },
+    {
+      "id": "PP04",
+      "ends": [
+        68,
+        58
+      ]
+    },
+    {
+      "id": "PP05",
+      "ends": [
+        130,
+        97
+      ]
+    },
+    {
+      "id": "PP06",
+      "ends": [
+        34,
+        34
+      ]
+    },
+    {
+      "id": "PP07",
+      "ends": [
+        82,
+        82
+      ]
+    },
+    {
+      "id": "PP10",
+      "ends": [
+        8560640,
+        8560640
+      ]
+    },
+    {
+      "id": "MAX",
+      "ends": [
+        36864,
+        8220
+      ]
+    },
+    {
+      "id": "P32-09",
+      "oneByte": true
+    },
+    {
+      "id": "PP08",
+      "failure": true
+    },
+    {
+      "id": "P32-25",
+      "originalPreserved": true
+    },
+    {
+      "id": "PP09",
+      "schema": 12,
+      "bytes": 15260,
+      "recomputed": true
+    },
+    {
+      "id": "P32-27",
+      "retainedDirection": true
+    },
+    {
+      "id": "P32-24-draft",
+      "blocked": true,
+      "recovered": true
+    },
+    {
+      "id": "P32-24",
+      "cancelled": true
+    }
+  ],
+  "windows": [
+    {
+      "target": [
+        1040,
+        760
+      ],
+      "bounds": [
+        1039,
+        759
+      ],
+      "zoom": 1,
+      "systemScale": 1.25,
+      "dpr": 1.25,
+      "overflow": false
+    }
+  ],
+  "pass": true
+}

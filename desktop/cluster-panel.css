@@ -12,3 +12,5 @@
 .cluster-panel p{overflow-wrap:anywhere;margin:6px 0}
 
 .cluster-panel [data-cluster-results]{scroll-margin-top:14px}
+
+.pipeline-lane{display:grid;gap:4px;margin:7px 0;min-width:0}.pipeline-track{height:27px;position:relative;background:#0c1826;border:1px solid #52627a;border-radius:3px;overflow:hidden}.pipeline-track button{position:absolute;top:4px;height:18px;padding:0;min-width:2px;border:1px solid #a7dbff;background:#4389ac;border-radius:2px}.pipeline-track button.interrupted{background:#983f40;border-color:#ffbac0}.pipeline-track i{position:absolute;top:0;bottom:0;border-left:2px solid #ffcc6c;pointer-events:none}.pipeline-track button:focus-visible{outline:2px solid white;z-index:2}.pipeline-workbench .cluster-box article{min-width:0}

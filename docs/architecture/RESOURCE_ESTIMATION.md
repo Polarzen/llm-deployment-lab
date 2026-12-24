@@ -56,3 +56,5 @@ For a deficient pool, the minimum total capacity covers demand, reserved bytes, 
 A successful confirmation sends one versioned input change and then one normal start. Reconciliation checks the actual ledger by allocation kind as well as by pool. A weight discrepancy cannot cancel out a KV discrepancy. The ephemeral restore receipt is scoped to that workspace and run. It cannot override unrelated later changes or persist to a project. See [the Phase 24 experiments](../PHASE_24_EXPERIMENTS.md).
 
 Phase 27 候选：[有序虚拟 GPU 分片](MULTI_GPU_SHARDING.md)复用既有模型成本，按稳定设备 ID 独立核对；多卡不是实际框架支持或硬件性能承诺。
+
+Phase 32 逐节点独立核对物理池，每卡 W_d 与 k_d 由全局区间得到，每请求缓冲 V=2H 仅放在各段首卡。完整虚拟文件每节点保留，CPU 卸载为 0，真实运行额外成本 Unknown。参见 [PIPELINE_PARALLELISM](PIPELINE_PARALLELISM.md)。

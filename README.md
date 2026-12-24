@@ -292,3 +292,7 @@ Phase 29 已由 PR #34 合入 main（f43d1d0，合并后三项 CI 成功）。Ph
 ## Phase 31 · 多主机部署与集群调度
 
 Phase 30 已审查合入 PR #35，main 71f3f6a，[主线 CI](https://github.com/Polarzen/llm-deployment-lab/actions/runs/51232807303) 三项成功。Phase 31 在「实验工具 → 集群调度」组合独立节点与同模型副本，按实际逐卡预算和双向合成链路比较轮询、最少活跃、资源感知及网络开销优先。支持计算离线/重派、返回交付、节点/链路定位及 v11 配置和历史。参见 [架构规则](docs/architecture/CLUSTER_SCHEDULING.md)、[实验手册](docs/PHASE_31_EXPERIMENTS.md)、[测试报告](docs/PHASE_31_TEST_REPORT.md)。候选状态以实际验收和最终 CI 为准。
+
+## Phase 32 · 跨主机流水线解码
+
+实验工具 → 流水线推理 · Simulation：独立节点、按全局连续层表分片、逐卡共同预检、串行和流水线双列、阶段与方向时间泳道、节点失效和 v12 历史。模型权重/KV/激活缓冲按合成整数规则核算。详见 [实验手册](docs/PHASE_32_EXPERIMENTS.md) 与 [架构](docs/architecture/PIPELINE_PARALLELISM.md)。

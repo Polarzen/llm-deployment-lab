@@ -1,5 +1,7 @@
 # Phase 31 · 交付报告（候选）
 
+最终状态 PASS。PR #36 已合入 main c54fe0b，[最终 PR CI](https://github.com/Polarzen/llm-deployment-lab/actions/runs/51318314681) 和[合并后主线 CI](https://github.com/Polarzen/llm-deployment-lab/actions/runs/51375276463) 均 3/3 成功。下方保留候选历史。
+
 当前验收：30 项 P0 的本地功能、真实桌面与 C04 口径均已核对通过；初次远端 CI 三项成功。最终证据提交的 CI 尚待终态，最终结论以 PR #36 最新检查为准。历史候选状态保留以便审计。
 
 阶段结论：PARTIAL，功能与本机验证正在推进。基线 main 71f3f6a（PR #35 已合并、合并后 CI 三项通过）；分支 codex/phase-31-cluster-scheduling。当前未取得远端终态，不将测试初验描述为完整交付。
