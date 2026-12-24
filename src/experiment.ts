@@ -12,6 +12,7 @@ import { type Fault, faultLimit, faultRule } from "./faults.ts";
 import { gpuPlacementRule } from "./gpu-sharding.ts";
 import { inferenceRules, isNewEngine, simulationEngineVersions } from "./inference-frameworks.ts";
 import { referenceModels, workspaceModels } from "./model-registry.ts";
+import { type PipelineArchive, readPipelineArchive } from "./pipeline-record.ts";
 import {
   decodeProject,
   type Position,
@@ -52,7 +53,9 @@ export type Experiment = {
   createdAt: string;
   active: ScenarioId;
   sourceSchema?: 1 | 2 | 3 | 4 | 5 | 6;
-  fileSchema?: 7 | 8 | 9 | 10 | 11;
+  fileSchema?: 7 | 8 | 9 | 10 | 11 | 12;
+  prePipelineSchemaVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
+  pipeline?: PipelineArchive;
   preClusterSchemaVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
   cluster?: ClusterArchive;
   priorSchemaVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
@@ -220,6 +223,25 @@ export function decodeExperiment(text: string): Experiment {
   const parsed = readStrictJson(text, projectLimit, 20);
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
     throw new Error("Invalid experiment");
+  if ((parsed as Dict).schemaVersion === 12) {
+    const { pipeline, prePipelineSchemaVersion, ...base } = parsed as Dict;
+    if (
+      typeof prePipelineSchemaVersion !== "number" ||
+      !Number.isInteger(prePipelineSchemaVersion) ||
+      prePipelineSchemaVersion < 2 ||
+      prePipelineSchemaVersion > 11
+    )
+      throw Error("Invalid prePipelineSchemaVersion");
+    const old = decodeExperiment(
+      JSON.stringify({ ...base, schemaVersion: prePipelineSchemaVersion }),
+    );
+    return {
+      ...old,
+      fileSchema: 12,
+      prePipelineSchemaVersion: prePipelineSchemaVersion as Experiment["prePipelineSchemaVersion"],
+      pipeline: readPipelineArchive(pipeline, Boolean(old.b)),
+    };
+  }
   if ((parsed as Dict).schemaVersion === 11) {
     const { cluster, preClusterSchemaVersion, ...base } = parsed as Dict;
     if (
@@ -441,13 +463,33 @@ export function legacyExperimentEnvelope(
 export function experimentEnvelope(
   project: Experiment,
   includeTrace?: boolean,
-): 7 | 8 | 9 | 10 | 11 | undefined {
+): 7 | 8 | 9 | 10 | 11 | 12 | undefined {
+  if (project.pipeline && (project.pipeline.setups.length || project.pipeline.records.length))
+    return 12;
   if (project.cluster && (project.cluster.setups.length || project.cluster.records.length))
     return 11;
   return project.routingRecords?.length ? 10 : legacyExperimentEnvelope(project, includeTrace);
 }
 
 export function encodeExperiment(project: Experiment, includeTrace?: boolean): string {
+  if (project.pipeline && (project.pipeline.setups.length || project.pipeline.records.length)) {
+    const old = JSON.parse(
+      encodeExperiment({ ...project, pipeline: undefined }, includeTrace),
+    ) as Dict;
+    const text = JSON.stringify({
+      ...old,
+      schemaVersion: 12,
+      prePipelineSchemaVersion: old.schemaVersion,
+      pipeline: project.pipeline,
+    });
+    const size = new TextEncoder().encode(text).length;
+    if (size > projectLimit)
+      throw Error(
+        `Experiment exceeds 1 MiB: ${size} / ${projectLimit} UTF-8 B. Remove a pipeline record or setup explicitly.`,
+      );
+    decodeExperiment(text);
+    return text;
+  }
   if (project.cluster && (project.cluster.setups.length || project.cluster.records.length)) {
     const old = JSON.parse(
       encodeExperiment({ ...project, cluster: undefined }, includeTrace),

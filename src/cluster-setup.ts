@@ -77,7 +77,7 @@ function nodeInput(n: EditableNode): StoredClusterNode {
     instances: structuredClone(n.instances),
   };
 }
-function restoreNode(raw: unknown): EditableNode {
+function restoreNode(raw: unknown, allowEmpty = false): EditableNode {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("node object");
   const hasProfile = Object.hasOwn(raw, "profile");
   const n = clusterFields(
@@ -133,11 +133,22 @@ function restoreNode(raw: unknown): EditableNode {
       return a as ExternalOwner;
     });
     if (external.length) send(workspace, { type: "ALLOCATE", allocations: external });
-    const instances = clusterArray(n.instances, 1, 4, "node.instances") as RoutingInstance[];
+    const instances = clusterArray(
+      n.instances,
+      allowEmpty ? 0 : 1,
+      4,
+      "node.instances",
+    ) as RoutingInstance[];
     return { id: n.id, name: n.name, workspace, positions, instances: structuredClone(instances) };
   } catch (e) {
     throw new Error(`node ${n.id}: ${e instanceof Error ? e.message : String(e)}`);
   }
+}
+export function exportNodeSetup(node: EditableNode): StoredClusterNode {
+  return nodeInput(node);
+}
+export function importNodeSetup(raw: unknown): EditableNode {
+  return restoreNode(raw, true);
 }
 export function copyClusterNode(source: EditableNode, id: string, name: string): EditableNode {
   const data = nodeInput(source);
@@ -170,7 +181,7 @@ export function captureSetup(
   return readClusterSetup(data, scene === "B");
 }
 export function openClusterSetup(setup: ClusterSetup) {
-  const nodes = setup.nodes.map(restoreNode);
+  const nodes = setup.nodes.map((v) => restoreNode(v));
   return {
     nodes,
     links: structuredClone(setup.links),
@@ -200,7 +211,7 @@ export function readClusterSetup(value: unknown, hasB: boolean): ClusterSetup {
   );
   if (data.scene !== "A" && (data.scene !== "B" || !hasB))
     throw new Error("cluster setup scene not found");
-  const editable = clusterArray(data.nodes, 1, 4, "setup.nodes").map(restoreNode);
+  const editable = clusterArray(data.nodes, 1, 4, "setup.nodes").map((v) => restoreNode(v));
   const facts = captureClusterFacts(
     editable.map((n) => ({
       id: n.id,
