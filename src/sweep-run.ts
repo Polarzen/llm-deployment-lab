@@ -1,7 +1,7 @@
 import { assertSettings, type DeploymentSettings, workspaceContextCapacity } from "./deployment.ts";
 import { resolveDeployment } from "./deployment-binding.ts";
 import { expertParameters, type ModelProfile, type TraditionalModel } from "./domain.ts";
-import type { Experiment } from "./experiment.ts";
+import { type Experiment, needsExperimentV8 } from "./experiment.ts";
 import { simulationEngineVersions } from "./inference-frameworks.ts";
 import type { SimulationEvent } from "./lab.ts";
 import { referenceModels, workspaceModels } from "./model-registry.ts";
@@ -486,6 +486,21 @@ type Ticket = {
 };
 
 export function bindSweep(project: Experiment, text: string, session: number) {
+  if (
+    project.fileSchema === 8 ||
+    (project.fileSchema === 10 && project.priorSchemaVersion === 8) ||
+    (project.fileSchema === 12 &&
+      (project.prePipelineSchemaVersion === 8 ||
+        (project.prePipelineSchemaVersion === 10 && project.priorSchemaVersion === 8) ||
+        (project.prePipelineSchemaVersion === 11 &&
+          (project.preClusterSchemaVersion === 8 ||
+            (project.preClusterSchemaVersion === 10 && project.priorSchemaVersion === 8))))) ||
+    (project.fileSchema === 11 &&
+      (project.preClusterSchemaVersion === 8 ||
+        (project.preClusterSchemaVersion === 10 && project.priorSchemaVersion === 8))) ||
+    needsExperimentV8(project)
+  )
+    throw new Error("批量实验不适用：请另存兼容的单卡工程");
   const plan = readSweepPlan(text);
   const scene = plan.scene === "A" ? project.a : project.b;
   if (!scene) throw new Error(`scene: expected ${plan.scene}; scene is absent`);

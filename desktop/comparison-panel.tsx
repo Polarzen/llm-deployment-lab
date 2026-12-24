@@ -1,3 +1,4 @@
+import {CardLedger,CardLedgerDiff} from "./gpu-sharding-panel.tsx";
 import React, { useState } from "react";
 import { GiB } from "../src/domain.ts";
 import { activeScene, compareScenarios, previewGpuResize, type Experiment } from "../src/experiment.ts";
@@ -20,7 +21,8 @@ export function ComparisonPanel({project}: {project:Experiment}) {
   const active = activeScene(project);
   const snapshot = active.workspace.snapshot;
   const comparison = compareScenarios(project);
-  const edit = project.active==="B" && snapshot.deployment && ["idle","failed"].includes(snapshot.deployment.status);
+  const multi = (snapshot.deployment?.gpuPlacement?.shards.length??0)>1;
+  const edit = !multi && project.active==="B" && snapshot.deployment && ["idle","failed"].includes(snapshot.deployment.status);
   const reset = () => { setNotice("");setPreview(undefined); };
   const stale = preview?.revision!==snapshot.revision;
   function proposed() {
@@ -50,6 +52,10 @@ export function ComparisonPanel({project}: {project:Experiment}) {
         <tr><th>模型文件</th><td>{bytes(comparison.a.storedFileBytes)}</td><td>{bytes(comparison.b.storedFileBytes)}</td></tr>
         <tr><th>终态诊断</th><td>{word(comparison.a.terminal?.type)}<br/><small>{comparison.a.terminal?.rule}</small></td><td>{word(comparison.b.terminal?.type)}<br/><small>{comparison.b.terminal?.rule}</small></td></tr>
       </tbody></table>
+      <CardLedger title="A · 历史逐卡账单" rows={comparison.a.gpuShards}/>
+      <CardLedger title="B · 历史逐卡账单" rows={comparison.b.gpuShards}/>
+      <CardLedgerDiff before={comparison.a.gpuShards} after={comparison.b.gpuShards} beforeLabel="A" afterLabel="B"/>
+      {multi&&<p>多卡请在拓扑中调整指定设备；这里不提供单池扩容。</p>}
       {comparison.inputChanges.length>1&&<small>多项输入同时变化；此比较不能归因于单个字段。</small>}
       <small>首个不同事件：{comparison.difference?[comparison.difference.step,word(comparison.difference.a),word(comparison.difference.b)].join(" / "):"未发现"}。无观测证据的结果显示 Unknown。</small>
       {edit&&<div className="fields divider">

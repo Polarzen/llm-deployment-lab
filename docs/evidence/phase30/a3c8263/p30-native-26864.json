@@ -1,0 +1,812 @@
+{
+  "sha": "a3c82635f8776229869d6d10e5401aeb8a167236",
+  "first": 26864,
+  "nativeDialogs": true,
+  "osImeTested": true,
+  "checks": [
+    "P30-29 invalid request rejected, exact field focused by keyboard",
+    "R01 saved; cancelled file absent; original unchanged",
+    "second process idle, not auto-verified, independently verified, cancel and reload",
+    "prior v9 / base v8, old scheduling and two route records coexist"
+  ],
+  "second": 50372,
+  "ime": [
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Backspace",
+      "composing": false,
+      "data": null,
+      "inputType": null,
+      "value": "多实例对照",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "key": null,
+      "composing": false,
+      "data": null,
+      "inputType": "deleteContentBackward",
+      "value": "多实例对",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Backspace",
+      "composing": false,
+      "data": null,
+      "inputType": null,
+      "value": "多实例对",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "key": null,
+      "composing": false,
+      "data": null,
+      "inputType": "deleteContentBackward",
+      "value": "多实例",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Backspace",
+      "composing": false,
+      "data": null,
+      "inputType": null,
+      "value": "多实例",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "key": null,
+      "composing": false,
+      "data": null,
+      "inputType": "deleteContentBackward",
+      "value": "多实",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Backspace",
+      "composing": false,
+      "data": null,
+      "inputType": null,
+      "value": "多实",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "key": null,
+      "composing": false,
+      "data": null,
+      "inputType": "deleteContentBackward",
+      "value": "多",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Backspace",
+      "composing": false,
+      "data": null,
+      "inputType": null,
+      "value": "多",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "key": null,
+      "composing": false,
+      "data": null,
+      "inputType": "deleteContentBackward",
+      "value": "",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Backspace",
+      "composing": false,
+      "data": null,
+      "inputType": null,
+      "value": "",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Backspace",
+      "composing": false,
+      "data": null,
+      "inputType": null,
+      "value": "",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Backspace",
+      "composing": false,
+      "data": null,
+      "inputType": null,
+      "value": "",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Backspace",
+      "composing": false,
+      "data": null,
+      "inputType": null,
+      "value": "",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Backspace",
+      "composing": false,
+      "data": null,
+      "inputType": null,
+      "value": "",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Backspace",
+      "composing": false,
+      "data": null,
+      "inputType": null,
+      "value": "",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Backspace",
+      "composing": false,
+      "data": null,
+      "inputType": null,
+      "value": "",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Backspace",
+      "composing": false,
+      "data": null,
+      "inputType": null,
+      "value": "",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Backspace",
+      "composing": false,
+      "data": null,
+      "inputType": null,
+      "value": "",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "composing": false,
+      "data": null,
+      "inputType": null,
+      "value": "",
+      "focused": true
+    },
+    {
+      "type": "compositionstart",
+      "trusted": true,
+      "key": null,
+      "composing": null,
+      "data": "",
+      "inputType": null,
+      "value": "",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "key": null,
+      "composing": null,
+      "data": "c",
+      "inputType": null,
+      "value": "",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "key": null,
+      "composing": true,
+      "data": "c",
+      "inputType": "insertCompositionText",
+      "value": "c",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "composing": true,
+      "data": null,
+      "inputType": null,
+      "value": "c",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "key": null,
+      "composing": null,
+      "data": "ce",
+      "inputType": null,
+      "value": "c",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "key": null,
+      "composing": true,
+      "data": "ce",
+      "inputType": "insertCompositionText",
+      "value": "ce",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "composing": true,
+      "data": null,
+      "inputType": null,
+      "value": "ce",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "key": null,
+      "composing": null,
+      "data": "ce's",
+      "inputType": null,
+      "value": "ce",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "key": null,
+      "composing": true,
+      "data": "ce's",
+      "inputType": "insertCompositionText",
+      "value": "ce's",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "composing": true,
+      "data": null,
+      "inputType": null,
+      "value": "ce's",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "key": null,
+      "composing": null,
+      "data": "ce'sh",
+      "inputType": null,
+      "value": "ce's",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "key": null,
+      "composing": true,
+      "data": "ce'sh",
+      "inputType": "insertCompositionText",
+      "value": "ce'sh",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "composing": true,
+      "data": null,
+      "inputType": null,
+      "value": "ce'sh",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "key": null,
+      "composing": null,
+      "data": "ce'shi",
+      "inputType": null,
+      "value": "ce'sh",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "key": null,
+      "composing": true,
+      "data": "ce'shi",
+      "inputType": "insertCompositionText",
+      "value": "ce'shi",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "composing": true,
+      "data": null,
+      "inputType": null,
+      "value": "ce'shi",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "key": null,
+      "composing": null,
+      "data": "测试",
+      "inputType": null,
+      "value": "ce'shi",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "key": null,
+      "composing": true,
+      "data": "测试",
+      "inputType": "insertCompositionText",
+      "value": "测试",
+      "focused": true
+    },
+    {
+      "type": "compositionend",
+      "trusted": false,
+      "key": null,
+      "composing": null,
+      "data": "测试",
+      "inputType": null,
+      "value": "测试",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Tab",
+      "composing": false,
+      "data": null,
+      "inputType": null,
+      "value": "测试",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Backspace",
+      "composing": false,
+      "data": null,
+      "inputType": null,
+      "value": "测试",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "key": null,
+      "composing": false,
+      "data": null,
+      "inputType": "deleteContentBackward",
+      "value": "测",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Backspace",
+      "composing": false,
+      "data": null,
+      "inputType": null,
+      "value": "测",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "key": null,
+      "composing": false,
+      "data": null,
+      "inputType": "deleteContentBackward",
+      "value": "",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "composing": false,
+      "data": null,
+      "inputType": null,
+      "value": "",
+      "focused": true
+    },
+    {
+      "type": "compositionstart",
+      "trusted": true,
+      "key": null,
+      "composing": null,
+      "data": "",
+      "inputType": null,
+      "value": "",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "key": null,
+      "composing": null,
+      "data": "s",
+      "inputType": null,
+      "value": "",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "key": null,
+      "composing": true,
+      "data": "s",
+      "inputType": "insertCompositionText",
+      "value": "s",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "composing": true,
+      "data": null,
+      "inputType": null,
+      "value": "s",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "key": null,
+      "composing": null,
+      "data": "sh",
+      "inputType": null,
+      "value": "s",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "key": null,
+      "composing": true,
+      "data": "sh",
+      "inputType": "insertCompositionText",
+      "value": "sh",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "composing": true,
+      "data": null,
+      "inputType": null,
+      "value": "sh",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "key": null,
+      "composing": null,
+      "data": "shi",
+      "inputType": null,
+      "value": "sh",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "key": null,
+      "composing": true,
+      "data": "shi",
+      "inputType": "insertCompositionText",
+      "value": "shi",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "composing": true,
+      "data": null,
+      "inputType": null,
+      "value": "shi",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "key": null,
+      "composing": null,
+      "data": "shi'y",
+      "inputType": null,
+      "value": "shi",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "key": null,
+      "composing": true,
+      "data": "shi'y",
+      "inputType": "insertCompositionText",
+      "value": "shi'y",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "composing": true,
+      "data": null,
+      "inputType": null,
+      "value": "shi'y",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "key": null,
+      "composing": null,
+      "data": "shi'ya",
+      "inputType": null,
+      "value": "shi'y",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "key": null,
+      "composing": true,
+      "data": "shi'ya",
+      "inputType": "insertCompositionText",
+      "value": "shi'ya",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "composing": true,
+      "data": null,
+      "inputType": null,
+      "value": "shi'ya",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "key": null,
+      "composing": null,
+      "data": "shi'yan",
+      "inputType": null,
+      "value": "shi'ya",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "key": null,
+      "composing": true,
+      "data": "shi'yan",
+      "inputType": "insertCompositionText",
+      "value": "shi'yan",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "composing": true,
+      "data": null,
+      "inputType": null,
+      "value": "shi'yan",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "key": null,
+      "composing": null,
+      "data": "实验",
+      "inputType": null,
+      "value": "shi'yan",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "key": null,
+      "composing": true,
+      "data": "实验",
+      "inputType": "insertCompositionText",
+      "value": "实验",
+      "focused": true
+    },
+    {
+      "type": "compositionend",
+      "trusted": false,
+      "key": null,
+      "composing": null,
+      "data": "实验",
+      "inputType": null,
+      "value": "实验",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Tab",
+      "composing": false,
+      "data": null,
+      "inputType": null,
+      "value": "实验",
+      "focused": true
+    }
+  ],
+  "imeCompositionEnterObserved": false,
+  "imeNoAccidentalAction": true,
+  "keyboard": [
+    {
+      "label": "复制实例",
+      "tabs": 22,
+      "reverse": false,
+      "press": "Space",
+      "focusVisible": true
+    },
+    {
+      "label": "引擎选择",
+      "tabs": 3,
+      "reverse": false,
+      "press": null,
+      "focusVisible": true
+    },
+    {
+      "label": "GPU选择",
+      "tabs": 6,
+      "reverse": false,
+      "press": null,
+      "focusVisible": true
+    },
+    {
+      "label": "请求目标",
+      "tabs": 17,
+      "reverse": false,
+      "press": null,
+      "focusVisible": true
+    },
+    {
+      "label": "添加请求",
+      "tabs": 37,
+      "reverse": false,
+      "press": "Space",
+      "focusVisible": true
+    },
+    {
+      "label": "删除请求",
+      "tabs": 1,
+      "reverse": true,
+      "press": "Enter",
+      "focusVisible": true
+    },
+    {
+      "label": "添加离线",
+      "tabs": 2,
+      "reverse": false,
+      "press": "Space",
+      "focusVisible": true
+    },
+    {
+      "label": "删除离线",
+      "tabs": 1,
+      "reverse": true,
+      "press": "Enter",
+      "focusVisible": true
+    },
+    {
+      "label": "错误请求比较",
+      "tabs": 1,
+      "reverse": false,
+      "press": "Enter",
+      "focusVisible": true
+    },
+    {
+      "label": "执行比较",
+      "tabs": 30,
+      "reverse": false,
+      "press": "Enter",
+      "focusVisible": true
+    },
+    {
+      "label": "播放",
+      "tabs": 9,
+      "reverse": false,
+      "press": "Space",
+      "focusVisible": true
+    },
+    {
+      "label": "收录",
+      "tabs": 45,
+      "reverse": false,
+      "press": "Space",
+      "focusVisible": true
+    },
+    {
+      "label": "预览载入",
+      "tabs": 76,
+      "reverse": false,
+      "press": "Enter",
+      "focusVisible": true
+    },
+    {
+      "label": "再次预览",
+      "tabs": 0,
+      "reverse": false,
+      "press": "Enter",
+      "focusVisible": true
+    },
+    {
+      "label": "确认载入",
+      "tabs": 0,
+      "reverse": false,
+      "press": "Enter",
+      "focusVisible": true
+    },
+    {
+      "label": "人工输入后主动收录",
+      "tabs": 0,
+      "reverse": false,
+      "press": "Enter",
+      "focusVisible": true
+    }
+  ],
+  "pass": true
+}

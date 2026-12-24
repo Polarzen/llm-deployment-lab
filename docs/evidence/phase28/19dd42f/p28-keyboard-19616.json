@@ -1,0 +1,106 @@
+{
+  "sha": "3463ec9f8b021d115d5ed63c0abfbe465b9724fb",
+  "pid": 19616,
+  "engineeringPaths": [
+    {
+      "label": "打开",
+      "method": "keyboard",
+      "activationCount": 2,
+      "focus": [
+        "跳到拓扑\n跳到当前分区\n跳到 Shell\n跳到事件\nLLM Deployment",
+        "跳到拓扑",
+        "跳到当前分区",
+        "跳到 Shell",
+        "跳到事件",
+        "项目名称",
+        "工程",
+        "工程",
+        "新建",
+        "参考实验",
+        "打开"
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "name": "请求调度",
+      "reverse": false,
+      "tabs": 93,
+      "press": "Enter",
+      "visible": true
+    },
+    {
+      "name": "四请求",
+      "reverse": false,
+      "tabs": 9,
+      "press": "Space",
+      "visible": true
+    },
+    {
+      "name": "修改实验前缀",
+      "reverse": true,
+      "tabs": 2,
+      "press": null,
+      "visible": true
+    },
+    {
+      "name": "比较调度",
+      "reverse": false,
+      "tabs": 28,
+      "press": "Enter",
+      "visible": true
+    },
+    {
+      "name": "选择 B",
+      "reverse": false,
+      "tabs": 33,
+      "press": "Space",
+      "visible": true
+    },
+    {
+      "name": "选择 g1",
+      "reverse": true,
+      "tabs": 29,
+      "press": "Space",
+      "visible": true
+    },
+    {
+      "name": "显存阻塞",
+      "reverse": false,
+      "tabs": 9,
+      "press": "Space",
+      "visible": true
+    },
+    {
+      "name": "账单",
+      "reverse": false,
+      "tabs": 3,
+      "press": null,
+      "visible": true
+    },
+    {
+      "name": "定位 g1",
+      "reverse": false,
+      "tabs": 2,
+      "press": "Space",
+      "visible": true
+    },
+    {
+      "name": "返回来源",
+      "reverse": false,
+      "tabs": 1,
+      "press": "Enter",
+      "visible": true
+    },
+    {
+      "name": "保存实验",
+      "reverse": true,
+      "tabs": 17,
+      "press": "Space",
+      "visible": true
+    }
+  ],
+  "ime": [],
+  "osImeTested": false,
+  "stop": "Test foreground mismatch. Same PID: False. Sent keys: 0"
+}

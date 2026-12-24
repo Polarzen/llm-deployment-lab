@@ -43,6 +43,13 @@ jobs:
       - run: npm run example:phase21
       - run: npm run example:phase22
       - run: npm run example:phase24
+      - run: npm run example:phase26
+      - run: npm run example:phase27
+      - run: npm run example:phase28
+      - run: npm run example:phase29
+      - run: npm run example:phase30
+      - run: npm run example:phase31
+      - run: npm run example:phase32
 
       - name: Install checksum-verified desktop runtime
         if: runner.os == 'Windows'
@@ -209,7 +216,7 @@ jobs:
 
   windows-scheduling:
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 16
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -230,6 +237,76 @@ jobs:
       - name: Verify native save and reopen in the production scheduling entry point
         if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
         run: npm run desktop:smoke:scheduling-production
+      - name: Verify native experiment reproduction after independent restart
+        if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
+        run: npm run desktop:smoke:reproduction-production
+      - name: Verify saved experiments at four Windows window and zoom settings
+        if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
+        run: npm run desktop:smoke:reproduction
+      - name: Verify ordered GPU sharding in the Windows production entry point
+        timeout-minutes: 6
+        if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
+        run: npm run desktop:smoke:gpu-sharding-production
+      - name: Verify four-card window and keyboard matrix on Windows
+        timeout-minutes: 2
+        if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
+        run: npm run desktop:smoke:gpu-sharding-layout
+      - name: Verify joint admission and sharded scheduling window
+        if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
+        run: npm run desktop:smoke:multi-gpu-scheduling
+      - name: Check rejected scheduling sources in an inactive Electron window
+        if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
+        env:
+          P28_SHA: ${{ github.sha }}
+        run: npm run desktop:smoke:admission
+      - name: Save v9 and reopen it in an independent production process
+        if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
+        run: npm run desktop:smoke:multi-gpu-scheduling-restart
+      - name: Verify multi-GPU grid, report and workbench in Electron
+        if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
+        env:
+          P29_SHA: ${{ github.sha }}
+        run: npm run desktop:smoke:multi-gpu-sweep
+      - name: Verify Phase 29 native file handoff and fresh-process report replay
+        if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
+        env:
+          P29_SHA: ${{ github.sha }}
+        run: npm run desktop:smoke:multi-gpu-sweep-production
+      - name: Verify Phase 29 production keyboard path
+        if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
+        env:
+          P29_SHA: ${{ github.sha }}
+        run: npm run desktop:smoke:multi-gpu-sweep-keyboard
+      - name: Verify Phase 30 routing workbench and window matrix
+        if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
+        env:
+          P30_SHA: ${{ github.sha }}
+        run: npm run desktop:smoke:routing
+      - name: Verify Phase 30 native save and independent reopen
+        if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
+        env:
+          P30_SHA: ${{ github.sha }}
+        run: npm run desktop:smoke:routing-production
+      - name: Verify Phase 31 cluster workbench and window matrix
+        if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
+        env:
+          P31_SHA: ${{ github.sha }}
+        run: npm run desktop:smoke:cluster
+      - name: Verify Phase 31 native save and independent reopen
+        if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
+        env:
+          P31_SHA: ${{ github.sha }}
+        run: npm run desktop:smoke:cluster-production
+      - name: Verify Phase 32 pipeline workbench and window matrix
+        if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
+        env:
+          P32_SHA: ${{ github.sha }}
+        run: npm run desktop:smoke:pipeline
+      - name: Verify Phase 32 native save and independent reopen
+        if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
+        env:
+          P32_SHA: ${{ github.sha }}
+        run: npm run desktop:smoke:pipeline-production
       - name: Preserve scheduling desktop evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -238,6 +315,26 @@ jobs:
           path: |
             dist/desktop-smoke/phase19-*.json
             dist/desktop-smoke/p19-*.png
+            dist/desktop-smoke/p28-*
+            dist/desktop-smoke/p29-*
+            dist/phase29/
+            dist/desktop-smoke/p30-*
+            dist/phase30/
+            dist/desktop-smoke/p31-*
+            dist/phase31/
+            dist/desktop-smoke/p32-*
+            dist/phase32/
+            docs/PHASE_32_TEST_REPORT.md
+            docs/PHASE_31_TEST_REPORT.md
+            docs/PHASE_30_TEST_REPORT.md
+            dist/phase28/
+            dist/p28-admission/results.json
+            docs/PHASE_28_TEST_REPORT.md
+            dist/desktop-smoke/phase27-*.json
+            dist/desktop-smoke/p27-*.png
+            dist/desktop-smoke/phase26-*.json
+            dist/desktop-smoke/p26-*.png
+            docs/PHASE_26_TEST_REPORT.md
             dist/desktop-smoke/phase22-*.json
             dist/desktop-smoke/p22-*.png
             docs/PHASE_22_EXPERIMENTS.md

@@ -1,0 +1,1252 @@
+{
+  "schemaVersion": 9,
+  "baseSchemaVersion": 8,
+  "scheduling": {
+    "version": 2,
+    "records": [
+      {
+        "kind": "sharded",
+        "record": {
+          "id": "q9",
+          "name": "长轴",
+          "createdAt": "2026-12-21T00:00:00.000Z",
+          "scene": "A",
+          "rules": {
+            "placement": "layer-shard-v1",
+            "admission": "sharded-admission-v1",
+            "framework": "sglang-token-v1",
+            "weights": "moe-full-resident-v1",
+            "cache": "mla-latent-rope-fp16-v1",
+            "faults": "offline-faults/1",
+            "prefix": "shared-prefix-v1",
+            "scheduling": "prefill-budget-v1",
+            "coverage": "kv-coverage-v1"
+          },
+          "source": {
+            "settings": {
+              "engineDeviceId": "engine",
+              "modelDeviceId": "model",
+              "engine": "sglang",
+              "model": "lab:moe-mla-4b",
+              "context": 16384,
+              "parallel": 1,
+              "sharedPrefixTokens": 0,
+              "gpuLayers": 32,
+              "precision": "fp16"
+            },
+            "model": {
+              "id": "lab:moe-mla-4b",
+              "parameters": 4000000000,
+              "layers": 32,
+              "hidden": 4096,
+              "heads": 32,
+              "maxContext": 32768,
+              "moe": {
+                "expertLayers": 32,
+                "routedExperts": 8,
+                "activeExperts": 2,
+                "parametersPerExpert": 12500000
+              },
+              "architecture": "mla",
+              "kvLatentDim": 512,
+              "ropeKeyDim": 64
+            },
+            "modelRevision": "workspace-models-v1",
+            "fileProof": {
+              "rule": "phase2-resource-v1",
+              "bytes": null
+            },
+            "sharding": {
+              "rule": "layer-shard-v1",
+              "pools": [
+                {
+                  "deviceId": "gpu",
+                  "layers": 8,
+                  "name": "gpu",
+                  "capacityBytes": 4294967296,
+                  "reservedBytes": 0,
+                  "otherBytes": 0
+                },
+                {
+                  "deviceId": "g1",
+                  "layers": 8,
+                  "name": "同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡",
+                  "capacityBytes": 4294967296,
+                  "reservedBytes": 0,
+                  "otherBytes": 0
+                },
+                {
+                  "deviceId": "g2",
+                  "layers": 8,
+                  "name": "同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡",
+                  "capacityBytes": 4294967296,
+                  "reservedBytes": 0,
+                  "otherBytes": 0
+                },
+                {
+                  "deviceId": "g3",
+                  "layers": 8,
+                  "name": "同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡",
+                  "capacityBytes": 4294967296,
+                  "reservedBytes": 0,
+                  "otherBytes": 0
+                }
+              ]
+            },
+            "gpu": {
+              "id": "gpu",
+              "capacity": 4294967296,
+              "reserved": 0,
+              "other": 0
+            },
+            "ram": {
+              "id": "ram",
+              "capacity": 17179869184,
+              "reserved": 0,
+              "other": 0
+            },
+            "storage": null,
+            "kvLayout": null,
+            "faults": []
+          },
+          "input": {
+            "view": "prefill",
+            "rows": [
+              {
+                "id": "R0",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              },
+              {
+                "id": "R1",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              },
+              {
+                "id": "R2",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              },
+              {
+                "id": "R3",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              },
+              {
+                "id": "R4",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              },
+              {
+                "id": "R5",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              },
+              {
+                "id": "R6",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              },
+              {
+                "id": "R7",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              },
+              {
+                "id": "R8",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              },
+              {
+                "id": "R9",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              },
+              {
+                "id": "R10",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              },
+              {
+                "id": "R11",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              },
+              {
+                "id": "R12",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              },
+              {
+                "id": "R13",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              },
+              {
+                "id": "R14",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              },
+              {
+                "id": "R15",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              },
+              {
+                "id": "R16",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              },
+              {
+                "id": "R17",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              },
+              {
+                "id": "R18",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              },
+              {
+                "id": "R19",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              },
+              {
+                "id": "R20",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              },
+              {
+                "id": "R21",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              },
+              {
+                "id": "R22",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              },
+              {
+                "id": "R23",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              },
+              {
+                "id": "R24",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              },
+              {
+                "id": "R25",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              },
+              {
+                "id": "R26",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              },
+              {
+                "id": "R27",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              },
+              {
+                "id": "R28",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              },
+              {
+                "id": "R29",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              },
+              {
+                "id": "R30",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              },
+              {
+                "id": "R31",
+                "arrivalStep": 4096,
+                "inputTokens": 8191,
+                "outputTokens": 512
+              }
+            ],
+            "prefix": 0,
+            "budget": 1
+          },
+          "checkpoint": {
+            "deviceId": "g3",
+            "side": "right",
+            "requestId": "R31",
+            "step": 282049,
+            "phase": "start"
+          },
+          "expected": {
+            "origin": {
+              "engine": "sglang",
+              "rule": "sglang-token-v1",
+              "model": "lab:moe-mla-4b",
+              "context": 16384,
+              "parallel": 1,
+              "prefix": 0,
+              "scope": "memory-only",
+              "weights": 8000000000,
+              "bytesPerSlot": 36864,
+              "granularity": 1,
+              "budget": 17179869184
+            },
+            "shards": {
+              "left": null,
+              "right": {
+                "blocked": 0,
+                "first": null,
+                "cards": [
+                  {
+                    "deviceId": "gpu",
+                    "blocked": 0,
+                    "perSlot": 9216,
+                    "budget": 4294967296,
+                    "maxSlots": 249019,
+                    "peak": {
+                      "step": 4096,
+                      "deviceId": "gpu",
+                      "weights": 2000000000,
+                      "cache": 80206848,
+                      "required": 2080206848,
+                      "remaining": 2214760448
+                    }
+                  },
+                  {
+                    "deviceId": "g1",
+                    "blocked": 0,
+                    "perSlot": 9216,
+                    "budget": 4294967296,
+                    "maxSlots": 249019,
+                    "peak": {
+                      "step": 4096,
+                      "deviceId": "g1",
+                      "weights": 2000000000,
+                      "cache": 80206848,
+                      "required": 2080206848,
+                      "remaining": 2214760448
+                    }
+                  },
+                  {
+                    "deviceId": "g2",
+                    "blocked": 0,
+                    "perSlot": 9216,
+                    "budget": 4294967296,
+                    "maxSlots": 249019,
+                    "peak": {
+                      "step": 4096,
+                      "deviceId": "g2",
+                      "weights": 2000000000,
+                      "cache": 80206848,
+                      "required": 2080206848,
+                      "remaining": 2214760448
+                    }
+                  },
+                  {
+                    "deviceId": "g3",
+                    "blocked": 0,
+                    "perSlot": 9216,
+                    "budget": 4294967296,
+                    "maxSlots": 249019,
+                    "peak": {
+                      "step": 4096,
+                      "deviceId": "g3",
+                      "weights": 2000000000,
+                      "cache": 80206848,
+                      "required": 2080206848,
+                      "remaining": 2214760448
+                    }
+                  }
+                ],
+                "rejected": [],
+                "observation": {
+                  "actual": [
+                    {
+                      "deviceId": "gpu",
+                      "weights": 2000000000,
+                      "cache": 80206848,
+                      "required": 2080206848,
+                      "remaining": 2214760448,
+                      "written": 75488256,
+                      "gaps": 0,
+                      "untouched": 4718592
+                    },
+                    {
+                      "deviceId": "g1",
+                      "weights": 2000000000,
+                      "cache": 80206848,
+                      "required": 2080206848,
+                      "remaining": 2214760448,
+                      "written": 75488256,
+                      "gaps": 0,
+                      "untouched": 4718592
+                    },
+                    {
+                      "deviceId": "g2",
+                      "weights": 2000000000,
+                      "cache": 80206848,
+                      "required": 2080206848,
+                      "remaining": 2214760448,
+                      "written": 75488256,
+                      "gaps": 0,
+                      "untouched": 4718592
+                    },
+                    {
+                      "deviceId": "g3",
+                      "weights": 2000000000,
+                      "cache": 80206848,
+                      "required": 2080206848,
+                      "remaining": 2214760448,
+                      "written": 75488256,
+                      "gaps": 0,
+                      "untouched": 4718592
+                    }
+                  ],
+                  "trial": null
+                }
+              }
+            },
+            "left": {
+              "unavailable": {
+                "rows": [
+                  {
+                    "id": "R0",
+                    "needed": 8191
+                  },
+                  {
+                    "id": "R1",
+                    "needed": 8191
+                  },
+                  {
+                    "id": "R2",
+                    "needed": 8191
+                  },
+                  {
+                    "id": "R3",
+                    "needed": 8191
+                  },
+                  {
+                    "id": "R4",
+                    "needed": 8191
+                  },
+                  {
+                    "id": "R5",
+                    "needed": 8191
+                  },
+                  {
+                    "id": "R6",
+                    "needed": 8191
+                  },
+                  {
+                    "id": "R7",
+                    "needed": 8191
+                  },
+                  {
+                    "id": "R8",
+                    "needed": 8191
+                  },
+                  {
+                    "id": "R9",
+                    "needed": 8191
+                  },
+                  {
+                    "id": "R10",
+                    "needed": 8191
+                  },
+                  {
+                    "id": "R11",
+                    "needed": 8191
+                  },
+                  {
+                    "id": "R12",
+                    "needed": 8191
+                  },
+                  {
+                    "id": "R13",
+                    "needed": 8191
+                  },
+                  {
+                    "id": "R14",
+                    "needed": 8191
+                  },
+                  {
+                    "id": "R15",
+                    "needed": 8191
+                  },
+                  {
+                    "id": "R16",
+                    "needed": 8191
+                  },
+                  {
+                    "id": "R17",
+                    "needed": 8191
+                  },
+                  {
+                    "id": "R18",
+                    "needed": 8191
+                  },
+                  {
+                    "id": "R19",
+                    "needed": 8191
+                  },
+                  {
+                    "id": "R20",
+                    "needed": 8191
+                  },
+                  {
+                    "id": "R21",
+                    "needed": 8191
+                  },
+                  {
+                    "id": "R22",
+                    "needed": 8191
+                  },
+                  {
+                    "id": "R23",
+                    "needed": 8191
+                  },
+                  {
+                    "id": "R24",
+                    "needed": 8191
+                  },
+                  {
+                    "id": "R25",
+                    "needed": 8191
+                  },
+                  {
+                    "id": "R26",
+                    "needed": 8191
+                  },
+                  {
+                    "id": "R27",
+                    "needed": 8191
+                  },
+                  {
+                    "id": "R28",
+                    "needed": 8191
+                  },
+                  {
+                    "id": "R29",
+                    "needed": 8191
+                  },
+                  {
+                    "id": "R30",
+                    "needed": 8191
+                  },
+                  {
+                    "id": "R31",
+                    "needed": 8191
+                  }
+                ],
+                "minimum": 8191
+              }
+            },
+            "right": {
+              "summary": {
+                "completed": 32,
+                "rejected": 0,
+                "input": 262112,
+                "decode": 16352,
+                "output": 16384,
+                "unused": 4096,
+                "totalQueue": 4316192,
+                "firstTotal": 4578304,
+                "maxFirst": 277953,
+                "last": 282560,
+                "peak": {
+                  "step": 4096,
+                  "bill": {
+                    "logical": 8703,
+                    "independent": 8703,
+                    "shared": 0,
+                    "private": 8703,
+                    "slots": 8703,
+                    "padding": 0,
+                    "saved": 0,
+                    "weights": 8000000000,
+                    "cache": 320827392,
+                    "required": 8320827392,
+                    "remaining": 2214760448
+                  }
+                }
+              },
+              "requests": [
+                {
+                  "id": "R0",
+                  "kind": "completed",
+                  "start": 4096,
+                  "first": 12287,
+                  "end": 12798,
+                  "queue": 0,
+                  "prefill": 8191,
+                  "firstWait": 8191
+                },
+                {
+                  "id": "R1",
+                  "kind": "completed",
+                  "start": 12798,
+                  "first": 20989,
+                  "end": 21500,
+                  "queue": 8702,
+                  "prefill": 8191,
+                  "firstWait": 16893
+                },
+                {
+                  "id": "R2",
+                  "kind": "completed",
+                  "start": 21500,
+                  "first": 29691,
+                  "end": 30202,
+                  "queue": 17404,
+                  "prefill": 8191,
+                  "firstWait": 25595
+                },
+                {
+                  "id": "R3",
+                  "kind": "completed",
+                  "start": 30202,
+                  "first": 38393,
+                  "end": 38904,
+                  "queue": 26106,
+                  "prefill": 8191,
+                  "firstWait": 34297
+                },
+                {
+                  "id": "R4",
+                  "kind": "completed",
+                  "start": 38904,
+                  "first": 47095,
+                  "end": 47606,
+                  "queue": 34808,
+                  "prefill": 8191,
+                  "firstWait": 42999
+                },
+                {
+                  "id": "R5",
+                  "kind": "completed",
+                  "start": 47606,
+                  "first": 55797,
+                  "end": 56308,
+                  "queue": 43510,
+                  "prefill": 8191,
+                  "firstWait": 51701
+                },
+                {
+                  "id": "R6",
+                  "kind": "completed",
+                  "start": 56308,
+                  "first": 64499,
+                  "end": 65010,
+                  "queue": 52212,
+                  "prefill": 8191,
+                  "firstWait": 60403
+                },
+                {
+                  "id": "R7",
+                  "kind": "completed",
+                  "start": 65010,
+                  "first": 73201,
+                  "end": 73712,
+                  "queue": 60914,
+                  "prefill": 8191,
+                  "firstWait": 69105
+                },
+                {
+                  "id": "R8",
+                  "kind": "completed",
+                  "start": 73712,
+                  "first": 81903,
+                  "end": 82414,
+                  "queue": 69616,
+                  "prefill": 8191,
+                  "firstWait": 77807
+                },
+                {
+                  "id": "R9",
+                  "kind": "completed",
+                  "start": 82414,
+                  "first": 90605,
+                  "end": 91116,
+                  "queue": 78318,
+                  "prefill": 8191,
+                  "firstWait": 86509
+                },
+                {
+                  "id": "R10",
+                  "kind": "completed",
+                  "start": 91116,
+                  "first": 99307,
+                  "end": 99818,
+                  "queue": 87020,
+                  "prefill": 8191,
+                  "firstWait": 95211
+                },
+                {
+                  "id": "R11",
+                  "kind": "completed",
+                  "start": 99818,
+                  "first": 108009,
+                  "end": 108520,
+                  "queue": 95722,
+                  "prefill": 8191,
+                  "firstWait": 103913
+                },
+                {
+                  "id": "R12",
+                  "kind": "completed",
+                  "start": 108520,
+                  "first": 116711,
+                  "end": 117222,
+                  "queue": 104424,
+                  "prefill": 8191,
+                  "firstWait": 112615
+                },
+                {
+                  "id": "R13",
+                  "kind": "completed",
+                  "start": 117222,
+                  "first": 125413,
+                  "end": 125924,
+                  "queue": 113126,
+                  "prefill": 8191,
+                  "firstWait": 121317
+                },
+                {
+                  "id": "R14",
+                  "kind": "completed",
+                  "start": 125924,
+                  "first": 134115,
+                  "end": 134626,
+                  "queue": 121828,
+                  "prefill": 8191,
+                  "firstWait": 130019
+                },
+                {
+                  "id": "R15",
+                  "kind": "completed",
+                  "start": 134626,
+                  "first": 142817,
+                  "end": 143328,
+                  "queue": 130530,
+                  "prefill": 8191,
+                  "firstWait": 138721
+                },
+                {
+                  "id": "R16",
+                  "kind": "completed",
+                  "start": 143328,
+                  "first": 151519,
+                  "end": 152030,
+                  "queue": 139232,
+                  "prefill": 8191,
+                  "firstWait": 147423
+                },
+                {
+                  "id": "R17",
+                  "kind": "completed",
+                  "start": 152030,
+                  "first": 160221,
+                  "end": 160732,
+                  "queue": 147934,
+                  "prefill": 8191,
+                  "firstWait": 156125
+                },
+                {
+                  "id": "R18",
+                  "kind": "completed",
+                  "start": 160732,
+                  "first": 168923,
+                  "end": 169434,
+                  "queue": 156636,
+                  "prefill": 8191,
+                  "firstWait": 164827
+                },
+                {
+                  "id": "R19",
+                  "kind": "completed",
+                  "start": 169434,
+                  "first": 177625,
+                  "end": 178136,
+                  "queue": 165338,
+                  "prefill": 8191,
+                  "firstWait": 173529
+                },
+                {
+                  "id": "R20",
+                  "kind": "completed",
+                  "start": 178136,
+                  "first": 186327,
+                  "end": 186838,
+                  "queue": 174040,
+                  "prefill": 8191,
+                  "firstWait": 182231
+                },
+                {
+                  "id": "R21",
+                  "kind": "completed",
+                  "start": 186838,
+                  "first": 195029,
+                  "end": 195540,
+                  "queue": 182742,
+                  "prefill": 8191,
+                  "firstWait": 190933
+                },
+                {
+                  "id": "R22",
+                  "kind": "completed",
+                  "start": 195540,
+                  "first": 203731,
+                  "end": 204242,
+                  "queue": 191444,
+                  "prefill": 8191,
+                  "firstWait": 199635
+                },
+                {
+                  "id": "R23",
+                  "kind": "completed",
+                  "start": 204242,
+                  "first": 212433,
+                  "end": 212944,
+                  "queue": 200146,
+                  "prefill": 8191,
+                  "firstWait": 208337
+                },
+                {
+                  "id": "R24",
+                  "kind": "completed",
+                  "start": 212944,
+                  "first": 221135,
+                  "end": 221646,
+                  "queue": 208848,
+                  "prefill": 8191,
+                  "firstWait": 217039
+                },
+                {
+                  "id": "R25",
+                  "kind": "completed",
+                  "start": 221646,
+                  "first": 229837,
+                  "end": 230348,
+                  "queue": 217550,
+                  "prefill": 8191,
+                  "firstWait": 225741
+                },
+                {
+                  "id": "R26",
+                  "kind": "completed",
+                  "start": 230348,
+                  "first": 238539,
+                  "end": 239050,
+                  "queue": 226252,
+                  "prefill": 8191,
+                  "firstWait": 234443
+                },
+                {
+                  "id": "R27",
+                  "kind": "completed",
+                  "start": 239050,
+                  "first": 247241,
+                  "end": 247752,
+                  "queue": 234954,
+                  "prefill": 8191,
+                  "firstWait": 243145
+                },
+                {
+                  "id": "R28",
+                  "kind": "completed",
+                  "start": 247752,
+                  "first": 255943,
+                  "end": 256454,
+                  "queue": 243656,
+                  "prefill": 8191,
+                  "firstWait": 251847
+                },
+                {
+                  "id": "R29",
+                  "kind": "completed",
+                  "start": 256454,
+                  "first": 264645,
+                  "end": 265156,
+                  "queue": 252358,
+                  "prefill": 8191,
+                  "firstWait": 260549
+                },
+                {
+                  "id": "R30",
+                  "kind": "completed",
+                  "start": 265156,
+                  "first": 273347,
+                  "end": 273858,
+                  "queue": 261060,
+                  "prefill": 8191,
+                  "firstWait": 269251
+                },
+                {
+                  "id": "R31",
+                  "kind": "completed",
+                  "start": 273858,
+                  "first": 282049,
+                  "end": 282560,
+                  "queue": 269762,
+                  "prefill": 8191,
+                  "firstWait": 277953
+                }
+              ],
+              "reuse": null
+            },
+            "checkpoint": {
+              "bill": {
+                "logical": 8703,
+                "independent": 8703,
+                "shared": 0,
+                "private": 8703,
+                "slots": 8703,
+                "padding": 0,
+                "saved": 0,
+                "weights": 8000000000,
+                "cache": 320827392,
+                "required": 8320827392,
+                "remaining": 2214760448
+              },
+              "observation": {
+                "reserved": 8703,
+                "written": 8191,
+                "touched": 8191,
+                "working": 8191,
+                "duplicate": 0,
+                "retained": 0,
+                "pageGaps": 0,
+                "untouched": 512,
+                "pages": 8191,
+                "bytes": {
+                  "reserved": 320827392,
+                  "written": 301953024,
+                  "touched": 301953024
+                },
+                "shared": {
+                  "written": 0,
+                  "touched": 0,
+                  "reserved": 0
+                }
+              },
+              "request": {
+                "id": "R31",
+                "input": 8191,
+                "output": 1,
+                "positions": 8191,
+                "reserved": 8703,
+                "sharedWritten": 0,
+                "privateWritten": 8191,
+                "privateReserved": 8703,
+                "privateTouched": 8191,
+                "pages": 8191
+              },
+              "written": 1,
+              "released": 0,
+              "cleared": 0,
+              "releasedWeights": 0
+            }
+          }
+        }
+      }
+    ]
+  },
+  "rules": {
+    "experiment": "offline-experiment/5",
+    "config": "offline-config/1",
+    "faults": "offline-faults/1",
+    "engines": {
+      "llama.cpp": "v1.1.1",
+      "ollama": "v0.40.22",
+      "vllm": "v0.35.0",
+      "sglang": "v1.0.0"
+    },
+    "resource": "phase3-resource-v1",
+    "historicalResource": "phase2-resource-v1",
+    "inference": {
+      "vllm": "vllm-block16-v1",
+      "sglang": "sglang-token-v1"
+    },
+    "architecture": {
+      "weights": "moe-full-resident-v1",
+      "cache": "mla-latent-rope-fp16-v1"
+    },
+    "sharedPrefix": "shared-prefix-v1",
+    "sharding": "layer-shard-v1"
+  },
+  "active": "A",
+  "a": {
+    "workspace": {
+      "schemaVersion": 1,
+      "projectId": "phase28",
+      "name": "Phase 28",
+      "createdAt": "2026-12-21T00:00:00.000Z",
+      "updatedAt": "2026-12-21T00:00:00.000Z",
+      "devices": [
+        {
+          "id": "host",
+          "kind": "host",
+          "name": "host",
+          "enabled": true
+        },
+        {
+          "id": "cpu",
+          "kind": "cpu",
+          "name": "cpu",
+          "enabled": true
+        },
+        {
+          "id": "gpu",
+          "kind": "gpu",
+          "capacityBytes": 4294967296,
+          "name": "gpu",
+          "enabled": true
+        },
+        {
+          "id": "ram",
+          "kind": "ram",
+          "capacityBytes": 17179869184,
+          "name": "ram",
+          "enabled": true
+        },
+        {
+          "id": "os",
+          "kind": "os",
+          "name": "os",
+          "enabled": true
+        },
+        {
+          "id": "engine",
+          "kind": "engine",
+          "name": "engine",
+          "enabled": true
+        },
+        {
+          "id": "model",
+          "kind": "model",
+          "name": "model",
+          "enabled": true
+        },
+        {
+          "id": "g1",
+          "kind": "gpu",
+          "enabled": true,
+          "name": "同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡",
+          "capacityBytes": 4294967296
+        },
+        {
+          "id": "g2",
+          "kind": "gpu",
+          "enabled": true,
+          "name": "同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡",
+          "capacityBytes": 4294967296
+        },
+        {
+          "id": "g3",
+          "kind": "gpu",
+          "enabled": true,
+          "name": "同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡",
+          "capacityBytes": 4294967296
+        }
+      ],
+      "connections": [
+        {
+          "id": "has-cpu",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "cpu"
+        },
+        {
+          "id": "has-gpu",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "gpu"
+        },
+        {
+          "id": "has-ram",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "ram"
+        },
+        {
+          "id": "has-os",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "os"
+        },
+        {
+          "id": "runs-on",
+          "kind": "RUNS_ON",
+          "from": "engine",
+          "to": "os"
+        },
+        {
+          "id": "loads",
+          "kind": "LOADS",
+          "from": "engine",
+          "to": "model"
+        },
+        {
+          "id": "has-g1",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "g1"
+        },
+        {
+          "id": "has-g2",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "g2"
+        },
+        {
+          "id": "has-g3",
+          "kind": "CONTAINS",
+          "from": "host",
+          "to": "g3"
+        }
+      ],
+      "environments": [
+        {
+          "deviceId": "os",
+          "platform": "windows",
+          "version": "11",
+          "hostname": "lab",
+          "variables": [],
+          "software": [
+            {
+              "id": "llama.cpp",
+              "status": "INSTALLED",
+              "support": "configuration-only"
+            },
+            {
+              "id": "sglang",
+              "status": "INSTALLED",
+              "support": "metadata-only"
+            }
+          ]
+        }
+      ],
+      "files": [],
+      "customModels": [],
+      "deployment": {
+        "engineDeviceId": "engine",
+        "modelDeviceId": "model",
+        "engine": "sglang",
+        "model": "lab:moe-mla-4b",
+        "context": 16384,
+        "parallel": 1,
+        "gpuLayers": 32,
+        "precision": "fp16",
+        "gpuPlacement": {
+          "rule": "layer-shard-v1",
+          "shards": [
+            {
+              "layers": 8,
+              "deviceId": "gpu"
+            },
+            {
+              "layers": 8,
+              "deviceId": "g1"
+            },
+            {
+              "layers": 8,
+              "deviceId": "g2"
+            },
+            {
+              "layers": 8,
+              "deviceId": "g3"
+            }
+          ]
+        }
+      },
+      "positions": []
+    },
+    "configOrigin": {
+      "rule": "offline-config/1",
+      "engineVersion": "v1.0.0",
+      "fields": [
+        {
+          "field": "engine",
+          "kind": "GUI",
+          "location": "engine",
+          "input": "sglang",
+          "normalized": "sglang"
+        },
+        {
+          "field": "model",
+          "kind": "GUI",
+          "location": "model",
+          "input": "lab:moe-mla-4b",
+          "normalized": "lab:moe-mla-4b"
+        },
+        {
+          "field": "context",
+          "kind": "GUI",
+          "location": "context",
+          "input": 16384,
+          "normalized": 16384
+        },
+        {
+          "field": "parallel",
+          "kind": "GUI",
+          "location": "parallel",
+          "input": 1,
+          "normalized": 1
+        },
+        {
+          "field": "gpuLayers",
+          "kind": "GUI",
+          "location": "gpuLayers",
+          "input": 32,
+          "normalized": 32
+        },
+        {
+          "field": "precision",
+          "kind": "GUI",
+          "location": "precision",
+          "input": "fp16",
+          "normalized": "fp16"
+        }
+      ]
+    },
+    "faults": []
+  }
+}

@@ -409,6 +409,7 @@ export function previewConfig(state: WorkspaceSnapshot, rawPath: string) {
     context: plan.context,
     parallel: plan.parallel,
     ...(plan.sharedPrefixTokens ? { sharedPrefixTokens: plan.sharedPrefixTokens } : {}),
+    ...(plan.gpuPlacement ? { gpuPlacement: plan.gpuPlacement } : {}),
     gpuLayers: plan.gpuLayers,
     precision: plan.precision,
   };

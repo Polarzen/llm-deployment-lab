@@ -1,0 +1,174 @@
+{
+  "sha": "b14b9b2c2a1df8c1b7119ea1b4a99f787d973b18",
+  "pid": 50540,
+  "nativeDialogs": false,
+  "osImeTested": false,
+  "forcedDeviceScale": null,
+  "requireRealScale": true,
+  "windows": [
+    {
+      "label": "R01-1380-1",
+      "targetBounds": [
+        1380,
+        900
+      ],
+      "bounds": [
+        1379,
+        899
+      ],
+      "zoom": 1,
+      "systemScale": 1.25,
+      "devicePixelRatio": 1.25,
+      "overflow": false,
+      "captureError": null
+    },
+    {
+      "label": "R01-1040-1",
+      "targetBounds": [
+        1040,
+        760
+      ],
+      "bounds": [
+        1039,
+        759
+      ],
+      "zoom": 1,
+      "systemScale": 1.25,
+      "devicePixelRatio": 1.25,
+      "overflow": false,
+      "captureError": null
+    },
+    {
+      "label": "R01-960-1",
+      "targetBounds": [
+        960,
+        680
+      ],
+      "bounds": [
+        962,
+        682
+      ],
+      "zoom": 1,
+      "systemScale": 1.25,
+      "devicePixelRatio": 1.25,
+      "overflow": false,
+      "captureError": null
+    },
+    {
+      "label": "R10-small",
+      "targetBounds": [
+        960,
+        680
+      ],
+      "bounds": [
+        962,
+        682
+      ],
+      "zoom": 1,
+      "systemScale": 1.25,
+      "devicePixelRatio": 1.25,
+      "overflow": false,
+      "captureError": null
+    }
+  ],
+  "cases": [
+    {
+      "case": "P30-29",
+      "invalidRequestRejected": true,
+      "exactFieldFocus": true,
+      "recovered": true
+    },
+    {
+      "case": "R01",
+      "waits": [
+        "0",
+        "0",
+        "0"
+      ]
+    },
+    {
+      "case": "P30-21",
+      "cardRoundTrip": true
+    },
+    {
+      "case": "R02",
+      "waits": [
+        "0",
+        "0",
+        "2"
+      ]
+    },
+    {
+      "case": "R06",
+      "alignedShortage": 479232
+    },
+    {
+      "case": "R03",
+      "waits": [
+        "2",
+        "2",
+        "2"
+      ]
+    },
+    {
+      "case": "R04",
+      "peak": 17179869184
+    },
+    {
+      "case": "R04-1B",
+      "waits": [
+        "2",
+        "2",
+        "2"
+      ]
+    },
+    {
+      "case": "R04-blocked",
+      "noPartial": true
+    },
+    {
+      "case": "P30-25",
+      "controlledWriteFailure": true,
+      "originalPreserved": true,
+      "dirtyPreserved": true,
+      "comparisonPreserved": true
+    },
+    {
+      "case": "R09",
+      "opened": true,
+      "version": 10,
+      "differences": 0
+    },
+    {
+      "case": "R05",
+      "waits": [
+        "2",
+        "2",
+        "2"
+      ],
+      "reloaded": true
+    },
+    {
+      "case": "R07",
+      "waits": [
+        "5",
+        "5",
+        "5"
+      ]
+    },
+    {
+      "case": "R08",
+      "failed": 1,
+      "rejected": 1
+    },
+    {
+      "case": "R10",
+      "requests": 32,
+      "instances": 4
+    },
+    {
+      "case": "P30-23",
+      "cancelNoPartial": true
+    }
+  ]
+}

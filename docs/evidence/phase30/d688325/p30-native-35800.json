@@ -1,0 +1,121 @@
+{
+  "sha": "d6883254bc3ea0e7e1cefe25845601c5b3f12618",
+  "first": 35800,
+  "nativeDialogs": true,
+  "osImeTested": false,
+  "checks": [
+    "P30-29 invalid request rejected, exact field focused by keyboard",
+    "R01 saved; cancelled file absent; original unchanged",
+    "second process idle, not auto-verified, independently verified, cancel and reload",
+    "prior v9 / base v8, old scheduling and two route records coexist"
+  ],
+  "second": 50628,
+  "keyboard": [
+    {
+      "label": "复制实例",
+      "tabs": 22,
+      "reverse": false,
+      "press": "Space",
+      "focusVisible": true
+    },
+    {
+      "label": "引擎选择",
+      "tabs": 3,
+      "reverse": false,
+      "press": null,
+      "focusVisible": true
+    },
+    {
+      "label": "GPU选择",
+      "tabs": 6,
+      "reverse": false,
+      "press": null,
+      "focusVisible": true
+    },
+    {
+      "label": "请求目标",
+      "tabs": 17,
+      "reverse": false,
+      "press": null,
+      "focusVisible": true
+    },
+    {
+      "label": "添加请求",
+      "tabs": 37,
+      "reverse": false,
+      "press": "Space",
+      "focusVisible": true
+    },
+    {
+      "label": "删除请求",
+      "tabs": 1,
+      "reverse": true,
+      "press": "Enter",
+      "focusVisible": true
+    },
+    {
+      "label": "添加离线",
+      "tabs": 2,
+      "reverse": false,
+      "press": "Space",
+      "focusVisible": true
+    },
+    {
+      "label": "删除离线",
+      "tabs": 1,
+      "reverse": true,
+      "press": "Enter",
+      "focusVisible": true
+    },
+    {
+      "label": "错误请求比较",
+      "tabs": 1,
+      "reverse": false,
+      "press": "Enter",
+      "focusVisible": true
+    },
+    {
+      "label": "执行比较",
+      "tabs": 30,
+      "reverse": false,
+      "press": "Enter",
+      "focusVisible": true
+    },
+    {
+      "label": "播放",
+      "tabs": 9,
+      "reverse": false,
+      "press": "Space",
+      "focusVisible": true
+    },
+    {
+      "label": "收录",
+      "tabs": 45,
+      "reverse": false,
+      "press": "Space",
+      "focusVisible": true
+    },
+    {
+      "label": "预览载入",
+      "tabs": 76,
+      "reverse": false,
+      "press": "Enter",
+      "focusVisible": true
+    },
+    {
+      "label": "再次预览",
+      "tabs": 0,
+      "reverse": false,
+      "press": "Enter",
+      "focusVisible": true
+    },
+    {
+      "label": "确认载入",
+      "tabs": 0,
+      "reverse": false,
+      "press": "Enter",
+      "focusVisible": true
+    }
+  ],
+  "pass": true
+}

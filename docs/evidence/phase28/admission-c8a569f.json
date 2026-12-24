@@ -1,0 +1,52 @@
+{
+  "sha": "c8a569f573b16b234b7c2e98abbbd9cb711b42ae",
+  "fixture": "initial workspace via dispatch",
+  "focused": false,
+  "results": [
+    {
+      "scenario": "partial",
+      "reason": "llama.cpp 已卸载到 GPU 的层数为 31/32。请在部署设置中应用全层 vLLM 或 SGLang 方案。",
+      "blocked": true,
+      "recovery": "定位部署设置",
+      "visible": true,
+      "deploymentVisible": true,
+      "workspaceUnchanged": true
+    },
+    {
+      "scenario": "residual",
+      "reason": "空闲引擎 engine 在 g1 仍有分配 residual。请从工程菜单打开无残留分配的工程，或加载参考实验。",
+      "blocked": true,
+      "recovery": "定位部署设置",
+      "visible": true,
+      "deploymentVisible": true,
+      "workspaceUnchanged": true
+    },
+    {
+      "scenario": "busy",
+      "reason": "请先停止部署，使其回到 idle。",
+      "blocked": true,
+      "recovery": "定位部署设置",
+      "visible": true,
+      "deploymentVisible": true,
+      "workspaceUnchanged": true
+    },
+    {
+      "scenario": "unsupported",
+      "reason": "当前框架 llama.cpp。请求调度仅支持已应用的 vLLM 或 SGLang 模拟。",
+      "blocked": true,
+      "recovery": "定位部署设置",
+      "visible": true,
+      "deploymentVisible": true,
+      "workspaceUnchanged": true
+    },
+    {
+      "scenario": "empty",
+      "reason": "实验需要已应用的部署。",
+      "blocked": true,
+      "recovery": "定位部署设置",
+      "visible": true,
+      "deploymentVisible": true,
+      "workspaceUnchanged": true
+    }
+  ]
+}

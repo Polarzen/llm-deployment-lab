@@ -11,6 +11,7 @@ main{height:100vh;display:grid;grid-template-rows:auto auto minmax(290px,1fr) 25
 
 .sweep-layout {padding:16px;max-width:100%;box-sizing:border-box;min-width:0;background:#142235;color:#e4edf7;}
 .sweep-layout[hidden]{display:none}
+.sweep-mode-container{min-height:0;min-width:0;max-width:100%;overflow:auto;overflow-wrap:anywhere}.sweep-mode-container[hidden]{display:none}.sweep-mode-container>.row{display:flex;gap:8px;flex-wrap:wrap;padding:8px 16px;background:#142235}.sweep-mode-container .schedule-scroll{overflow:auto;max-width:100%}.sweep-mode-container table{border-collapse:collapse}.sweep-mode-container td,.sweep-mode-container th{padding:4px 8px;border-bottom:1px solid #355571}.sweep-mode-container pre{max-width:100%;overflow:auto}
 .sweep-layout fieldset {min-width:0}
 .sweep-layout .row {display:flex; flex-wrap:wrap; gap:8px;align-items:center;}
 .sweep-layout label {display:flex;align-items:center;gap:6px;}
@@ -147,6 +148,14 @@ main:not(.sweep-mode):has(.request-scheduling[open]){grid-template-rows:auto aut
 .schedule-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
 .schedule-side{min-width:0;background:#141e2b;border:1px solid #40526a;border-radius:6px;padding:.65rem;overflow-wrap:anywhere}
 .schedule-scroll{overflow:auto;max-height:22rem;margin-block:.45rem}
+.scheduling-ledger{font-variant-numeric:tabular-nums}
+.scheduling-ledger table :is(td,th){padding:.35rem .65rem;text-align:right;border-bottom:1px solid #33465a}
+.scheduling-ledger tr>th:first-child{position:sticky;left:0;z-index:1;text-align:left;background:#141e2b}
+.scheduling-ledger tr[aria-current=true]>:is(td,th){background:#1b3946}
+.scheduling-ledger caption{text-align:left;color:#9ddce3;padding:.5rem 0}
+.scheduling-ledger+.scheduling-ledger{margin-top:.6rem}
+[data-testid=scheduling-cards] button{margin:.2rem}
+[data-testid=scheduling-cards] article{padding:.5rem 0;border-top:1px solid #40526a}
 .schedule-scroll table{border-collapse:collapse;width:100%}
 .schedule-scroll th,.schedule-scroll td{padding:.25rem;text-align:left;white-space:nowrap}
 .schedule-track{position:relative;display:block;width:5rem;height:.6rem;background-color:#28374a;border-radius:2px;overflow:hidden}
@@ -249,3 +258,23 @@ main:not(.sweep-mode):has(.request-scheduling[open]){grid-template-rows:auto aut
 
 .workbench-group{margin:7px 0 0;font-size:1rem;border-top:1px solid #355571;padding-top:6px}
 #workbench-resources #deployment-ledger{margin-top:0;padding-top:0;border-top:0}
+/* Saved scheduling records must wrap independently of the active timeline. */
+[data-testid=schedule-records],[data-testid=schedule-load-confirm],[data-testid=schedule-record-review]{min-width:0;overflow-wrap:anywhere}
+[data-testid=schedule-records] input:not([type=range]),form[aria-label="保存实验"] input[aria-label="实验名称"]{width:min(22rem,100%)}
+[data-testid=schedule-records] pre{max-width:100%;white-space:pre-wrap}
+[data-testid=schedule-records]>ul{margin-block:.4rem;padding-inline-start:1.25rem;display:grid;gap:.35rem}
+[data-testid=schedule-records]>ul>li>button{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:start}
+[data-testid=schedule-records]>ul>li>small{display:inline}
+[data-testid=schedule-load-confirm]:focus,[data-testid=schedule-records]:focus{outline:2px solid #ffe69c;outline-offset:2px}
+
+/* Deployment-local: never let long virtual IDs or four ordered rows widen the shell. */
+.gpu-sharding-panel, .gpu-card-ledger { min-width:0; overflow-wrap:anywhere; padding:.5rem; border:1px solid #435168; border-radius:.4rem; }
+.gpu-sharding-panel fieldset { min-width:0; display:grid; gap:.35rem; margin-block:.4rem; }
+.gpu-sharding-panel fieldset label { display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; }
+.gpu-sharding-panel .row { flex-wrap:wrap; align-items:center; padding:.3rem 0; }
+.gpu-sharding-panel .row input { max-width:5em; }
+.gpu-sharding-panel [data-selected="true"] { outline:2px solid #7cc8fe; }
+.gpu-sharding-panel :focus-visible, .gpu-card-ledger :focus-visible { outline:2px solid #c4dcff; outline-offset:2px; }
+.gpu-card-ledger summary { cursor:pointer; font-variant-numeric:tabular-nums; }
+.gpu-card-ledger details { border-top:1px solid #435168; padding:.25rem 0; }
+.gpu-canvas-role { display:block; }

@@ -76,6 +76,9 @@ function deploymentSettings(value: object): DeploymentSettings {
   return {
     ...fields,
     ...(prefix ? { sharedPrefixTokens: prefix } : {}),
+    ...((value as DeploymentSettings).gpuPlacement
+      ? { gpuPlacement: (value as DeploymentSettings).gpuPlacement }
+      : {}),
   } as unknown as DeploymentSettings;
 }
 
@@ -109,6 +112,13 @@ export function stoppedProjectInput(
   };
 }
 
+export function requiresShardedProject(workspace: Pick<Workspace, "snapshot">) {
+  return (
+    !!workspace.snapshot.deployment?.gpuPlacement ||
+    workspace.snapshot.devices.filter((d) => d.kind === "gpu").length > 1
+  );
+}
+
 export function encodeProject(
   workspace: Workspace,
   projectId: string,
@@ -116,6 +126,8 @@ export function encodeProject(
   positions: ReadonlyMap<string, Position>,
   createdAt: string,
 ): string {
+  if (requiresShardedProject(workspace))
+    throw new Error("Multiple GPUs or explicit placement require an experiment v8 file");
   if (isNewEngine(workspace.snapshot.deployment?.engine))
     throw new Error("Schema v1 cannot save a Phase 16 deployment; use an experiment file");
   if (workspace.snapshot.faults?.length || workspace.snapshot.resourceProfile)
@@ -134,6 +146,7 @@ export function decodeProject(
   allowFrameworks = false,
   allowArchitectures = false,
   allowPrefix = false,
+  allowShards = false,
 ) {
   if (typeof text !== "string" || new TextEncoder().encode(text).length > projectLimit)
     throw new Error("Project exceeds the 1 MiB limit");
@@ -188,8 +201,11 @@ export function decodeProject(
   }
   const deviceKeys = ["id", "kind", "name", "enabled", "capacityBytes", "reservedBytes"];
   const disabled: string[] = [];
+  let gpuCount = 0;
   for (const input of array(root.devices, 128)) {
     const device = object(input, deviceKeys, deviceKeys.slice(0, 4)) as unknown as Device;
+    if (device.kind === "gpu" && ++gpuCount > 1 && !allowShards)
+      throw new Error("Legacy project cannot contain multiple GPUs");
     if (device.enabled === false) disabled.push(device.id);
     send({
       type: "CREATE_DEVICE",
@@ -295,7 +311,11 @@ export function decodeProject(
       type: "CONFIGURE_DEPLOYMENT",
       settings: object(
         root.deployment,
-        allowPrefix ? [...settingsKeys, "sharedPrefixTokens"] : settingsKeys,
+        [
+          ...settingsKeys,
+          ...(allowPrefix ? ["sharedPrefixTokens"] : []),
+          ...(allowShards ? ["gpuPlacement"] : []),
+        ],
         settingsKeys,
       ) as unknown as DeploymentSettings,
     });

@@ -1,0 +1,337 @@
+{
+  "sha": "e8850fc158f9e60bcf33135f85a2182d3212f3d3",
+  "pid": 47704,
+  "actions": [
+    {
+      "label": "工具",
+      "reverse": false,
+      "tabs": 3,
+      "press": "Enter",
+      "focusVisible": true
+    },
+    {
+      "label": "批量实验",
+      "reverse": false,
+      "tabs": 4,
+      "press": "Space",
+      "focusVisible": true
+    },
+    {
+      "label": "多卡模式",
+      "reverse": false,
+      "tabs": 9,
+      "press": "Space",
+      "focusVisible": true
+    },
+    {
+      "label": "读取来源",
+      "reverse": false,
+      "tabs": 2,
+      "press": "Space",
+      "focusVisible": true
+    },
+    {
+      "label": "上下文输入",
+      "reverse": false,
+      "tabs": 2,
+      "press": null,
+      "focusVisible": true
+    },
+    {
+      "label": "中文返回原输入",
+      "reverse": true,
+      "tabs": 1,
+      "press": null,
+      "focusVisible": true
+    },
+    {
+      "label": "示例候选",
+      "reverse": true,
+      "tabs": 1,
+      "press": "Space",
+      "focusVisible": true
+    },
+    {
+      "label": "预览",
+      "reverse": false,
+      "tabs": 21,
+      "press": "Enter",
+      "focusVisible": true
+    },
+    {
+      "label": "运行",
+      "reverse": false,
+      "tabs": 4,
+      "press": "Space",
+      "focusVisible": true
+    },
+    {
+      "label": "筛选上下文",
+      "reverse": false,
+      "tabs": 1,
+      "press": null,
+      "focusVisible": true
+    },
+    {
+      "label": "筛选并发",
+      "reverse": false,
+      "tabs": 1,
+      "press": null,
+      "focusVisible": true
+    },
+    {
+      "label": "固定左侧",
+      "reverse": false,
+      "tabs": 11,
+      "press": "Space",
+      "focusVisible": true
+    },
+    {
+      "label": "固定右侧",
+      "reverse": false,
+      "tabs": 4,
+      "press": "Space",
+      "focusVisible": true
+    },
+    {
+      "label": "选择可行坐标",
+      "reverse": true,
+      "tabs": 2,
+      "press": "Space",
+      "focusVisible": true
+    },
+    {
+      "label": "应用预览",
+      "reverse": false,
+      "tabs": 9,
+      "press": "Enter",
+      "focusVisible": true
+    },
+    {
+      "label": "交换左右",
+      "reverse": false,
+      "tabs": 1,
+      "press": "Space",
+      "focusVisible": true
+    },
+    {
+      "label": "键盘导出",
+      "reverse": false,
+      "tabs": 3,
+      "press": "Enter",
+      "focusVisible": true
+    }
+  ],
+  "osImeTested": true,
+  "ime": [
+    {
+      "type": "compositionstart",
+      "trusted": true,
+      "key": null,
+      "data": "",
+      "inputType": null,
+      "value": "",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "key": null,
+      "data": "s",
+      "inputType": null,
+      "value": "",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "key": null,
+      "data": "s",
+      "inputType": "insertCompositionText",
+      "value": "s",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "data": null,
+      "inputType": null,
+      "value": "s",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "key": null,
+      "data": "sh",
+      "inputType": null,
+      "value": "s",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "key": null,
+      "data": "sh",
+      "inputType": "insertCompositionText",
+      "value": "sh",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "data": null,
+      "inputType": null,
+      "value": "sh",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "key": null,
+      "data": "shi",
+      "inputType": null,
+      "value": "sh",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "key": null,
+      "data": "shi",
+      "inputType": "insertCompositionText",
+      "value": "shi",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "data": null,
+      "inputType": null,
+      "value": "shi",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "key": null,
+      "data": "shi'y",
+      "inputType": null,
+      "value": "shi",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "key": null,
+      "data": "shi'y",
+      "inputType": "insertCompositionText",
+      "value": "shi'y",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "data": null,
+      "inputType": null,
+      "value": "shi'y",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "key": null,
+      "data": "shi'ya",
+      "inputType": null,
+      "value": "shi'y",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "key": null,
+      "data": "shi'ya",
+      "inputType": "insertCompositionText",
+      "value": "shi'ya",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "data": null,
+      "inputType": null,
+      "value": "shi'ya",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "key": null,
+      "data": "shi'yan",
+      "inputType": null,
+      "value": "shi'ya",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "key": null,
+      "data": "shi'yan",
+      "inputType": "insertCompositionText",
+      "value": "shi'yan",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "data": null,
+      "inputType": null,
+      "value": "shi'yan",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "key": null,
+      "data": "实验",
+      "inputType": null,
+      "value": "shi'yan",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "key": null,
+      "data": "实验",
+      "inputType": "insertCompositionText",
+      "value": "实验",
+      "focused": true
+    },
+    {
+      "type": "compositionend",
+      "trusted": false,
+      "key": null,
+      "data": "实验",
+      "inputType": null,
+      "value": "实验",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Tab",
+      "data": null,
+      "inputType": null,
+      "value": "实验",
+      "focused": true
+    }
+  ],
+  "pass": true,
+  "imeExcerpt": "Final successful composition only; unrelated preceding key events omitted. The original harness asserted actual focus departure before passing."
+}

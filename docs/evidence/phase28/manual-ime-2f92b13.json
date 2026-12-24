@@ -1,0 +1,76 @@
+{
+  "sha": "2f92b138ee8fabaeffc579c705a7c262d328fd78",
+  "manual": true,
+  "injectedKeys": false,
+  "events": [
+    {
+      "type": "compositionstart",
+      "data": "",
+      "key": null,
+      "inputType": null,
+      "trusted": true,
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "data": "shi'yan",
+      "key": null,
+      "inputType": null,
+      "trusted": true,
+      "focused": true
+    },
+    {
+      "type": "input",
+      "data": "shi'yan",
+      "key": null,
+      "inputType": "insertCompositionText",
+      "trusted": true,
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "data": "实验",
+      "key": null,
+      "inputType": null,
+      "trusted": true,
+      "focused": true
+    },
+    {
+      "type": "input",
+      "data": "实验",
+      "key": null,
+      "inputType": "insertCompositionText",
+      "trusted": true,
+      "focused": true
+    },
+    {
+      "type": "compositionend",
+      "data": "实验",
+      "key": null,
+      "inputType": null,
+      "trusted": false,
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "data": null,
+      "key": "Tab",
+      "inputType": null,
+      "trusted": true,
+      "focused": true
+    }
+  ],
+  "tabFocus": "保存实验 / 随记录保留当前观察点",
+  "saved": {
+    "schema": 9,
+    "point": {
+      "deviceId": "g1",
+      "side": "right",
+      "requestId": "B",
+      "step": 0
+    },
+    "name": "实验"
+  },
+  "reopenedName": "实验",
+  "replay": "已复核一致"
+}

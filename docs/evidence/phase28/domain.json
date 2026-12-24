@@ -1,0 +1,2158 @@
+{
+  "sha": "0f337fa83610d4a5d3fb318aa04842cf40f66293",
+  "node": "v24.16.0",
+  "platform": "win32",
+  "files": [
+    {
+      "name": "old",
+      "bytes": 12543
+    },
+    {
+      "name": "shards",
+      "bytes": 13229
+    },
+    {
+      "name": "mixed",
+      "bytes": 71482
+    },
+    {
+      "name": "single",
+      "bytes": 70770
+    },
+    {
+      "name": "difference",
+      "bytes": 29445
+    },
+    {
+      "name": "four",
+      "bytes": 14247
+    },
+    {
+      "name": "fifo",
+      "bytes": 21895
+    },
+    {
+      "name": "long",
+      "bytes": 36881
+    },
+    {
+      "name": "tie",
+      "bytes": 13229
+    },
+    {
+      "name": "rejected",
+      "bytes": 13229
+    }
+  ],
+  "scene": "A",
+  "source": {
+    "settings": {
+      "engineDeviceId": "engine",
+      "modelDeviceId": "model",
+      "engine": "sglang",
+      "model": "lab:moe-mla-4b",
+      "context": 8192,
+      "parallel": 2,
+      "gpuLayers": 32,
+      "precision": "fp16",
+      "sharedPrefixTokens": 384
+    },
+    "model": {
+      "id": "lab:moe-mla-4b",
+      "parameters": 4000000000,
+      "layers": 32,
+      "hidden": 4096,
+      "heads": 32,
+      "maxContext": 32768,
+      "moe": {
+        "expertLayers": 32,
+        "routedExperts": 8,
+        "activeExperts": 2,
+        "parametersPerExpert": 12500000
+      },
+      "architecture": "mla",
+      "kvLatentDim": 512,
+      "ropeKeyDim": 64
+    },
+    "modelRevision": "workspace-models-v1",
+    "fileProof": {
+      "rule": "phase2-resource-v1",
+      "bytes": null
+    },
+    "gpu": {
+      "id": "gpu",
+      "capacity": 8589934592,
+      "reserved": 0,
+      "other": 0
+    },
+    "sharding": {
+      "rule": "layer-shard-v1",
+      "pools": [
+        {
+          "deviceId": "gpu",
+          "name": "gpu",
+          "layers": 16,
+          "capacityBytes": 8589934592,
+          "reservedBytes": 0,
+          "otherBytes": 0
+        },
+        {
+          "deviceId": "g1",
+          "name": "同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡",
+          "layers": 16,
+          "capacityBytes": 4294967296,
+          "reservedBytes": 0,
+          "otherBytes": 0
+        }
+      ]
+    },
+    "ram": {
+      "id": "ram",
+      "capacity": 17179869184,
+      "reserved": 0,
+      "other": 0
+    },
+    "storage": null,
+    "kvLayout": null,
+    "faults": []
+  },
+  "rows": [
+    {
+      "id": "A",
+      "arrivalStep": 0,
+      "inputTokens": 8188,
+      "outputTokens": 4
+    },
+    {
+      "id": "B",
+      "arrivalStep": 0,
+      "inputTokens": 8191,
+      "outputTokens": 1
+    },
+    {
+      "id": "C",
+      "arrivalStep": 1,
+      "inputTokens": 8191,
+      "outputTokens": 1
+    },
+    {
+      "id": "D",
+      "arrivalStep": 2,
+      "inputTokens": 8190,
+      "outputTokens": 2
+    }
+  ],
+  "batches": [
+    {
+      "prefix": 384,
+      "fixed": {
+        "completed": 4,
+        "rejected": 0,
+        "output": 8,
+        "last": 6,
+        "totalWait": 5,
+        "averageWait": 1.25,
+        "maxWait": 3,
+        "peak": {
+          "step": 0,
+          "bill": {
+            "logical": 16384,
+            "independent": 16384,
+            "shared": 384,
+            "private": 15616,
+            "slots": 16000,
+            "padding": 0,
+            "saved": 384,
+            "weights": 8000000000,
+            "cache": 589824000,
+            "required": 8589824000,
+            "remaining": 55296
+          }
+        }
+      },
+      "continuous": {
+        "completed": 4,
+        "rejected": 0,
+        "output": 8,
+        "last": 4,
+        "totalWait": 0,
+        "averageWait": 0,
+        "maxWait": 0,
+        "peak": {
+          "step": 0,
+          "bill": {
+            "logical": 16384,
+            "independent": 16384,
+            "shared": 384,
+            "private": 15616,
+            "slots": 16000,
+            "padding": 0,
+            "saved": 384,
+            "weights": 8000000000,
+            "cache": 589824000,
+            "required": 8589824000,
+            "remaining": 55296
+          }
+        }
+      },
+      "stats": {
+        "blocked": 0,
+        "cards": [
+          {
+            "deviceId": "gpu",
+            "blocked": 0
+          },
+          {
+            "deviceId": "g1",
+            "blocked": 0
+          }
+        ],
+        "intervals": []
+      },
+      "at0": [
+        {
+          "deviceId": "gpu",
+          "weights": 4000000000,
+          "cache": 294912000,
+          "required": 4294912000,
+          "remaining": 4295022592
+        },
+        {
+          "deviceId": "g1",
+          "weights": 4000000000,
+          "cache": 294912000,
+          "required": 4294912000,
+          "remaining": 55296
+        }
+      ]
+    },
+    {
+      "prefix": 381,
+      "fixed": {
+        "completed": 4,
+        "rejected": 0,
+        "output": 8,
+        "last": 6,
+        "totalWait": 5,
+        "averageWait": 1.25,
+        "maxWait": 3,
+        "peak": {
+          "step": 0,
+          "bill": {
+            "logical": 16384,
+            "independent": 16384,
+            "shared": 381,
+            "private": 15622,
+            "slots": 16003,
+            "padding": 0,
+            "saved": 381,
+            "weights": 8000000000,
+            "cache": 589934592,
+            "required": 8589934592,
+            "remaining": 0
+          }
+        }
+      },
+      "continuous": {
+        "completed": 4,
+        "rejected": 0,
+        "output": 8,
+        "last": 4,
+        "totalWait": 0,
+        "averageWait": 0,
+        "maxWait": 0,
+        "peak": {
+          "step": 0,
+          "bill": {
+            "logical": 16384,
+            "independent": 16384,
+            "shared": 381,
+            "private": 15622,
+            "slots": 16003,
+            "padding": 0,
+            "saved": 381,
+            "weights": 8000000000,
+            "cache": 589934592,
+            "required": 8589934592,
+            "remaining": 0
+          }
+        }
+      },
+      "stats": {
+        "blocked": 0,
+        "cards": [
+          {
+            "deviceId": "gpu",
+            "blocked": 0
+          },
+          {
+            "deviceId": "g1",
+            "blocked": 0
+          }
+        ],
+        "intervals": []
+      },
+      "at0": [
+        {
+          "deviceId": "gpu",
+          "weights": 4000000000,
+          "cache": 294967296,
+          "required": 4294967296,
+          "remaining": 4294967296
+        },
+        {
+          "deviceId": "g1",
+          "weights": 4000000000,
+          "cache": 294967296,
+          "required": 4294967296,
+          "remaining": 0
+        }
+      ]
+    },
+    {
+      "prefix": 380,
+      "fixed": {
+        "completed": 4,
+        "rejected": 0,
+        "output": 8,
+        "last": 8,
+        "totalWait": 12,
+        "averageWait": 3,
+        "maxWait": 4,
+        "peak": {
+          "step": 0,
+          "bill": {
+            "logical": 8192,
+            "independent": 8192,
+            "shared": 380,
+            "private": 7812,
+            "slots": 8192,
+            "padding": 0,
+            "saved": 0,
+            "weights": 8000000000,
+            "cache": 301989888,
+            "required": 8301989888,
+            "remaining": 143972352
+          }
+        }
+      },
+      "continuous": {
+        "completed": 4,
+        "rejected": 0,
+        "output": 8,
+        "last": 8,
+        "totalWait": 12,
+        "averageWait": 3,
+        "maxWait": 4,
+        "peak": {
+          "step": 0,
+          "bill": {
+            "logical": 8192,
+            "independent": 8192,
+            "shared": 380,
+            "private": 7812,
+            "slots": 8192,
+            "padding": 0,
+            "saved": 0,
+            "weights": 8000000000,
+            "cache": 301989888,
+            "required": 8301989888,
+            "remaining": 143972352
+          }
+        }
+      },
+      "stats": {
+        "blocked": 6,
+        "cards": [
+          {
+            "deviceId": "gpu",
+            "blocked": 0
+          },
+          {
+            "deviceId": "g1",
+            "blocked": 6
+          }
+        ],
+        "intervals": [
+          {
+            "start": 0,
+            "end": 4,
+            "id": "B",
+            "trial": [
+              {
+                "deviceId": "gpu",
+                "weights": 4000000000,
+                "cache": 294985728,
+                "required": 4294985728,
+                "remaining": 4294948864
+              },
+              {
+                "deviceId": "g1",
+                "weights": 4000000000,
+                "cache": 294985728,
+                "required": 4294985728,
+                "remaining": -18432
+              }
+            ]
+          },
+          {
+            "start": 4,
+            "end": 5,
+            "id": "C",
+            "trial": [
+              {
+                "deviceId": "gpu",
+                "weights": 4000000000,
+                "cache": 294985728,
+                "required": 4294985728,
+                "remaining": 4294948864
+              },
+              {
+                "deviceId": "g1",
+                "weights": 4000000000,
+                "cache": 294985728,
+                "required": 4294985728,
+                "remaining": -18432
+              }
+            ]
+          },
+          {
+            "start": 5,
+            "end": 6,
+            "id": "D",
+            "trial": [
+              {
+                "deviceId": "gpu",
+                "weights": 4000000000,
+                "cache": 294985728,
+                "required": 4294985728,
+                "remaining": 4294948864
+              },
+              {
+                "deviceId": "g1",
+                "weights": 4000000000,
+                "cache": 294985728,
+                "required": 4294985728,
+                "remaining": -18432
+              }
+            ]
+          }
+        ]
+      },
+      "at0": [
+        {
+          "deviceId": "gpu",
+          "weights": 4000000000,
+          "cache": 150994944,
+          "required": 4150994944,
+          "remaining": 4438939648
+        },
+        {
+          "deviceId": "g1",
+          "weights": 4000000000,
+          "cache": 150994944,
+          "required": 4150994944,
+          "remaining": 143972352
+        }
+      ]
+    }
+  ],
+  "tied": {
+    "blocked": 6,
+    "cards": [
+      {
+        "deviceId": "gpu",
+        "blocked": 6
+      },
+      {
+        "deviceId": "g1",
+        "blocked": 6
+      }
+    ],
+    "intervals": [
+      {
+        "start": 0,
+        "end": 4,
+        "id": "B",
+        "trial": [
+          {
+            "deviceId": "gpu",
+            "weights": 4000000000,
+            "cache": 294985728,
+            "required": 4294985728,
+            "remaining": -18432
+          },
+          {
+            "deviceId": "g1",
+            "weights": 4000000000,
+            "cache": 294985728,
+            "required": 4294985728,
+            "remaining": -18432
+          }
+        ]
+      },
+      {
+        "start": 4,
+        "end": 5,
+        "id": "C",
+        "trial": [
+          {
+            "deviceId": "gpu",
+            "weights": 4000000000,
+            "cache": 294985728,
+            "required": 4294985728,
+            "remaining": -18432
+          },
+          {
+            "deviceId": "g1",
+            "weights": 4000000000,
+            "cache": 294985728,
+            "required": 4294985728,
+            "remaining": -18432
+          }
+        ]
+      },
+      {
+        "start": 5,
+        "end": 6,
+        "id": "D",
+        "trial": [
+          {
+            "deviceId": "gpu",
+            "weights": 4000000000,
+            "cache": 294985728,
+            "required": 4294985728,
+            "remaining": -18432
+          },
+          {
+            "deviceId": "g1",
+            "weights": 4000000000,
+            "cache": 294985728,
+            "required": 4294985728,
+            "remaining": -18432
+          }
+        ]
+      }
+    ]
+  },
+  "review": [
+    {
+      "id": "e03",
+      "verified": true,
+      "expected": {
+        "origin": {
+          "engine": "sglang",
+          "rule": "sglang-token-v1",
+          "model": "lab:moe-mla-4b",
+          "context": 8192,
+          "parallel": 2,
+          "prefix": 384,
+          "scope": "memory-only",
+          "weights": 8000000000,
+          "bytesPerSlot": 36864,
+          "granularity": 1,
+          "budget": 8589934592
+        },
+        "left": {
+          "summary": {
+            "completed": 3,
+            "rejected": 0,
+            "input": 18,
+            "decode": 3,
+            "output": 6,
+            "unused": 19,
+            "totalQueue": 1,
+            "firstTotal": 8,
+            "maxFirst": 4,
+            "last": 10,
+            "peak": {
+              "step": 6,
+              "bill": {
+                "logical": 16,
+                "independent": 16,
+                "shared": 4,
+                "private": 8,
+                "slots": 12,
+                "padding": 0,
+                "saved": 4,
+                "weights": 8000000000,
+                "cache": 442368,
+                "required": 8000442368,
+                "remaining": 589492224
+              }
+            }
+          },
+          "requests": [
+            {
+              "id": "A",
+              "kind": "completed",
+              "start": 0,
+              "first": 2,
+              "end": 3,
+              "queue": 0,
+              "prefill": 2,
+              "firstWait": 2
+            },
+            {
+              "id": "B",
+              "kind": "completed",
+              "start": 5,
+              "first": 7,
+              "end": 8,
+              "queue": 0,
+              "prefill": 2,
+              "firstWait": 2
+            },
+            {
+              "id": "C",
+              "kind": "completed",
+              "start": 6,
+              "first": 9,
+              "end": 10,
+              "queue": 1,
+              "prefill": 3,
+              "firstWait": 4
+            }
+          ],
+          "reuse": null
+        },
+        "right": {
+          "summary": {
+            "completed": 3,
+            "rejected": 0,
+            "input": 10,
+            "decode": 3,
+            "output": 6,
+            "unused": 15,
+            "totalQueue": 0,
+            "firstTotal": 4,
+            "maxFirst": 2,
+            "last": 7,
+            "peak": {
+              "step": 5,
+              "bill": {
+                "logical": 16,
+                "independent": 16,
+                "shared": 4,
+                "private": 8,
+                "slots": 12,
+                "padding": 0,
+                "saved": 4,
+                "weights": 8000000000,
+                "cache": 442368,
+                "required": 8000442368,
+                "remaining": 589492224
+              }
+            }
+          },
+          "requests": [
+            {
+              "id": "A",
+              "kind": "completed",
+              "start": 0,
+              "first": 2,
+              "end": 3,
+              "queue": 0,
+              "prefill": 2,
+              "firstWait": 2
+            },
+            {
+              "id": "B",
+              "kind": "completed",
+              "start": 5,
+              "first": 6,
+              "end": 7,
+              "queue": 0,
+              "prefill": 1,
+              "firstWait": 1
+            },
+            {
+              "id": "C",
+              "kind": "completed",
+              "start": 5,
+              "first": 6,
+              "end": 7,
+              "queue": 0,
+              "prefill": 1,
+              "firstWait": 1
+            }
+          ],
+          "reuse": {
+            "eligible": 4,
+            "granularity": 1,
+            "publication": {
+              "id": "A",
+              "step": 2
+            },
+            "lookups": [
+              {
+                "id": "A",
+                "step": 0,
+                "hit": 0,
+                "work": 6,
+                "reason": "cold",
+                "source": null
+              },
+              {
+                "id": "B",
+                "step": 5,
+                "hit": 4,
+                "work": 2,
+                "reason": "hit",
+                "source": {
+                  "id": "A",
+                  "step": 2
+                }
+              },
+              {
+                "id": "C",
+                "step": 5,
+                "hit": 4,
+                "work": 2,
+                "reason": "hit",
+                "source": {
+                  "id": "A",
+                  "step": 2
+                }
+              }
+            ],
+            "planned": 18,
+            "hits": 8,
+            "hitRequests": 2,
+            "idleSteps": 2,
+            "idleBytes": 147456,
+            "clearedAt": 7,
+            "finalReserved": 0
+          }
+        },
+        "checkpoint": null
+      }
+    },
+    {
+      "id": "reuse0",
+      "verified": true,
+      "expected": {
+        "origin": {
+          "engine": "sglang",
+          "rule": "sglang-token-v1",
+          "model": "lab:moe-mla-4b",
+          "context": 8192,
+          "parallel": 2,
+          "prefix": 384,
+          "scope": "memory-only",
+          "weights": 8000000000,
+          "bytesPerSlot": 36864,
+          "granularity": 1,
+          "budget": 12884901888
+        },
+        "shards": {
+          "left": {
+            "blocked": 0,
+            "first": null,
+            "cards": [
+              {
+                "deviceId": "gpu",
+                "blocked": 0,
+                "perSlot": 18432,
+                "budget": 8589934592,
+                "maxSlots": 249019,
+                "peak": {
+                  "step": 6,
+                  "deviceId": "gpu",
+                  "weights": 4000000000,
+                  "cache": 221184,
+                  "required": 4000221184,
+                  "remaining": 4589713408
+                }
+              },
+              {
+                "deviceId": "g1",
+                "blocked": 0,
+                "perSlot": 18432,
+                "budget": 4294967296,
+                "maxSlots": 16003,
+                "peak": {
+                  "step": 6,
+                  "deviceId": "g1",
+                  "weights": 4000000000,
+                  "cache": 221184,
+                  "required": 4000221184,
+                  "remaining": 294746112
+                }
+              }
+            ],
+            "rejected": [],
+            "observation": null
+          },
+          "right": {
+            "blocked": 0,
+            "first": null,
+            "cards": [
+              {
+                "deviceId": "gpu",
+                "blocked": 0,
+                "perSlot": 18432,
+                "budget": 8589934592,
+                "maxSlots": 249019,
+                "peak": {
+                  "step": 5,
+                  "deviceId": "gpu",
+                  "weights": 4000000000,
+                  "cache": 221184,
+                  "required": 4000221184,
+                  "remaining": 4589713408
+                }
+              },
+              {
+                "deviceId": "g1",
+                "blocked": 0,
+                "perSlot": 18432,
+                "budget": 4294967296,
+                "maxSlots": 16003,
+                "peak": {
+                  "step": 5,
+                  "deviceId": "g1",
+                  "weights": 4000000000,
+                  "cache": 221184,
+                  "required": 4000221184,
+                  "remaining": 294746112
+                }
+              }
+            ],
+            "rejected": [],
+            "observation": {
+              "actual": [
+                {
+                  "deviceId": "gpu",
+                  "weights": 4000000000,
+                  "cache": 221184,
+                  "required": 4000221184,
+                  "remaining": 4589713408,
+                  "written": 73728,
+                  "gaps": 0,
+                  "untouched": 147456
+                },
+                {
+                  "deviceId": "g1",
+                  "weights": 4000000000,
+                  "cache": 221184,
+                  "required": 4000221184,
+                  "remaining": 294746112,
+                  "written": 73728,
+                  "gaps": 0,
+                  "untouched": 147456
+                }
+              ],
+              "trial": null
+            }
+          }
+        },
+        "left": {
+          "summary": {
+            "completed": 3,
+            "rejected": 0,
+            "input": 18,
+            "decode": 3,
+            "output": 6,
+            "unused": 19,
+            "totalQueue": 1,
+            "firstTotal": 8,
+            "maxFirst": 4,
+            "last": 10,
+            "peak": {
+              "step": 6,
+              "bill": {
+                "logical": 16,
+                "independent": 16,
+                "shared": 4,
+                "private": 8,
+                "slots": 12,
+                "padding": 0,
+                "saved": 4,
+                "weights": 8000000000,
+                "cache": 442368,
+                "required": 8000442368,
+                "remaining": 294746112
+              }
+            }
+          },
+          "requests": [
+            {
+              "id": "A",
+              "kind": "completed",
+              "start": 0,
+              "first": 2,
+              "end": 3,
+              "queue": 0,
+              "prefill": 2,
+              "firstWait": 2
+            },
+            {
+              "id": "B",
+              "kind": "completed",
+              "start": 5,
+              "first": 7,
+              "end": 8,
+              "queue": 0,
+              "prefill": 2,
+              "firstWait": 2
+            },
+            {
+              "id": "C",
+              "kind": "completed",
+              "start": 6,
+              "first": 9,
+              "end": 10,
+              "queue": 1,
+              "prefill": 3,
+              "firstWait": 4
+            }
+          ],
+          "reuse": null
+        },
+        "right": {
+          "summary": {
+            "completed": 3,
+            "rejected": 0,
+            "input": 10,
+            "decode": 3,
+            "output": 6,
+            "unused": 15,
+            "totalQueue": 0,
+            "firstTotal": 4,
+            "maxFirst": 2,
+            "last": 7,
+            "peak": {
+              "step": 5,
+              "bill": {
+                "logical": 16,
+                "independent": 16,
+                "shared": 4,
+                "private": 8,
+                "slots": 12,
+                "padding": 0,
+                "saved": 4,
+                "weights": 8000000000,
+                "cache": 442368,
+                "required": 8000442368,
+                "remaining": 294746112
+              }
+            }
+          },
+          "requests": [
+            {
+              "id": "A",
+              "kind": "completed",
+              "start": 0,
+              "first": 2,
+              "end": 3,
+              "queue": 0,
+              "prefill": 2,
+              "firstWait": 2
+            },
+            {
+              "id": "B",
+              "kind": "completed",
+              "start": 5,
+              "first": 6,
+              "end": 7,
+              "queue": 0,
+              "prefill": 1,
+              "firstWait": 1
+            },
+            {
+              "id": "C",
+              "kind": "completed",
+              "start": 5,
+              "first": 6,
+              "end": 7,
+              "queue": 0,
+              "prefill": 1,
+              "firstWait": 1
+            }
+          ],
+          "reuse": {
+            "eligible": 4,
+            "granularity": 1,
+            "publication": {
+              "id": "A",
+              "step": 2
+            },
+            "lookups": [
+              {
+                "id": "A",
+                "step": 0,
+                "hit": 0,
+                "work": 6,
+                "reason": "cold",
+                "source": null
+              },
+              {
+                "id": "B",
+                "step": 5,
+                "hit": 4,
+                "work": 2,
+                "reason": "hit",
+                "source": {
+                  "id": "A",
+                  "step": 2
+                }
+              },
+              {
+                "id": "C",
+                "step": 5,
+                "hit": 4,
+                "work": 2,
+                "reason": "hit",
+                "source": {
+                  "id": "A",
+                  "step": 2
+                }
+              }
+            ],
+            "planned": 18,
+            "hits": 8,
+            "hitRequests": 2,
+            "idleSteps": 2,
+            "idleBytes": 147456,
+            "clearedAt": 7,
+            "finalReserved": 0
+          }
+        },
+        "checkpoint": {
+          "bill": {
+            "logical": 16,
+            "independent": 16,
+            "shared": 4,
+            "private": 8,
+            "slots": 12,
+            "padding": 0,
+            "saved": 4,
+            "weights": 8000000000,
+            "cache": 442368,
+            "required": 8000442368,
+            "remaining": 294746112
+          },
+          "observation": {
+            "reserved": 12,
+            "written": 4,
+            "touched": 4,
+            "working": 8,
+            "duplicate": 4,
+            "retained": 4,
+            "pageGaps": 0,
+            "untouched": 8,
+            "pages": 4,
+            "bytes": {
+              "reserved": 442368,
+              "written": 147456,
+              "touched": 147456
+            },
+            "shared": {
+              "written": 4,
+              "touched": 4,
+              "reserved": 4
+            }
+          },
+          "request": {
+            "id": "C",
+            "input": 0,
+            "output": 0,
+            "hit": 4,
+            "positions": 4,
+            "reserved": 8,
+            "sharedWritten": 4,
+            "privateWritten": 0,
+            "privateReserved": 4,
+            "privateTouched": 0,
+            "pages": 4
+          },
+          "written": 4,
+          "released": 0,
+          "cleared": 0,
+          "releasedWeights": 0
+        }
+      }
+    },
+    {
+      "id": "reuse1",
+      "verified": true,
+      "expected": {
+        "origin": {
+          "engine": "sglang",
+          "rule": "sglang-token-v1",
+          "model": "lab:moe-mla-4b",
+          "context": 8192,
+          "parallel": 2,
+          "prefix": 384,
+          "scope": "memory-only",
+          "weights": 8000000000,
+          "bytesPerSlot": 36864,
+          "granularity": 1,
+          "budget": 12590155776
+        },
+        "shards": {
+          "left": {
+            "blocked": 0,
+            "first": null,
+            "cards": [
+              {
+                "deviceId": "gpu",
+                "blocked": 0,
+                "perSlot": 18432,
+                "budget": 8589934592,
+                "maxSlots": 249019,
+                "peak": {
+                  "step": 6,
+                  "deviceId": "gpu",
+                  "weights": 4000000000,
+                  "cache": 221184,
+                  "required": 4000221184,
+                  "remaining": 4589713408
+                }
+              },
+              {
+                "deviceId": "g1",
+                "blocked": 0,
+                "perSlot": 18432,
+                "budget": 4000221184,
+                "maxSlots": 12,
+                "peak": {
+                  "step": 6,
+                  "deviceId": "g1",
+                  "weights": 4000000000,
+                  "cache": 221184,
+                  "required": 4000221184,
+                  "remaining": 0
+                }
+              }
+            ],
+            "rejected": [],
+            "observation": null
+          },
+          "right": {
+            "blocked": 0,
+            "first": null,
+            "cards": [
+              {
+                "deviceId": "gpu",
+                "blocked": 0,
+                "perSlot": 18432,
+                "budget": 8589934592,
+                "maxSlots": 249019,
+                "peak": {
+                  "step": 5,
+                  "deviceId": "gpu",
+                  "weights": 4000000000,
+                  "cache": 221184,
+                  "required": 4000221184,
+                  "remaining": 4589713408
+                }
+              },
+              {
+                "deviceId": "g1",
+                "blocked": 0,
+                "perSlot": 18432,
+                "budget": 4000221184,
+                "maxSlots": 12,
+                "peak": {
+                  "step": 5,
+                  "deviceId": "g1",
+                  "weights": 4000000000,
+                  "cache": 221184,
+                  "required": 4000221184,
+                  "remaining": 0
+                }
+              }
+            ],
+            "rejected": [],
+            "observation": {
+              "actual": [
+                {
+                  "deviceId": "gpu",
+                  "weights": 4000000000,
+                  "cache": 221184,
+                  "required": 4000221184,
+                  "remaining": 4589713408,
+                  "written": 73728,
+                  "gaps": 0,
+                  "untouched": 147456
+                },
+                {
+                  "deviceId": "g1",
+                  "weights": 4000000000,
+                  "cache": 221184,
+                  "required": 4000221184,
+                  "remaining": 0,
+                  "written": 73728,
+                  "gaps": 0,
+                  "untouched": 147456
+                }
+              ],
+              "trial": null
+            }
+          }
+        },
+        "left": {
+          "summary": {
+            "completed": 3,
+            "rejected": 0,
+            "input": 18,
+            "decode": 3,
+            "output": 6,
+            "unused": 19,
+            "totalQueue": 1,
+            "firstTotal": 8,
+            "maxFirst": 4,
+            "last": 10,
+            "peak": {
+              "step": 6,
+              "bill": {
+                "logical": 16,
+                "independent": 16,
+                "shared": 4,
+                "private": 8,
+                "slots": 12,
+                "padding": 0,
+                "saved": 4,
+                "weights": 8000000000,
+                "cache": 442368,
+                "required": 8000442368,
+                "remaining": 0
+              }
+            }
+          },
+          "requests": [
+            {
+              "id": "A",
+              "kind": "completed",
+              "start": 0,
+              "first": 2,
+              "end": 3,
+              "queue": 0,
+              "prefill": 2,
+              "firstWait": 2
+            },
+            {
+              "id": "B",
+              "kind": "completed",
+              "start": 5,
+              "first": 7,
+              "end": 8,
+              "queue": 0,
+              "prefill": 2,
+              "firstWait": 2
+            },
+            {
+              "id": "C",
+              "kind": "completed",
+              "start": 6,
+              "first": 9,
+              "end": 10,
+              "queue": 1,
+              "prefill": 3,
+              "firstWait": 4
+            }
+          ],
+          "reuse": null
+        },
+        "right": {
+          "summary": {
+            "completed": 3,
+            "rejected": 0,
+            "input": 10,
+            "decode": 3,
+            "output": 6,
+            "unused": 15,
+            "totalQueue": 0,
+            "firstTotal": 4,
+            "maxFirst": 2,
+            "last": 7,
+            "peak": {
+              "step": 5,
+              "bill": {
+                "logical": 16,
+                "independent": 16,
+                "shared": 4,
+                "private": 8,
+                "slots": 12,
+                "padding": 0,
+                "saved": 4,
+                "weights": 8000000000,
+                "cache": 442368,
+                "required": 8000442368,
+                "remaining": 0
+              }
+            }
+          },
+          "requests": [
+            {
+              "id": "A",
+              "kind": "completed",
+              "start": 0,
+              "first": 2,
+              "end": 3,
+              "queue": 0,
+              "prefill": 2,
+              "firstWait": 2
+            },
+            {
+              "id": "B",
+              "kind": "completed",
+              "start": 5,
+              "first": 6,
+              "end": 7,
+              "queue": 0,
+              "prefill": 1,
+              "firstWait": 1
+            },
+            {
+              "id": "C",
+              "kind": "completed",
+              "start": 5,
+              "first": 6,
+              "end": 7,
+              "queue": 0,
+              "prefill": 1,
+              "firstWait": 1
+            }
+          ],
+          "reuse": {
+            "eligible": 4,
+            "granularity": 1,
+            "publication": {
+              "id": "A",
+              "step": 2
+            },
+            "lookups": [
+              {
+                "id": "A",
+                "step": 0,
+                "hit": 0,
+                "work": 6,
+                "reason": "cold",
+                "source": null
+              },
+              {
+                "id": "B",
+                "step": 5,
+                "hit": 4,
+                "work": 2,
+                "reason": "hit",
+                "source": {
+                  "id": "A",
+                  "step": 2
+                }
+              },
+              {
+                "id": "C",
+                "step": 5,
+                "hit": 4,
+                "work": 2,
+                "reason": "hit",
+                "source": {
+                  "id": "A",
+                  "step": 2
+                }
+              }
+            ],
+            "planned": 18,
+            "hits": 8,
+            "hitRequests": 2,
+            "idleSteps": 2,
+            "idleBytes": 147456,
+            "clearedAt": 7,
+            "finalReserved": 0
+          }
+        },
+        "checkpoint": {
+          "bill": {
+            "logical": 16,
+            "independent": 16,
+            "shared": 4,
+            "private": 8,
+            "slots": 12,
+            "padding": 0,
+            "saved": 4,
+            "weights": 8000000000,
+            "cache": 442368,
+            "required": 8000442368,
+            "remaining": 0
+          },
+          "observation": {
+            "reserved": 12,
+            "written": 4,
+            "touched": 4,
+            "working": 8,
+            "duplicate": 4,
+            "retained": 4,
+            "pageGaps": 0,
+            "untouched": 8,
+            "pages": 4,
+            "bytes": {
+              "reserved": 442368,
+              "written": 147456,
+              "touched": 147456
+            },
+            "shared": {
+              "written": 4,
+              "touched": 4,
+              "reserved": 4
+            }
+          },
+          "request": {
+            "id": "C",
+            "input": 0,
+            "output": 0,
+            "hit": 4,
+            "positions": 4,
+            "reserved": 8,
+            "sharedWritten": 4,
+            "privateWritten": 0,
+            "privateReserved": 4,
+            "privateTouched": 0,
+            "pages": 4
+          },
+          "written": 4,
+          "released": 0,
+          "cleared": 0,
+          "releasedWeights": 0
+        }
+      }
+    },
+    {
+      "id": "reuse2",
+      "verified": true,
+      "expected": {
+        "origin": {
+          "engine": "sglang",
+          "rule": "sglang-token-v1",
+          "model": "lab:moe-mla-4b",
+          "context": 8192,
+          "parallel": 2,
+          "prefix": 384,
+          "scope": "memory-only",
+          "weights": 8000000000,
+          "bytesPerSlot": 36864,
+          "granularity": 1,
+          "budget": 12590155775
+        },
+        "shards": {
+          "left": {
+            "blocked": 3,
+            "first": {
+              "start": 5,
+              "end": 8,
+              "id": "C",
+              "trial": [
+                {
+                  "deviceId": "gpu",
+                  "weights": 4000000000,
+                  "cache": 221184,
+                  "required": 4000221184,
+                  "remaining": 4589713408
+                },
+                {
+                  "deviceId": "g1",
+                  "weights": 4000000000,
+                  "cache": 221184,
+                  "required": 4000221184,
+                  "remaining": -1
+                }
+              ]
+            },
+            "cards": [
+              {
+                "deviceId": "gpu",
+                "blocked": 0,
+                "perSlot": 18432,
+                "budget": 8589934592,
+                "maxSlots": 249019,
+                "peak": {
+                  "step": 0,
+                  "deviceId": "gpu",
+                  "weights": 4000000000,
+                  "cache": 147456,
+                  "required": 4000147456,
+                  "remaining": 4589787136
+                }
+              },
+              {
+                "deviceId": "g1",
+                "blocked": 3,
+                "perSlot": 18432,
+                "budget": 4000221183,
+                "maxSlots": 11,
+                "peak": {
+                  "step": 0,
+                  "deviceId": "g1",
+                  "weights": 4000000000,
+                  "cache": 147456,
+                  "required": 4000147456,
+                  "remaining": 73727
+                }
+              }
+            ],
+            "rejected": [],
+            "observation": null
+          },
+          "right": {
+            "blocked": 2,
+            "first": {
+              "start": 5,
+              "end": 7,
+              "id": "C",
+              "trial": [
+                {
+                  "deviceId": "gpu",
+                  "weights": 4000000000,
+                  "cache": 221184,
+                  "required": 4000221184,
+                  "remaining": 4589713408
+                },
+                {
+                  "deviceId": "g1",
+                  "weights": 4000000000,
+                  "cache": 221184,
+                  "required": 4000221184,
+                  "remaining": -1
+                }
+              ]
+            },
+            "cards": [
+              {
+                "deviceId": "gpu",
+                "blocked": 0,
+                "perSlot": 18432,
+                "budget": 8589934592,
+                "maxSlots": 249019,
+                "peak": {
+                  "step": 0,
+                  "deviceId": "gpu",
+                  "weights": 4000000000,
+                  "cache": 147456,
+                  "required": 4000147456,
+                  "remaining": 4589787136
+                }
+              },
+              {
+                "deviceId": "g1",
+                "blocked": 2,
+                "perSlot": 18432,
+                "budget": 4000221183,
+                "maxSlots": 11,
+                "peak": {
+                  "step": 0,
+                  "deviceId": "g1",
+                  "weights": 4000000000,
+                  "cache": 147456,
+                  "required": 4000147456,
+                  "remaining": 73727
+                }
+              }
+            ],
+            "rejected": [],
+            "observation": {
+              "actual": [
+                {
+                  "deviceId": "gpu",
+                  "weights": 4000000000,
+                  "cache": 147456,
+                  "required": 4000147456,
+                  "remaining": 4589787136,
+                  "written": 73728,
+                  "gaps": 0,
+                  "untouched": 73728
+                },
+                {
+                  "deviceId": "g1",
+                  "weights": 4000000000,
+                  "cache": 147456,
+                  "required": 4000147456,
+                  "remaining": 73727,
+                  "written": 73728,
+                  "gaps": 0,
+                  "untouched": 73728
+                }
+              ],
+              "trial": [
+                {
+                  "deviceId": "gpu",
+                  "weights": 4000000000,
+                  "cache": 221184,
+                  "required": 4000221184,
+                  "remaining": 4589713408
+                },
+                {
+                  "deviceId": "g1",
+                  "weights": 4000000000,
+                  "cache": 221184,
+                  "required": 4000221184,
+                  "remaining": -1
+                }
+              ]
+            }
+          }
+        },
+        "left": {
+          "summary": {
+            "completed": 3,
+            "rejected": 0,
+            "input": 18,
+            "decode": 3,
+            "output": 6,
+            "unused": 23,
+            "totalQueue": 3,
+            "firstTotal": 9,
+            "maxFirst": 5,
+            "last": 11,
+            "peak": {
+              "step": 0,
+              "bill": {
+                "logical": 8,
+                "independent": 8,
+                "shared": 4,
+                "private": 4,
+                "slots": 8,
+                "padding": 0,
+                "saved": 0,
+                "weights": 8000000000,
+                "cache": 294912,
+                "required": 8000294912,
+                "remaining": 73727
+              }
+            }
+          },
+          "requests": [
+            {
+              "id": "A",
+              "kind": "completed",
+              "start": 0,
+              "first": 2,
+              "end": 3,
+              "queue": 0,
+              "prefill": 2,
+              "firstWait": 2
+            },
+            {
+              "id": "B",
+              "kind": "completed",
+              "start": 5,
+              "first": 7,
+              "end": 8,
+              "queue": 0,
+              "prefill": 2,
+              "firstWait": 2
+            },
+            {
+              "id": "C",
+              "kind": "completed",
+              "start": 8,
+              "first": 10,
+              "end": 11,
+              "queue": 3,
+              "prefill": 2,
+              "firstWait": 5
+            }
+          ],
+          "reuse": null
+        },
+        "right": {
+          "summary": {
+            "completed": 3,
+            "rejected": 0,
+            "input": 10,
+            "decode": 3,
+            "output": 6,
+            "unused": 23,
+            "totalQueue": 2,
+            "firstTotal": 6,
+            "maxFirst": 3,
+            "last": 9,
+            "peak": {
+              "step": 0,
+              "bill": {
+                "logical": 8,
+                "independent": 8,
+                "shared": 4,
+                "private": 4,
+                "slots": 8,
+                "padding": 0,
+                "saved": 0,
+                "weights": 8000000000,
+                "cache": 294912,
+                "required": 8000294912,
+                "remaining": 73727
+              }
+            }
+          },
+          "requests": [
+            {
+              "id": "A",
+              "kind": "completed",
+              "start": 0,
+              "first": 2,
+              "end": 3,
+              "queue": 0,
+              "prefill": 2,
+              "firstWait": 2
+            },
+            {
+              "id": "B",
+              "kind": "completed",
+              "start": 5,
+              "first": 6,
+              "end": 7,
+              "queue": 0,
+              "prefill": 1,
+              "firstWait": 1
+            },
+            {
+              "id": "C",
+              "kind": "completed",
+              "start": 7,
+              "first": 8,
+              "end": 9,
+              "queue": 2,
+              "prefill": 1,
+              "firstWait": 3
+            }
+          ],
+          "reuse": {
+            "eligible": 4,
+            "granularity": 1,
+            "publication": {
+              "id": "A",
+              "step": 2
+            },
+            "lookups": [
+              {
+                "id": "A",
+                "step": 0,
+                "hit": 0,
+                "work": 6,
+                "reason": "cold",
+                "source": null
+              },
+              {
+                "id": "B",
+                "step": 5,
+                "hit": 4,
+                "work": 2,
+                "reason": "hit",
+                "source": {
+                  "id": "A",
+                  "step": 2
+                }
+              },
+              {
+                "id": "C",
+                "step": 7,
+                "hit": 4,
+                "work": 2,
+                "reason": "hit",
+                "source": {
+                  "id": "A",
+                  "step": 2
+                }
+              }
+            ],
+            "planned": 18,
+            "hits": 8,
+            "hitRequests": 2,
+            "idleSteps": 2,
+            "idleBytes": 147456,
+            "clearedAt": 9,
+            "finalReserved": 0
+          }
+        },
+        "checkpoint": {
+          "bill": {
+            "logical": 8,
+            "independent": 8,
+            "shared": 4,
+            "private": 4,
+            "slots": 8,
+            "padding": 0,
+            "saved": 0,
+            "weights": 8000000000,
+            "cache": 294912,
+            "required": 8000294912,
+            "remaining": 73727
+          },
+          "observation": {
+            "reserved": 8,
+            "written": 4,
+            "touched": 4,
+            "working": 4,
+            "duplicate": 0,
+            "retained": 4,
+            "pageGaps": 0,
+            "untouched": 4,
+            "pages": 4,
+            "bytes": {
+              "reserved": 294912,
+              "written": 147456,
+              "touched": 147456
+            },
+            "shared": {
+              "written": 4,
+              "touched": 4,
+              "reserved": 4
+            }
+          },
+          "request": null,
+          "written": 2,
+          "released": 0,
+          "cleared": 0,
+          "releasedWeights": 0
+        }
+      }
+    },
+    {
+      "id": "write",
+      "verified": true,
+      "expected": {
+        "origin": {
+          "engine": "sglang",
+          "rule": "sglang-token-v1",
+          "model": "lab:moe-mla-4b",
+          "context": 8192,
+          "parallel": 3,
+          "prefix": 0,
+          "scope": "memory-only",
+          "weights": 8000000000,
+          "bytesPerSlot": 36864,
+          "granularity": 1,
+          "budget": 12884901888
+        },
+        "shards": {
+          "left": {
+            "blocked": 0,
+            "first": null,
+            "cards": [
+              {
+                "deviceId": "gpu",
+                "blocked": 0,
+                "perSlot": 18432,
+                "budget": 8589934592,
+                "maxSlots": 249019,
+                "peak": {
+                  "step": 0,
+                  "deviceId": "gpu",
+                  "weights": 4000000000,
+                  "cache": 165888,
+                  "required": 4000165888,
+                  "remaining": 4589768704
+                }
+              },
+              {
+                "deviceId": "g1",
+                "blocked": 0,
+                "perSlot": 18432,
+                "budget": 4294967296,
+                "maxSlots": 16003,
+                "peak": {
+                  "step": 0,
+                  "deviceId": "g1",
+                  "weights": 4000000000,
+                  "cache": 165888,
+                  "required": 4000165888,
+                  "remaining": 294801408
+                }
+              }
+            ],
+            "rejected": [],
+            "observation": null
+          },
+          "right": {
+            "blocked": 0,
+            "first": null,
+            "cards": [
+              {
+                "deviceId": "gpu",
+                "blocked": 0,
+                "perSlot": 18432,
+                "budget": 8589934592,
+                "maxSlots": 249019,
+                "peak": {
+                  "step": 2,
+                  "deviceId": "gpu",
+                  "weights": 4000000000,
+                  "cache": 313344,
+                  "required": 4000313344,
+                  "remaining": 4589621248
+                }
+              },
+              {
+                "deviceId": "g1",
+                "blocked": 0,
+                "perSlot": 18432,
+                "budget": 4294967296,
+                "maxSlots": 16003,
+                "peak": {
+                  "step": 2,
+                  "deviceId": "g1",
+                  "weights": 4000000000,
+                  "cache": 313344,
+                  "required": 4000313344,
+                  "remaining": 294653952
+                }
+              }
+            ],
+            "rejected": [],
+            "observation": {
+              "actual": [
+                {
+                  "deviceId": "gpu",
+                  "weights": 4000000000,
+                  "cache": 313344,
+                  "required": 4000313344,
+                  "remaining": 4589621248,
+                  "written": 202752,
+                  "gaps": 0,
+                  "untouched": 110592
+                },
+                {
+                  "deviceId": "g1",
+                  "weights": 4000000000,
+                  "cache": 313344,
+                  "required": 4000313344,
+                  "remaining": 294653952,
+                  "written": 202752,
+                  "gaps": 0,
+                  "untouched": 110592
+                }
+              ],
+              "trial": null
+            }
+          }
+        },
+        "left": {
+          "summary": {
+            "completed": 3,
+            "rejected": 0,
+            "input": 9,
+            "decode": 5,
+            "output": 8,
+            "unused": 14,
+            "totalQueue": 9,
+            "firstTotal": 12,
+            "maxFirst": 6,
+            "last": 7,
+            "peak": {
+              "step": 0,
+              "bill": {
+                "logical": 9,
+                "independent": 9,
+                "shared": 0,
+                "private": 9,
+                "slots": 9,
+                "padding": 0,
+                "saved": 0,
+                "weights": 8000000000,
+                "cache": 331776,
+                "required": 8000331776,
+                "remaining": 294801408
+              }
+            }
+          },
+          "requests": [
+            {
+              "id": "A",
+              "kind": "completed",
+              "start": 0,
+              "first": 1,
+              "end": 5,
+              "queue": 0,
+              "prefill": 1,
+              "firstWait": 1
+            },
+            {
+              "id": "B",
+              "kind": "completed",
+              "start": 5,
+              "first": 6,
+              "end": 7,
+              "queue": 4,
+              "prefill": 1,
+              "firstWait": 5
+            },
+            {
+              "id": "C",
+              "kind": "completed",
+              "start": 6,
+              "first": 7,
+              "end": 7,
+              "queue": 5,
+              "prefill": 1,
+              "firstWait": 6
+            }
+          ],
+          "reuse": null
+        },
+        "right": {
+          "summary": {
+            "completed": 3,
+            "rejected": 0,
+            "input": 9,
+            "decode": 5,
+            "output": 8,
+            "unused": 6,
+            "totalQueue": 1,
+            "firstTotal": 5,
+            "maxFirst": 2,
+            "last": 5,
+            "peak": {
+              "step": 2,
+              "bill": {
+                "logical": 17,
+                "independent": 17,
+                "shared": 0,
+                "private": 17,
+                "slots": 17,
+                "padding": 0,
+                "saved": 0,
+                "weights": 8000000000,
+                "cache": 626688,
+                "required": 8000626688,
+                "remaining": 294653952
+              }
+            }
+          },
+          "requests": [
+            {
+              "id": "A",
+              "kind": "completed",
+              "start": 0,
+              "first": 1,
+              "end": 5,
+              "queue": 0,
+              "prefill": 1,
+              "firstWait": 1
+            },
+            {
+              "id": "B",
+              "kind": "completed",
+              "start": 1,
+              "first": 3,
+              "end": 4,
+              "queue": 0,
+              "prefill": 2,
+              "firstWait": 2
+            },
+            {
+              "id": "C",
+              "kind": "completed",
+              "start": 2,
+              "first": 3,
+              "end": 3,
+              "queue": 1,
+              "prefill": 1,
+              "firstWait": 2
+            }
+          ],
+          "reuse": null
+        },
+        "checkpoint": {
+          "bill": {
+            "logical": 17,
+            "independent": 17,
+            "shared": 0,
+            "private": 17,
+            "slots": 17,
+            "padding": 0,
+            "saved": 0,
+            "weights": 8000000000,
+            "cache": 626688,
+            "required": 8000626688,
+            "remaining": 294653952
+          },
+          "observation": {
+            "reserved": 17,
+            "written": 11,
+            "touched": 11,
+            "working": 11,
+            "duplicate": 0,
+            "retained": 0,
+            "pageGaps": 0,
+            "untouched": 6,
+            "pages": 11,
+            "bytes": {
+              "reserved": 626688,
+              "written": 405504,
+              "touched": 405504
+            },
+            "shared": {
+              "written": 0,
+              "touched": 0,
+              "reserved": 0
+            }
+          },
+          "request": {
+            "id": "C",
+            "input": 1,
+            "output": 1,
+            "positions": 1,
+            "reserved": 2,
+            "sharedWritten": 0,
+            "privateWritten": 1,
+            "privateReserved": 2,
+            "privateTouched": 1,
+            "pages": 1
+          },
+          "written": 3,
+          "released": 2,
+          "cleared": 0,
+          "releasedWeights": 0
+        }
+      }
+    }
+  ],
+  "long": [
+    {
+      "layers": [
+        32
+      ],
+      "boundaries": 66,
+      "jumps": [
+        8703,
+        8703,
+        0,
+        8703
+      ]
+    },
+    {
+      "layers": [
+        16,
+        16
+      ],
+      "boundaries": 66,
+      "jumps": [
+        8703,
+        8703,
+        0,
+        8703
+      ]
+    },
+    {
+      "layers": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "boundaries": 66,
+      "jumps": [
+        8703,
+        8703,
+        0,
+        8703
+      ]
+    }
+  ],
+  "ledger": {
+    "before": [],
+    "after": []
+  }
+}

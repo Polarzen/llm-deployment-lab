@@ -97,6 +97,12 @@ async function run() {
     content.sendInputEvent({type:"mouseMove",x,y});
     for(const type of ["mouseDown","mouseUp"])content.sendInputEvent({type,button:"left",x,y,clickCount:1});
   }
+  async function closeAdapter(){
+    await press("#close-adapter");
+    // The workspace is inert until the overlay closes and restores focus.
+    await until("!"+el("#adapter-panel")+" && !"+el("main")+".inert","adapter closed and workbench interactive");
+    await focusIs(toolEntry);
+  }
   async function named(label){
     await revealWorkbenchControl(js,content,all("button")+".find(b=>b.textContent.trim()==="+JSON.stringify(label)+")");
     const target="("+all("button")+".find(b=>b.getClientRects().length&&!b.disabled&&b.innerText.trim()==="+JSON.stringify(label)+"))";
@@ -264,7 +270,7 @@ async function run() {
   out.freshAdapter={ title:await text("#adapter-title"), sequenceMounted:await has(seq),
     capacityMounted:await has(pane), scratchMounted:await has(scratch), previewMounted:await has("[data-capacity-verification]") };
   assert.deepEqual([out.freshAdapter.sequenceMounted,out.freshAdapter.capacityMounted,out.freshAdapter.scratchMounted,out.freshAdapter.previewMounted],[false,false,false,false]);
-  await press("#close-adapter");
+  await closeAdapter();
   await named("新建");
   await click("#open-adapter");
   await startSequence();
@@ -443,7 +449,7 @@ async function run() {
   await press(action("sequence-return"));
   await focusIs(action("sequence-example"));
   await shot("returned","#adapter-title");
-  await press("#close-adapter");
+  await closeAdapter();
 
   if(!restart){
     dialog.showOpenDialog=async()=>({canceled:false,filePaths:[path.resolve("examples/phase2-migration/traced-ab-v2.llmlab")]});
@@ -471,7 +477,7 @@ async function run() {
     await replay("local",orders[1],false);
     await press(action("sequence-return"));await focusIs(action("sequence-example"));
     assert.deepEqual(await drafts(),before);
-    await press("#close-adapter");assert.deepEqual(await project(),projectBefore);
+    await closeAdapter();assert.deepEqual(await project(),projectBefore);
     assert.deepEqual(await pending(),unsaved);
     const after=await save(path.join(profile,"after.llmlab"));
     assert.deepEqual(after,baseline);

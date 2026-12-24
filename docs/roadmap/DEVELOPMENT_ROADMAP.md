@@ -62,3 +62,27 @@ Phase 7 已经通过 PR #8 合入（`a5be4d3`）。`cff6f7b` 是独立的课堂�
 ## Phase 25：工作台体验整合
 
 面向工作台上的部署导航、草稿与正式状态、诊断和资源往返。以 [完整 GOAL](PHASE_25_GOAL.zh-CN.md)、[操作手册](../PHASE_25_EXPERIMENTS.md) 及 [实测记录](../PHASE_25_TEST_REPORT.md) 为准。
+
+## Phase 26 · 实验保存与复现
+
+由用户主动收录并在工程 v7 写盘；以历史资源事实独立复算，也可预检后把输入带到当前场景。参见[完整 GOAL](PHASE_26_GOAL.zh-CN.md)、[实验手册](../PHASE_26_EXPERIMENTS.md)和[验收报告](../PHASE_26_TEST_REPORT.md)。
+
+Phase 28 候选 · [多 GPU 请求调度](../PHASE_28_EXPERIMENTS.md)支持固定分片共同准入、三视角与工程 v9。见[验收记录](../PHASE_28_TEST_REPORT.md)。
+
+Phase 27 已合入 main（PR #32，46a73b2）。[有序虚拟 GPU 分片](../architecture/MULTI_GPU_SHARDING.md)复用既有模型成本，按稳定设备 ID 独立核对；多卡不是实际框架支持或硬件性能承诺。
+
+
+Phase 28 已通过审查并合入 PR #33：main f67a2e0；合并后 CI #50983737883 三项成功，旧交付报告保留历史状态。
+Phase 29 在独立分支执行多 GPU 组合计划、逐卡隔离模拟、队列评价、报告 v5 与比较摘要 v3。见 [GOAL](PHASE_29_GOAL.zh-CN.md) 与 [验收索引](../PHASE_29_TEST_REPORT.md)。最终完成状态以交付报告及最末 CI 为准。
+
+### Phase 30 · 多模型实例与请求路由
+
+Phase 29 PR #34 已合入 main f43d1d0，[合并后 CI](https://github.com/Polarzen/llm-deployment-lab/actions/runs/51021187024) 三项成功。Phase 30 在独立开发分支实现实例绑定、共同驻留、同模型路由与异构服务、三策略、受限离线重派、可视化和 v10 历史。依据 [GOAL](PHASE_30_GOAL.zh-CN.md) 及 [验收记录](../PHASE_30_TEST_REPORT.md)；未完成最终验收前保持候选状态。不自动进入后续阶段。
+
+
+### Phase 31 · 多主机部署与集群调度
+
+Phase 30 已通过审查合并 PR #35，main 71f3f6a，[主线 CI](https://github.com/Polarzen/llm-deployment-lab/actions/runs/51232807303) 三项成功。Phase 31 依据 [GOAL](PHASE_31_GOAL.zh-CN.md) 在独立分支开发节点内局部资源、直连链路、请求交付、故障降级、四策略及 v11 独立复核。参见[测试报告](../PHASE_31_TEST_REPORT.md)，候选直到完整 P0 与远端最终 CI 成功前不标 PASS；不自动进入 Phase32。
+
+- Phase 31：PR #36 已合并 main c54fe0b；[主线 CI 51375276463](https://github.com/Polarzen/llm-deployment-lab/actions/runs/51375276463) 3/3 PASS。
+- Phase 32：跨主机模型分片与离线流水线解码，连续层段、全卡原子准入、反馈依赖、故障与 v12；详见 [GOAL](PHASE_32_GOAL.zh-CN.md)。

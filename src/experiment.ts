@@ -3,15 +3,26 @@ import {
   architectureSchemaNeeded,
   isLatentFault,
 } from "./architecture-evidence.ts";
+import { type ClusterArchive, readClusterArchive } from "./cluster-record.ts";
 import { configRule, readStrictJson } from "./config-draft.ts";
 import { simulateDeployment, workspaceContextCapacity } from "./deployment.ts";
+import { resolveDeployment } from "./deployment-binding.ts";
 import { engineVersions } from "./engine-versions.ts";
 import { type Fault, faultLimit, faultRule } from "./faults.ts";
+import { gpuPlacementRule } from "./gpu-sharding.ts";
 import { inferenceRules, isNewEngine, simulationEngineVersions } from "./inference-frameworks.ts";
 import { referenceModels, workspaceModels } from "./model-registry.ts";
-import { decodeProject, type Position, projectLimit, stoppedProjectInput } from "./project-file.ts";
+import { type PipelineArchive, readPipelineArchive } from "./pipeline-record.ts";
+import {
+  decodeProject,
+  type Position,
+  projectLimit,
+  requiresShardedProject,
+  stoppedProjectInput,
+} from "./project-file.ts";
 import type { TensorManifest } from "./resource-evidence.ts";
 import { phase3ResourceRules, resourceRules } from "./resource-evidence.ts";
+import { type RoutingRecord, readRoutingRecords, routingRecordVersion } from "./routing-record.ts";
 import { normalizedEvent } from "./run-record.ts";
 import {
   makeTrace,
@@ -20,6 +31,11 @@ import {
   type StoredTrace,
   validateTrace,
 } from "./run-trace.ts";
+import {
+  readSchedulingRecords,
+  type SchedulingRecord,
+  schedulingRecordVersion,
+} from "./scheduling-record.ts";
 import { sharedPrefixRule } from "./shared-prefix.ts";
 import { readTeachingManifest } from "./teaching-manifest.ts";
 import type { Workspace } from "./workspace.ts";
@@ -37,6 +53,15 @@ export type Experiment = {
   createdAt: string;
   active: ScenarioId;
   sourceSchema?: 1 | 2 | 3 | 4 | 5 | 6;
+  fileSchema?: 7 | 8 | 9 | 10 | 11 | 12;
+  prePipelineSchemaVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
+  pipeline?: PipelineArchive;
+  preClusterSchemaVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+  cluster?: ClusterArchive;
+  priorSchemaVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+  routingRecords?: readonly RoutingRecord[];
+  fileBaseSchema?: 1 | 2 | 3 | 4 | 5 | 6 | 8;
+  schedulingRecords?: readonly SchedulingRecord[];
   a: Scenario;
   b?: Scenario;
 };
@@ -56,6 +81,7 @@ const rules4 = {
 };
 const rules5 = { ...rules4, experiment: "offline-experiment/4", architecture: architectureRules };
 const rules6 = { ...rules5, experiment: "offline-experiment/5", sharedPrefix: sharedPrefixRule };
+const rules8 = { ...rules6, sharding: gpuPlacementRule };
 type Dict = Record<string, unknown>;
 function record(input: unknown, required: string[], extra: string[] = []): Dict {
   if (
@@ -134,6 +160,7 @@ function scenarioInput(project: Experiment, scene: Scenario, includeTrace?: bool
 function restoreScenario(
   input: unknown,
   version: 2 | 3 | 4 | 5 | 6,
+  allowShards = false,
 ): ReturnType<typeof decodeProject> & Pick<Scenario, "importedTrace" | "teachingManifest"> {
   const root = record(
     input,
@@ -147,6 +174,7 @@ function restoreScenario(
     version >= 4,
     version >= 5,
     version === 6,
+    allowShards,
   );
   if (Object.hasOwn(root, "configOrigin"))
     restored.workspace.restoreConfigOrigin(root.configOrigin);
@@ -175,6 +203,8 @@ function restoreScenario(
     : {};
   if (!Object.hasOwn(root, "trace")) return { ...restored, ...exercise };
   const importedTrace = validateTrace(root.trace);
+  if (importedTrace.versions.schemaVersion === 6 && !allowShards)
+    throw new Error("Legacy experiment cannot contain a GPU sharding trace");
   if (version === 2 && importedTrace.versions.schemaVersion !== 1)
     throw new Error("Experiment schema v2 cannot contain a Phase 3 trace");
   if (version < 4 && importedTrace.versions.schemaVersion === 3)
@@ -193,6 +223,66 @@ export function decodeExperiment(text: string): Experiment {
   const parsed = readStrictJson(text, projectLimit, 20);
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
     throw new Error("Invalid experiment");
+  if ((parsed as Dict).schemaVersion === 12) {
+    const { pipeline, prePipelineSchemaVersion, ...base } = parsed as Dict;
+    if (
+      typeof prePipelineSchemaVersion !== "number" ||
+      !Number.isInteger(prePipelineSchemaVersion) ||
+      prePipelineSchemaVersion < 2 ||
+      prePipelineSchemaVersion > 11
+    )
+      throw Error("Invalid prePipelineSchemaVersion");
+    const old = decodeExperiment(
+      JSON.stringify({ ...base, schemaVersion: prePipelineSchemaVersion }),
+    );
+    return {
+      ...old,
+      fileSchema: 12,
+      prePipelineSchemaVersion: prePipelineSchemaVersion as Experiment["prePipelineSchemaVersion"],
+      pipeline: readPipelineArchive(pipeline, Boolean(old.b)),
+    };
+  }
+  if ((parsed as Dict).schemaVersion === 11) {
+    const { cluster, preClusterSchemaVersion, ...base } = parsed as Dict;
+    if (
+      preClusterSchemaVersion !== 2 &&
+      preClusterSchemaVersion !== 3 &&
+      preClusterSchemaVersion !== 4 &&
+      preClusterSchemaVersion !== 5 &&
+      preClusterSchemaVersion !== 6 &&
+      preClusterSchemaVersion !== 7 &&
+      preClusterSchemaVersion !== 8 &&
+      preClusterSchemaVersion !== 9 &&
+      preClusterSchemaVersion !== 10
+    )
+      throw new Error("Invalid preClusterSchemaVersion");
+    const old = decodeExperiment(
+      JSON.stringify({ ...base, schemaVersion: preClusterSchemaVersion }),
+    );
+    return {
+      ...old,
+      fileSchema: 11,
+      preClusterSchemaVersion,
+      cluster: readClusterArchive(cluster, Boolean(old.b)),
+    };
+  }
+  if ((parsed as Dict).schemaVersion === 10) {
+    const { routing, priorSchemaVersion, ...base } = parsed as Dict;
+    if (
+      priorSchemaVersion !== 2 &&
+      priorSchemaVersion !== 3 &&
+      priorSchemaVersion !== 4 &&
+      priorSchemaVersion !== 5 &&
+      priorSchemaVersion !== 6 &&
+      priorSchemaVersion !== 7 &&
+      priorSchemaVersion !== 8 &&
+      priorSchemaVersion !== 9
+    )
+      throw new Error("Invalid routing priorSchemaVersion");
+    const old = decodeExperiment(JSON.stringify({ ...base, schemaVersion: priorSchemaVersion }));
+    const routingRecords = readRoutingRecords(routing, Boolean(old.b));
+    return { ...old, fileSchema: 10, priorSchemaVersion, routingRecords };
+  }
   if ((parsed as Dict).schemaVersion === 1) {
     const old = decodeProject(text);
     return {
@@ -204,15 +294,53 @@ export function decodeExperiment(text: string): Experiment {
       sourceSchema: 1,
     };
   }
-  const version = (parsed as Dict).schemaVersion;
+  const fileVersion = (parsed as Dict).schemaVersion;
+  const multi = fileVersion === 9;
+  const outerVersion = multi ? ((parsed as Dict).baseSchemaVersion === 8 ? 8 : 7) : fileVersion;
+  if (
+    outerVersion !== 2 &&
+    outerVersion !== 3 &&
+    outerVersion !== 4 &&
+    outerVersion !== 5 &&
+    outerVersion !== 6 &&
+    outerVersion !== 7 &&
+    outerVersion !== 8
+  )
+    throw new Error("Unsupported experiment schema version");
+  const root =
+    outerVersion === 7 || multi
+      ? record(
+          parsed,
+          ["schemaVersion", "baseSchemaVersion", "rules", "active", "a", "scheduling"],
+          ["b"],
+        )
+      : record(
+          parsed,
+          ["schemaVersion", "rules", "active", "a"],
+          outerVersion === 8 ? ["b", "scheduling"] : ["b"],
+        );
+  const version =
+    outerVersion === 8 ? 6 : outerVersion === 7 ? root.baseSchemaVersion : outerVersion;
   if (version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6)
     throw new Error("Unsupported experiment schema version");
-  const root = record(parsed, ["schemaVersion", "rules", "active", "a"], ["b"]);
-  parseRules(root.rules, version);
+  const schedulingRecords =
+    outerVersion === 7 || (outerVersion === 8 && Object.hasOwn(root, "scheduling"))
+      ? readSchedulingRecords(root.scheduling, Object.hasOwn(root, "b"), multi)
+      : undefined;
+  if (outerVersion === 8) {
+    const saved = record(root.rules, Object.keys(rules8));
+    const { sharding, ...baseRules } = saved;
+    if (sharding !== gpuPlacementRule) throw new Error("Unsupported GPU sharding rule");
+    if (schedulingRecords?.length === 0) throw new Error("Empty scheduling records");
+    parseRules(baseRules, 6);
+  } else parseRules(root.rules, version);
   if (root.active !== "A" && root.active !== "B") throw new Error("Invalid active scene");
-  const a = restoreScenario(root.a, version);
-  const b = Object.hasOwn(root, "b") ? restoreScenario(root.b, version) : undefined;
+  const a = restoreScenario(root.a, version, outerVersion === 8);
+  const b = Object.hasOwn(root, "b")
+    ? restoreScenario(root.b, version, outerVersion === 8)
+    : undefined;
   if (
+    outerVersion !== 8 &&
     version === 6 &&
     ![a, b].some(
       (scene) =>
@@ -240,6 +368,18 @@ export function decodeExperiment(text: string): Experiment {
     )
   )
     throw new Error("Experiment schema v5 requires Phase 17 model, fault, or trace evidence");
+  if (outerVersion === 7 && scenesWriteSchema([a, ...(b ? [b] : [])]) !== version)
+    throw new Error("Experiment baseSchemaVersion does not match scenes and traces");
+  if (
+    outerVersion === 8 &&
+    ![a, b].some(
+      (scene) =>
+        scene &&
+        (requiresShardedProject(scene.workspace) ||
+          scene.importedTrace?.versions.schemaVersion === 6),
+    )
+  )
+    throw new Error("Experiment schema v8 requires GPU placement evidence");
   if (root.active === "B" && !b) throw new Error("Scene B is missing");
   if (b) {
     if (a.projectId !== b.projectId || a.name !== b.name || a.createdAt !== b.createdAt)
@@ -252,56 +392,176 @@ export function decodeExperiment(text: string): Experiment {
     createdAt: a.createdAt,
     active: root.active,
     sourceSchema: version,
+    ...(outerVersion === 7 || outerVersion === 8
+      ? {
+          fileSchema: multi ? 9 : outerVersion,
+          fileBaseSchema: outerVersion === 8 ? 8 : version,
+          schedulingRecords,
+        }
+      : {}),
     a,
     b,
   };
 }
 export function projectWriteSchema(project: Experiment, includeTrace?: boolean): 2 | 3 | 4 | 5 | 6 {
-  const scenes = [project.a, project.b];
-  const trace = (scene: Scenario | undefined) =>
+  return scenesWriteSchema([project.a, ...(project.b ? [project.b] : [])], includeTrace);
+}
+
+function scenesWriteSchema(scenes: Scenario[], includeTrace?: boolean): 2 | 3 | 4 | 5 | 6 {
+  const trace = (scene: Scenario) =>
     includeTrace === false
       ? undefined
-      : includeTrace === true && scene?.workspace.lastRun
+      : includeTrace === true && scene.workspace.lastRun
         ? runTraceVersion(scene.workspace.lastRun)
-        : scene?.importedTrace?.versions.schemaVersion;
+        : scene.importedTrace?.versions.schemaVersion;
   if (
     scenes.some(
       (scene) =>
-        (scene?.workspace.snapshot.deployment?.sharedPrefixTokens ?? 0) > 0 || trace(scene) === 5,
+        (scene.workspace.snapshot.deployment?.sharedPrefixTokens ?? 0) > 0 || trace(scene) === 5,
     )
   )
     return 6;
   if (
-    scenes.some(
-      (scene) =>
-        scene && (architectureSchemaNeeded(scene.workspace.snapshot) || trace(scene) === 4),
-    )
+    scenes.some((scene) => architectureSchemaNeeded(scene.workspace.snapshot) || trace(scene) === 4)
   )
     return 5;
   if (
     scenes.some(
-      (scene) => isNewEngine(scene?.workspace.snapshot.deployment?.engine) || trace(scene) === 3,
+      (scene) => isNewEngine(scene.workspace.snapshot.deployment?.engine) || trace(scene) === 3,
     )
   )
     return 4;
   return scenes.some(
     (scene) =>
-      scene &&
-      (scene.workspace.snapshot.resourceProfile || scene.teachingManifest || trace(scene) === 2),
+      scene.workspace.snapshot.resourceProfile || scene.teachingManifest || trace(scene) === 2,
   )
     ? 3
     : 2;
 }
 
+export function needsExperimentV8(project: Experiment, includeTrace?: boolean) {
+  return [project.a, project.b].some(
+    (scene) =>
+      scene &&
+      (requiresShardedProject(scene.workspace) ||
+        (includeTrace === true && scene.workspace.lastRun
+          ? runTraceVersion(scene.workspace.lastRun) === 6
+          : includeTrace !== false && scene.importedTrace?.versions.schemaVersion === 6)),
+  );
+}
+
+/** The file envelope is independent of the deployment schema used by sweep plans. */
+export function legacyExperimentEnvelope(
+  project: Experiment,
+  includeTrace?: boolean,
+): 7 | 8 | 9 | undefined {
+  if (project.schedulingRecords?.some((r) => r.source.sharding)) return 9;
+  if (needsExperimentV8(project, includeTrace)) return 8;
+  return project.schedulingRecords?.length ? 7 : undefined;
+}
+
+export function experimentEnvelope(
+  project: Experiment,
+  includeTrace?: boolean,
+): 7 | 8 | 9 | 10 | 11 | 12 | undefined {
+  if (project.pipeline && (project.pipeline.setups.length || project.pipeline.records.length))
+    return 12;
+  if (project.cluster && (project.cluster.setups.length || project.cluster.records.length))
+    return 11;
+  return project.routingRecords?.length ? 10 : legacyExperimentEnvelope(project, includeTrace);
+}
+
 export function encodeExperiment(project: Experiment, includeTrace?: boolean): string {
+  if (project.pipeline && (project.pipeline.setups.length || project.pipeline.records.length)) {
+    const old = JSON.parse(
+      encodeExperiment({ ...project, pipeline: undefined }, includeTrace),
+    ) as Dict;
+    const text = JSON.stringify({
+      ...old,
+      schemaVersion: 12,
+      prePipelineSchemaVersion: old.schemaVersion,
+      pipeline: project.pipeline,
+    });
+    const size = new TextEncoder().encode(text).length;
+    if (size > projectLimit)
+      throw Error(
+        `Experiment exceeds 1 MiB: ${size} / ${projectLimit} UTF-8 B. Remove a pipeline record or setup explicitly.`,
+      );
+    decodeExperiment(text);
+    return text;
+  }
+  if (project.cluster && (project.cluster.setups.length || project.cluster.records.length)) {
+    const old = JSON.parse(
+      encodeExperiment({ ...project, cluster: undefined }, includeTrace),
+    ) as Dict;
+    const text = JSON.stringify({
+      ...old,
+      schemaVersion: 11,
+      preClusterSchemaVersion: old.schemaVersion,
+      cluster: project.cluster,
+    });
+    const size = new TextEncoder().encode(text).length;
+    if (size > projectLimit)
+      throw new Error(
+        `Experiment exceeds 1 MiB: ${size} / ${projectLimit} UTF-8 B. Remove a cluster record or setup explicitly.`,
+      );
+    decodeExperiment(text);
+    return text;
+  }
+  if (project.routingRecords?.length) {
+    const oldText = encodeExperiment({ ...project, routingRecords: undefined }, includeTrace);
+    const old = JSON.parse(oldText) as Dict;
+    const text = JSON.stringify(
+      {
+        ...old,
+        schemaVersion: 10,
+        priorSchemaVersion: old.schemaVersion,
+        routing: { version: routingRecordVersion, records: project.routingRecords },
+      },
+      null,
+      2,
+    );
+    const size = new TextEncoder().encode(text).length;
+    if (size > projectLimit)
+      throw new Error(
+        `Experiment exceeds 1 MiB: ${size} / ${projectLimit} UTF-8 B. Remove a routing record or explicitly omit an attached trace.`,
+      );
+    decodeExperiment(text);
+    return text;
+  }
   const a = scenarioInput(project, project.a, includeTrace);
   const b = project.b ? scenarioInput(project, project.b, includeTrace) : undefined;
   const schemaVersion = projectWriteSchema(project, includeTrace);
+  const sharded = needsExperimentV8(project, includeTrace);
+  const envelope = legacyExperimentEnvelope(project, includeTrace);
+  const multi = envelope === 9;
+  const scheduling = multi
+    ? {
+        version: 2,
+        records: project.schedulingRecords?.map((record) => ({
+          kind: record.source.sharding ? "sharded" : "single",
+          record,
+        })),
+      }
+    : project.schedulingRecords?.length
+      ? { version: schedulingRecordVersion, records: project.schedulingRecords }
+      : undefined;
   const text = JSON.stringify(
     {
-      schemaVersion,
-      rules:
-        schemaVersion === 6
+      schemaVersion: envelope ?? schemaVersion,
+      ...(scheduling
+        ? {
+            ...(multi
+              ? { baseSchemaVersion: sharded ? 8 : schemaVersion }
+              : sharded
+                ? {}
+                : { baseSchemaVersion: schemaVersion }),
+            scheduling,
+          }
+        : {}),
+      rules: sharded
+        ? rules8
+        : schemaVersion === 6
           ? rules6
           : schemaVersion === 5
             ? rules5
@@ -317,17 +577,22 @@ export function encodeExperiment(project: Experiment, includeTrace?: boolean): s
     null,
     2,
   );
-  if (new TextEncoder().encode(text).length > projectLimit)
-    throw new Error("Experiment exceeds 1 MiB");
-  if (a.trace || b?.trace) {
+  const sizeBytes = new TextEncoder().encode(text).length;
+  if (sizeBytes > projectLimit)
+    throw new Error(
+      `Experiment exceeds 1 MiB: ${sizeBytes} / ${projectLimit} UTF-8 B. Remove an experiment or explicitly omit an attached trace if applicable.`,
+    );
+  if (a.trace || b?.trace || scheduling) {
     try {
       // Validate the exact bytes and outer schema that the Open path will see.
       decodeExperiment(text);
     } catch (error) {
       const reason = error instanceof Error ? error.message : "Unsupported trace";
-      throw new Error(
-        `Cannot save project with trace: ${reason}. Save without trace explicitly if needed.`,
-      );
+      if (a.trace || b?.trace)
+        throw new Error(
+          `Cannot save project with trace: ${reason}. Save without trace explicitly if needed.`,
+        );
+      throw new Error(`Cannot save project: ${reason}.`);
     }
   }
   return text;
@@ -358,7 +623,8 @@ export function copyBaseline(project: Experiment): Experiment {
     throw new Error("Stop A and any existing B before copying");
   const clone = restoreScenario(
     scenarioInput(project, project.a, false),
-    isNewEngine(a.deployment?.engine) ? 4 : a.resourceProfile || project.a.teachingManifest ? 3 : 2,
+    scenesWriteSchema([project.a], false),
+    requiresShardedProject(project.a.workspace),
   );
   project.a.workspace.freezeInputs();
   return { ...project, b: clone, active: "B" };
@@ -383,7 +649,9 @@ function summary(workspace: Workspace) {
   const exact = Object.create(null) as Record<string, number | null>;
   exact.weights = resources?.after.weightBytes ?? null;
   exact.kv = resources?.after.kvBytes ?? null;
-  exact.gpu = resources?.after.capacity?.gpu.requiredBytes ?? null;
+  const multiGpu = (plan?.gpuPlacement?.shards.length ?? 0) > 1;
+  const lastCards = workspace.diagnoses.at(-1)?.gpuShards;
+  exact.gpu = multiGpu ? null : (resources?.after.capacity?.gpu.requiredBytes ?? null);
   exact.ram = resources?.after.capacity?.ram.requiredBytes ?? null;
   exact.storage = resources?.after.capacity?.storage?.requiredBytes ?? null;
   const kv = events.find((event) => event.type === "KV_CACHE_ESTIMATED");
@@ -406,7 +674,11 @@ function summary(workspace: Workspace) {
     }
   }
   function pool(kind: string) {
-    const resource = state.devices.filter((device) => device.kind === kind && device.enabled);
+    const binding = kind === "gpu" && plan ? resolveDeployment(state, plan) : null;
+    const resource =
+      kind === "gpu" && binding?.ok
+        ? binding.selectedGpus.map((row) => row.device)
+        : state.devices.filter((device) => device.kind === kind && device.enabled);
     if (resource.length !== 1) return { capacity: null, reserved: null };
     return {
       capacity: resource[0].capacityBytes ?? null,
@@ -452,6 +724,8 @@ function summary(workspace: Workspace) {
     storedFileBytes: file?.fileEvidence?.bytes ?? null,
     pools: { gpu: pool("gpu"), ram: pool("ram"), storage: pool("storage") },
     status: plan?.status ?? "unconfigured",
+    gpuPlacement: plan?.gpuPlacement ?? null,
+    gpuShards: lastCards ?? [],
     exact,
     events,
   };
@@ -473,6 +747,7 @@ export function compareScenarios(project: Experiment) {
         "modelSource",
         "upperContext",
         "capacityNote",
+        "gpuShards",
       ].includes(key) &&
       JSON.stringify(a[key as keyof typeof a]) !== JSON.stringify(b[key as keyof typeof b]),
   );
@@ -511,15 +786,10 @@ export function previewGpuResize(scene: Scenario, capacityBytes: number) {
     !["idle", "failed"].includes(deployment.status)
   )
     throw new Error("Select an editable, stopped scenario before previewing");
-  const host = state.devices.find((device) => device.kind === "host" && device.enabled);
-  const gpu = state.devices.find(
-    (device) =>
-      device.kind === "gpu" &&
-      device.enabled &&
-      state.connections.some(
-        (link) => link.kind === "CONTAINS" && link.from === host?.id && link.to === device.id,
-      ),
-  );
+  const binding = resolveDeployment(state, deployment);
+  if (!binding.ok || binding.selectedGpus.length > 1)
+    throw new Error("单池扩容只适用于一张已选 GPU；多卡请在拓扑中调整指定设备");
+  const gpu = binding.gpu;
   if (!gpu || !Number.isSafeInteger(capacityBytes) || capacityBytes < (gpu.reservedBytes ?? 0))
     throw new Error("Invalid virtual GPU capacity");
   const altered = structuredClone(state);

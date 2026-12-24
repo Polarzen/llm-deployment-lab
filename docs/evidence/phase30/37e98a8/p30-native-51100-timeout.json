@@ -1,0 +1,14 @@
+{
+  "sha": "37e98a899707665ed20121c9f8e617d2b601d823",
+  "first": 51100,
+  "nativeDialogs": true,
+  "osImeTested": false,
+  "checks": [
+    "P30-29 invalid request rejected, exact field focused by keyboard",
+    "R01 saved; cancelled file absent; original unchanged",
+    "second process idle, not auto-verified, independently verified, cancel and reload",
+    "prior v9 / base v8, old scheduling and two route records coexist"
+  ],
+  "second": 49524,
+  "ime": []
+}

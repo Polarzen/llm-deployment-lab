@@ -1,0 +1,35 @@
+c8a569f573b16b234b7c2e98abbbd9cb711b42ae
+check 0
+desktop:build 0
+example 0
+example:phase3 0
+example:phase4 0
+example:phase5 0
+example:phase7 0
+example:phase8 0
+example:phase9 0
+example:phase10 0
+example:phase11 0
+example:phase12 0
+example:phase13 0
+example:phase14 0
+example:phase15 0
+example:phase16 0
+example:phase17 0
+example:phase18 0
+example:phase19 0
+example:phase20 0
+example:phase21 0
+example:phase22 0
+example:phase24 0
+example:phase26 0
+example:phase27 0
+example:phase28 0
+ℹ tests 332
+ℹ suites 0
+ℹ pass 332
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1977.1598

@@ -1,5 +1,22 @@
 # Project migration and A/B isolation
 
+## Phase 28 · 工程版本选择
+
+|忽略调度记录后的基础|调度记录|工程 / 调度存档|
+|---|---|---|
+|普通 v2–v6|无|基础版本|
+|普通 v2–v6|仅单卡|v7 / v1|
+|有分片或轨迹 v6，基础为 v8|无或仅单卡|v8 / 可选 v1|
+|普通 v2–v6 或 v8|至少一条多卡|v9 / v2|
+
+v9 扁平保留 schemaVersion、baseSchemaVersion、rules、active、a、可选 b 和 scheduling。基础不允许 7。基础 8 保留 rules8 的分片证据校验和旧计划限制。普通基础沿用原来的计划语义，即使当前设备已移除也能复算历史记录。删除最后一条多卡实验后重新按表选择版本。
+
+v2 有序列表用 kind 为 single 或 sharded 的条目包装 record。单卡仍按原 v1 校验。多卡固定 layer-shard-v1 和 sharded-admission-v1，记录原始分片事实、两侧汇总、逐卡首次峰值、显存等待时长、首个试算、拒绝和可选设备观察点。打开时只校验结构、范围与引用，复算才比较设备、字段和整数。互相抵消的差异仍会被发现。复核不认证文件来源，不持久化复核状态。
+
+两类记录共用 8 条、1 MiB UTF-8、重复键和深度保护。保存前验证实际输出，旧客户端无法打开 v9，请另存保留原件。轨迹和调度实验独立。载入当前场景仅在确认后替换队列、模式、实验 S 和适用的 T。
+
+## Historical project formats
+
 A `.llmlab` file is input, not a running process. The Windows desktop opens project schema v1–v4 using the existing local file dialog and strict 1 MiB UTF-8 cap. The JSON scanner rejects duplicate members and excessive nesting. Documents open into a staged, isolated workspace. If any field, rule reference, fault, layout entry, or virtual resource is invalid, the current project is not replaced.
 
 | Schema | Behavior |
@@ -62,3 +79,25 @@ Project v4 reuses the stopped v1-shaped workspace payload. It is required by a v
 ## Phase 18：项目 6、轨迹 5
 
 项目 1–5、轨迹 1–4 保留原读写与严格字段。正式正 S、被保存的场景或正 S 轨迹需要项目 6；使用共享的轨迹采用版本 5，固定共享规则与框架、模型引用。只在全部保存内容无需共享语义时降回原格式。打开时无运行分配，隔离重放按输入重算。
+
+## Phase 26 · 工程 v7 外层
+
+|记录|工程外层|场景基础格式|批量计划与轨迹|
+|---|---|---|---|
+|无|原有写出规则 v2–v6|与外层一致|不变|
+|1–8 条|v7，`scheduling.version = 1`|由 `baseSchemaVersion` 声明 v2–v6|计划按基础版本选择；v6 对应计划 v4。轨迹沿用基础场景格式，可明确省略|
+
+v1 旧工程仍可导入；保存时按原有规则选取新版。v7 严格按字段读取，内嵌记录引用 A 或已存在的 B，名字最多 64 个 Unicode 码点，文件整体上限 1,048,576 UTF-8 字节、JSON 深度上限 20。移除全部记录后另存会回到基础写出规则，不改写已另存的原件。打开发现结构问题时原工作区保留。v7 不向旧客户端兼容，保留旧文件请使用另存为。
+
+Phase 27 已合入（PR #32）。[有序虚拟 GPU 分片](MULTI_GPU_SHARDING.md)复用既有模型成本，按稳定设备 ID 独立核对；多卡不是实际框架支持或硬件性能承诺。
+
+## 工程 v10 · 独立路由记录
+
+只有至少一条路由记录时写入 v10；先生成原有 v2–v9 工程，保留为 priorSchemaVersion 并加 routing.version=1。baseSchemaVersion 仅沿用原文件的真实基础。原分片、轨迹与调度记录保持；删除最后一条路由记录后按原写入规则重新选版本。读取先严格还原旧结构再验证路由记录；历史复算独立于当前工作区，不自动执行。整个文件仍限制 1 MiB UTF-8。详见 [INSTANCE_ROUTING](INSTANCE_ROUTING.md)。
+
+
+## v11 · 集群配置与记录
+
+显式保存配置或完整集群历史时，外层11包住旧2–10，preClusterSchemaVersion声明实际旧外层；旧 priorSchemaVersion/baseSchemaVersion不变。配置A/B各一份、历史最多2条，旧调度8条和路由4条分别限制。严格 JSON、深度20和整体 1 MiB 保持。删除最后新数据重新计算旧版本，打开只校验结构不自动验证；独立复算、载入当前请求及故障不覆盖现有资源。见 [CLUSTER_SCHEDULING](CLUSTER_SCHEDULING.md)。
+
+工程 v12 新增 pipeline(version=1,setups,records)，prePipelineSchemaVersion 保存去除 PP 后 2–11 外层；严格验证原有工程与 PP，保存 1 MiB/深度20 限制不变。删除最后一个 PP 数据按当前旧数据重新选择外层。

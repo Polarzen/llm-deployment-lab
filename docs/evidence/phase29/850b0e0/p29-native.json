@@ -1,0 +1,19 @@
+{
+  "sha": "850b0e06a0fa9e1de5143391094b8d7920a593b5",
+  "first": 42500,
+  "second": 43532,
+  "planVersion": 5,
+  "reportVersion": 5,
+  "summaryVersion": 3,
+  "coordinates": 12,
+  "cancelledSave": true,
+  "originalUnchanged": true,
+  "identicalReport": true,
+  "nativeDialogs": true,
+  "comparisonZero": true,
+  "v9OriginalUnchanged": true,
+  "v9Records": 2,
+  "v9IdenticalReport": true,
+  "third": 7964,
+  "nativeDevicePixelRatio": 1.5
+}

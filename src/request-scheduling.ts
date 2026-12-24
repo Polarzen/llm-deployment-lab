@@ -1,9 +1,5 @@
-import { capacityBlocker } from "./context-capacity.ts";
-import { prepareDeployment } from "./deployment.ts";
-import { weightBytes } from "./domain.ts";
-import { targetFaults } from "./faults.ts";
-import { frameworkKv, inferenceRules } from "./inference-frameworks.ts";
-import { checkResources } from "./resource-check.ts";
+import { frameworkKv } from "./inference-frameworks.ts";
+import { captureSchedulingFacts, deriveSchedulingSource } from "./scheduling-source.ts";
 import type { WorkspaceSnapshot } from "./workspace.ts";
 
 export const schedulingRule = "batch-scheduling-v1";
@@ -25,45 +21,7 @@ export const referenceRequests: readonly RequestRow[] = Object.freeze(
 );
 
 export function schedulingSource(state: WorkspaceSnapshot) {
-  const plan = state.deployment;
-  if (!plan) throw new Error("实验需要已应用的部署。");
-  if (plan.status !== "idle") throw new Error("请先停止部署，使其回到 idle。");
-  if (state.allocations.some((entry) => entry.ownerId === plan.engineDeviceId))
-    throw new Error("请先通过部署页释放引擎已有分配。");
-  const prepared = prepareDeployment(state, plan);
-  const { frameworkEngine: engine, config, model, gpu } = prepared;
-  const input = { ...prepared, storageFileBytes: prepared.fileEvidence.bytes };
-  if (!engine) throw new Error("请求调度仅支持已应用的 vLLM 或 SGLang 模拟。");
-  const blocker = capacityBlocker(input);
-  if (blocker) throw new Error(blocker.detail);
-  const weights = weightBytes(config, model);
-  const faults = input.faultRun ? targetFaults(input.faultRun) : [];
-  const { capacity } = checkResources(config, model, weights, 0, input.storageFileBytes, faults);
-  if (!capacity.gpu.fits || !capacity.ram.fits || capacity.storage?.fits === false)
-    throw new Error("权重本身或独立资源条件超预算。");
-  return {
-    revision: state.revision,
-    engine,
-    rule: inferenceRules[engine],
-    model,
-    device: gpu?.id,
-    gpuCapacity: gpu?.capacityBytes ?? null,
-    gpuReserved: gpu?.reservedBytes ?? 0,
-    gpuOther: state.allocations
-      .filter((a) => a.deviceId === gpu?.id)
-      .reduce((sum, a) => sum + a.allocatedBytes, 0),
-    gpuPressure: config.hardware.vram - capacity.gpu.availableBytes,
-    binding: { engine: plan.engineDeviceId, model: plan.modelDeviceId },
-    context: config.context,
-    parallel: config.parallel,
-    prefix: config.sharedPrefixTokens ?? 0,
-    weights,
-    budget: capacity.gpu.availableBytes,
-    scope: capacity.storage ? "modeled-pools" : "memory-only",
-    config,
-    fileBytes: input.storageFileBytes,
-    faults,
-  } as const;
+  return deriveSchedulingSource(captureSchedulingFacts(state), state.revision);
 }
 export type SchedulingSource = ReturnType<typeof schedulingSource>;
 export class SchedulingInputError extends Error {
@@ -92,6 +50,68 @@ function safe(value: bigint, field: string) {
   return Number(value);
 }
 
+export function cardBills(
+  source: Pick<SchedulingSource, "cards">,
+  bill: Pick<ScheduleBill, "weights" | "slots">,
+  coverage?: { written: number; touched: number },
+) {
+  return source.cards?.map((c) => {
+    const weights = bill.weights ? c.weightBytes : 0;
+    const cache = c.perSlot * bill.slots;
+    const required = weights + cache;
+    return {
+      deviceId: c.deviceId,
+      weights,
+      cache,
+      required,
+      remaining: c.availableBytes - required,
+      ...(coverage
+        ? {
+            written: c.perSlot * coverage.written,
+            gaps: c.perSlot * (coverage.touched - coverage.written),
+            untouched: c.perSlot * (bill.slots - coverage.touched),
+          }
+        : {}),
+    };
+  });
+}
+export function memoryStats(
+  source: Pick<SchedulingSource, "cards">,
+  run: {
+    boundaries: {
+      step: number;
+      waiting: { reason: string; id: string; attempt?: ScheduleBill }[];
+    }[];
+    end: number;
+  },
+) {
+  let blocked = 0;
+  const cards = source.cards?.map((c) => ({ deviceId: c.deviceId, blocked: 0 })) ?? [];
+  const intervals: {
+    start: number;
+    end: number;
+    id: string;
+    trial: NonNullable<ReturnType<typeof cardBills>>;
+  }[] = [];
+  for (const [i, b] of run.boundaries.entries()) {
+    const head = b.waiting[0];
+    if (head?.reason !== "memory" || !head.attempt) continue;
+    const end = run.boundaries[i + 1]?.step ?? run.end;
+    blocked += end - b.step;
+    const trial = cardBills(source, head.attempt) ?? [];
+    for (const [j, c] of trial.entries()) if (c.remaining < 0) cards[j].blocked += end - b.step;
+    const previous = intervals.at(-1);
+    if (
+      previous &&
+      previous.id === head.id &&
+      previous.end === b.step &&
+      trial.every((c, i) => c.required === previous.trial[i].required)
+    )
+      previous.end = end;
+    else intervals.push({ start: b.step, end, id: head.id, trial });
+  }
+  return { blocked, cards, intervals };
+}
 export interface ScheduleBill {
   logical: number;
   independent: number;
@@ -152,6 +172,7 @@ export function schedulingCalculator(
     const cache = safe(slots * BigInt(unit), "KV bytes");
     const weights = resident ? source.weights : 0;
     const required = safe(BigInt(weights) + BigInt(cache), "required bytes");
+    const charges = cardBills(source, { weights, slots: Number(slots) });
     return {
       logical: safe(logical, "logical Tokens"),
       independent: safe(independent, "independent slots"),
@@ -163,7 +184,7 @@ export function schedulingCalculator(
       weights,
       cache,
       required,
-      remaining: source.budget - required,
+      remaining: charges ? Math.min(...charges.map((c) => c.remaining)) : source.budget - required,
     };
   };
 }

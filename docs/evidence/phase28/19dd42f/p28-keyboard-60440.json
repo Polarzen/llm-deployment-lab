@@ -1,0 +1,237 @@
+{
+  "sha": "19dd42f45077191c97b9834164e49f7ba9924434",
+  "pid": 60440,
+  "engineeringPaths": [
+    {
+      "label": "打开",
+      "method": "keyboard",
+      "activationCount": 2,
+      "focus": [
+        "跳到拓扑\n跳到当前分区\n跳到 Shell\n跳到事件\nLLM Deployment",
+        "跳到拓扑",
+        "跳到当前分区",
+        "跳到 Shell",
+        "跳到事件",
+        "项目名称",
+        "工程",
+        "工程",
+        "新建",
+        "参考实验",
+        "打开"
+      ]
+    },
+    {
+      "label": "保存 / 另存为",
+      "method": "keyboard",
+      "activationCount": 2,
+      "focus": [
+        "按原条件复算",
+        "载入到当前场景",
+        "重命名",
+        "删除记录",
+        "gpu · gpu",
+        "同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟显卡同名虚拟",
+        "B · 准入 4",
+        "B 阻塞 [0, 1)",
+        "区间结束",
+        "首次峰值 · 0",
+        "固定批次逐卡资源，左右滚动查看明细",
+        "定位设备",
+        "定位设备",
+        "B · 准入 4",
+        "B 阻塞 [0, 4)",
+        "区间结束",
+        "首次峰值 · 0",
+        "连续补位逐卡资源，左右滚动查看明细",
+        "定位设备",
+        "定位设备",
+        "下一步",
+        "下个变化",
+        "到结束",
+        "逻辑步 t",
+        "跳转",
+        "请求时间表",
+        "A",
+        "B",
+        "C",
+        "D",
+        "该请求的等待区间",
+        "此逻辑步的有序变动",
+        "请求时间表",
+        "A",
+        "B",
+        "C",
+        "D",
+        "该请求的等待区间",
+        "此逻辑步的有序变动",
+        "Terminal input",
+        "阶段",
+        "设备",
+        "严重性",
+        "事件类型",
+        "清除筛选",
+        "调整 Shell 与事件区宽度",
+        "调整 Shell 与事件区高度",
+        "跳到拓扑",
+        "跳到当前分区",
+        "跳到 Shell",
+        "跳到事件",
+        "项目名称",
+        "工程",
+        "工程",
+        "新建",
+        "参考实验",
+        "打开",
+        "保存时附带轨迹",
+        "保存 / 另存为"
+      ]
+    },
+    {
+      "label": "打开",
+      "method": "keyboard",
+      "activationCount": 2,
+      "focus": [
+        "工程",
+        "工程",
+        "新建",
+        "参考实验",
+        "打开"
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "name": "请求调度",
+      "reverse": false,
+      "tabs": 93,
+      "press": "Enter",
+      "visible": true
+    },
+    {
+      "name": "四请求",
+      "reverse": false,
+      "tabs": 9,
+      "press": "Space",
+      "visible": true
+    },
+    {
+      "name": "修改实验前缀",
+      "reverse": true,
+      "tabs": 2,
+      "press": null,
+      "visible": true
+    },
+    {
+      "name": "比较调度",
+      "reverse": false,
+      "tabs": 28,
+      "press": "Enter",
+      "visible": true
+    },
+    {
+      "name": "选择 B",
+      "reverse": false,
+      "tabs": 33,
+      "press": "Space",
+      "visible": true
+    },
+    {
+      "name": "选择 g1",
+      "reverse": true,
+      "tabs": 29,
+      "press": "Space",
+      "visible": true
+    },
+    {
+      "name": "显存阻塞",
+      "reverse": false,
+      "tabs": 9,
+      "press": "Space",
+      "visible": true
+    },
+    {
+      "name": "账单",
+      "reverse": false,
+      "tabs": 3,
+      "press": null,
+      "visible": true
+    },
+    {
+      "name": "定位 g1",
+      "reverse": false,
+      "tabs": 2,
+      "press": "Space",
+      "visible": true
+    },
+    {
+      "name": "返回来源",
+      "reverse": false,
+      "tabs": 1,
+      "press": "Enter",
+      "visible": true
+    },
+    {
+      "name": "保存实验",
+      "reverse": true,
+      "tabs": 17,
+      "press": "Space",
+      "visible": true
+    },
+    {
+      "name": "收录",
+      "reverse": false,
+      "tabs": 2,
+      "press": "Enter",
+      "visible": true
+    },
+    {
+      "name": "复算",
+      "reverse": false,
+      "tabs": 3,
+      "press": "Enter",
+      "visible": true
+    },
+    {
+      "name": "实验工具",
+      "reverse": false,
+      "tabs": 3,
+      "press": "Space",
+      "visible": true
+    },
+    {
+      "name": "已保存实验",
+      "reverse": false,
+      "tabs": 5,
+      "press": "Space",
+      "visible": true
+    },
+    {
+      "name": "选择重开后的记录",
+      "reverse": false,
+      "tabs": 6,
+      "press": "Space",
+      "visible": true
+    },
+    {
+      "name": "重开后复算",
+      "reverse": false,
+      "tabs": 3,
+      "press": "Enter",
+      "visible": true
+    }
+  ],
+  "ime": [],
+  "osImeTested": false,
+  "saved": {
+    "schema": 9,
+    "point": {
+      "deviceId": "g1",
+      "side": "right",
+      "requestId": "B",
+      "step": 0
+    },
+    "name": "28"
+  },
+  "reopened": true,
+  "pass": true
+}

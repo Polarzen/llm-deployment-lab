@@ -1,10 +1,11 @@
 import { useMemo, useRef, useState } from "react";
 import { compareReports, hasComparableNumericEvidence, reviewSummaryText } from "../src/report-comparison.ts";
 import { poolEvidence, reasonLabels } from "../src/report-pool-evidence.ts";
+import { compareMultiGpuReports, isMultiGpuReport, multiGpuComparisonText, type AnyReviewReport } from "../src/multi-gpu-report-comparison.ts";
 import type { ReadableReport } from "../src/report-review.ts";
 
 type Side = "left" | "right";
-type Reply = {status:"ok";report:ReadableReport} | {status:"error";kind:string;field:string;message:string}
+type Reply = {status:"ok";report:AnyReviewReport} | {status:"error";kind:string;field:string;message:string}
   | {status:"cancelled"|"stale"};
 declare global {
   interface Window {
@@ -24,15 +25,16 @@ const rowLabels: Record<string,string> = {
 };
 const headings=["共同完成点","全部取值","仅一侧","无法比较","结论变化"] as const;
 export function ReportReviewPanel({onClose}: {onClose:()=>void}){
-  const [reports,setReports]=useState<{left?:ReadableReport;right?:ReadableReport}>({});
+  const [reports,setReports]=useState<{left?:AnyReviewReport;right?:AnyReviewReport}>({});
   const [message,setMessage]=useState("");
   const [pending,setPending]=useState(false);
   const [selected,setSelected]=useState<number>();
+  const [selectedMulti,setSelectedMulti]=useState("");
   const [filter,setFilter]=useState<(typeof headings)[number]>("全部取值");
   const [unit,setUnit]=useState<"B"|"MiB">("B");
   const [preview,setPreview]=useState<"md"|"json">();
   const serial=useRef(0), busy=useRef(false);
-  const refresh=()=>{setSelected(undefined);setPreview(undefined);};
+  const refresh=()=>{setSelected(undefined);setSelectedMulti("");setPreview(undefined);};
   const start=()=>{if(busy.current)return null;busy.current=true;setPending(true);return ++serial.current;};
   const finish=()=>{busy.current=false;setPending(false);};
   async function open(side:Side){
@@ -74,7 +76,10 @@ export function ReportReviewPanel({onClose}: {onClose:()=>void}){
       setMessage(r.status==="saved"?"已保存脱敏差异摘要。":r.message??"");}
     catch{if(request===serial.current)setMessage("保存失败。原报告未改动。");}finally{finish();}
   }
-  const comparison=useMemo(()=>reports.left&&reports.right?compareReports(reports.left,reports.right):undefined,[reports]);
+  const legacyReports={left:reports.left&&!isMultiGpuReport(reports.left)?reports.left:undefined,right:reports.right&&!isMultiGpuReport(reports.right)?reports.right:undefined};
+  const comparison=useMemo(()=>legacyReports.left&&legacyReports.right?compareReports(legacyReports.left,legacyReports.right):undefined,[reports]);
+  const multiComparison=useMemo(()=>reports.left&&reports.right&&(isMultiGpuReport(reports.left)||isMultiGpuReport(reports.right))?compareMultiGpuReports(reports.left,reports.right):undefined,[reports]);
+  const multiPreview=useMemo(()=>{if(!multiComparison||!preview)return null;try{return {text:multiGpuComparisonText(multiComparison,preview),error:null}}catch(error){return {text:null,error:error instanceof Error?error.message:"摘要超限"}}},[multiComparison,preview]);
   const rows=comparison?.rows.filter(row=>filter==="全部取值"||
     filter==="共同完成点"&&row.state==="both-executed"||
     filter==="仅一侧"&&(row.state==="left-only"||row.state==="right-only")||
@@ -90,7 +95,8 @@ export function ReportReviewPanel({onClose}: {onClose:()=>void}){
       return <article className="panel" key={side} data-testid={"review-"+side}><h2>{sideName[side]}</h2>
         <button disabled={pending} onClick={()=>open(side)} data-testid={"open-"+side}>选择 JSON 报告</button>{" "}
         <button disabled={pending||!r} onClick={()=>clear(side)}>清除此侧</button>
-        {r?<><p>v{r.version} 结构与已检查项一致 · {r.plan.axis} · {r.plan.resourceRule} · {r.plan.kvLayout}</p>
+        {r?isMultiGpuReport(r)?<><p>v5 多卡报告 · 结构与规则复核一致 · {r.plan.resourceRule} · {r.plan.kvLayout}</p><p>{r.incomplete?"不完整":"完整"} · {r.status} · {r.stats.completed}/{r.stats.total} · 原场景 {r.plan.scene}</p>
+          <details><summary>独立检查与固定条件</summary><pre>{JSON.stringify(r.source,null,2)}</pre><p>基线：{r.extraBaseline?"额外执行":"候选内"}；通过 {r.stats.ready} · 失败 {r.stats.failed} · 拒绝 {r.stats.rejected} · 未运行 {r.stats.notRun}</p><ul>{r.points.map(p=><li key={JSON.stringify(p.coordinate)}>{p.coordinate.context} / {p.coordinate.parallel} / {p.coordinate.layers.join(" / ")} · {p.status}</li>)}</ul><pre>{JSON.stringify(r.contextBounds,null,2)}</pre></details></>:<><p>v{r.version} 结构与已检查项一致 · {r.plan.axis} · {r.plan.resourceRule} · {r.plan.kvLayout}</p>
           <p>{r.incomplete?"不完整":"完整"} · {r.status} · {r.completedPoints}/{r.pointCount} · 原场景 {r.plan.scene}</p>
           <p>采样最大值：{r.sampledMaximum??"Unknown"}；报告上限：{r.provenContextMaximum??"原报告未证明"}；
             模型允许上限：{r.baseline.model?.geometry.maxContext??"Unknown"}。</p>
@@ -103,6 +109,19 @@ export function ReportReviewPanel({onClose}: {onClose:()=>void}){
       </article>;
     })}</section>
     <p role="status" data-testid="review-message">{message}</p>
+    {multiComparison&&<section className="panel review-comparison" data-testid="multi-gpu-review-comparison">
+      <div className="review-toolbar"><button onClick={swap} disabled={pending}>交换左右</button><button onClick={()=>{refresh();setMessage("已重新比较。")}} disabled={pending}>重新比较</button></div>
+      <p data-testid="multi-gpu-review-alignment">右减左 · {multiComparison.alignment} · 共同坐标 {multiComparison.common} · 两侧均已执行 {multiComparison.bothExecuted} · 并集 {multiComparison.rows.length}</p>
+      {multiComparison.incompatible.length>0&&<p className="warn" data-testid="review-incompatible">不可比：{multiComparison.incompatible.join("、")}。保留各份原值，不强行计算差值。</p>}
+      <p>固定条件变化：{multiComparison.changed.join("、")||"未观察到"}；队列对照 {multiComparison.workloadComparable?"同口径":"不可比或未要求"}。</p>
+      <details><summary>两份固定条件</summary><pre>{JSON.stringify(multiComparison.fixed,null,2)}</pre></details>
+      <div className="review-scroll" tabIndex={0} role="region" aria-label="组合坐标差异表"><table><thead><tr><th>坐标</th><th>覆盖</th><th>左</th><th>右</th><th>逐卡需求差</th><th>逐卡预算差</th><th>逐卡余量差</th></tr></thead><tbody>
+      {multiComparison.rows.map(row=>{const key=JSON.stringify(row.coordinate);return <tr key={key}><th><button aria-pressed={selectedMulti===key} onClick={()=>setSelectedMulti(key)}>{row.coordinate.context} / {row.coordinate.parallel} / {row.coordinate.layers.join(" / ")}</button></th><td>{rowLabels[row.state]}</td><td>{row.left?.status??"未采样"}</td><td>{row.right?.status??"未采样"}</td><td>{row.difference?.cards.map(c=>c.deviceId+": "+show(c.demand)).join("；")??"不可比"}</td><td>{row.difference?.cards.map(c=>c.deviceId+": "+show(c.budget)).join("；")??"不可比"}</td><td>{row.difference?.cards.map(c=>c.deviceId+": "+show(c.margin)).join("；")??"不可比"}</td></tr>})}
+      </tbody></table></div>
+      {selectedMulti&&<details open><summary>选中坐标的绝对量与跨侧差异</summary><pre>{JSON.stringify(multiComparison.rows.find(row=>JSON.stringify(row.coordinate)===selectedMulti),null,2)}</pre></details>}
+      <div className="review-toolbar"><button onClick={()=>setPreview("md")}>预览 Markdown 摘要</button><button onClick={()=>setPreview("json")}>预览 JSON 摘要</button></div>
+      {preview&&multiPreview&&<section data-testid="review-preview">{multiPreview.error?<p className="warn">{multiPreview.error}</p>:<pre>{multiPreview.text}</pre>}<button disabled={pending||!!multiPreview.error} onClick={()=>save(preview)}>另存 {preview}</button></section>}
+    </section>}
     {comparison&&<section className="panel review-comparison">
       <div className="review-toolbar"><button onClick={swap} disabled={pending}>交换左右</button>
         <button disabled={pending} onClick={()=>{refresh();setMessage("已重新比较。");}}>重新比较</button>
@@ -129,7 +148,7 @@ export function ReportReviewPanel({onClose}: {onClose:()=>void}){
             onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setSelected(row.value);}}}
             onClick={()=>setSelected(row.value)}>{row.value}</button></td><td>{rowLabels[row.state]}</td>
             <td>{row.left?.conclusion??row.left?.status??"未采样"}</td><td>{row.right?.conclusion??row.right?.status??"未采样"}</td>
-            <td>{reports.left?show(poolEvidence(reports.left,row.value,"gpu").budgetBytes):show(budget?.left)}</td><td>{reports.right?show(poolEvidence(reports.right,row.value,"gpu").budgetBytes):show(budget?.right)}</td>
+            <td>{legacyReports.left?show(poolEvidence(legacyReports.left,row.value,"gpu").budgetBytes):show(budget?.left)}</td><td>{legacyReports.right?show(poolEvidence(legacyReports.right,row.value,"gpu").budgetBytes):show(budget?.right)}</td>
             <td>{show(gpu?.fields.find(f=>f.field==="requiredBytes")?.difference)}</td>
             <td>{show(gpu?.fields.find(f=>f.field==="differenceBytes")?.difference)}</td>
             <td>{row.firstEventDifference===null?(comparison.incompatible?"不可比":row.state==="both-executed"?"无可见事件差异":"未计算"):"事件序列第 "+(row.firstEventDifference+1)+" 项"}</td></tr>;
@@ -137,7 +156,7 @@ export function ReportReviewPanel({onClose}: {onClose:()=>void}){
       </tbody></table></div>
       {active&&<section data-testid="review-detail"><h3>取值 {active.value} · {rowLabels[active.state]}</h3>
         {(["left","right"] as const).map(side=>{
-          const report=reports[side];
+          const report=legacyReports[side];
           if(!report)return null;
           const row=report.points.find(p=>p.value===active.value);
           const facts=(["gpu","ram","storage"] as const).map(pool=>poolEvidence(report,active.value,pool));

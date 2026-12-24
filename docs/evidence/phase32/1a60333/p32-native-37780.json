@@ -1,0 +1,68 @@
+{
+  "sha": "1a60333ba36965476818cd34dee14c0404011542",
+  "first": 37780,
+  "nativeDialogs": true,
+  "osImeTested": false,
+  "checks": [
+    "v12 + v11/v10/v9/v8; native cancel no file; original unchanged",
+    "independent process idle; history not auto-verified; recompute, cancel, confirmed reload; saved original unchanged"
+  ],
+  "keyboard": [
+    {
+      "label": "均分",
+      "tabs": 16,
+      "reverse": false,
+      "press": "Space"
+    },
+    {
+      "label": "层数输入",
+      "tabs": 8,
+      "reverse": false,
+      "press": null
+    },
+    {
+      "label": "逻辑步键盘",
+      "tabs": 122,
+      "reverse": false,
+      "press": null
+    },
+    {
+      "label": "键盘运行",
+      "tabs": 95,
+      "reverse": false,
+      "press": "Enter"
+    },
+    {
+      "label": "保留配置",
+      "tabs": 163,
+      "reverse": true,
+      "press": "Enter"
+    },
+    {
+      "label": "收录记录",
+      "tabs": 40,
+      "reverse": false,
+      "press": "Enter"
+    },
+    {
+      "label": "预览载入",
+      "tabs": 122,
+      "reverse": false,
+      "press": "Enter"
+    },
+    {
+      "label": "再次预览",
+      "tabs": 0,
+      "reverse": false,
+      "press": "Enter"
+    },
+    {
+      "label": "确认载入",
+      "tabs": 0,
+      "reverse": false,
+      "press": "Enter"
+    }
+  ],
+  "second": 54248,
+  "pass": true
+}

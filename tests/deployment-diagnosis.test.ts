@@ -302,18 +302,16 @@ test("P13-10 availability, metadata, profile and simultaneous faults retain orde
   assert.equal(last().accounts[0].result?.availableBytes, 0);
 });
 test("P13-11 duplicate names, identity loss, synthetic multi-GPU topology and conflict", () => {
-  const { w, run, apply, submit, last } = setup();
+  const { w, run, apply, last } = setup();
   const twin = { id: "twin", kind: "gpu", name: "gpu", enabled: true, capacityBytes: 1 } as const;
-  assert(!submit({ type: "CREATE_DEVICE", device: twin }).ok);
-  const snapshot = w.snapshot;
-  snapshot.devices.unshift(twin);
-  const b = resolveDeployment(snapshot);
+  const b = resolveDeployment(w.snapshot);
   assert(b.ok);
   assert.equal(b.gpu.id, "gpu");
+  const snapshot = w.snapshot;
+  snapshot.devices.unshift(twin);
+  assert(!resolveDeployment(snapshot).ok);
   snapshot.connections.unshift({ id: "new", kind: "CONTAINS", from: "host", to: "twin" });
-  const other = resolveDeployment(snapshot);
-  assert(other.ok);
-  assert.equal(other.gpu.id, "twin");
+  assert(!resolveDeployment(snapshot).ok);
   run("config set context 8192");
   run();
   const e = w.snapshot.deployment?.events.at(-1);
