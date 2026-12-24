@@ -1,6 +1,6 @@
 # llm-deployment-lab
 
-[从零开始学习](docs/learning/zh-CN/README.md)
+[从零开始学习 · 完整中文教程](teach/README.md) · [旧版入门教程（归档）](docs/learning/zh-CN/README.md)
 
 ## Phase 28 · 多 GPU 请求调度
 

@@ -28,9 +28,9 @@ npm.cmd run desktop
 |`npm.cmd run check`|依次运行 typecheck、lint、test|提交前的组合入口|
 |`npm.cmd run desktop:build` / `desktop`|构建桌面资源 / 启动 Electron 窗口|Windows 桌面路线|
 |`npm.cmd run desktop:smoke:*`|一组 Electron 与生产入口的自动实窗脚本|名称以 `package.json` 为准。部分脚本要先运行对应的 `example:phaseXX` 生成 `dist/` 样本，或依赖前置档案（例如 Phase 27 的 `desktop:smoke:gpu-sharding-production` 需要先有 Phase 26 的生产档案）；带 `restart` 的变体重开复核。它们是作者／复核者工具，不是课程必需|
-|`npm.cmd run example`、`example:phase3` … `example:phase22`、`example:phase24`|旧阶段的离线算例|阶段号并不连续（没有 `example:phase23`、`example:phase25`）；以 `package.json` 为准|
+|`npm.cmd run example`、`example:phase3` … `example:phase22`、`example:phase24`|旧阶段的离线算例|阶段号并不连续（没有 `example:phase6`、`example:phase23`、`example:phase25`）；以 `package.json` 为准|
 
-## 第 26–32 章的合成样本
+## Phase 26–32 的合成样本
 
 |命令|默认输出|说明|
 |---|---|---|
