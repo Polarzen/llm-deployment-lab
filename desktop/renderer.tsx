@@ -177,7 +177,7 @@ function ConfigEditor({workspace, snapshot, busy}: {
 function experimentHistorySignature(project:Experiment){return JSON.stringify([project.schedulingRecords??[],project.routingRecords??[],project.cluster??null,project.pipeline??null]);}
 function App(){
   const [project,setProject]=useState(()=>initial(true));
-  const [savedScheduling,setSavedScheduling]=useState("[[],[],null]");
+  const [savedScheduling,setSavedScheduling]=useState(()=>experimentHistorySignature(project));
   const schedulingSignature=experimentHistorySignature(project);
   const schedulingDirty=schedulingSignature!==savedScheduling;
   React.useLayoutEffect(()=>{window.schedulingClose.setDirty(schedulingDirty);},[schedulingDirty]);
