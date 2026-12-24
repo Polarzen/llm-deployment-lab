@@ -10,6 +10,7 @@ import { comparePipeline, type Interval, type PipelineRun } from "./pipeline-sch
 import {
   capturePipeline,
   type PipelineSource,
+  pipelineTiming,
   readPipelineSource,
   type StageSelection,
 } from "./pipeline-source.ts";
@@ -225,7 +226,9 @@ function readExpected(
   );
   if (r.mode !== (index === 0 ? "serial" : "pipeline")) throw Error("mode order");
   const n = source.stages.length;
-  const bound = source.requests.reduce((a, q) => a + q.outputTokens, 0) * 395524 + 4096;
+  // A historical observation must fit this frozen input, not the looser product-wide maximum.
+  const timing = pipelineTiming(source);
+  const bound = timing.bound;
   const step = (v: unknown) => integer(v, "step", bound);
   for (const k of ["end", "E"]) step(r[k]);
   routingInteger(r.window, 1, 8, "window");
@@ -297,8 +300,8 @@ function readExpected(
     const src = source.requests.find((x) => x.id === q.id);
     if (!src || !["delivered", "failed", "rejected"].includes(String(q.status)))
       throw Error("invalid request evidence");
-    for (const k of ["admitted", "release", "terminal", "firstReturn"])
-      if (q[k] !== null) step(q[k]);
+    step(q.terminal);
+    for (const k of ["admitted", "release", "firstReturn"]) if (q[k] !== null) step(q[k]);
     integer(q.returned, "returned", src.outputTokens);
     integer(q.slots, "slots", 32768);
     if (q.reason !== null && typeof q.reason !== "string") throw Error("reason");
@@ -393,10 +396,21 @@ function readExpected(
     if (contention) {
       step(x.step);
       integer(x.order, "order");
-      if (typeof x.kind !== "string") throw Error("kind");
+      if (
+        typeof x.kind !== "string" ||
+        ![
+          "wait-admission",
+          "transfer-interrupt",
+          "compute-interrupt",
+          "compute-start",
+          "transfer-start",
+        ].includes(x.kind)
+      )
+        throw Error("observation.kind");
       if (x.lane !== null) integer(x.lane, "lane", n - 1);
     }
-    for (const k of ["stages", "directions"])
+    for (const k of ["stages", "directions"]) {
+      const lanes = new Set<number>();
       for (const v of clusterArray(x[k], 0, n, k)) {
         const y = clusterFields(
           v,
@@ -405,13 +419,16 @@ function readExpected(
         );
         if (y.request !== x.request || y.token !== x.token || typeof y.interrupted !== "boolean")
           throw Error("observation identity");
-        integer(y.lane, "lane", n - 1);
+        const lane = integer(y.lane, "lane", n - 1);
+        if (lanes.has(lane)) throw Error("duplicate observation lane");
+        lanes.add(lane);
         const from = step(y.start),
           to = step(y.end),
           ready = step(y.ready);
         if (ready > from || from > to) throw Error("interval order");
-        integer(y.bytes, "bytes", 131072);
+        integer(y.bytes, "bytes", k === "stages" ? 0 : timing.directions[lane].payload);
       }
+    }
     return q;
   }
   obs(o.first);

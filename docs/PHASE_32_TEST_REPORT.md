@@ -57,3 +57,7 @@
 - 真微软拼音：PID48832 exit 0，真实生产进程 44340→55648；可信 compositionstart、组合 Enter（Process/229）、insertCompositionText 实验、Tab、无意外触发并显式收录，四个状态 osImeTested/imeCompositionEnterObserved/imeNoAccidentalAction/pass 全 true，独立 Node 校验。证据 [f4f572f](evidence/phase32/f4f572f/)。
 - 此后仅补测试/验收脚本、文档/证据，应用代码不变。额外五项独立领域测试覆盖 RAM/未知及已知存储、静态压力一次扣减、GPU unavailable、vLLM 247808 B、拒绝原子性、非法引用及总输出、晚故障和非末轮反馈截断。416/416 check PASS PID14756；新增18→20项自动实窗含删除最后配置/记录回旧格式、A/B 切换中取消旧回调，PID55268/Electron52688 PASS；新增实际键盘方向键、Win32 PP09 双记录各自复核并另存，13536→37016 PID48752 PASS。最后测试-only提交重新跑CI。
 - PR [#37](https://github.com/Polarzen/llm-deployment-lab/pull/37)，最终远端检查以其最新提交的 Windows/Ubuntu/Windows调度三项终态为准；候选旧CI 9da58f9 的 Windows 两项失败、实际本地复现初始化误脏，1a60333 修复后 Phase29–32 原生都通过。
+
+## 11:39 独立合并前审查修复
+
+审查 30c9a67（最终 CI 51499365425 三项成功）后复现 P32-26 文件边界：PP01 冻结输入实际时钟上界 34，而历史观察方向结束步 10000 被宽泛产品上界接受。修复：readExpected 使用 pipelineTiming(source).bound，拒绝终态为空、未知观察事件、重复观察泳道、超过本次方向载荷及计算区间非零字节。合法范围内的观察结束步 17→18 仍可打开并在独立复算中定位差异。新增回归断言；PID7528 417/417 check、PP01–PP10/MAX 参考工程全部通过。应用计算与实窗交互逻辑不变；真实125%和微软拼音已在 f4f572f 归档，本次重新验证历史读取、GUI及原生重启，并等待最终修复 CI。第一版失败 CI 51497458097 的旧窗口报错为 Render frame was disposed before the request completed 和 Production window did not reach reopened active B；初始化误脏修复后 1a60333、f4f572f、30c9a67 三轮 CI 全通过。合并只在最新审查修复终态 CI通过后执行。

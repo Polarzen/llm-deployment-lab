@@ -85,3 +85,81 @@ test("v12 exact byte boundary, duplicate fields, invalid layer table and opposin
     decodeExperiment(text.replace('"schemaVersion":12', '"schemaVersion":12,"schemaVersion":12')),
   );
 });
+
+test("review: v12 history rejects observation outside the frozen input clock and malformed lane identities", () => {
+  const a = pipelineExample("PP01");
+  const record = createPipelineRecord("review", "PP01", "A", a.source, { request: "A", token: 1 });
+  const base = encodeExperiment(
+    { ...old(), pipeline: { version: 1, setups: [], records: [record] } },
+    false,
+  );
+  const tamper = (
+    edit: (r: ReturnType<typeof createPipelineRecord>["expected"][number]) => void,
+  ) => {
+    const raw = JSON.parse(base);
+    edit(raw.pipeline.records[0].expected[0]);
+    return JSON.stringify(raw);
+  };
+  // This case had previously been accepted by the looser product-wide bound.
+  assert.throws(
+    () =>
+      decodeExperiment(
+        tamper((r) => {
+          const o = r.observations.selected;
+          assert(o);
+          o.directions[0].end = 10000;
+        }),
+      ),
+    /step/,
+  );
+  assert.throws(
+    () =>
+      decodeExperiment(
+        tamper((r) => {
+          r.end = 35;
+        }),
+      ),
+    /step/,
+  );
+  assert.throws(
+    () =>
+      decodeExperiment(
+        tamper((r) => {
+          r.requests[0].terminal = null;
+        }),
+      ),
+    /step/,
+  );
+  assert.throws(
+    () =>
+      decodeExperiment(
+        tamper((r) => {
+          const o = r.observations.selected;
+          assert(o);
+          o.stages[0].bytes = 1;
+        }),
+      ),
+    /bytes/,
+  );
+  assert.throws(
+    () =>
+      decodeExperiment(
+        tamper((r) => {
+          const o = r.observations.selected;
+          assert(o);
+          o.stages[1].lane = o.stages[0].lane;
+        }),
+      ),
+    /duplicate observation lane/,
+  );
+  // An internally well-formed observation can still differ from recomputation.
+  const edited = decodeExperiment(
+    tamper((r) => {
+      const o = r.observations.selected;
+      assert(o);
+      o.directions[0].end = 18;
+    }),
+  ).pipeline?.records[0];
+  assert(edited);
+  assert.equal(verifyPipelineRecord(edited).status, "different");
+});
