@@ -152,12 +152,23 @@ async function main() {
       const max=await evalPage(dimension);
       const hit=()=>evalPage("(()=>{const e="+control+",r=e.getBoundingClientRect(),x=Math.floor(r.left+r.width/2),y=Math.floor(r.top+r.height/2);return e.contains(document.elementFromPoint(x,y))?{x,y}:null;})()");
       const point=await hit();assert(point,label+" pointer can hit handle");
+      // sendInputEvent queues events. Observe a trusted press and actual pointer capture
+      // before moving, and dispatch the documented left-button modifier while held.
+      // Keep the same native drag and size assertion; do not substitute a DOM resize.
+      await evalPage("window.__workbenchDragDown=null;window.addEventListener("+JSON.stringify("pointerdown")+",e=>{window.__workbenchDragDown={id:e.pointerId,trusted:e.isTrusted,button:e.button,buttons:e.buttons,target:"+control+"?.contains(e.target)}} ,{once:true,capture:true})");
       wc.sendInputEvent({type:"mouseMove",...point});
-      wc.sendInputEvent({type:"mouseDown",...point,button:"left",clickCount:1});
+      wc.sendInputEvent({type:"mouseDown",...point,button:"left",clickCount:1,modifiers:["leftbuttondown"]});
       const moved={...point,[axis]:point[axis]-direction*30};
-      wc.sendInputEvent({type:"mouseMove",...moved,buttons:["left"]});
-      wc.sendInputEvent({type:"mouseUp",...moved,button:"left",clickCount:1});
-      await until(dimension+"<"+max,label+" real pointer drag");
+      const captured=control+".hasPointerCapture(window.__workbenchDragDown.id)";
+      try{
+        await until("window.__workbenchDragDown?.trusted===true && window.__workbenchDragDown.target && window.__workbenchDragDown.button===0 && (window.__workbenchDragDown.buttons&1)===1 && "+captured,label+" native press and capture");
+        wc.sendInputEvent({type:"mouseMove",...moved,button:"left",modifiers:["leftbuttondown"]});
+        await until(dimension+"<"+max,label+" real pointer drag while held");
+      }finally{
+        wc.sendInputEvent({type:"mouseUp",...moved,button:"left",clickCount:1});
+      }
+      await until("!("+captured+") && "+dimension+"<"+max,label+" drag persists after release");
+      await evalPage("window.__workbenchDragDown=null");
       const dragged=await evalPage(dimension);
       const reset=await hit();assert(reset,label+" reset hit");
       for(const clickCount of [1,2])for(const type of ["mouseDown","mouseUp"])wc.sendInputEvent({type,...reset,button:"left",clickCount});
@@ -343,6 +354,8 @@ async function main() {
     return {projectLength,deviceLength,id,selection:true,nativeClipboard:realClipboard,documentWidth:layout.documentWidth,viewport:layout.viewport};
   }
   const cases=[];
+  let completed=false;
+  const sha=execFileSync("git",["rev-parse","HEAD"],{encoding:"utf8"}).trim();
   try{
     for(const [w,h,zoom,limit] of [[1380,900,1,.18],[1040,760,1,.22],[1040,760,1.25,.25],[960,680,1,null]]){
       win.setSize(w,h); wc.setZoomFactor(zoom); const reloaded=once(wc,"did-finish-load");wc.reload();await reloaded;
@@ -705,13 +718,15 @@ async function main() {
     }
     if(restart){
       const original=JSON.parse(await fs.readFile(path.join(out,"phase25-current.json"),"utf8"));
+      assert.equal(original.sha,sha,"restart requires evidence from the same commit");
+      assert.equal(original.completed,true,"restart requires a complete successful first workbench run");
       assert.notEqual(original.pid,process.pid);
       const observable=rows=>rows.map(row=>({zoom:row.zoom,focus:row.failed.active,original:row.failed.diagnostic?.match(/483,807,232/)?.[0],repair:row.repair&&{hasDevice:typeof row.repair.device==="string"&&row.repair.device.length>0,gpuBytes:row.repair.gpuBytes,restored:row.repair.restored,originalFailure:row.repair.originalFailure}}));
       assert.deepEqual(observable(cases),observable(original.cases));
     }
+    completed=true;
   }finally{
-    const sha=execFileSync("git",["rev-parse","HEAD"],{encoding:"utf8"}).trim();
-    await fs.writeFile(path.join(out,"phase25-"+stamp+".json"),JSON.stringify({sha,pid:process.pid,versions:process.versions,windows:require("node:os").release(),cases},null,2)+"\n");
+    await fs.writeFile(path.join(out,"phase25-"+stamp+".json"),JSON.stringify({sha,pid:process.pid,completed,versions:process.versions,windows:require("node:os").release(),cases},null,2)+"\n");
     win.destroy();
   }
 }
