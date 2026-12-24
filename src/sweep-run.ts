@@ -486,18 +486,12 @@ type Ticket = {
 };
 
 export function bindSweep(project: Experiment, text: string, session: number) {
+  const outer = project.fileSchema === 13 ? project.preTensorSchemaVersion : project.fileSchema;
+  const beforePipeline = outer === 12 ? project.prePipelineSchemaVersion : outer;
+  const beforeCluster = beforePipeline === 11 ? project.preClusterSchemaVersion : beforePipeline;
   if (
-    project.fileSchema === 8 ||
-    (project.fileSchema === 10 && project.priorSchemaVersion === 8) ||
-    (project.fileSchema === 12 &&
-      (project.prePipelineSchemaVersion === 8 ||
-        (project.prePipelineSchemaVersion === 10 && project.priorSchemaVersion === 8) ||
-        (project.prePipelineSchemaVersion === 11 &&
-          (project.preClusterSchemaVersion === 8 ||
-            (project.preClusterSchemaVersion === 10 && project.priorSchemaVersion === 8))))) ||
-    (project.fileSchema === 11 &&
-      (project.preClusterSchemaVersion === 8 ||
-        (project.preClusterSchemaVersion === 10 && project.priorSchemaVersion === 8))) ||
+    beforeCluster === 8 ||
+    (beforeCluster === 10 && project.priorSchemaVersion === 8) ||
     needsExperimentV8(project)
   )
     throw new Error("批量实验不适用：请另存兼容的单卡工程");

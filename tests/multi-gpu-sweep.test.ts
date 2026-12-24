@@ -20,6 +20,9 @@ import { createSchedulingRecord } from "../src/scheduling-record.ts";
 import { captureSchedulingFacts } from "../src/scheduling-source.ts";
 import { sharedPrefixRule } from "../src/shared-prefix.ts";
 import { planRules, readSweepPlan } from "../src/sweep-plan.ts";
+import { bindSweep } from "../src/sweep-run.ts";
+import { tensorExample } from "../src/tensor-examples.ts";
+import { captureTensorSetup } from "../src/tensor-record.ts";
 import type { Action } from "../src/workspace.ts";
 
 type Input<T = Action> = T extends Action ? Omit<T, "id" | "source"> : never;
@@ -1089,4 +1092,31 @@ test("P29 copied workload is independent of history, cancellation and stale sour
   assert.equal(invalidated.status, "invalidated");
   assert.equal(invalidated.points.filter((p) => p.status !== "not-run").length, 3);
   assert.throws(() => live.preview(withHistory, 1, first.points[0].coordinate));
+});
+
+test("P33 v13 keeps the v8 sweep binding and the exact v5 report private", async () => {
+  const { project, plan } = fixture();
+  const base = decodeExperiment(encodeExperiment(project, false));
+  const { nodes, source } = tensorExample("TP05");
+  const setup = captureTensorSetup("A", nodes, source);
+  const withTensor = decodeExperiment(
+    encodeExperiment(
+      {
+        ...base,
+        tensor: { version: 1, setups: [setup], records: [] },
+      },
+      false,
+    ),
+  );
+  assert.equal(withTensor.fileSchema, 13);
+  assert.equal(withTensor.preTensorSchemaVersion, 8);
+  assert.equal(withTensor.fileBaseSchema, 8);
+  assert.throws(() => bindSweep(withTensor, text(plan), 1), /单卡工程/);
+  const report = async (input: Experiment) => {
+    const bound = bindMultiGpuSweep(input, text(plan), 1);
+    const output = await bound.run({ yieldPoint: noYield });
+    assert.equal(output.status, "complete");
+    return multiGpuReportJson(output, bound.fixed);
+  };
+  assert.equal(await report(withTensor), await report(base));
 });

@@ -1,0 +1,152 @@
+.tensor-panel .tensor-editor {
+  color: #153044;
+  color-scheme: light;
+  --tensor-editor-border: #cbdadf;
+  --tensor-editor-muted: #486477;
+  --tensor-editor-accent: #08645f;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.tensor-panel .tensor-editor-section,
+.tensor-panel .tensor-editor-card {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--tensor-editor-border);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.tensor-panel .tensor-editor-card {
+  background: #f6fafb;
+}
+
+.tensor-panel .tensor-editor summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tensor-panel .tensor-editor details[open] > summary {
+  margin-block-end: 12px;
+}
+
+.tensor-panel .tensor-editor-stack {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+}
+
+.tensor-panel .tensor-editor-actions,
+.tensor-panel .tensor-editor-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+.tensor-panel .tensor-editor-line {
+  align-items: end;
+  padding-block: 6px;
+  border-block-end: 1px solid var(--tensor-editor-border);
+}
+
+.tensor-panel .tensor-editor-fields,
+.tensor-panel .tensor-editor-cards {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(10.5rem, 100%), 1fr));
+}
+
+.tensor-panel .tensor-editor-cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+}
+
+.tensor-panel .tensor-editor label {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  max-width: 100%;
+}
+
+.tensor-panel .tensor-editor .tensor-editor-field {
+  display: grid;
+  justify-items: start;
+  align-items: start;
+  min-width: 0;
+}
+
+.tensor-panel .tensor-editor :is(input, select, button) {
+  max-width: 100%;
+  min-width: 0;
+  background: #fff;
+  border: 1px solid #8aa6b1;
+  color: #153044;
+}
+
+.tensor-panel .tensor-editor :is(input:not([type="checkbox"]), select, button) {
+  min-height: 32px;
+}
+
+.tensor-panel .tensor-editor input:not([type="checkbox"]) {
+  width: 10.5rem;
+}
+
+.tensor-panel .tensor-editor input[type="checkbox"] {
+  accent-color: var(--tensor-editor-accent);
+}
+
+.tensor-panel .tensor-editor select {
+  max-width: min(100%, 21rem);
+}
+
+.tensor-panel .tensor-editor button {
+  white-space: normal;
+}
+
+.tensor-panel .tensor-editor button:hover:not(:disabled) {
+  background: #ecf8f6;
+  border-color: var(--tensor-editor-accent);
+}
+
+.tensor-panel .tensor-editor :is(input, select, button, summary):focus-visible {
+  outline: 2px solid var(--tensor-editor-accent);
+  outline-offset: 2px;
+}
+
+.tensor-panel .tensor-editor [aria-invalid="true"],
+.tensor-panel .tensor-editor select:invalid {
+  border-color: #a3332b;
+}
+
+.tensor-panel .tensor-editor :is(small, .tensor-editor-error) {
+  color: #932e24;
+}
+
+.tensor-panel .tensor-editor p {
+  color: var(--tensor-editor-muted);
+  margin-block: 5px;
+}
+
+.tensor-panel .tensor-editor-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.tensor-panel .tensor-editor-scroll table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 25rem;
+}
+
+.tensor-panel .tensor-editor-scroll :is(th, td) {
+  text-align: start;
+  vertical-align: top;
+  border-block-end: 1px solid var(--tensor-editor-border);
+  padding: 5px 8px;
+}

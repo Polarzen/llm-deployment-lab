@@ -1,0 +1,62 @@
+.tensor-panel {
+  --ink:#153044; --accent:#08645f; --rule:#c7d7df; --wash:#ebf5f4;
+  grid-column:1/-1; isolation:isolate; min-height:0; min-width:0; max-width:100%;
+  overflow:auto; color-scheme:light; background:#f5f8fa; color:var(--ink);
+  font:14px/1.5 "Segoe UI","Microsoft YaHei UI",sans-serif;
+  font-variant-numeric:tabular-nums; overflow-wrap:anywhere; scroll-padding-top:144px;
+}
+.tensor-panel [hidden],.tensor-panel[hidden]{display:none!important}
+.tensor-panel :where(button,input,select,textarea) {
+  color:var(--ink); background:white; border:1px solid #a9c0ce; border-radius:5px;
+  min-width:0; max-width:100%; padding:5px 9px;
+}
+.tensor-panel :where(button){cursor:pointer}
+.tensor-panel :where(button:not(:disabled)):hover {background:#e1f0f0;color:#104d50}
+.tensor-panel :focus-visible {outline:3px solid #b55a00;outline-offset:2px}
+.tensor-panel button[aria-pressed=true],.tensor-panel button.tp-action {background:var(--accent);color:white;border-color:var(--accent)}
+.tensor-panel :where(h2,h3,p){margin:0}
+.tensor-panel :where(h2){font-size:17px}
+.tensor-panel .tp-shell {position:sticky;top:0;z-index:4;background:white;box-shadow:0 2px 6px #15283612}
+.tensor-panel .tp-line{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
+.tensor-panel .tp-head{padding:10px 18px 7px}
+.tp-head h2{font-size:19px;border-left:5px solid var(--accent);padding-left:10px}
+.tp-head .tp-scene{margin-right:auto;color:#466173;font-size:13px}
+.tp-shell .tp-nav{padding:0 18px;border-bottom:1px solid var(--rule);gap:3px}
+.tp-nav button{border-color:transparent; border-radius:3px 3px 0 0}
+.tensor-panel .tp-nav button[aria-pressed=true]{color:var(--accent);background:var(--wash);border:1px solid transparent;box-shadow:inset 0 -3px var(--accent);font-weight:650}
+.tp-message{flex:1 1 250px; color:#315566; padding:4px 0 4px 10px; font-size:13px;line-height:1.35}
+.tensor-panel .tp-error,.tensor-panel .tp-demo [role=alert]{padding:8px 16px;background:#fff0e6;color:#933c10;max-height:90px;overflow:auto}
+.tensor-panel .tp-body{max-width:1640px;margin:auto;padding:14px 18px 24px;min-width:0}
+.tp-sources button[data-testid=tensor-setup]{margin-left:auto}
+.tp-caption{margin:8px 0 14px;color:#486070}
+.tensor-panel .tp-save{margin-bottom:12px}
+.tp-save input{width:235px}
+.tp-save span{margin-left:auto;font-size:13px;color:#486070}
+.tp-history,.tp-demo{padding:16px 18px;border:1px solid var(--rule);background:white;border-radius:6px}
+.tp-history p,.tp-demo p{margin:8px 0;color:#355164}
+.tp-entry{padding:16px 0;border-top:1px solid var(--rule);margin-top:14px}
+.tp-entry h3{margin-right:auto}
+.tp-entry summary{cursor:pointer}
+.tp-entry pre{overflow:auto;max-height:300px;background:#edf4f7;padding:12px}
+.tensor-panel dialog{max-width:min(450px,92vw);border:1px solid var(--rule);color:var(--ink);border-radius:9px;padding:20px}
+.tensor-panel dialog p{margin:12px 0;white-space:pre-line;max-height:52vh;overflow:auto;overflow-wrap:anywhere}
+.tensor-panel dialog::backdrop{background:#122f44a3}
+.tp-demo .tp-inputs{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}
+.tp-demo .tp-inputs label{display:grid;gap:3px;flex:1 1 170px;min-width:0}
+.tp-demo input{font:15px/1.6 Consolas,monospace}
+.tp-demo input:read-only{background:#f0f5f7}
+.tp-steps span{margin-left:auto}
+.tp-progress{display:flex;gap:4px;margin:12px 0}
+.tp-progress button{flex:1;border:0;background:#e3edf2;border-radius:2px}
+.tp-progress .done{background:#bce1dd}
+.tp-table-scroll{overflow:auto}
+.tp-grid{width:100%;border-collapse:collapse;min-width:580px}
+.tp-grid th,.tp-grid td{border-bottom:1px solid var(--rule);padding:9px 6px;text-align:center}
+.tp-grid td b{font:600 17px/1.6 Consolas,monospace}
+.tp-grid td.marked{background:#e2f3ee;color:#004944}
+.tp-grid td small{display:block;color:#466173}
+.tp-explain,.tp-output{margin-top:14px;border-left:4px solid var(--accent);padding:8px 14px;background:var(--wash)}
+.tp-output{display:grid;gap:4px}
+.tp-output button{justify-self:start}
+@media(max-width:1050px){.tensor-panel .tp-body{padding:10px}.tensor-panel .tp-head{padding:7px 10px}.tp-shell .tp-nav{padding:0 10px}.tp-message{font-size:12px}.tp-save span{margin-left:0}}
+@media(max-height:620px){.tensor-panel .tp-shell{position:static}}
