@@ -83,3 +83,6 @@ Phase 29 PR #34 已合入 main f43d1d0，[合并后 CI](https://github.com/Polar
 ### Phase 31 · 多主机部署与集群调度
 
 Phase 30 已通过审查合并 PR #35，main 71f3f6a，[主线 CI](https://github.com/Polarzen/llm-deployment-lab/actions/runs/51232807303) 三项成功。Phase 31 依据 [GOAL](PHASE_31_GOAL.zh-CN.md) 在独立分支开发节点内局部资源、直连链路、请求交付、故障降级、四策略及 v11 独立复核。参见[测试报告](../PHASE_31_TEST_REPORT.md)，候选直到完整 P0 与远端最终 CI 成功前不标 PASS；不自动进入 Phase32。
+
+- Phase 31：PR #36 已合并 main c54fe0b；[主线 CI 51375276463](https://github.com/Polarzen/llm-deployment-lab/actions/runs/51375276463) 3/3 PASS。
+- Phase 32：跨主机模型分片与离线流水线解码，连续层段、全卡原子准入、反馈依赖、故障与 v12；详见 [GOAL](PHASE_32_GOAL.zh-CN.md)。

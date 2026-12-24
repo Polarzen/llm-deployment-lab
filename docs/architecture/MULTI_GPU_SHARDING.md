@@ -35,3 +35,5 @@ Phase 27 新增 `layer-shard-v1`。它只模拟层驻留，不模拟设备通信
 
 
 Phase 31 [集群调度](CLUSTER_SCHEDULING.md) 将同一主机的有序分片规则用于每个独立节点，不把其他节点的 GPU 当成本机分片，不共享跨节点显存或文件成本。
+
+Phase 32 新增跨主机流水线，采用全模型层坐标累计整数拆分，而非先分主机再局部取整；既有单机 1–4 卡规则不变。参见 [PIPELINE_PARALLELISM](PIPELINE_PARALLELISM.md)。
