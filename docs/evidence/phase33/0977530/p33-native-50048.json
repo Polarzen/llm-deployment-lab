@@ -1,0 +1,675 @@
+{
+  "sha": "0977530bbeb4e3bab7741f29fdd85f8f7063b2d3",
+  "entry": "npm.cmd run desktop",
+  "platform": "win32",
+  "osRelease": "10.0.26300",
+  "node": "v24.16.0",
+  "firstPid": 50048,
+  "nativeDialogs": true,
+  "osImeTested": true,
+  "keyboard": [
+    {
+      "label": "实验工具",
+      "tabs": 3,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "张量并行",
+      "tabs": 7,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "复制当前单机",
+      "tabs": 14,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "复制已保留集群",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "复制已保留流水线",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "配置视图",
+      "tabs": 36,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "张量并行样例",
+      "tabs": 39,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "模型选择",
+      "tabs": 12,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "前馈宽度",
+      "tabs": 3,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "恢复参考前馈宽度",
+      "tabs": 0,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "集合通信演示",
+      "tabs": 41,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "演示第一轮",
+      "tabs": 10,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "返回上一轮",
+      "tabs": 1,
+      "reverse": true,
+      "activation": "Space"
+    },
+    {
+      "label": "再次执行归约轮",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "执行收集轮",
+      "tabs": 0,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "运行比较",
+      "tabs": 17,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "对照视图",
+      "tabs": 4,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "记录名称",
+      "tabs": 2,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "收录完整比较",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "历史视图",
+      "tabs": 22,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "配置视图",
+      "tabs": 19,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "张量并行样例",
+      "tabs": 49,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "上移 Rank 2",
+      "tabs": 30,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "下移 Rank 1",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "运行比较",
+      "tabs": 22,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "对照视图",
+      "tabs": 4,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "TP=4 详情",
+      "tabs": 6,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "展开物理方向",
+      "tabs": 24,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "定位 H1 到 H2",
+      "tabs": 2,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "选择集合阶段",
+      "tabs": 5,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "选择集合轮次",
+      "tabs": 1,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "微软拼音记录名称",
+      "tabs": 32,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "历史视图",
+      "tabs": 66,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "返回对照",
+      "tabs": 21,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "收录拼音名称",
+      "tabs": 3,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "历史视图",
+      "tabs": 26,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "当前配置",
+      "tabs": 23,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "保留当前配置",
+      "tabs": 7,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "历史视图",
+      "tabs": 49,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "实验工具",
+      "tabs": 3,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "张量并行",
+      "tabs": 7,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "历史视图",
+      "tabs": 13,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "独立复算 1",
+      "tabs": 3,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "独立复算 2",
+      "tabs": 4,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "当前草稿",
+      "tabs": 18,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "展开有向互连",
+      "tabs": 36,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "当前 H1 到 H2 带宽",
+      "tabs": 20,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "收起有向互连",
+      "tabs": 20,
+      "reverse": true,
+      "activation": "Enter"
+    },
+    {
+      "label": "展开请求",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "当前输出长度",
+      "tabs": 4,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "收起请求",
+      "tabs": 4,
+      "reverse": true,
+      "activation": "Enter"
+    },
+    {
+      "label": "历史视图",
+      "tabs": 19,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "历史载入预览",
+      "tabs": 8,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "重新预览",
+      "tabs": 0,
+      "reverse": true,
+      "activation": "Enter"
+    },
+    {
+      "label": "确认载入",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "运行比较",
+      "tabs": 13,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "对照视图",
+      "tabs": 4,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "返回工作区",
+      "tabs": 54,
+      "reverse": false,
+      "activation": "Enter"
+    }
+  ],
+  "checks": [
+    "Native cancel created no file; v13 saved with v12 histories preserved",
+    "Independent production PID; idle and unverified on open; two manual reviews; preview Escape and confirmed load; rerun preserved saved file"
+  ],
+  "ime": [
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyS",
+      "keyCode": 229,
+      "composing": false,
+      "value": "TP03 · same-input comparison",
+      "focused": true
+    },
+    {
+      "type": "compositionstart",
+      "trusted": true,
+      "value": "TP03 · same-input comparison",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "s",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyH",
+      "keyCode": 229,
+      "composing": true,
+      "value": "s",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "sh",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyI",
+      "keyCode": 229,
+      "composing": true,
+      "value": "sh",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "shi",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyY",
+      "keyCode": 229,
+      "composing": true,
+      "value": "shi",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "shi'y",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyA",
+      "keyCode": 229,
+      "composing": true,
+      "value": "shi'y",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "shi'ya",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyN",
+      "keyCode": 229,
+      "composing": true,
+      "value": "shi'ya",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "shi'yan",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "Enter",
+      "keyCode": 229,
+      "composing": true,
+      "value": "shi'yan",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "shiyan",
+      "focused": true
+    },
+    {
+      "type": "compositionend",
+      "trusted": false,
+      "value": "shiyan",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Control",
+      "code": "ControlLeft",
+      "keyCode": 17,
+      "composing": false,
+      "value": "shiyan",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "a",
+      "code": "KeyA",
+      "keyCode": 65,
+      "composing": false,
+      "value": "shiyan",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyS",
+      "keyCode": 229,
+      "composing": false,
+      "value": "shiyan",
+      "focused": true
+    },
+    {
+      "type": "compositionstart",
+      "trusted": true,
+      "value": "shiyan",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "s",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyH",
+      "keyCode": 229,
+      "composing": true,
+      "value": "s",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "sh",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyI",
+      "keyCode": 229,
+      "composing": true,
+      "value": "sh",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "shi",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyY",
+      "keyCode": 229,
+      "composing": true,
+      "value": "shi",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "shi'y",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyA",
+      "keyCode": 229,
+      "composing": true,
+      "value": "shi'y",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "shi'ya",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyN",
+      "keyCode": 229,
+      "composing": true,
+      "value": "shi'ya",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "shi'yan",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "Digit1",
+      "keyCode": 229,
+      "composing": true,
+      "value": "shi'yan",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "实验",
+      "focused": true
+    },
+    {
+      "type": "compositionend",
+      "trusted": false,
+      "value": "实验",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Tab",
+      "code": "Tab",
+      "keyCode": 9,
+      "composing": false,
+      "value": "实验",
+      "focused": true
+    }
+  ],
+  "savedBytes": 125952,
+  "secondPid": 17740,
+  "pass": true
+}

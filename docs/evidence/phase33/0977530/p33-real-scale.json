@@ -1,0 +1,121 @@
+{
+  "sha": "0977530bbeb4e3bab7741f29fdd85f8f7063b2d3",
+  "platform": "win32",
+  "osRelease": "10.0.26300",
+  "electron": "45.7.0",
+  "pid": 22216,
+  "nativeDialogs": false,
+  "osImeTested": false,
+  "cases": [
+    {
+      "id": "TP01",
+      "split": 3959422976,
+      "replicated": 40577024,
+      "rankWeight": 4040577024
+    },
+    {
+      "id": "TP02",
+      "demo": "直接计算核对一致\nRank 0　[11, 22, 33, 44]\nRank 1　[11, 22, 33, 44]\n参考向量　[11, 22, 33, 44]",
+      "gather": "直接计算核对一致\nRank 0　[1, 2, 10, 12]\nRank 1　[1, 2, 10, 12]\n参考向量　[1, 2, 10, 12]",
+      "four": "直接计算核对一致\nRank 0　[28, 32, 36, 40]\nRank 1　[28, 32, 36, 40]\nRank 2　[28, 32, 36, 40]\nRank 3　[28, 32, 36, 40]\n参考向量　[28, 32, 36, 40]"
+    },
+    {
+      "id": "TP03",
+      "end": [
+        1024,
+        640,
+        640
+      ],
+      "visited": [
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "id": "TP04",
+      "end": 1152,
+      "slowMember": {
+        "compute": 1024,
+        "communication": 128
+      },
+      "slowDirection": {
+        "compute": 512,
+        "communication": 640
+      }
+    },
+    {
+      "id": "TP05",
+      "alternatingEnd": 1792,
+      "groupedEnd": 1024,
+      "direction": "H1 → H2\tRank 0 → 1、Rank 2 → 3\t2,048 B/步 / 1 步\t4 步 · 屏障方向\t1,572,864 B / 768\t1,536 步 / 768 步"
+    },
+    {
+      "id": "TP06",
+      "exactFitPressure": 32768,
+      "rejectedAtPressure": 32769,
+      "shortage": 1
+    },
+    {
+      "id": "TP07",
+      "blocked": "TP=4\n候选受阻\n\nRank 0 · H1/gpu-0\nRank 1 · H1/gpu-1\nRank 2 · H1/gpu-2\nRank 3 · H1/gpu-3\n\nFFN 6658 / 4 remainder 2\n查看 TP=4 详情"
+    },
+    {
+      "id": "TP08",
+      "sent": 2048,
+      "roundCommitted": false
+    },
+    {
+      "id": "TP10",
+      "end": 51924992,
+      "collectives": 4096,
+      "rounds": 24576,
+      "sent": 201326592,
+      "finalRound": {
+        "token": "64",
+        "layer": "32",
+        "part": "ffn",
+        "phase": "all-gather",
+        "round": "2",
+        "start": "51922880",
+        "complete": "false",
+        "bytes": "8188"
+      }
+    },
+    {
+      "id": "MAX",
+      "cancelled": true,
+      "completedRerun": true
+    },
+    {
+      "id": "TP09",
+      "savedBytes": 29298,
+      "originalPreserved": true,
+      "verified": true
+    }
+  ],
+  "windows": [
+    {
+      "targetDip": [
+        1040,
+        760
+      ],
+      "actualDip": [
+        1039,
+        759
+      ],
+      "actualPixels": {
+        "x": 448,
+        "y": 238,
+        "width": 1300,
+        "height": 950
+      },
+      "electronDisplayScale": 1.25,
+      "forcedScale": null,
+      "pageZoom": 1,
+      "dpr": 1.25,
+      "horizontalOverflow": false
+    }
+  ],
+  "pass": true
+}

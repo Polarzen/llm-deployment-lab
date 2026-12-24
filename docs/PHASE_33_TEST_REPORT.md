@@ -47,12 +47,12 @@ Windows 10.0.26300，Node 24.16.0，npm 11.13，Electron 45.7.0。锁文件安�
 |P33-26|TP09 复核两份历史，方向累计量、时间与块号的合法差异能定位。非法时钟、重复发送者和载荷越界在打开时拒绝|F、N、[TP09](../examples/phase33-reference/TP09.llmlab)|
 |P33-27|预览 Escape 后输出长度仍为 2，确认后恢复 1，保留当前带宽 1024 B/步，四卡重跑 2560 步|N|
 |P33-28|v13→12→11→10→9→8 保留旧记录。v5 批量绑定及报告不含 TP 私有数据，旧版代表工程及摘要由全量测试覆盖|F、N、[批量回归](../tests/multi-gpu-sweep.test.ts)|
-|P33-29|四组自动窗口、长名称和实窗键盘操作通过。真实系统 125% 与微软拼音组合输入未验收|U、N，部分完成|
-|P33-30|手册、架构、参考工程、实窗脚本和验收索引齐备。远端交付以草稿 PR 和最终提交检查为准|[交付报告](PHASE_33_FINAL_REPORT.md)|
+|P33-29|四组自动窗口、长名称、键盘、真实系统 125% 和微软拼音组合输入均通过|U、N、[人工验收](#p33-29-人工验收)|
+|P33-30|手册、架构、参考工程、实窗脚本和验收索引齐备。[草稿 PR #40](https://github.com/Polarzen/llm-deployment-lab/pull/40) 已交付，最终提交与工件见 [Checks](https://github.com/Polarzen/llm-deployment-lab/pull/40/checks)|[交付报告](PHASE_33_FINAL_REPORT.md)|
 
 ## Windows 实测与复测
 
-本地运行时使用待提交的应用代码，随后提交为 [259ca5a](https://github.com/Polarzen/llm-deployment-lab/commit/259ca5a0c0088ebc3fb5dbdc6308c6f85b784c3e)。本地原始 JSON 的 sha 为空，保留原件。远端作业通过 P33_SHA 标明受测合并快照。下载检查工件时以对应运行页为准。
+本地运行时使用待提交的应用代码，随后提交为 [259ca5a](https://github.com/Polarzen/llm-deployment-lab/commit/259ca5a0c0088ebc3fb5dbdc6308c6f85b784c3e)。该轮原始 JSON 的 sha 为空，保留原件。下方人工验收记录另含完整的受测提交号。远端作业通过 P33_SHA 标明受测合并快照。下载检查工件时以对应运行页为准。
 
 - [窗口与算例 JSON](evidence/phase33/259ca5a/p33-tensor-ui.json) 对应 [1380×900](evidence/phase33/259ca5a/p33-1380-900-1.png)、[1040×760](evidence/phase33/259ca5a/p33-1040-760-1.png)、[1040×760 页面 125%](evidence/phase33/259ca5a/p33-1040-760-1.25.png)、[960×680](evidence/phase33/259ca5a/p33-960-680-1.png)。强制设备比例 1，四组实测 DIP 与目标相同，无 Win32 取整偏差，无根页横向溢出。实际桌面窗口 DPI 144，对应系统 150%。
 - [原生交接 JSON](evidence/phase33/259ca5a/p33-native-34784.json) 记录进程 34784 → 22236。用 PP09 副本验证三种来源、模型及 F、卡序、轮次与方向。流水线的 MLA/MoE 来源显示不适用。保留 TP05 的卡序和两份历史，取消另存无文件，再保存 126,009 B。新进程打开后空闲、两条均未复核，逐条复算一致。确认载入只换请求和故障，重跑未改写原文件。[另存前](evidence/phase33/259ca5a/p33-native-before.png) · [重开后](evidence/phase33/259ca5a/p33-native-reopened.png)
@@ -60,6 +60,14 @@ Windows 10.0.26300，Node 24.16.0，npm 11.13，Electron 45.7.0。锁文件安�
 - 首次运行发现工具栏遮挡保存菜单。为 TP 面板建立独立层叠上下文后，保存可点击。编辑倍率时，捕获阶段失效处理可能使新值还原，改为在变更冒泡时处理，TP04 两种 1152 步原因均已复测。复算断言改成逐条检查历史状态，避免把顶栏提示重复计数。用 Enter 展开互连，再通过 Tab 进入带宽字段。
 - 独立复查发现贴近最大安全整数时，单卡试放总量溢出会提前终止双卡。已分别验证权重和运行开销，并以剩余容量计算缺口。回归结果为单卡差 19 B，双卡各峰值 9,007,199,254,740,976 B，正常交付。
 
-### 人工复核缺口
+### P33-29 人工验收
 
-P33-29 仍须在真实系统 125% 下运行 `node_modules\.bin\electron.cmd desktop/tensor-smoke.cjs --p33-real-scale`，核对 1040×760 DIP、无强制比例、页面 100%、设备像素比 1.25。微软拼音使用 `npm.cmd run desktop:smoke:tensor-ime`，按终端提示操作，在记录名输入框验证组合中的 Enter 和 Tab，检查没有提前收录或误确认。两项都须保留对应实窗证据。
+**通过。** 2026-12-24 在 Windows 10.0.26300 上复核 [受测提交 0977530](https://github.com/Polarzen/llm-deployment-lab/commit/0977530bbeb4e3bab7741f29fdd85f8f7063b2d3)。两份 JSON 的 `sha` 均与该提交一致，`pass` 均为 `true`。以下证据来自两次独立运行。
+
+|项目|操作与实测结果|证据|
+|---|---|---|
+|真实系统缩放|将 Windows 调到 125%，运行 `.\node_modules\.bin\electron.cmd desktop/tensor-smoke.cjs --p33-real-scale`。设备比例未强制，页面缩放 100%，显示比例与 DPR 均为 1.25。目标 1040×760 DIP，实测 1039×759 DIP，两轴各差 1 DIP，在允许的 ±2 DIP 内。外窗 1300×950 像素，根页无横向溢出。TP01–TP10 与 MAX 全部通过。|[窗口记录](evidence/phase33/0977530/p33-real-scale.json) · [三列对照](evidence/phase33/0977530/p33-1040-760-1-real.png)|
+|微软拼音|运行 `npm.cmd run desktop:smoke:tensor-ime`，在记录名框使用微软拼音。首次组合中按 Enter 得到拼音字母，未误收录。全选重输并选词后得到「实验」，按 Tab 移出焦点。日志记录了可信的组合开始、组合期间的 Enter、中文输入和 Tab。显式收录前只有一条历史，收录后共两条。|[输入事件和键盘记录](evidence/phase33/0977530/p33-native-50048.json) · [中文记录](evidence/phase33/0977530/p33-manual-ime.png)|
+|原生交接|进程 50048 取消另存后未创建目标文件，再通过系统对话框保存 125,952 B 的 v13 工程。进程 17740 重开后空闲、两条记录均未复核，分别复算一致。取消预览后焦点归位，确认载入保留当前带宽，四卡重跑 2560 步。|[保存前](evidence/phase33/0977530/p33-native-before.png) · [重开与重跑](evidence/phase33/0977530/p33-native-reopened.png)|
+
+缩放脚本的 `osImeTested` 为 `false`，该次只验证窗口与实验操作。微软拼音由第二次原生流程验证，`osImeTested` 和 `nativeDialogs` 均为 `true`。
