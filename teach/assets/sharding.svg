@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 610" role="img" aria-label="8 GiB 与 4 GiB 虚拟 GPU 的 16/16 失败和 17/15 通过 · 示意">
+<rect width="100%" height="100%" rx="16" fill="#f4f7fb"/>
+<text x="30" y="43" font-size="25" font-family="sans-serif" fill="#172942">有序分片：8 GiB + 4 GiB · 示意</text>
+<text x="30" y="70" font-size="14" font-family="sans-serif" fill="#3f5a78">上下文 8192 · 32 层全部上 GPU · 合成模型 GQA · 4B（FP16）· 每卡独立判定</text>
+<text x="30" y="112" font-size="19" font-weight="700" font-family="sans-serif" fill="#172942">均分 16 / 16 · 失败</text>
+<text x="30" y="134" font-size="13.5" font-family="sans-serif" fill="#3f5a78">合计可用 12,884,901,888 B &gt; 合计需求 9,073,741,824 B；但 G1 单独不足。</text>
+<rect x="30" y="148" width="396" height="132" rx="9" fill="#fff" stroke="#325b8b" stroke-width="2"/>
+<text x="48" y="180" font-size="17" font-weight="700" font-family="sans-serif" fill="#172942">G0 · 8 GiB · 第 1–16 层</text>
+<text x="48" y="208" font-size="14" font-family="sans-serif" fill="#172942">权重 4,000,000,000 B · KV 536,870,912 B</text>
+<text x="48" y="234" font-size="14" font-family="sans-serif" fill="#172942">需求 4,536,870,912 B</text>
+<text x="48" y="260" font-size="14" font-family="sans-serif" fill="#166534">余 4,053,063,680 B</text>
+<rect x="474" y="148" width="396" height="132" rx="9" fill="#fff" stroke="#325b8b" stroke-width="2"/>
+<text x="492" y="180" font-size="17" font-weight="700" font-family="sans-serif" fill="#172942">G1 · 4 GiB · 第 17–32 层</text>
+<text x="492" y="208" font-size="14" font-family="sans-serif" fill="#172942">权重 4,000,000,000 B · KV 536,870,912 B</text>
+<text x="492" y="234" font-size="14" font-family="sans-serif" fill="#172942">需求 4,536,870,912 B</text>
+<text x="492" y="260" font-size="14" font-family="sans-serif" fill="#9b2c2c">缺 241,903,616 B</text>
+<rect x="30" y="292" width="840" height="38" rx="9" fill="#fbe9e9"/>
+<text x="46" y="317" font-size="14.5" font-family="sans-serif" fill="#172942">整轮失败：本轮所有池实际新增都是 0 B；G0 的余量不能抵消 G1 的缺口。</text>
+<text x="30" y="372" font-size="19" font-weight="700" font-family="sans-serif" fill="#172942">改为 17 / 15 · 通过</text>
+<text x="30" y="394" font-size="13.5" font-family="sans-serif" fill="#3f5a78">第 17 层从 G1 移给 G0；两卡合计需求仍是 9,073,741,824 B。</text>
+<rect x="30" y="408" width="396" height="132" rx="9" fill="#fff" stroke="#325b8b" stroke-width="2"/>
+<text x="48" y="440" font-size="17" font-weight="700" font-family="sans-serif" fill="#172942">G0 · 8 GiB · 第 1–17 层</text>
+<text x="48" y="468" font-size="14" font-family="sans-serif" fill="#172942">权重 4,250,000,000 B · KV 570,425,344 B</text>
+<text x="48" y="494" font-size="14" font-family="sans-serif" fill="#172942">需求 4,820,425,344 B</text>
+<text x="48" y="520" font-size="14" font-family="sans-serif" fill="#166534">余 3,769,509,248 B</text>
+<rect x="474" y="408" width="396" height="132" rx="9" fill="#fff" stroke="#325b8b" stroke-width="2"/>
+<text x="492" y="440" font-size="17" font-weight="700" font-family="sans-serif" fill="#172942">G1 · 4 GiB · 第 18–32 层</text>
+<text x="492" y="468" font-size="14" font-family="sans-serif" fill="#172942">权重 3,750,000,000 B · KV 503,316,480 B</text>
+<text x="492" y="494" font-size="14" font-family="sans-serif" fill="#172942">需求 4,253,316,480 B</text>
+<text x="492" y="520" font-size="14" font-family="sans-serif" fill="#166534">余 41,650,816 B</text>
+<rect x="30" y="552" width="840" height="38" rx="9" fill="#e6f3ea"/>
+<text x="46" y="577" font-size="14.5" font-family="sans-serif" fill="#172942">整轮通过：两卡权重与 KV 共四项一次提交，合计 9,073,741,824 B；总需求没变。</text>
+</svg>
