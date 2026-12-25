@@ -1,0 +1,401 @@
+{
+  "sha": "fd6509ea692a6e4237dd1a1467ab8a1294fefde5",
+  "id": "HP11",
+  "entry": "npm.cmd run desktop",
+  "platform": "win32",
+  "osRelease": "10.0.26300",
+  "node": "v24.16.0",
+  "firstPid": 40404,
+  "nativeDialogs": true,
+  "osImeTested": true,
+  "keyboard": [
+    {
+      "label": "实验工具",
+      "tabs": 3,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "混合并行",
+      "tabs": 8,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "混合并行样例",
+      "tabs": 7,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "运行比较",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "results view",
+      "tabs": 3,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "A 前向第二份开始步",
+      "tabs": 10,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "定位第 325 步",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "选中 A 的第二份前向",
+      "tabs": 30,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "记录名称",
+      "tabs": 41,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "收录完整比较",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "确认 收录完整比较",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "history view",
+      "tabs": 21,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "editor view",
+      "tabs": 19,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "有向互连",
+      "tabs": 46,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "H1→H2 带宽",
+      "tabs": 21,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "运行比较",
+      "tabs": 35,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "results view",
+      "tabs": 3,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "微软拼音记录名称",
+      "tabs": 2,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "history view",
+      "tabs": 73,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "results view",
+      "tabs": 20,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "收录拼音名称",
+      "tabs": 3,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "确认 收录拼音名称",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "history view",
+      "tabs": 25,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "editor view",
+      "tabs": 23,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "保留当前配置",
+      "tabs": 8,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "确认 保留当前配置",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "history view",
+      "tabs": 99,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "实验工具",
+      "tabs": 3,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "混合并行",
+      "tabs": 8,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "history view",
+      "tabs": 12,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "独立复算 1",
+      "tabs": 3,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "独立复算 2",
+      "tabs": 4,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "editor view",
+      "tabs": 18,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "有向互连",
+      "tabs": 47,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "当前 H1→H2 带宽",
+      "tabs": 21,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "当前请求 B 输出长度",
+      "tabs": 18,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "history view",
+      "tabs": 21,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "第 1 条历史载入预览",
+      "tabs": 4,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "editor view",
+      "tabs": 21,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "history view",
+      "tabs": 2,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "再次预览",
+      "tabs": 4,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "确认仅载入请求与离线脚本",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "editor view",
+      "tabs": 15,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "有向互连",
+      "tabs": 47,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "运行比较",
+      "tabs": 56,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "results view",
+      "tabs": 4,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "返回工作区",
+      "tabs": 73,
+      "reverse": false,
+      "activation": "Enter"
+    }
+  ],
+  "checks": [
+    "Native picker cancellation created no file. v14 saved with v13 data preserved.",
+    "Independent PID and idle reopen. Both records started unverified and replayed consistently. Escape preserved pending changes. Confirmed input restored B's output and kept 1024 B/step before rerun."
+  ],
+  "ime": [
+    {
+      "type": "compositionstart",
+      "trusted": true,
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "Enter",
+      "keyCode": 229,
+      "composing": true,
+      "focused": true
+    },
+    {
+      "type": "compositionstart",
+      "trusted": true,
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Tab",
+      "code": "Tab",
+      "keyCode": 9,
+      "composing": false,
+      "focused": true
+    },
+    {
+      "type": "compositionstart",
+      "trusted": true,
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "Enter",
+      "keyCode": 229,
+      "composing": true,
+      "focused": true
+    },
+    {
+      "type": "compositionstart",
+      "trusted": true,
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "Enter",
+      "keyCode": 229,
+      "composing": true,
+      "focused": true
+    },
+    {
+      "type": "compositionstart",
+      "trusted": true,
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "混合实验",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Tab",
+      "code": "Tab",
+      "keyCode": 9,
+      "composing": false,
+      "value": "混合实验",
+      "focused": true
+    }
+  ],
+  "savedBytes": 179160,
+  "secondPid": 43184,
+  "pass": true,
+  "redaction": {
+    "originalEventCount": 115,
+    "retainedEventIndices": [
+      3,
+      15,
+      21,
+      36,
+      40,
+      50,
+      56,
+      78,
+      84,
+      111,
+      114
+    ],
+    "omitted": "Intermediate field values and unrelated keystrokes. Only the confirmed synthetic name is retained.",
+    "originalSha256": "f7486166b9bf0cdba8c658bc217c7afa4575d11ae0f614c76c93d1c88d8d08ff"
+  }
+}

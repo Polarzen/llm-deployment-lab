@@ -8,7 +8,7 @@
 
 开发前 `npm.cmd test` 通过 454 项。开发后 `npm.cmd run check` 的类型检查、Biome 和 503 项测试通过，0 失败、0 跳过。Biome 仍有非阻断提示。运行 29 个既有示例入口，Phase 28–33 的标准输出与基线逐字节相同，64 份旧工程的 SHA-256 未变。[原始摘要、字节与结果](evidence/phase34/baseline.json) 包含锁文件摘要和每个旧样例的结果。另跑 Phase 33 工作台自动实窗通过。旧版其余桌面检查按 CI 中两个 Windows 作业执行。
 
-`npm.cmd run example:phase34` 生成 44 组工程和 JSON，位于 `dist/phase34/`。其中 [12 份标准工程](../examples/phase34-reference/) 与重生成文件逐字节一致。各条目的“预期”按任务书第 7 节和独立断言核对。下表列出本地实际结果，按同一行链接的测试或实窗 JSON 复核。未执行的人工条件与远端结果单列。
+`npm.cmd run example:phase34` 生成 44 组工程和 JSON，位于 `dist/phase34/`。其中 [12 份标准工程](../examples/phase34-reference/) 与重生成文件逐字节一致。各条目的“预期”按任务书第 7 节和独立断言核对。下表列出本地实际结果，按同一行链接的测试或实窗 JSON 复核。人工验收的受测提交和远端检查分别列在 P34-29、P34-30。
 
 - S 包括[工作区与费用](../tests/hybrid-source.test.ts)、[来源与旧 PP 对照](../tests/hybrid-import.test.ts)。
 - T 包括[事件和故障](../tests/hybrid-scheduling.test.ts)、[独立手算与逐消息断言](../tests/hybrid-examples.test.ts)。
@@ -47,11 +47,33 @@
 |P34-26|F、N|v14 保留与删除、场景 A/B、1 MiB 与超限、嵌套、重复键、非法坐标及物理上限检查通过。|
 |P34-27|F、N|两条记录重开未复核，分别复算一致。保存时 972/1670。载入仅替换请求与故障，当前带宽 1024，重跑 980。|
 |P34-28|F、N、U|v1–v13 代表样本、嵌套历史与批量绑定通过。原生另存保留 v13 全部内层数据，锁定失败保护旧件。|
-|P34-29|U、N|**部分通过**。四组自动窗口、原生键盘通过。真实系统 125% 与微软拼音待所有者验收。|
-|P34-30|交付报告|**待远端核对**。以草稿 PR 最终提交的三项 CI 与两份 Windows 工件为准。|
+|P34-29|U、N、[人工实测](#p34-29-人工验收)|**通过**。四组自动窗口和原生键盘通过。另在真实系统 125% 下验证无根页横向溢出，微软拼音组合 Enter 未误收录，确认后只新增一条。|
+|P34-30|[交付报告](PHASE_34_FINAL_REPORT.md)|[草稿 PR #41](https://github.com/Polarzen/llm-deployment-lab/pull/41) 已交付。证据归档提交的 Ubuntu、Windows 全量与调度专项结果见 [Checks](https://github.com/Polarzen/llm-deployment-lab/pull/41/checks)，两份 Windows 工件链接列在 PR 正文。|
 
 ## 复测与边界
 
 集成中修复了工程读取器遗漏数组和时钟字段、观察函数导入路径不一致、Electron 启动配置过晚、事件表选择器过期，以及定位集合后未清除消息筛选导致反馈断言不可见的问题。HP04 的 320 步是下游等待，另有首段 160 步。复测按两段合计断言。实窗日志中锁定目标时的保存错误是预设失败，脚本核对原件、脏状态、临时文件清理及解锁后的重试。
 
 自动窗口依次为 1380×900、1040×760、1040×760 页面 125%、960×680，实测根页均无横向溢出。固定系统比例 1 仅用于自动模式。实测性能与保存字节见 [HP12 原始数据](evidence/phase34/automatic.json) 的 `cases.HP12`，不同机器的耗时不能作为硬件性能预测。全程没有启动真实 GPU 推理。
+
+## P34-29 人工验收
+
+**两项均通过。** 人工受测提交为 [fd6509e](https://github.com/Polarzen/llm-deployment-lab/commit/fd6509ea692a6e4237dd1a1467ab8a1294fefde5)。该提交只增加文档和自动验收证据，应用代码与 b6a4597 一致。以下记录来自同一受测提交的重新构建。[复测命令及操作](PHASE_34_FINAL_REPORT.md#复测步骤)
+
+### 真实 Windows 缩放
+
+[实测 JSON](evidence/phase34/fd6509e/p34-real-scale.json) · [HP03 四列截图](evidence/phase34/fd6509e/p34-1040-760-1-real.png)
+
+|核对项|通过条件|实测|
+|---|---|---|
+|显示与页面|系统 125%，DPR 1.25，页面 100%，无强制设备比例|1.25 / 1.25 / 1，forcedScale 为 null|
+|窗口|1040×760 DIP，每轴允许 ±2 DIP|1042×762 DIP，物理窗口 1303×953 像素，均保留原值|
+|工作台|根页无横向溢出，四列可见|horizontalOverflow 为 false，四列末次交付依次为 1304、972、2048、1291|
+
+### 微软拼音与原生重启
+
+[脱敏事件及原生结果](evidence/phase34/fd6509e/p34-native-40404.json) · [中文记录](evidence/phase34/fd6509e/p34-manual-ime.png) · [另存前](evidence/phase34/fd6509e/p34-native-before.png) · [重开后重跑](evidence/phase34/fd6509e/p34-native-reopened.png)
+
+1. 记录名称框聚焦后收到可信组合开始事件。组合期间的 Enter 未触发收录。最终输入事件为 insertCompositionText，名称为「混合实验」，随后按 Tab 离开。此时仍只有一条历史，显式确认后恰好两条。
+2. 进程 40404 取消原生另存未生成文件，随后保存 179160 B 的 v14 工程，保留 v13 内层。进程 43184 独立重开，两条历史初始均未复核，分别复算一致，流水列末次交付为 972 和 1670。预览取消保留编辑，确认载入后按当前 1024 B/步重跑为 980。
+3. osImeTested 与 pass 均为 true。归档保留关键事件的原始顺序、焦点与可信标志，省略中间输入值及其他按键。redaction 字段记录原事件数、零基索引和原始 JSON 的 SHA-256。截图保留原始像素。

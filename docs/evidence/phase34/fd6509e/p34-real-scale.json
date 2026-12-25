@@ -1,0 +1,39 @@
+{
+  "sha": "fd6509ea692a6e4237dd1a1467ab8a1294fefde5",
+  "rules": [
+    "hybrid-decode-v1",
+    "ring-collective-v1",
+    "direct-link-v1"
+  ],
+  "platform": "win32",
+  "osRelease": "10.0.26300",
+  "electron": "45.7.0",
+  "node": "24.23.0",
+  "pid": 13644,
+  "nativeDialogs": false,
+  "cases": {},
+  "windows": [
+    {
+      "targetDip": [
+        1040,
+        760
+      ],
+      "actualDip": [
+        1042,
+        762
+      ],
+      "actualPixels": {
+        "x": 448,
+        "y": 238,
+        "width": 1303,
+        "height": 953
+      },
+      "displayScale": 1.25,
+      "forcedScale": null,
+      "pageZoom": 1,
+      "dpr": 1.25,
+      "horizontalOverflow": false
+    }
+  ],
+  "pass": true
+}
