@@ -34,7 +34,7 @@ function id(value: unknown, path: string, device = false): string {
   return value;
 }
 
-function readModel(raw: unknown): RoutingModel {
+export function readTensorModel(raw: unknown): RoutingModel {
   const input = clusterFields(raw, ["definition", "revision"], "tensor.model");
   const modelId = (input.definition as { id?: unknown } | null)?.id;
   if (
@@ -72,39 +72,42 @@ function supportedModel(model: RoutingModel) {
   routingInteger(definition.hidden, 1, 65536, "model.hidden");
 }
 
-function readSettings(raw: unknown): TensorSettings {
-  const s = clusterFields(
-    raw,
-    [
-      "modelId",
-      "engine",
-      "context",
-      "ffn",
-      "attention",
-      "feedForward",
-      "members",
-      "bindings",
-      "links",
-      "requests",
-      "offline",
-    ],
-    "tensor.settings",
-  );
+export const tensorSettingFields = [
+  "modelId",
+  "engine",
+  "context",
+  "ffn",
+  "attention",
+  "feedForward",
+  "members",
+  "bindings",
+  "links",
+  "requests",
+  "offline",
+];
+
+export function readTensorInputs(
+  s: Record<string, unknown>,
+  hybrid?: { members: number; links: number },
+): TensorSettings {
   if (typeof s.modelId !== "string" || !isNewEngine(s.engine))
     throw Error("tensor.settings: invalid model or framework");
   const physical = new Set<string>();
   const participants = new Set<string>();
-  const members = Array.from(clusterArray(s.members, 2, 4, "members"), (raw) => {
-    const m = clusterFields(raw, ["node", "gpu", "multiplier"], "member");
-    const node = id(m.node, "member.node"),
-      gpu = id(m.gpu, "member.gpu", true);
-    const key = tuple(node, gpu);
-    if (physical.has(key)) throw Error(`${node}/${gpu}: duplicate physical member`);
-    physical.add(key);
-    participants.add(node);
-    return { node, gpu, multiplier: routingInteger(m.multiplier, 1, 8, `${key}.multiplier`) };
-  });
-  if (members.length === 3) throw Error("members: select 2 or 4 physical cards");
+  const members = Array.from(
+    clusterArray(s.members, hybrid?.members ?? 2, hybrid?.members ?? 4, "members"),
+    (raw) => {
+      const m = clusterFields(raw, ["node", "gpu", "multiplier"], "member");
+      const node = id(m.node, "member.node"),
+        gpu = id(m.gpu, "member.gpu", true);
+      const key = tuple(node, gpu);
+      if (physical.has(key)) throw Error(`${node}/${gpu}: duplicate physical member`);
+      physical.add(key);
+      participants.add(node);
+      return { node, gpu, multiplier: routingInteger(m.multiplier, 1, 8, `${key}.multiplier`) };
+    },
+  );
+  if (!hybrid && members.length === 3) throw Error("members: select 2 or 4 physical cards");
   const boundNodes = new Set<string>();
   const bindings = Array.from(
     clusterArray(s.bindings, participants.size, participants.size, "bindings"),
@@ -120,7 +123,7 @@ function readSettings(raw: unknown): TensorSettings {
     },
   );
   const directions = new Set<string>();
-  const links = Array.from(clusterArray(s.links, 0, 12, "links"), (raw) => {
+  const links = Array.from(clusterArray(s.links, 0, hybrid?.links ?? 12, "links"), (raw) => {
     const link = clusterFields(
       raw,
       ["from", "to", "fromGpu", "toGpu", "bandwidth", "latency", "enabled"],
@@ -193,7 +196,7 @@ function readSettings(raw: unknown): TensorSettings {
   };
 }
 
-function readNodes(raw: unknown, settings: TensorSettings): TensorNode[] {
+export function readTensorNodes(raw: unknown, settings: TensorSettings): TensorNode[] {
   const bindings = new Map(settings.bindings.map((binding) => [binding.node, binding]));
   return Array.from(clusterArray(raw, bindings.size, bindings.size, "nodes"), (raw) => {
     const n = clusterFields(raw, ["node", "pools", "faults", "disabled"], "tensor node");
@@ -296,7 +299,7 @@ function assembleTensor(
     ringRule: "ring-collective-v1",
     model,
     settings,
-    nodes: readNodes(nodes, settings),
+    nodes: readTensorNodes(nodes, settings),
   };
   const geometry = tensorGeometry(source);
   routingSafe(2n * BigInt(definition.parameters), "TP weight bytes");
@@ -315,7 +318,7 @@ function assembleTensor(
   if (settings.offline.length) {
     const degrees = settings.members.length === 4 ? [1, 2, 4] : [1, 2];
     const plans = degrees
-      .filter((degree) => divisionBlockers(source, degree).length === 0)
+      .filter((degree) => tensorDivisionBlockers(source, degree).length === 0)
       .map((degree) => tensorPlan(source, degree));
     const bound = Math.max(
       ...plans.filter((plan) => !plan.blockers.length).map((plan) => plan.bound),
@@ -330,11 +333,20 @@ export function readTensorSource(raw: unknown): TensorSource {
   const input = clusterFields(raw, ["rule", "ringRule", "model", "settings", "nodes"], "tensor");
   if (input.rule !== "tensor-decode-v1" || input.ringRule !== "ring-collective-v1")
     throw Error("unsupported tensor or ring rule");
-  return assembleTensor(readModel(input.model), readSettings(input.settings), input.nodes);
+  return assembleTensor(
+    readTensorModel(input.model),
+    readTensorInputs(clusterFields(input.settings, tensorSettingFields, "tensor.settings")),
+    input.nodes,
+  );
 }
 
 export function captureTensor(nodes: readonly EditableNode[], input: TensorSettings): TensorSource {
-  const settings = readSettings(input);
+  const settings = readTensorInputs(clusterFields(input, tensorSettingFields, "tensor.settings"));
+  const facts = captureTensorFacts(nodes, settings);
+  return assembleTensor(facts.model, settings, facts.nodes);
+}
+
+export function captureTensorFacts(nodes: readonly EditableNode[], settings: TensorSettings) {
   const local = settings.bindings.map((selection) => {
     const { node, engineDeviceId, modelDeviceId } = selection;
     const matches = nodes.filter((n) => n.id === node);
@@ -403,19 +415,15 @@ export function captureTensor(nodes: readonly EditableNode[], input: TensorSetti
     };
     return { facts, model: modelFacts(definition) };
   });
-  const model = readModel(local[0].model);
+  const model = readTensorModel(local[0].model);
   for (const item of local.slice(1)) {
     if (JSON.stringify(item.model) !== JSON.stringify(model))
       throw Error(`${item.facts.node}: conflicting model definition or revision`);
   }
-  return assembleTensor(
-    model,
-    settings,
-    local.map((item) => item.facts),
-  );
+  return { model, nodes: local.map((item) => item.facts) };
 }
 
-export function tensorGeometry(source: TensorSource): TensorGeometry {
+export function tensorGeometry(source: Pick<TensorSource, "model" | "settings">): TensorGeometry {
   const m = source.model.definition;
   if (m.architecture === "mla" || m.architecture === "mqa" || m.moe)
     throw Error("TP requires traditional MHA or GQA without MoE experts");
@@ -436,7 +444,7 @@ export function tensorGeometry(source: TensorSource): TensorGeometry {
   };
 }
 
-function available(pool: RoutingPool, faults: readonly Fault[]): number {
+export function tensorPoolAvailable(pool: RoutingPool, faults: readonly Fault[]): number {
   const remaining = BigInt(pool.capacity) - BigInt(pool.reserved);
   const used = pool.owners.reduce((sum, owner) => sum + BigInt(owner.bytes), 0n);
   const pressure = faults.reduce(
@@ -450,7 +458,10 @@ function available(pool: RoutingPool, faults: readonly Fault[]): number {
   return bytes > 0n ? Number(bytes) : 0;
 }
 
-function divisionBlockers(source: TensorSource, p: number): string[] {
+export function tensorDivisionBlockers(
+  source: Pick<TensorSource, "model" | "settings">,
+  p: number,
+): string[] {
   const m = source.model.definition;
   if (m.architecture === "mla") throw Error("TP requires traditional attention");
   const dimensions = [
@@ -474,37 +485,16 @@ export function tensorBudget(source: TensorSource, p: number): TensorBudget {
     geometry,
     cards: [],
     pools: [],
-    blockers: divisionBlockers(source, p),
+    blockers: tensorDivisionBlockers(source, p),
   };
   const members = source.settings.members.slice(0, p);
   const { blockers, cards, pools } = budget;
   const divisible = blockers.length === 0;
-  const file = virtualStorageEvidence(m.id, m.parameters, "fp16");
   for (const node of source.nodes) {
     if (!members.some((m) => m.node === node.node)) continue;
-    for (const pool of node.pools) {
-      if (pool.kind === "gpu") continue;
-      const required = pool.kind === "storage" ? file.bytes : 0;
-      const bytes = available(pool, node.faults);
-      pools.push({ node: node.node, id: pool.id, kind: pool.kind, available: bytes, required });
-      if (required !== null && required > bytes)
-        blockers.push(`${node.node}/${pool.id}: ${required - bytes} B resident shortage`);
-    }
-    const binding = source.settings.bindings.find((b) => b.node === node.node);
-    for (const f of node.faults) {
-      if (
-        f.kind === "engine-conflict" &&
-        f.target === binding?.engineDeviceId &&
-        f.version !== simulationEngineVersions[source.settings.engine]
-      )
-        blockers.push(`${node.node}: engine-conflict ${f.id}`);
-      if (
-        f.kind === "metadata-missing" &&
-        f.target === binding?.modelDeviceId &&
-        Object.hasOwn(m, f.field)
-      )
-        blockers.push(`${node.node}: metadata-missing ${f.field}`);
-    }
+    const facts = tensorNodeBudget(source, node);
+    pools.push(...facts.pools);
+    blockers.push(...facts.blockers);
   }
   for (const [rank, member] of members.entries()) {
     const node = source.nodes.find((n) => n.node === member.node);
@@ -519,7 +509,7 @@ export function tensorBudget(source: TensorSource, p: number): TensorBudget {
     if (!divisible) continue;
     const weight = 2 * (geometry.split / p + geometry.replicated);
     const kvPerSlot = m.layers * (m.kvHeads / p) * m.headDim * 4;
-    const bytes = available(gpu, node.faults);
+    const bytes = tensorPoolAvailable(gpu, node.faults);
     cards.push({
       ...member,
       rank,
@@ -532,4 +522,38 @@ export function tensorBudget(source: TensorSource, p: number): TensorBudget {
     if (weight > bytes) blockers.push(`${label}: ${weight - bytes} B weight shortage`);
   }
   return budget;
+}
+
+export function tensorNodeBudget(
+  source: Pick<TensorSource, "model" | "settings">,
+  node: TensorNode,
+): { pools: TensorBudget["pools"]; blockers: string[] } {
+  const m = source.model.definition;
+  const file = virtualStorageEvidence(m.id, m.parameters, "fp16");
+  const pools: TensorBudget["pools"] = [];
+  const blockers: string[] = [];
+  for (const pool of node.pools) {
+    if (pool.kind === "gpu") continue;
+    const required = pool.kind === "storage" ? file.bytes : 0;
+    const bytes = tensorPoolAvailable(pool, node.faults);
+    pools.push({ node: node.node, id: pool.id, kind: pool.kind, available: bytes, required });
+    if (required !== null && required > bytes)
+      blockers.push(`${node.node}/${pool.id}: ${required - bytes} B resident shortage`);
+  }
+  const binding = source.settings.bindings.find((b) => b.node === node.node);
+  for (const f of node.faults) {
+    if (
+      f.kind === "engine-conflict" &&
+      f.target === binding?.engineDeviceId &&
+      f.version !== simulationEngineVersions[source.settings.engine]
+    )
+      blockers.push(`${node.node}: engine-conflict ${f.id}`);
+    if (
+      f.kind === "metadata-missing" &&
+      f.target === binding?.modelDeviceId &&
+      Object.hasOwn(m, f.field)
+    )
+      blockers.push(`${node.node}: metadata-missing ${f.field}`);
+  }
+  return { pools, blockers };
 }

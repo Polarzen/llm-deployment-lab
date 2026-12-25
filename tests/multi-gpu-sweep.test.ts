@@ -5,6 +5,8 @@ import { architectureRules } from "../src/architecture-evidence.ts";
 import type { Experiment } from "../src/experiment.ts";
 import { copyBaseline, decodeExperiment, encodeExperiment } from "../src/experiment.ts";
 import { gpuPlacementRule } from "../src/gpu-sharding.ts";
+import { hybridExample } from "../src/hybrid-examples.ts";
+import { captureHybridSetup } from "../src/hybrid-record.ts";
 import { compareMultiGpuReports } from "../src/multi-gpu-report-comparison.ts";
 import {
   expandMultiGpuGrid,
@@ -1094,7 +1096,7 @@ test("P29 copied workload is independent of history, cancellation and stale sour
   assert.throws(() => live.preview(withHistory, 1, first.points[0].coordinate));
 });
 
-test("P33 v13 keeps the v8 sweep binding and the exact v5 report private", async () => {
+test("v13 and v14 preserve the v8 sweep binding and its exact v5 report", async () => {
   const { project, plan } = fixture();
   const base = decodeExperiment(encodeExperiment(project, false));
   const { nodes, source } = tensorExample("TP05");
@@ -1118,5 +1120,26 @@ test("P33 v13 keeps the v8 sweep binding and the exact v5 report private", async
     assert.equal(output.status, "complete");
     return multiGpuReportJson(output, bound.fixed);
   };
-  assert.equal(await report(withTensor), await report(base));
+  const expected = await report(base);
+  assert.equal(await report(withTensor), expected);
+  const sample = hybridExample("HP03");
+  const withHybrid = decodeExperiment(
+    encodeExperiment(
+      {
+        ...withTensor,
+        hybrid: {
+          version: 1,
+          setups: [captureHybridSetup("A", sample.nodes, sample.source)],
+          records: [],
+        },
+      },
+      false,
+    ),
+  );
+  assert.equal(withHybrid.fileSchema, 14);
+  assert.equal(withHybrid.preHybridSchemaVersion, 13);
+  assert.equal(withHybrid.preTensorSchemaVersion, 8);
+  assert.equal(withHybrid.fileBaseSchema, 8);
+  assert.throws(() => bindSweep(withHybrid, text(plan), 1), /单卡工程/);
+  assert.equal(await report(withHybrid), expected);
 });

@@ -486,7 +486,8 @@ type Ticket = {
 };
 
 export function bindSweep(project: Experiment, text: string, session: number) {
-  const outer = project.fileSchema === 13 ? project.preTensorSchemaVersion : project.fileSchema;
+  const file = project.fileSchema === 14 ? project.preHybridSchemaVersion : project.fileSchema;
+  const outer = file === 13 ? project.preTensorSchemaVersion : file;
   const beforePipeline = outer === 12 ? project.prePipelineSchemaVersion : outer;
   const beforeCluster = beforePipeline === 11 ? project.preClusterSchemaVersion : beforePipeline;
   if (

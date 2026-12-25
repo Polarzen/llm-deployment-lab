@@ -20,7 +20,8 @@ const routingProduction=process.argv.includes("--routing")||process.argv.include
 const clusterProduction=process.argv.includes("--cluster")||process.argv.includes("--p31-manual-ime");
 const pipelineProduction=process.argv.includes("--pipeline")||process.argv.includes("--p32-manual-ime");
 const tensorProduction=process.argv.includes("--tensor")||process.argv.includes("--p33-manual-ime");
-const sharding = tensorProduction||pipelineProduction||clusterProduction||routingProduction||multiSweep||multiScheduling||process.argv.includes("--gpu-sharding");
+const hybridProduction=process.argv.includes("--hybrid")||process.argv.includes("--p34-manual-ime");
+const sharding = hybridProduction||tensorProduction||pipelineProduction||clusterProduction||routingProduction||multiSweep||multiScheduling||process.argv.includes("--gpu-sharding");
 
 async function main() {
   assert.equal(process.platform, "win32");
@@ -84,7 +85,7 @@ async function main() {
           console.error("Phase 27 renderer exception",m.params.exceptionDetails.exception?.description??m.params.exceptionDetails.text);
         if(m.method==='Page.javascriptDialogOpening'){
           const accepted=m.params.type==='confirm'&&(m.params.message==='加载参考实验并替换当前工作区？'||((scheduling||workbench)&&m.params.message==='新建实验并替换当前工作区？')||
-            ((pipelineProduction||tensorProduction)&&m.params.message.startsWith('打开工程并替换当前工作区？'))|| (clusterProduction&&(m.params.message.startsWith("替换本次集群草稿？")||m.params.message.startsWith("复制节点 ")))|| (reproduction&&(m.params.message.startsWith("从冻结的 A 恢复 B？")||(allowRecordDeletion&&m.params.message.startsWith("删除实验「")))));
+            ((pipelineProduction||tensorProduction||hybridProduction)&&m.params.message.startsWith('打开工程并替换当前工作区？'))|| (clusterProduction&&(m.params.message.startsWith("替换本次集群草稿？")||m.params.message.startsWith("复制节点 ")))|| (reproduction&&(m.params.message.startsWith("从冻结的 A 恢复 B？")||(allowRecordDeletion&&m.params.message.startsWith("删除实验「")))));
           confirmations.push({message:m.params.message,accepted});
           void cdp('Page.handleJavaScriptDialog',{accept:accepted}).catch(()=>{});
         }
@@ -201,7 +202,7 @@ async function main() {
     }
     await connect();
     console.log('Production input path started');
-    if(!nativeKeyboard)await button("参考实验");
+    if(!nativeKeyboard&&!hybridProduction)await button("参考实验");
     if(sharding){
       const status = async value => wait(()=>js("document.querySelector('[data-testid=simulation-status]')?.textContent==="+JSON.stringify(value)),value);
       const count = async () => js("[...document.querySelectorAll('.react-flow__node')].filter(n=>n.querySelector('[data-role=gpu]')).length");
@@ -269,9 +270,9 @@ async function main() {
       const run=async value=>{await button("Run");await status(value);return results("本轮逐卡检查与实际新增");};
       const gpuAllocated=()=>js("document.querySelector('#deployment-ledger').dataset.gpuAllocated");
       if(p29Keyboard){await require("./p29-keyboard.cjs")({js,button,dialog,status,wait,shot,dir,out,pid,cdp,key});return;}
-      if(tensorProduction||pipelineProduction||routingProduction||clusterProduction){
+      if(hybridProduction||tensorProduction||pipelineProduction||routingProduction||clusterProduction){
         const restart=async()=>{const previous=pid;await cdp("Browser.close").catch(error=>{if(error.message!=="Production DevTools connection closed")throw error;});await wait(()=>{try{process.kill(previous,0);return false;}catch(error){if(error.code==="ESRCH")return true;throw error;}},"first production process exited");launch=launchDesktop();pid=undefined;await connect();assert.notEqual(previous,pid);};
-        await require(tensorProduction?"./tensor-production.cjs":pipelineProduction?"./p32-production.cjs":clusterProduction?"./p31-production.cjs":"./p30-production.cjs")({js,button,dialog,status,wait,shot,dir,out,readNativeSave,restart,getPid:()=>pid,cdp,key});return;
+        await require(hybridProduction?"./hybrid-production.cjs":tensorProduction?"./tensor-production.cjs":pipelineProduction?"./p32-production.cjs":clusterProduction?"./p31-production.cjs":"./p30-production.cjs")({js,button,dialog,status,wait,shot,dir,out,readNativeSave,restart,getPid:()=>pid,cdp,key});return;
       }
       if(multiSweep){
         const restart=async()=>{const previous=pid;await cdp("Browser.close").catch(error=>{if(error.message!=="Production DevTools connection closed")throw error;});await wait(()=>{try{process.kill(previous,0);return false;}catch(error){if(error.code==="ESRCH")return true;throw error;}},"first production process exited");launch=launchDesktop();pid=undefined;await connect();assert.notEqual(previous,pid);};
