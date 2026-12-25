@@ -1,6 +1,6 @@
 # Phase 33 · 张量并行与集合通信交付报告
 
-**P0 验收通过**。真实系统 125% 与微软拼音两项均已补齐。[草稿 PR #40](https://github.com/Polarzen/llm-deployment-lab/pull/40) 保持草稿，等待所有者审查。
+此前候选的真实系统 125% 与微软拼音两项均已补齐。合并前独立复核发现 P33-26 的历史传输区间载荷边界，已补充修复和回归；最新候选是否通过须以当前 CI 为准。[草稿 PR #40](https://github.com/Polarzen/llm-deployment-lab/pull/40) 保持草稿，等待所有者审查。
 
 ## 交付版本
 
@@ -8,6 +8,10 @@
 - [应用及自动化提交 259ca5a](https://github.com/Polarzen/llm-deployment-lab/commit/259ca5a0c0088ebc3fb5dbdc6308c6f85b784c3e) 通过本地检查、示例、Windows 窗口矩阵和双进程原生保存重开。[测试报告](PHASE_33_TEST_REPORT.md) 逐项列出 P33-01 至 P33-30、复测结果和证据。[本地实窗工件](evidence/phase33/259ca5a/) 含未改写的窗口记录和截图。
 - [受测提交 0977530](https://github.com/Polarzen/llm-deployment-lab/commit/0977530bbeb4e3bab7741f29fdd85f8f7063b2d3) 的 [CI 3/3 通过](https://github.com/Polarzen/llm-deployment-lab/actions/runs/51581800895)。同一版本在真实 Windows 125% 下显示 1039×759 DIP，无横向溢出。微软拼音组合期间按 Enter 未误收录，最终以「实验」保存，另一进程重新打开并复算两份历史。[人工验收记录与截图](PHASE_33_TEST_REPORT.md#p33-29-人工验收)
 - 归档提交只更新两份报告和六份证据。归档后的最终 SHA、Ubuntu、Windows 全量、Windows 调度专项结果及两份 Windows 工件见 [PR #40 最新检查](https://github.com/Polarzen/llm-deployment-lab/pull/40/checks)。其中 `windows-scheduling-evidence` 包含 TP 专项记录和参考工程。
+
+## 合并前补充修复
+
+2026-12-25：修复 P33-26 文件打开时未核算逐边实际传输时长的问题。完整和中断载荷都不得超出扣除延迟后的带宽容量；合法差异继续由显式复算报告。复现、边界测试及新旧验收证据的区分见 [P33-26 复核记录](PHASE_33_TEST_REPORT.md#p33-26-合并前复核2026-12-25)。修复未修改模型、调度规则、桌面交互或工程格式。
 
 ## 从一个向量到一次故障
 

@@ -122,13 +122,19 @@ test("TP09 opens in-range counter, timing and block changes and locates each via
   const [zero, one] = comparison.observations.selected.transfers;
   comparison.directions[0].sent++;
   comparison.directions[1].sent--;
-  zero.start++;
+  // Shift the entire observation, keeping every transfer duration and direction order.
+  comparison.observations.selected.start++;
+  comparison.observations.selected.end++;
+  for (const transfer of comparison.observations.selected.transfers) {
+    transfer.start++;
+    transfer.end++;
+  }
   [zero.block, one.block] = [one.block, zero.block];
   const record = decodeExperiment(encodeExperiment(project, false)).tensor?.records[1];
   assert.ok(record);
   const review = verifyTensorRecord(record);
   assert.equal(review.status, "different");
-  assert.equal(review.differences.length, 5);
+  assert.equal(review.differences.length, 14);
   assert.deepEqual(review.firstDifference, {
     path: 'interleaved.expected[TP=4].directions[["H1",null,"H2",null]].sent',
     expected: 1572865,
@@ -143,6 +149,22 @@ test("TP09 opens in-range counter, timing and block changes and locates each via
     ),
   );
   assert.equal(review.differences.filter((d) => d.path.endsWith(".block")).length, 2);
+});
+
+test("TP09 rejects full remote transfers without enough payload time after latency", () => {
+  const text = readFileSync("examples/phase33-reference/TP09.llmlab", "utf8");
+  const raw = JSON.parse(text);
+  const transfer = raw.tensor.records[1].expected[1].observations.first.transfers[0];
+  assert.deepEqual([transfer.start, transfer.end, transfer.sent], [8, 11, 4096]);
+  transfer.end = 9;
+  assert.throws(() => decodeExperiment(JSON.stringify(raw)), /transfer bytes/);
+  transfer.end = 10;
+  assert.throws(() => decodeExperiment(JSON.stringify(raw)), /transfer bytes/);
+  transfer.end = 11;
+  const decoded = decodeExperiment(JSON.stringify(raw));
+  assert.equal(decoded.fileSchema, 13);
+  assert.ok(decoded.tensor);
+  assert.equal(verifyTensorRecord(decoded.tensor.records[1]).status, "consistent");
 });
 
 test("TP09 rejects malformed observation clocks, payloads, ranks, directions and impossible positions", () => {
@@ -422,6 +444,27 @@ test("v13 stores partial fault evidence and keeps a maximum request comparison c
     false,
   );
   assert.ok(new TextEncoder().encode(text).length < 1048576);
+  // TP08 has 1 step of latency and a 1024 B/step direction. At length 2
+  // the interrupted claim can be at most 1024 B, not 1025 B.
+  const raw = JSON.parse(text);
+  const transfer = raw.tensor.records[0].expected[1].observations.fault.observation.transfers[0];
+  assert.deepEqual(
+    [transfer.start, transfer.end, transfer.sent, transfer.complete],
+    [8, 10, 1024, false],
+  );
+  transfer.sent = 1025;
+  assert.throws(() => decodeExperiment(JSON.stringify(raw)), /transfer bytes/);
+  transfer.sent = 1023;
+  const discrepancy = decodeExperiment(JSON.stringify(raw)).tensor?.records[0];
+  assert.ok(discrepancy);
+  const review = verifyTensorRecord(discrepancy);
+  assert.equal(review.status, "different");
+  assert.ok(review.differences.some((d) => d.path.includes(".fault") && d.path.endsWith(".sent")));
+  transfer.end = 9;
+  transfer.sent = 1;
+  assert.throws(() => decodeExperiment(JSON.stringify(raw)), /transfer bytes/);
+  transfer.sent = 0;
+  assert.equal(decodeExperiment(JSON.stringify(raw)).fileSchema, 13);
   const records = decodeExperiment(text).tensor?.records;
   assert.ok(records);
   assert.equal(records[1].expected[2].messages, 98304);

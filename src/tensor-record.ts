@@ -557,6 +557,11 @@ function readExpected(
       if (from < start || from >= to || to > terminal || to - from > edge.end - edge.start)
         throw new Error("invalid transfer step interval");
       const sent = integer(t.sent, "transfer bytes", plan.chunk);
+      // A historical claim may differ from replay, but it cannot exceed the physical
+      // direction's payload capacity within its own observed interval.
+      const capacity = Math.max(0, to - from - edge.latency) * edge.bandwidth;
+      if (sent > capacity)
+        throw new Error("invalid transfer bytes for elapsed latency and bandwidth");
       if (
         typeof t.complete !== "boolean" ||
         (o.complete && !t.complete) ||
