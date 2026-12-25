@@ -38,6 +38,7 @@ import {
 } from "./scheduling-record.ts";
 import { sharedPrefixRule } from "./shared-prefix.ts";
 import { readTeachingManifest } from "./teaching-manifest.ts";
+import { readTensorArchive, type TensorArchive } from "./tensor-record.ts";
 import type { Workspace } from "./workspace.ts";
 
 export type ScenarioId = "A" | "B";
@@ -53,7 +54,9 @@ export type Experiment = {
   createdAt: string;
   active: ScenarioId;
   sourceSchema?: 1 | 2 | 3 | 4 | 5 | 6;
-  fileSchema?: 7 | 8 | 9 | 10 | 11 | 12;
+  fileSchema?: 7 | 8 | 9 | 10 | 11 | 12 | 13;
+  preTensorSchemaVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+  tensor?: TensorArchive;
   prePipelineSchemaVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
   pipeline?: PipelineArchive;
   preClusterSchemaVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
@@ -223,6 +226,25 @@ export function decodeExperiment(text: string): Experiment {
   const parsed = readStrictJson(text, projectLimit, 20);
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
     throw new Error("Invalid experiment");
+  if ((parsed as Dict).schemaVersion === 13) {
+    const { tensor, preTensorSchemaVersion, ...base } = parsed as Dict;
+    if (
+      typeof preTensorSchemaVersion !== "number" ||
+      !Number.isInteger(preTensorSchemaVersion) ||
+      preTensorSchemaVersion < 2 ||
+      preTensorSchemaVersion > 12
+    )
+      throw new Error("Invalid preTensorSchemaVersion");
+    const old = decodeExperiment(
+      JSON.stringify({ ...base, schemaVersion: preTensorSchemaVersion }),
+    );
+    return {
+      ...old,
+      fileSchema: 13,
+      preTensorSchemaVersion: preTensorSchemaVersion as Experiment["preTensorSchemaVersion"],
+      tensor: readTensorArchive(tensor, Boolean(old.b)),
+    };
+  }
   if ((parsed as Dict).schemaVersion === 12) {
     const { pipeline, prePipelineSchemaVersion, ...base } = parsed as Dict;
     if (
@@ -463,7 +485,8 @@ export function legacyExperimentEnvelope(
 export function experimentEnvelope(
   project: Experiment,
   includeTrace?: boolean,
-): 7 | 8 | 9 | 10 | 11 | 12 | undefined {
+): 7 | 8 | 9 | 10 | 11 | 12 | 13 | undefined {
+  if (project.tensor && (project.tensor.setups.length || project.tensor.records.length)) return 13;
   if (project.pipeline && (project.pipeline.setups.length || project.pipeline.records.length))
     return 12;
   if (project.cluster && (project.cluster.setups.length || project.cluster.records.length))
@@ -472,6 +495,24 @@ export function experimentEnvelope(
 }
 
 export function encodeExperiment(project: Experiment, includeTrace?: boolean): string {
+  if (project.tensor && (project.tensor.setups.length || project.tensor.records.length)) {
+    const old = JSON.parse(
+      encodeExperiment({ ...project, tensor: undefined }, includeTrace),
+    ) as Dict;
+    const text = JSON.stringify({
+      ...old,
+      schemaVersion: 13,
+      preTensorSchemaVersion: old.schemaVersion,
+      tensor: project.tensor,
+    });
+    const size = new TextEncoder().encode(text).length;
+    if (size > projectLimit)
+      throw new Error(
+        `Experiment exceeds 1 MiB: ${size} / ${projectLimit} UTF-8 B. Remove a tensor record or setup explicitly.`,
+      );
+    decodeExperiment(text);
+    return text;
+  }
   if (project.pipeline && (project.pipeline.setups.length || project.pipeline.records.length)) {
     const old = JSON.parse(
       encodeExperiment({ ...project, pipeline: undefined }, includeTrace),

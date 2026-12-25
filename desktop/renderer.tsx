@@ -2,6 +2,8 @@ import type { SchedulingRecord } from "../src/scheduling-record.ts";
 import type { RoutingRecord } from "../src/routing-record.ts";
 import { RoutingPanel } from "./routing-panel.tsx";
 import { ClusterPanel } from "./cluster-panel.tsx";
+import { TensorPanel } from "./tensor-panel.tsx";
+import type { TensorArchive } from "../src/tensor-record.ts";
 import { PipelinePanel } from "./pipeline-panel.tsx";
 import type { PipelineArchive } from "../src/pipeline-record.ts";
 import type { ClusterSetup } from "../src/cluster-setup.ts";
@@ -174,7 +176,7 @@ function ConfigEditor({workspace, snapshot, busy}: {
   </details>;
 }
 
-function experimentHistorySignature(project:Experiment){return JSON.stringify([project.schedulingRecords??[],project.routingRecords??[],project.cluster??null,project.pipeline??null]);}
+function experimentHistorySignature(project:Experiment){return JSON.stringify([project.schedulingRecords??[],project.routingRecords??[],project.cluster??null,project.pipeline??null,project.tensor??null]);}
 function App(){
   const [project,setProject]=useState(()=>initial(true));
   const [savedScheduling,setSavedScheduling]=useState(()=>experimentHistorySignature(project));
@@ -211,6 +213,7 @@ function App(){
   const [routingVisited,setRoutingVisited]=useState(false);
   const [clusterOpen,setClusterOpen]=useState(false);
   const [clusterVisited,setClusterVisited]=useState(false);
+  const [tensorOpen,setTensorOpen]=useState(false);const [tensorVisited,setTensorVisited]=useState(false);
   const [pipelineOpen,setPipelineOpen]=useState(false);const [pipelineVisited,setPipelineVisited]=useState(false);const [pipelineSeed,setPipelineSeed]=useState<ClusterSetup>();
   const [section,setSection]=useState<"device"|"deploy"|"diagnosis"|"resources">("deploy");
   const [toolsOpen,setToolsOpen]=useState(false);
@@ -387,7 +390,7 @@ function App(){
   },[workspace,deployment?.status,revision]);
   function replace(next:typeof project,preserveSchedulingEdits=false){
     if(!preserveSchedulingEdits)setSavedScheduling(experimentHistorySignature(next));
-    setRoutingOpen(false);setRoutingVisited(false);setClusterOpen(false);setClusterVisited(false);setPipelineOpen(false);setPipelineVisited(false);setPipelineSeed(undefined);
+    setRoutingOpen(false);setRoutingVisited(false);setClusterOpen(false);setClusterVisited(false);setPipelineOpen(false);setPipelineVisited(false);setPipelineSeed(undefined);setTensorOpen(false);setTensorVisited(false);
     ++fileTicket.current;
     ++navigationTicket.current;
     sectionScroll.current.clear();
@@ -477,6 +480,7 @@ function App(){
     encodeExperiment(next,includeTrace);
     setProject(next);
   }
+  function updateTensor(tensor:TensorArchive|undefined){const next={...project,tensor};encodeExperiment(next,includeTrace);setProject(next);}
   function updatePipeline(pipeline:PipelineArchive|undefined){const next={...project,pipeline};encodeExperiment(next,includeTrace);setProject(next);}
   function updateCluster(cluster:ClusterArchive|undefined){const next={...project,cluster};encodeExperiment(next,includeTrace);setProject(next);}
   async function save(){
@@ -492,9 +496,9 @@ function App(){
         const sourceSchema=projectWriteSchema(project,includeTrace);
         const fileSchema=experimentEnvelope(project,includeTrace);
         const fileBaseSchema=needsExperimentV8(project,includeTrace)?8:sourceSchema;
-        const written=JSON.parse(encodeExperiment(project,includeTrace));const priorSchemaVersion=written.priorSchemaVersion;const prePipelineSchemaVersion=written.prePipelineSchemaVersion;
+        const written=JSON.parse(encodeExperiment(project,includeTrace));const priorSchemaVersion=written.priorSchemaVersion;const prePipelineSchemaVersion=written.prePipelineSchemaVersion;const preTensorSchemaVersion=written.preTensorSchemaVersion;
         const preClusterSchemaVersion=written.preClusterSchemaVersion;
-        setProject(old=>activeScene(old).workspace===workspace&&experimentHistorySignature(old)===schedulingSignature?{...old,sourceSchema,fileSchema,fileBaseSchema,priorSchemaVersion,preClusterSchemaVersion,prePipelineSchemaVersion}:old);
+        setProject(old=>activeScene(old).workspace===workspace&&experimentHistorySignature(old)===schedulingSignature?{...old,sourceSchema,fileSchema,fileBaseSchema,priorSchemaVersion,preClusterSchemaVersion,prePipelineSchemaVersion,preTensorSchemaVersion}:old);
       }
       if(result)setMessage(`已保存 ${result}`);
     } catch(e){if(ticket===fileTicket.current&&liveWorkspace.current===workspace)setMessage(errorText(e));}
@@ -636,16 +640,16 @@ function App(){
     const color=active?"#ffcc6c":"#8ab8db";
     return {id:e.id,source:e.from,target:e.to,label:e.kind,style:{stroke:color,strokeWidth:active?4:2},className:active?"located-edge":"",markerEnd:{type:MarkerType.ArrowClosed,color},labelBgStyle:{fill:'#142334'},labelStyle:{fill:'#e4eff7',fontSize:14,fontWeight:600},domAttributes:{"data-edge-id":e.id,"data-from":e.from,"data-to":e.to,"data-relation":e.kind}};
   });
-  const samplingBlocked=sweepOpen||routingOpen||clusterOpen||pipelineOpen||reviewOpen||deployment?.status==="running"||deployment?.status==="paused";
+  const samplingBlocked=sweepOpen||routingOpen||clusterOpen||pipelineOpen||tensorOpen||reviewOpen||deployment?.status==="running"||deployment?.status==="paused";
   const currentRun=currentStatus==="ready"||currentStatus==="failed"?lastDiagnosis:undefined;
   const failure=deployment?.status==="failed"?lastDiagnosis?.events.at(-1):undefined;
   const appliedModel=modelOptions([...models,...snapshot.customModels]).find(entry=>entry.id===deployment?.model)?.label??deployment?.model;
   const statusCaption=({unconfigured:"未配置",idle:"空闲",running:"正在模拟",paused:"已暂停",ready:"模拟就绪",failed:"模拟失败",deploying:"正在部署"} as const)[currentStatus];
-  const reviewBlocked=sweepOpen||routingOpen||clusterOpen||pipelineOpen||deployment?.status==="deploying"||deployment?.status==="paused";
+  const reviewBlocked=sweepOpen||routingOpen||clusterOpen||pipelineOpen||tensorOpen||deployment?.status==="deploying"||deployment?.status==="paused";
   const toolBlockReason=sweepOpen?"请先退出批量实验。":reviewOpen||samplingOpen?"请先退出当前实验工具。":"请先结束正在运行或暂停的部署。";
-  const adapterBlocked=samplingOpen||sweepOpen||routingOpen||clusterOpen||pipelineOpen||reviewOpen||deployment?.status==="deploying"||deployment?.status==="running"||deployment?.status==="paused";
-  return <>{adapterOpen&&<AdapterPanel onClose={()=>{restoreAdapterFocus.current=true;setAdapterOpen(false);}}/>}{samplingOpen&&<SamplingPanel onClose={()=>{restoreSamplingFocus.current=true;setSamplingOpen(false);}}/>}{reviewOpen&&<ReportReviewPanel onClose={()=>{restoreReviewFocus.current=true;setReviewOpen(false);}}/>}<main className={reviewOpen||samplingOpen||adapterOpen?"app-review-hidden":sweepOpen||routingOpen||clusterOpen||pipelineOpen?"sweep-mode":undefined} inert={reviewOpen||samplingOpen||adapterOpen}>
-    <header className="top workbench-top"><nav className="workbench-skip" aria-label="跳转到工作台区域">{!sweepOpen&&!routingOpen&&!clusterOpen&&!pipelineOpen&&<><button type="button" onClick={()=>focusControl("#workbench-canvas")}>跳到拓扑</button><button type="button" onClick={()=>focusControl(".workbench-sections [aria-pressed=true]")}>跳到当前分区</button><button type="button" onClick={()=>focusControl("#workspace-shell h2")}>跳到 Shell</button><button type="button" onClick={()=>focusControl("[data-testid=timeline] h2")}>跳到事件</button></>}</nav><h1>LLM Deployment Lab</h1><span className="pill">Simulation</span>
+  const adapterBlocked=samplingOpen||sweepOpen||routingOpen||clusterOpen||pipelineOpen||tensorOpen||reviewOpen||deployment?.status==="deploying"||deployment?.status==="running"||deployment?.status==="paused";
+  return <>{adapterOpen&&<AdapterPanel onClose={()=>{restoreAdapterFocus.current=true;setAdapterOpen(false);}}/>}{samplingOpen&&<SamplingPanel onClose={()=>{restoreSamplingFocus.current=true;setSamplingOpen(false);}}/>}{reviewOpen&&<ReportReviewPanel onClose={()=>{restoreReviewFocus.current=true;setReviewOpen(false);}}/>}<main className={reviewOpen||samplingOpen||adapterOpen?"app-review-hidden":sweepOpen||routingOpen||clusterOpen||pipelineOpen||tensorOpen?"sweep-mode":undefined} inert={reviewOpen||samplingOpen||adapterOpen}>
+    <header className="top workbench-top"><nav className="workbench-skip" aria-label="跳转到工作台区域">{!sweepOpen&&!routingOpen&&!clusterOpen&&!pipelineOpen&&!tensorOpen&&<><button type="button" onClick={()=>focusControl("#workbench-canvas")}>跳到拓扑</button><button type="button" onClick={()=>focusControl(".workbench-sections [aria-pressed=true]")}>跳到当前分区</button><button type="button" onClick={()=>focusControl("#workspace-shell h2")}>跳到 Shell</button><button type="button" onClick={()=>focusControl("[data-testid=timeline] h2")}>跳到事件</button></>}</nav><h1>LLM Deployment Lab</h1><span className="pill">Simulation</span>
       <input value={project.name} maxLength={120} aria-label="项目名称" title={project.name} onChange={e=>setProject({...project,name:e.target.value})}/>
       <div className="workbench-popover" onKeyDown={e=>{if(e.key==="Escape"&&!e.nativeEvent.isComposing&&filesOpen){e.stopPropagation();setFilesOpen(false);filesEntry.current?.focus();}}}><button type="button" ref={filesEntry} aria-expanded={filesOpen} aria-controls="workbench-files" aria-busy={fileBusy} onClick={()=>{setToolsOpen(false);setFilesOpen(!filesOpen);}}>工程</button><div id="workbench-files" className="workbench-popup" hidden={!filesOpen} onClick={e=>{if((e.target as HTMLElement).closest("button")){setFilesOpen(false);filesEntry.current?.focus();}}}><button onClick={()=>{if(replacementQuestion("新建实验并替换当前工作区？",true,true)){setIncludeTrace(false);replace(initial(false));}}}>新建</button><button onClick={()=>{if(replacementQuestion("加载参考实验并替换当前工作区？",true,true)){setIncludeTrace(false);replace(initial(true));}}}>参考实验</button><button onClick={open} disabled={fileBusy}>打开</button><label><input type="checkbox" aria-label="保存时附带轨迹" checked={includeTrace} onChange={e=>setIncludeTrace(e.target.checked)}/>保存时附带轨迹</label><button onClick={save} disabled={fileBusy}>保存 / 另存为</button>{schedulingDirty&&<small role="status">实验历史有改动，尚未写入工程文件。</small>}</div></div>
       <button aria-pressed={project.active==="A"} onClick={()=>changeScene("A")}>场景 A</button><button aria-pressed={project.active==="B"} disabled={!project.b} onClick={()=>changeScene("B")}>场景 B</button>
@@ -656,11 +660,12 @@ function App(){
       <small id="tool-sampling-hint">使用合成分布比较采样参数与轨迹。{samplingBlocked&&" "+toolBlockReason}</small>
       <button id="open-adapter" ref={adapterEntry} aria-describedby="tool-adapter-hint" disabled={adapterBlocked} onClick={()=>setAdapterOpen(true)} title="估算合成 LoRA / QLoRA 微调资源">微调资源 · Simulation</button>
       <small id="tool-adapter-hint">使用合成配置估算 LoRA / QLoRA 资源。{adapterBlocked&&" "+toolBlockReason}</small>
-      <button type="button" data-testid="toggle-routing" aria-expanded={routingOpen} disabled={sweepOpen||clusterOpen||pipelineOpen||busy} onClick={()=>{setRoutingVisited(true);setRoutingOpen(v=>!v);}}>{routingOpen?"返回工作区":"多实例路由 · Simulation"}</button>
-      <button type="button" data-testid="toggle-cluster" aria-expanded={clusterOpen} disabled={routingOpen||sweepOpen||pipelineOpen||busy} onClick={()=>{setClusterVisited(true);setClusterOpen(v=>!v);}}>{clusterOpen?"返回工作区":"集群调度 · Simulation"}</button>
-      <button type="button" data-testid="toggle-pipeline" aria-expanded={pipelineOpen} disabled={routingOpen||clusterOpen||sweepOpen||busy} onClick={()=>{setPipelineVisited(true);setPipelineOpen(v=>!v);}}>{pipelineOpen?"返回工作区":"流水线推理 · Simulation"}</button>
-      <button data-testid="toggle-sweep" disabled={routingOpen||clusterOpen||pipelineOpen} aria-describedby="tool-sweep-hint" aria-expanded={sweepOpen} onClick={()=>setSweepOpen(v=>!v)} title="以当前场景构建离线单变量对照">{sweepOpen?"返回工作区":"批量实验 · Simulation"}</button>
-      <button type="button" data-testid="open-saved-experiments" disabled={sweepOpen||routingOpen||clusterOpen||pipelineOpen} onClick={()=>showSavedExperiments(n=>n+1)}>已保存实验</button>
+      <button type="button" data-testid="toggle-routing" aria-expanded={routingOpen} disabled={sweepOpen||clusterOpen||pipelineOpen||tensorOpen||busy} onClick={()=>{setRoutingVisited(true);setRoutingOpen(v=>!v);}}>{routingOpen?"返回工作区":"多实例路由 · Simulation"}</button>
+      <button type="button" data-testid="toggle-cluster" aria-expanded={clusterOpen} disabled={routingOpen||sweepOpen||pipelineOpen||tensorOpen||busy} onClick={()=>{setClusterVisited(true);setClusterOpen(v=>!v);}}>{clusterOpen?"返回工作区":"集群调度 · Simulation"}</button>
+      <button type="button" data-testid="toggle-pipeline" aria-expanded={pipelineOpen} disabled={routingOpen||clusterOpen||sweepOpen||tensorOpen||busy} onClick={()=>{setPipelineVisited(true);setPipelineOpen(v=>!v);}}>{pipelineOpen?"返回工作区":"流水线推理 · Simulation"}</button>
+      <button type="button" data-testid="toggle-tensor" aria-expanded={tensorOpen} disabled={routingOpen||clusterOpen||pipelineOpen||sweepOpen||busy} onClick={()=>{setTensorVisited(true);setTensorOpen(v=>!v);}}>{tensorOpen?"返回工作区":"张量并行 · Simulation"}</button>
+      <button data-testid="toggle-sweep" disabled={routingOpen||clusterOpen||pipelineOpen||tensorOpen} aria-describedby="tool-sweep-hint" aria-expanded={sweepOpen} onClick={()=>setSweepOpen(v=>!v)} title="以当前场景构建离线单变量对照">{sweepOpen?"返回工作区":"批量实验 · Simulation"}</button>
+      <button type="button" data-testid="open-saved-experiments" disabled={sweepOpen||routingOpen||clusterOpen||pipelineOpen||tensorOpen} onClick={()=>showSavedExperiments(n=>n+1)}>已保存实验</button>
       <small id="tool-sweep-hint">{sweepOpen?"返回时取消尚未完成的批量实验。":"读取当前工程场景，构建离线单变量对照。"}</small>
 </div></div>
       {sweepOpen&&<button type="button" onClick={()=>{setSweepOpen(false);toolsEntry.current?.focus();}}>返回工作区</button>}
@@ -681,9 +686,10 @@ function App(){
     </section>
     <SweepPanel project={project} session={configSession} visible={sweepOpen} includeTrace={includeTrace} draftPending={draftPending} locateCard={(id,origin)=>{setSweepOpen(false);requestAnimationFrame(()=>chooseShard(id,origin));}}/>
     {clusterVisited&&<ClusterPanel visible={clusterOpen} key={"cluster-"+configSession+":"+project.active} workspace={workspace} scene={project.active} session={configSession} draftPending={draftPending} archive={project.cluster} update={updateCluster} onPipeline={setup=>{setPipelineSeed(setup);setClusterOpen(false);setPipelineVisited(true);setPipelineOpen(true);}} onClose={()=>{setClusterOpen(false);toolsEntry.current?.focus();}}/>}
+    {tensorVisited&&<TensorPanel key={"tensor-"+configSession+":"+project.active} visible={tensorOpen} scene={project.active} session={configSession} project={project} draftPending={draftPending} includeTrace={includeTrace} update={updateTensor} onClose={()=>{setTensorOpen(false);toolsEntry.current?.focus();}}/>}
     {pipelineVisited&&<PipelinePanel visible={pipelineOpen} key={"pipeline-"+configSession+":"+project.active} scene={project.active} session={configSession} draftPending={draftPending} archive={project.pipeline} cluster={project.cluster?.setups.find(s=>s.scene===project.active)} seed={pipelineSeed?.scene===project.active?pipelineSeed:undefined} update={updatePipeline} onClose={()=>{setPipelineOpen(false);toolsEntry.current?.focus();}}/>}
     {routingVisited&&<RoutingPanel visible={routingOpen} key={"routing-"+configSession+":"+project.active} snapshot={snapshot} scene={project.active} session={configSession} projectId={project.projectId} draftPending={draftPending} records={project.routingRecords??[]} update={updateRouting} onClose={()=>{setRoutingOpen(false);toolsEntry.current?.focus();}} locateCard={(id,origin)=>{setRoutingOpen(false);requestAnimationFrame(()=>chooseShard(id,origin));}}/>}
-    <div className="layout" hidden={sweepOpen||routingOpen||clusterOpen||pipelineOpen}>
+    <div className="layout" hidden={sweepOpen||routingOpen||clusterOpen||pipelineOpen||tensorOpen}>
       <aside className="panel" id="device-palette"><h2>设备库</h2><div className="palette">{Object.entries(names).map(([kind,label])=><button key={kind} draggable disabled={editBlocked} onDragStart={e=>e.dataTransfer.setData("application/x-llmlab-device",kind)} onClick={()=>add(kind as DeviceKind)}>{label}</button>)}</div>
         <form className="fields divider" onSubmit={e=>{e.preventDefault();const values=new FormData(e.currentTarget);dispatch({type:"CONNECT_DEVICES",connection:{id:crypto.randomUUID(),kind:edgeType,from:String(values.get("sourceNode")),to:String(values.get("targetNode"))}});}}>
           <label>连线类型<select name="edgeType" value={edgeType} onChange={e=>setEdgeType(e.target.value as ConnectionKind)}>{edges.map(kind=><option key={kind}>{kind}</option>)}</select></label>
@@ -882,7 +888,7 @@ function App(){
       <WorkspaceSplitter axis="x" className="split-palette" label="调整设备库宽度" controls="device-palette" variable="--palette-user" min={100} max={size=>size*.32}/>
       <WorkspaceSplitter axis="x" className="split-inspector" label="调整配置面板宽度" controls="inspector" variable="--inspector-user" direction={-1} min={200} max={size=>size*.45}/>
     </div>
-    <div className="scheduling-slot" id="scheduling-slot" hidden={sweepOpen||routingOpen||clusterOpen||pipelineOpen}>
+    <div className="scheduling-slot" id="scheduling-slot" hidden={sweepOpen||routingOpen||clusterOpen||pipelineOpen||tensorOpen}>
       <WorkspaceSplitter axis="y" className="split-scheduling" label="调整调度面板高度" controls="scheduling-slot" variable="--scheduling-user" direction={-1} outer min={112} max={size=>size*.63}/>
       {schedulingDirty&&<p data-testid="scheduling-dirty" role="status">实验历史有改动，尚未写入文件。使用「工程 → 保存 / 另存为」。</p>}
       {experimentEnvelope(project,includeTrace)&&<p data-testid="scheduling-file-version">将写为工程 v{experimentEnvelope(project,includeTrace)}，旧客户端无法打开；可用另存为保留旧文件。{project.fileSchema?" 当前已打开或保存的文件为 v"+project.fileSchema+"。":""}</p>}

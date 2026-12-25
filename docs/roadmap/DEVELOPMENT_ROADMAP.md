@@ -86,3 +86,9 @@ Phase 30 已通过审查合并 PR #35，main 71f3f6a，[主线 CI](https://githu
 
 - Phase 31：PR #36 已合并 main c54fe0b；[主线 CI 51375276463](https://github.com/Polarzen/llm-deployment-lab/actions/runs/51375276463) 3/3 PASS。
 - Phase 32：跨主机模型分片与离线流水线解码，连续层段、全卡原子准入、反馈依赖、故障与 v12；详见 [GOAL](PHASE_32_GOAL.zh-CN.md)。
+
+### Phase 33 · 张量并行与集合通信
+
+Phase 32 由 PR #37 合入 main（`3ace565b99ba6ba1455d5319ab718287fce64220`）。[PR](https://github.com/Polarzen/llm-deployment-lab/pull/37) · [主线检查](https://github.com/Polarzen/llm-deployment-lab/actions/runs/51507222570)
+
+Phase 33 开发候选覆盖有序卡组、逐 Rank 切分和共同准入、短向量集合演示、TP 度同源比较、方向串行与同步屏障、离线结算及 v13 历史复核。实现采用离线教学规则，完成状态以实际验收与最终交付记录为准。[任务书](PHASE_33_GOAL.zh-CN.md) · [架构](../architecture/TENSOR_PARALLELISM.md) · [实验手册](../PHASE_33_EXPERIMENTS.md)

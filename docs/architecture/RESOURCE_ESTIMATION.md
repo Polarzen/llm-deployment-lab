@@ -58,3 +58,7 @@ A successful confirmation sends one versioned input change and then one normal s
 Phase 27 候选：[有序虚拟 GPU 分片](MULTI_GPU_SHARDING.md)复用既有模型成本，按稳定设备 ID 独立核对；多卡不是实际框架支持或硬件性能承诺。
 
 Phase 32 逐节点独立核对物理池，每卡 W_d 与 k_d 由全局区间得到，每请求缓冲 V=2H 仅放在各段首卡。完整虚拟文件每节点保留，CPU 卸载为 0，真实运行额外成本 Unknown。参见 [PIPELINE_PARALLELISM](PIPELINE_PARALLELISM.md)。
+
+## Phase 33 · TP 逐卡预算
+
+TP 每卡账单包含可切分的矩阵权重、完整的教学复制项、本地 KV 头产生的槽成本、H 个 FP16 元素的原位向量，以及多卡时一个接收临时块。参与节点各计一份已建模的完整虚拟文件。驻留和请求准入按实际入组卡逐一核对，可以比较单卡驻留失败而多卡可用的情况。详见 [张量并行架构](TENSOR_PARALLELISM.md) 和 [TP06 算例](../PHASE_33_EXPERIMENTS.md#tp06--单卡放不下两卡的共同准入只差-1-b)。

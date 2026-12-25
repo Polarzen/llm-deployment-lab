@@ -296,3 +296,7 @@ Phase 30 已审查合入 PR #35，main 71f3f6a，[主线 CI](https://github.com/
 ## Phase 32 · 跨主机流水线解码
 
 实验工具 → 流水线推理 · Simulation：独立节点、按全局连续层表分片、逐卡共同预检、串行和流水线双列、阶段与方向时间泳道、节点失效和 v12 历史。模型权重/KV/激活缓冲按合成整数规则核算。详见 [实验手册](docs/PHASE_32_EXPERIMENTS.md) 与 [架构](docs/architecture/PIPELINE_PARALLELISM.md)。
+
+## Phase 33 · 张量并行与集合通信
+
+开发候选 · Simulation。在「实验工具 → 张量并行」打开 TP02 的小整数演示，单步查看分块求和与按序收集。再运行同机四卡的 TP03，比较 TP=1/2/4 的矩阵切分、逐卡显存、计算步与同步通信。TP05 可重排卡序查看跨机方向排队，TP08 可观察归约中断与实发字节。通过「配置与历史」独立复算保存于 v13 的比较。运行 `npm run example:phase33` 生成可打开的合成工程。[实验手册](docs/PHASE_33_EXPERIMENTS.md) · [架构](docs/architecture/TENSOR_PARALLELISM.md)

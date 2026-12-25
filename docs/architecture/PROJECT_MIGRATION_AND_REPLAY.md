@@ -101,3 +101,7 @@ Phase 27 已合入（PR #32）。[有序虚拟 GPU 分片](MULTI_GPU_SHARDING.md
 显式保存配置或完整集群历史时，外层11包住旧2–10，preClusterSchemaVersion声明实际旧外层；旧 priorSchemaVersion/baseSchemaVersion不变。配置A/B各一份、历史最多2条，旧调度8条和路由4条分别限制。严格 JSON、深度20和整体 1 MiB 保持。删除最后新数据重新计算旧版本，打开只校验结构不自动验证；独立复算、载入当前请求及故障不覆盖现有资源。见 [CLUSTER_SCHEDULING](CLUSTER_SCHEDULING.md)。
 
 工程 v12 新增 pipeline(version=1,setups,records)，prePipelineSchemaVersion 保存去除 PP 后 2–11 外层；严格验证原有工程与 PP，保存 1 MiB/深度20 限制不变。删除最后一个 PP 数据按当前旧数据重新选择外层。
+
+## v13 · TP 配置与历史
+
+显式保留 TP 配置或比较后写入 v13。`preTensorSchemaVersion` 记录移除 TP 后的旧外层 2–12，`tensor.version=1` 保存 `setups` 和 `records`。A/B 每场景最多一份 TP 配置，全工程最多两条 TP 历史，整体仍限 1 MiB UTF-8 与 JSON 深度 20。打开先校验旧工程，再检查 TP 的字段、引用、实际候选时钟与块长。范围内的证据差异由用户主动「独立复算」时定位。删除全部 TP 数据后按当前工程的旧写出规则重新选版。详见 [张量并行架构](TENSOR_PARALLELISM.md)。
