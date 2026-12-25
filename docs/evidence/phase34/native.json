@@ -1,0 +1,351 @@
+{
+  "sha": "b6a4597e928c1e2c2998ea94d5f87e4787a633cf",
+  "id": "HP11",
+  "entry": "npm.cmd run desktop",
+  "platform": "win32",
+  "osRelease": "10.0.26300",
+  "node": "v24.16.0",
+  "firstPid": 9468,
+  "nativeDialogs": true,
+  "osImeTested": false,
+  "keyboard": [
+    {
+      "label": "实验工具",
+      "tabs": 3,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "混合并行",
+      "tabs": 8,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "空白节点",
+      "tabs": 13,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "空白节点",
+      "tabs": 0,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "复制空白节点",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "当前单机",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "复制当前单机",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "已保留集群",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "复制已保留集群",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "已保留流水线",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "复制已保留流水线",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "已保留张量并行",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "复制已保留张量并行",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "混合并行样例",
+      "tabs": 58,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "运行比较",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "results view",
+      "tabs": 3,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "A 前向第二份开始步",
+      "tabs": 10,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "定位第 325 步",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "选中 A 的第二份前向",
+      "tabs": 30,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "记录名称",
+      "tabs": 41,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "收录完整比较",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "确认 收录完整比较",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "history view",
+      "tabs": 21,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "editor view",
+      "tabs": 19,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "有向互连",
+      "tabs": 46,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "H1→H2 带宽",
+      "tabs": 21,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "运行比较",
+      "tabs": 35,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "results view",
+      "tabs": 4,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "记录名称",
+      "tabs": 2,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "收录完整比较",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "确认 收录完整比较",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "editor view",
+      "tabs": 23,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "保留当前配置",
+      "tabs": 8,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "确认 保留当前配置",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "history view",
+      "tabs": 99,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "实验工具",
+      "tabs": 3,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "混合并行",
+      "tabs": 8,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "history view",
+      "tabs": 12,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "独立复算 1",
+      "tabs": 3,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "独立复算 2",
+      "tabs": 4,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "editor view",
+      "tabs": 18,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "有向互连",
+      "tabs": 47,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "当前 H1→H2 带宽",
+      "tabs": 21,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "当前请求 B 输出长度",
+      "tabs": 18,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "history view",
+      "tabs": 21,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "第 1 条历史载入预览",
+      "tabs": 4,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "editor view",
+      "tabs": 21,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "history view",
+      "tabs": 2,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "再次预览",
+      "tabs": 4,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "确认仅载入请求与离线脚本",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "editor view",
+      "tabs": 15,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "有向互连",
+      "tabs": 47,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "运行比较",
+      "tabs": 56,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "results view",
+      "tabs": 3,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "返回工作区",
+      "tabs": 73,
+      "reverse": false,
+      "activation": "Enter"
+    }
+  ],
+  "checks": [
+    "Copied blank, workspace, cluster, PP and TP sources. Escape preserved the draft. Unsupported PP model remained explicit, and TP card order matched.",
+    "Native picker cancellation created no file. v14 saved with v13 data preserved.",
+    "Independent PID and idle reopen. Both records started unverified and replayed consistently. Escape preserved pending changes. Confirmed input restored B's output and kept 1024 B/step before rerun."
+  ],
+  "savedBytes": 179180,
+  "secondPid": 5280,
+  "pass": true
+}

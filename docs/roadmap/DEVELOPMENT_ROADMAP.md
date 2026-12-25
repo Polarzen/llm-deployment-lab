@@ -91,4 +91,8 @@ Phase 30 已通过审查合并 PR #35，main 71f3f6a，[主线 CI](https://githu
 
 Phase 32 由 PR #37 合入 main（`3ace565b99ba6ba1455d5319ab718287fce64220`）。[PR](https://github.com/Polarzen/llm-deployment-lab/pull/37) · [主线检查](https://github.com/Polarzen/llm-deployment-lab/actions/runs/51507222570)
 
-Phase 33 开发候选覆盖有序卡组、逐 Rank 切分和共同准入、短向量集合演示、TP 度同源比较、方向串行与同步屏障、离线结算及 v13 历史复核。实现采用离线教学规则，完成状态以实际验收与最终交付记录为准。[任务书](PHASE_33_GOAL.zh-CN.md) · [架构](../architecture/TENSOR_PARALLELISM.md) · [实验手册](../PHASE_33_EXPERIMENTS.md)
+Phase 33 已由 PR #40 合入 main（`04d5338`），交付有序卡组、逐 Rank 切分和共同准入、短向量集合演示、TP 度同源比较、方向串行与同步屏障、离线结算及 v13 历史复核。[任务书](PHASE_33_GOAL.zh-CN.md) · [架构](../architecture/TENSOR_PARALLELISM.md) · [实验手册](../PHASE_33_EXPERIMENTS.md) · [PR #40](https://github.com/Polarzen/llm-deployment-lab/pull/40)
+
+### Phase 34 · 张量并行与流水线并行
+
+从包含 Phase 33 的 `04d5338` 启动本地开发，尚未发布。交付范围包括二维布置与独立来源、逐段几何及逐卡资源、同源窗口与四卡参照、共享方向及故障时钟、紧凑证据和工程 v14。HP01–HP12 为独立预期，完成状态见[逐项验收](../PHASE_34_TEST_REPORT.md)和[交付报告](../PHASE_34_FINAL_REPORT.md)。[任务书](PHASE_34_GOAL.zh-CN.md) · [架构](../architecture/HYBRID_PARALLELISM.md) · [实验手册](../PHASE_34_EXPERIMENTS.md)

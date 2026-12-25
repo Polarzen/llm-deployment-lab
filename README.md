@@ -299,4 +299,8 @@ Phase 30 已审查合入 PR #35，main 71f3f6a，[主线 CI](https://github.com/
 
 ## Phase 33 · 张量并行与集合通信
 
-开发候选 · Simulation。在「实验工具 → 张量并行」打开 TP02 的小整数演示，单步查看分块求和与按序收集。再运行同机四卡的 TP03，比较 TP=1/2/4 的矩阵切分、逐卡显存、计算步与同步通信。TP05 可重排卡序查看跨机方向排队，TP08 可观察归约中断与实发字节。通过「配置与历史」独立复算保存于 v13 的比较。运行 `npm run example:phase33` 生成可打开的合成工程。[实验手册](docs/PHASE_33_EXPERIMENTS.md) · [架构](docs/architecture/TENSOR_PARALLELISM.md)
+Phase 33 已由 PR #40 合入 main（`04d5338`）。在「实验工具 → 张量并行」打开 TP02 的小整数演示，单步查看分块求和与按序收集。再运行同机四卡的 TP03，比较 TP=1/2/4 的矩阵切分、逐卡显存、计算步与同步通信。TP05 可重排卡序查看跨机方向排队，TP08 可观察归约中断与实发字节。通过「配置与历史」独立复算保存于 v13 的比较。运行 `npm run example:phase33` 生成可打开的合成工程。[实验手册](docs/PHASE_33_EXPERIMENTS.md) · [架构](docs/architecture/TENSOR_PARALLELISM.md)
+
+## Phase 34 · 张量并行与流水线并行
+
+Phase 34 已进入草稿验收，尚未发布。「实验工具 → 混合并行 · Simulation」把全局层分成阶段，再在每段内切分张量。用 HP02 跟踪一条请求的两份跨段激活和最终反馈，用 HP03 比较两种混合窗口及四卡纯 TP、纯 PP，再从 HP06 的物理方向定位归约和前向争用。本阶段包括逐卡账单、计算离线结算、工程 v14 和历史独立复算。结果以逻辑步及整数 B 表示。[实验手册](docs/PHASE_34_EXPERIMENTS.md) · [架构](docs/architecture/HYBRID_PARALLELISM.md) · [任务书](docs/roadmap/PHASE_34_GOAL.zh-CN.md)

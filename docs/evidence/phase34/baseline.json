@@ -1,0 +1,2479 @@
+{
+  "base": "04d5338f0aa1ad6d6d88006b41cbeee92ea977c8",
+  "os": "Windows-11-10.0.26300-SP0",
+  "node": "24.16.0",
+  "npm": "11.13.0",
+  "lockBytesAndSha256": [
+    36726,
+    "f85571f298770e6af6e593983c047272cafe43bdb04cdfbb2e4a56ee9a173b18"
+  ],
+  "tests": 454,
+  "examples": {
+    "node examples/phase28.ts": {
+      "bytes": 187,
+      "sha256": "891dc9b469ce7557bc9b265c836feaa4629db3ef2af0e73ad509a48705c86312",
+      "result": [
+        [
+          {
+            "layers": [
+              32
+            ],
+            "boundaries": 66,
+            "jumps": [
+              8703,
+              8703,
+              0,
+              8703
+            ]
+          },
+          {
+            "layers": [
+              16,
+              16
+            ],
+            "boundaries": 66,
+            "jumps": [
+              8703,
+              8703,
+              0,
+              8703
+            ]
+          },
+          {
+            "layers": [
+              8,
+              8,
+              8,
+              8
+            ],
+            "boundaries": 66,
+            "jumps": [
+              8703,
+              8703,
+              0,
+              8703
+            ]
+          }
+        ]
+      ]
+    },
+    "node examples/phase29.ts": {
+      "bytes": 321,
+      "sha256": "a7d13c3a654e228adefc9c4f81c7ed08da1db20ca2f2da6aa078b5495aa6fb54",
+      "result": [
+        {
+          "mode": "Simulation",
+          "case": "Phase 29",
+          "b01": {
+            "total": 12,
+            "completed": 12,
+            "ready": 8,
+            "failed": 4,
+            "rejected": 0,
+            "notRun": 0
+          },
+          "b03": [
+            {
+              "parallel": 1,
+              "layers": [
+                16,
+                16
+              ],
+              "sampled": 4500,
+              "verified": 4500
+            }
+          ],
+          "b09": {
+            "common": 2,
+            "total": 4
+          },
+          "large": {
+            "total": 64,
+            "completed": 64,
+            "ready": 64,
+            "failed": 0,
+            "rejected": 0,
+            "notRun": 0
+          },
+          "largeBytes": 368819
+        }
+      ]
+    },
+    "node examples/phase30.ts": {
+      "bytes": 2839,
+      "sha256": "fd9bc4cd0e75e1130b3523ed5ac3d5a133c443d19d45c5216f569a2ab63d9bcb",
+      "result": [
+        {
+          "kind": "dual",
+          "totals": [
+            {
+              "complete": 5,
+              "rejected": 0,
+              "failed": 0,
+              "attempts": 5,
+              "retried": 0,
+              "retryCompleted": 0,
+              "interrupted": 0,
+              "delivered": 10,
+              "discarded": 0,
+              "wait": 0,
+              "maxWait": 0
+            },
+            {
+              "complete": 5,
+              "rejected": 0,
+              "failed": 0,
+              "attempts": 5,
+              "retried": 0,
+              "retryCompleted": 0,
+              "interrupted": 0,
+              "delivered": 10,
+              "discarded": 0,
+              "wait": 0,
+              "maxWait": 0
+            },
+            {
+              "complete": 5,
+              "rejected": 0,
+              "failed": 0,
+              "attempts": 5,
+              "retried": 0,
+              "retryCompleted": 0,
+              "interrupted": 0,
+              "delivered": 10,
+              "discarded": 0,
+              "wait": 0,
+              "maxWait": 0
+            }
+          ]
+        },
+        {
+          "kind": "mixed",
+          "totals": [
+            {
+              "complete": 4,
+              "rejected": 0,
+              "failed": 0,
+              "attempts": 4,
+              "retried": 0,
+              "retryCompleted": 0,
+              "interrupted": 0,
+              "delivered": 8,
+              "discarded": 0,
+              "wait": 2,
+              "maxWait": 2
+            },
+            {
+              "complete": 4,
+              "rejected": 0,
+              "failed": 0,
+              "attempts": 4,
+              "retried": 0,
+              "retryCompleted": 0,
+              "interrupted": 0,
+              "delivered": 8,
+              "discarded": 0,
+              "wait": 2,
+              "maxWait": 2
+            },
+            {
+              "complete": 4,
+              "rejected": 0,
+              "failed": 0,
+              "attempts": 4,
+              "retried": 0,
+              "retryCompleted": 0,
+              "interrupted": 0,
+              "delivered": 8,
+              "discarded": 0,
+              "wait": 2,
+              "maxWait": 2
+            }
+          ]
+        },
+        {
+          "kind": "shared",
+          "totals": [
+            {
+              "complete": 2,
+              "rejected": 0,
+              "failed": 0,
+              "attempts": 2,
+              "retried": 0,
+              "retryCompleted": 0,
+              "interrupted": 0,
+              "delivered": 4,
+              "discarded": 0,
+              "wait": 0,
+              "maxWait": 0
+            },
+            {
+              "complete": 2,
+              "rejected": 0,
+              "failed": 0,
+              "attempts": 2,
+              "retried": 0,
+              "retryCompleted": 0,
+              "interrupted": 0,
+              "delivered": 4,
+              "discarded": 0,
+              "wait": 0,
+              "maxWait": 0
+            },
+            {
+              "complete": 2,
+              "rejected": 0,
+              "failed": 0,
+              "attempts": 2,
+              "retried": 0,
+              "retryCompleted": 0,
+              "interrupted": 0,
+              "delivered": 4,
+              "discarded": 0,
+              "wait": 0,
+              "maxWait": 0
+            }
+          ]
+        },
+        {
+          "kind": "overlap",
+          "totals": [
+            {
+              "complete": 2,
+              "rejected": 0,
+              "failed": 0,
+              "attempts": 2,
+              "retried": 0,
+              "retryCompleted": 0,
+              "interrupted": 0,
+              "delivered": 4,
+              "discarded": 0,
+              "wait": 2,
+              "maxWait": 2
+            },
+            {
+              "complete": 2,
+              "rejected": 0,
+              "failed": 0,
+              "attempts": 2,
+              "retried": 0,
+              "retryCompleted": 0,
+              "interrupted": 0,
+              "delivered": 4,
+              "discarded": 0,
+              "wait": 2,
+              "maxWait": 2
+            },
+            {
+              "complete": 2,
+              "rejected": 0,
+              "failed": 0,
+              "attempts": 2,
+              "retried": 0,
+              "retryCompleted": 0,
+              "interrupted": 0,
+              "delivered": 4,
+              "discarded": 0,
+              "wait": 2,
+              "maxWait": 2
+            }
+          ]
+        },
+        {
+          "kind": "fault",
+          "totals": [
+            {
+              "complete": 3,
+              "rejected": 0,
+              "failed": 0,
+              "attempts": 4,
+              "retried": 1,
+              "retryCompleted": 1,
+              "interrupted": 1,
+              "delivered": 7,
+              "discarded": 2,
+              "wait": 5,
+              "maxWait": 5
+            },
+            {
+              "complete": 3,
+              "rejected": 0,
+              "failed": 0,
+              "attempts": 4,
+              "retried": 1,
+              "retryCompleted": 1,
+              "interrupted": 1,
+              "delivered": 7,
+              "discarded": 2,
+              "wait": 5,
+              "maxWait": 5
+            },
+            {
+              "complete": 3,
+              "rejected": 0,
+              "failed": 0,
+              "attempts": 4,
+              "retried": 1,
+              "retryCompleted": 1,
+              "interrupted": 1,
+              "delivered": 7,
+              "discarded": 2,
+              "wait": 5,
+              "maxWait": 5
+            }
+          ]
+        },
+        {
+          "kind": "four",
+          "totals": [
+            {
+              "complete": 5,
+              "rejected": 0,
+              "failed": 0,
+              "attempts": 5,
+              "retried": 0,
+              "retryCompleted": 0,
+              "interrupted": 0,
+              "delivered": 10,
+              "discarded": 0,
+              "wait": 0,
+              "maxWait": 0
+            },
+            {
+              "complete": 5,
+              "rejected": 0,
+              "failed": 0,
+              "attempts": 5,
+              "retried": 0,
+              "retryCompleted": 0,
+              "interrupted": 0,
+              "delivered": 10,
+              "discarded": 0,
+              "wait": 0,
+              "maxWait": 0
+            },
+            {
+              "complete": 5,
+              "rejected": 0,
+              "failed": 0,
+              "attempts": 5,
+              "retried": 0,
+              "retryCompleted": 0,
+              "interrupted": 0,
+              "delivered": 10,
+              "discarded": 0,
+              "wait": 0,
+              "maxWait": 0
+            }
+          ]
+        }
+      ]
+    },
+    "node examples/phase31.ts": {
+      "bytes": 9629,
+      "sha256": "a0f60c1c7c16ecfc4b21a01ca2210b5b63d7f07fe82ccccafaf9fe934db838e1",
+      "result": [
+        {
+          "kind": "C01",
+          "status": "complete",
+          "bytes": 26094,
+          "results": [
+            {
+              "strategy": "round-robin",
+              "end": 10,
+              "events": 14,
+              "totals": {
+                "delivered": 2,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 2,
+                "remote": 1,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 5,
+                "discarded": 0,
+                "work": 5,
+                "wait": 0,
+                "returnWait": 0,
+                "sent": 32
+              }
+            },
+            {
+              "strategy": "least-requests",
+              "end": 10,
+              "events": 14,
+              "totals": {
+                "delivered": 2,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 2,
+                "remote": 1,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 5,
+                "discarded": 0,
+                "work": 5,
+                "wait": 0,
+                "returnWait": 0,
+                "sent": 32
+              }
+            },
+            {
+              "strategy": "resource-aware",
+              "end": 10,
+              "events": 14,
+              "totals": {
+                "delivered": 2,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 2,
+                "remote": 1,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 5,
+                "discarded": 0,
+                "work": 5,
+                "wait": 0,
+                "returnWait": 0,
+                "sent": 32
+              }
+            },
+            {
+              "strategy": "network-cost",
+              "end": 10,
+              "events": 14,
+              "totals": {
+                "delivered": 2,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 2,
+                "remote": 1,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 5,
+                "discarded": 0,
+                "work": 5,
+                "wait": 0,
+                "returnWait": 0,
+                "sent": 32
+              }
+            }
+          ]
+        },
+        {
+          "kind": "C02",
+          "status": "complete",
+          "bytes": 23636,
+          "results": [
+            {
+              "strategy": "round-robin",
+              "end": 2,
+              "events": 6,
+              "totals": {
+                "delivered": 1,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 1,
+                "remote": 0,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 2,
+                "discarded": 0,
+                "work": 2,
+                "wait": 0,
+                "returnWait": 0,
+                "sent": 0
+              }
+            },
+            {
+              "strategy": "least-requests",
+              "end": 2,
+              "events": 6,
+              "totals": {
+                "delivered": 1,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 1,
+                "remote": 0,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 2,
+                "discarded": 0,
+                "work": 2,
+                "wait": 0,
+                "returnWait": 0,
+                "sent": 0
+              }
+            },
+            {
+              "strategy": "resource-aware",
+              "end": 7,
+              "events": 10,
+              "totals": {
+                "delivered": 1,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 1,
+                "remote": 1,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 2,
+                "discarded": 0,
+                "work": 2,
+                "wait": 0,
+                "returnWait": 0,
+                "sent": 20
+              }
+            },
+            {
+              "strategy": "network-cost",
+              "end": 2,
+              "events": 6,
+              "totals": {
+                "delivered": 1,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 1,
+                "remote": 0,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 2,
+                "discarded": 0,
+                "work": 2,
+                "wait": 0,
+                "returnWait": 0,
+                "sent": 0
+              }
+            }
+          ]
+        },
+        {
+          "kind": "C03",
+          "status": "complete",
+          "bytes": 27132,
+          "results": [
+            {
+              "strategy": "round-robin",
+              "end": 9,
+              "events": 18,
+              "totals": {
+                "delivered": 2,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 2,
+                "remote": 2,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 3,
+                "discarded": 0,
+                "work": 3,
+                "wait": 3,
+                "returnWait": 1,
+                "sent": 36
+              }
+            },
+            {
+              "strategy": "least-requests",
+              "end": 9,
+              "events": 18,
+              "totals": {
+                "delivered": 2,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 2,
+                "remote": 2,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 3,
+                "discarded": 0,
+                "work": 3,
+                "wait": 3,
+                "returnWait": 1,
+                "sent": 36
+              }
+            },
+            {
+              "strategy": "resource-aware",
+              "end": 9,
+              "events": 18,
+              "totals": {
+                "delivered": 2,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 2,
+                "remote": 2,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 3,
+                "discarded": 0,
+                "work": 3,
+                "wait": 3,
+                "returnWait": 1,
+                "sent": 36
+              }
+            },
+            {
+              "strategy": "network-cost",
+              "end": 9,
+              "events": 18,
+              "totals": {
+                "delivered": 2,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 2,
+                "remote": 2,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 3,
+                "discarded": 0,
+                "work": 3,
+                "wait": 3,
+                "returnWait": 1,
+                "sent": 36
+              }
+            }
+          ]
+        },
+        {
+          "kind": "C04",
+          "status": "complete",
+          "bytes": 29803,
+          "results": [
+            {
+              "strategy": "round-robin",
+              "end": 10,
+              "events": 26,
+              "totals": {
+                "delivered": 3,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 3,
+                "remote": 3,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 3,
+                "discarded": 0,
+                "work": 3,
+                "wait": 2,
+                "returnWait": 1,
+                "sent": 36
+              }
+            },
+            {
+              "strategy": "least-requests",
+              "end": 10,
+              "events": 26,
+              "totals": {
+                "delivered": 3,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 3,
+                "remote": 3,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 3,
+                "discarded": 0,
+                "work": 3,
+                "wait": 2,
+                "returnWait": 1,
+                "sent": 36
+              }
+            },
+            {
+              "strategy": "resource-aware",
+              "end": 10,
+              "events": 26,
+              "totals": {
+                "delivered": 3,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 3,
+                "remote": 3,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 3,
+                "discarded": 0,
+                "work": 3,
+                "wait": 2,
+                "returnWait": 1,
+                "sent": 36
+              }
+            },
+            {
+              "strategy": "network-cost",
+              "end": 10,
+              "events": 26,
+              "totals": {
+                "delivered": 3,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 3,
+                "remote": 3,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 3,
+                "discarded": 0,
+                "work": 3,
+                "wait": 2,
+                "returnWait": 1,
+                "sent": 36
+              }
+            }
+          ]
+        },
+        {
+          "kind": "C05",
+          "status": "complete",
+          "bytes": 27103,
+          "results": [
+            {
+              "strategy": "round-robin",
+              "end": 4,
+              "events": 14,
+              "totals": {
+                "delivered": 2,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 2,
+                "remote": 1,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 4,
+                "discarded": 0,
+                "work": 4,
+                "wait": 0,
+                "returnWait": 0,
+                "sent": 64012
+              }
+            },
+            {
+              "strategy": "least-requests",
+              "end": 4,
+              "events": 14,
+              "totals": {
+                "delivered": 2,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 2,
+                "remote": 1,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 4,
+                "discarded": 0,
+                "work": 4,
+                "wait": 0,
+                "returnWait": 0,
+                "sent": 64012
+              }
+            },
+            {
+              "strategy": "resource-aware",
+              "end": 4,
+              "events": 14,
+              "totals": {
+                "delivered": 2,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 2,
+                "remote": 1,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 4,
+                "discarded": 0,
+                "work": 4,
+                "wait": 0,
+                "returnWait": 0,
+                "sent": 64012
+              }
+            },
+            {
+              "strategy": "network-cost",
+              "end": 4,
+              "events": 14,
+              "totals": {
+                "delivered": 2,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 2,
+                "remote": 1,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 4,
+                "discarded": 0,
+                "work": 4,
+                "wait": 0,
+                "returnWait": 0,
+                "sent": 64012
+              }
+            }
+          ]
+        },
+        {
+          "kind": "C06",
+          "status": "blocked",
+          "bytes": 7737,
+          "results": []
+        },
+        {
+          "kind": "C07",
+          "status": "complete",
+          "bytes": 34845,
+          "results": [
+            {
+              "strategy": "round-robin",
+              "end": 12,
+              "events": 14,
+              "totals": {
+                "delivered": 1,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 2,
+                "remote": 2,
+                "retried": 1,
+                "retryDelivered": 1,
+                "output": 3,
+                "discarded": 0,
+                "work": 3,
+                "wait": 0,
+                "returnWait": 0,
+                "sent": 40
+              }
+            },
+            {
+              "strategy": "least-requests",
+              "end": 12,
+              "events": 14,
+              "totals": {
+                "delivered": 1,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 2,
+                "remote": 2,
+                "retried": 1,
+                "retryDelivered": 1,
+                "output": 3,
+                "discarded": 0,
+                "work": 3,
+                "wait": 0,
+                "returnWait": 0,
+                "sent": 40
+              }
+            },
+            {
+              "strategy": "resource-aware",
+              "end": 12,
+              "events": 14,
+              "totals": {
+                "delivered": 1,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 2,
+                "remote": 2,
+                "retried": 1,
+                "retryDelivered": 1,
+                "output": 3,
+                "discarded": 0,
+                "work": 3,
+                "wait": 0,
+                "returnWait": 0,
+                "sent": 40
+              }
+            },
+            {
+              "strategy": "network-cost",
+              "end": 12,
+              "events": 14,
+              "totals": {
+                "delivered": 1,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 2,
+                "remote": 2,
+                "retried": 1,
+                "retryDelivered": 1,
+                "output": 3,
+                "discarded": 0,
+                "work": 3,
+                "wait": 0,
+                "returnWait": 0,
+                "sent": 40
+              }
+            }
+          ]
+        },
+        {
+          "kind": "C08",
+          "status": "complete",
+          "bytes": 33333,
+          "results": [
+            {
+              "strategy": "round-robin",
+              "end": 10,
+              "events": 11,
+              "totals": {
+                "delivered": 1,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 1,
+                "remote": 1,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 3,
+                "discarded": 0,
+                "work": 3,
+                "wait": 0,
+                "returnWait": 0,
+                "sent": 32
+              }
+            },
+            {
+              "strategy": "least-requests",
+              "end": 10,
+              "events": 11,
+              "totals": {
+                "delivered": 1,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 1,
+                "remote": 1,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 3,
+                "discarded": 0,
+                "work": 3,
+                "wait": 0,
+                "returnWait": 0,
+                "sent": 32
+              }
+            },
+            {
+              "strategy": "resource-aware",
+              "end": 10,
+              "events": 11,
+              "totals": {
+                "delivered": 1,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 1,
+                "remote": 1,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 3,
+                "discarded": 0,
+                "work": 3,
+                "wait": 0,
+                "returnWait": 0,
+                "sent": 32
+              }
+            },
+            {
+              "strategy": "network-cost",
+              "end": 10,
+              "events": 11,
+              "totals": {
+                "delivered": 1,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 1,
+                "remote": 1,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 3,
+                "discarded": 0,
+                "work": 3,
+                "wait": 0,
+                "returnWait": 0,
+                "sent": 32
+              }
+            }
+          ]
+        },
+        {
+          "kind": "C09",
+          "status": "complete",
+          "bytes": 84508,
+          "results": [
+            {
+              "strategy": "round-robin",
+              "end": 12,
+              "events": 14,
+              "totals": {
+                "delivered": 1,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 2,
+                "remote": 2,
+                "retried": 1,
+                "retryDelivered": 1,
+                "output": 3,
+                "discarded": 0,
+                "work": 3,
+                "wait": 0,
+                "returnWait": 0,
+                "sent": 40
+              }
+            },
+            {
+              "strategy": "least-requests",
+              "end": 12,
+              "events": 14,
+              "totals": {
+                "delivered": 1,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 2,
+                "remote": 2,
+                "retried": 1,
+                "retryDelivered": 1,
+                "output": 3,
+                "discarded": 0,
+                "work": 3,
+                "wait": 0,
+                "returnWait": 0,
+                "sent": 40
+              }
+            },
+            {
+              "strategy": "resource-aware",
+              "end": 12,
+              "events": 14,
+              "totals": {
+                "delivered": 1,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 2,
+                "remote": 2,
+                "retried": 1,
+                "retryDelivered": 1,
+                "output": 3,
+                "discarded": 0,
+                "work": 3,
+                "wait": 0,
+                "returnWait": 0,
+                "sent": 40
+              }
+            },
+            {
+              "strategy": "network-cost",
+              "end": 12,
+              "events": 14,
+              "totals": {
+                "delivered": 1,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 2,
+                "remote": 2,
+                "retried": 1,
+                "retryDelivered": 1,
+                "output": 3,
+                "discarded": 0,
+                "work": 3,
+                "wait": 0,
+                "returnWait": 0,
+                "sent": 40
+              }
+            }
+          ]
+        },
+        {
+          "kind": "C10",
+          "status": "complete",
+          "bytes": 24882,
+          "results": [
+            {
+              "strategy": "round-robin",
+              "end": 135808,
+              "events": 10,
+              "totals": {
+                "delivered": 1,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 1,
+                "remote": 1,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 512,
+                "discarded": 0,
+                "work": 512,
+                "wait": 0,
+                "returnWait": 0,
+                "sent": 131072
+              }
+            },
+            {
+              "strategy": "least-requests",
+              "end": 135808,
+              "events": 10,
+              "totals": {
+                "delivered": 1,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 1,
+                "remote": 1,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 512,
+                "discarded": 0,
+                "work": 512,
+                "wait": 0,
+                "returnWait": 0,
+                "sent": 131072
+              }
+            },
+            {
+              "strategy": "resource-aware",
+              "end": 135808,
+              "events": 10,
+              "totals": {
+                "delivered": 1,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 1,
+                "remote": 1,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 512,
+                "discarded": 0,
+                "work": 512,
+                "wait": 0,
+                "returnWait": 0,
+                "sent": 131072
+              }
+            },
+            {
+              "strategy": "network-cost",
+              "end": 135808,
+              "events": 10,
+              "totals": {
+                "delivered": 1,
+                "rejected": 0,
+                "failed": 0,
+                "attempts": 1,
+                "remote": 1,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 512,
+                "discarded": 0,
+                "work": 512,
+                "wait": 0,
+                "returnWait": 0,
+                "sent": 131072
+              }
+            }
+          ]
+        },
+        {
+          "kind": "MAX",
+          "status": "complete",
+          "bytes": 134076,
+          "results": [
+            {
+              "strategy": "round-robin",
+              "end": 4096,
+              "events": 208,
+              "totals": {
+                "delivered": 31,
+                "rejected": 1,
+                "failed": 0,
+                "attempts": 31,
+                "remote": 17,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 248,
+                "discarded": 0,
+                "work": 248,
+                "wait": 0,
+                "returnWait": 14,
+                "sent": 1632
+              }
+            },
+            {
+              "strategy": "least-requests",
+              "end": 4096,
+              "events": 216,
+              "totals": {
+                "delivered": 31,
+                "rejected": 1,
+                "failed": 0,
+                "attempts": 31,
+                "remote": 19,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 248,
+                "discarded": 0,
+                "work": 248,
+                "wait": 2,
+                "returnWait": 12,
+                "sent": 1824
+              }
+            },
+            {
+              "strategy": "resource-aware",
+              "end": 4096,
+              "events": 188,
+              "totals": {
+                "delivered": 31,
+                "rejected": 1,
+                "failed": 0,
+                "attempts": 31,
+                "remote": 12,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 248,
+                "discarded": 0,
+                "work": 248,
+                "wait": 0,
+                "returnWait": 0,
+                "sent": 1152
+              }
+            },
+            {
+              "strategy": "network-cost",
+              "end": 4096,
+              "events": 140,
+              "totals": {
+                "delivered": 31,
+                "rejected": 1,
+                "failed": 0,
+                "attempts": 31,
+                "remote": 0,
+                "retried": 0,
+                "retryDelivered": 0,
+                "output": 248,
+                "discarded": 0,
+                "work": 248,
+                "wait": 0,
+                "returnWait": 0,
+                "sent": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "node examples/phase32.ts": {
+      "bytes": 6870,
+      "sha256": "89d4cfa1d96aef6ff4496eccb5249a0190f4c8ae931bf800113c8d68943b71e1",
+      "result": [
+        {
+          "kind": "PP01",
+          "bytes": 14600,
+          "results": [
+            {
+              "mode": "serial",
+              "end": 34,
+              "E": 33,
+              "events": 16,
+              "totals": {
+                "delivered": 1,
+                "failed": 0,
+                "rejected": 0,
+                "output": 1,
+                "discardedTokens": 0,
+                "discardedCompute": 0,
+                "sent": 8196,
+                "firstReturn": 34,
+                "lastDelivery": 34,
+                "bubble": {
+                  "numerator": 34,
+                  "denominator": 66
+                }
+              },
+              "peak": [
+                4000081920,
+                4000081920
+              ]
+            },
+            {
+              "mode": "pipeline",
+              "end": 34,
+              "E": 33,
+              "events": 16,
+              "totals": {
+                "delivered": 1,
+                "failed": 0,
+                "rejected": 0,
+                "output": 1,
+                "discardedTokens": 0,
+                "discardedCompute": 0,
+                "sent": 8196,
+                "firstReturn": 34,
+                "lastDelivery": 34,
+                "bubble": {
+                  "numerator": 34,
+                  "denominator": 66
+                }
+              },
+              "peak": [
+                4000081920,
+                4000081920
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "PP02",
+          "bytes": 16165,
+          "results": [
+            {
+              "mode": "serial",
+              "end": 68,
+              "E": 66,
+              "events": 34,
+              "totals": {
+                "delivered": 2,
+                "failed": 0,
+                "rejected": 0,
+                "output": 2,
+                "discardedTokens": 0,
+                "discardedCompute": 0,
+                "sent": 16392,
+                "firstReturn": 34,
+                "lastDelivery": 68,
+                "bubble": {
+                  "numerator": 68,
+                  "denominator": 132
+                }
+              },
+              "peak": [
+                4000081920,
+                4000081920
+              ]
+            },
+            {
+              "mode": "pipeline",
+              "end": 50,
+              "E": 49,
+              "events": 30,
+              "totals": {
+                "delivered": 2,
+                "failed": 0,
+                "rejected": 0,
+                "output": 2,
+                "discardedTokens": 0,
+                "discardedCompute": 0,
+                "sent": 16392,
+                "firstReturn": 34,
+                "lastDelivery": 50,
+                "bubble": {
+                  "numerator": 34,
+                  "denominator": 98
+                }
+              },
+              "peak": [
+                4000163840,
+                4000163840
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "PP03",
+          "bytes": 16186,
+          "results": [
+            {
+              "mode": "serial",
+              "end": 136,
+              "E": 134,
+              "events": 56,
+              "totals": {
+                "delivered": 2,
+                "failed": 0,
+                "rejected": 0,
+                "output": 4,
+                "discardedTokens": 0,
+                "discardedCompute": 0,
+                "sent": 32784,
+                "firstReturn": 34,
+                "lastDelivery": 136,
+                "bubble": {
+                  "numerator": 140,
+                  "denominator": 268
+                }
+              },
+              "peak": [
+                4000100352,
+                4000100352
+              ]
+            },
+            {
+              "mode": "pipeline",
+              "end": 84,
+              "E": 83,
+              "events": 48,
+              "totals": {
+                "delivered": 2,
+                "failed": 0,
+                "rejected": 0,
+                "output": 4,
+                "discardedTokens": 0,
+                "discardedCompute": 0,
+                "sent": 32784,
+                "firstReturn": 34,
+                "lastDelivery": 84,
+                "bubble": {
+                  "numerator": 38,
+                  "denominator": 166
+                }
+              },
+              "peak": [
+                4000200704,
+                4000200704
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "PP04",
+          "bytes": 16143,
+          "results": [
+            {
+              "mode": "serial",
+              "end": 68,
+              "E": 66,
+              "events": 34,
+              "totals": {
+                "delivered": 2,
+                "failed": 0,
+                "rejected": 0,
+                "output": 2,
+                "discardedTokens": 0,
+                "discardedCompute": 0,
+                "sent": 16392,
+                "firstReturn": 34,
+                "lastDelivery": 68,
+                "bubble": {
+                  "numerator": 68,
+                  "denominator": 132
+                }
+              },
+              "peak": [
+                2000045056,
+                6000118784
+              ]
+            },
+            {
+              "mode": "pipeline",
+              "end": 58,
+              "E": 57,
+              "events": 30,
+              "totals": {
+                "delivered": 2,
+                "failed": 0,
+                "rejected": 0,
+                "output": 2,
+                "discardedTokens": 0,
+                "discardedCompute": 0,
+                "sent": 16392,
+                "firstReturn": 34,
+                "lastDelivery": 58,
+                "bubble": {
+                  "numerator": 50,
+                  "denominator": 114
+                }
+              },
+              "peak": [
+                2000090112,
+                6000237568
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "PP05",
+          "bytes": 16189,
+          "results": [
+            {
+              "mode": "serial",
+              "end": 130,
+              "E": 128,
+              "events": 34,
+              "totals": {
+                "delivered": 2,
+                "failed": 0,
+                "rejected": 0,
+                "output": 2,
+                "discardedTokens": 0,
+                "discardedCompute": 0,
+                "sent": 16392,
+                "firstReturn": 65,
+                "lastDelivery": 130,
+                "bubble": {
+                  "numerator": 192,
+                  "denominator": 256
+                }
+              },
+              "peak": [
+                4000081920,
+                4000081920
+              ]
+            },
+            {
+              "mode": "pipeline",
+              "end": 97,
+              "E": 96,
+              "events": 30,
+              "totals": {
+                "delivered": 2,
+                "failed": 0,
+                "rejected": 0,
+                "output": 2,
+                "discardedTokens": 0,
+                "discardedCompute": 0,
+                "sent": 16392,
+                "firstReturn": 65,
+                "lastDelivery": 97,
+                "bubble": {
+                  "numerator": 128,
+                  "denominator": 192
+                }
+              },
+              "peak": [
+                4000163840,
+                4000163840
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "PP06",
+          "bytes": 14616,
+          "results": [
+            {
+              "mode": "serial",
+              "end": 34,
+              "E": 33,
+              "events": 16,
+              "totals": {
+                "delivered": 1,
+                "failed": 0,
+                "rejected": 0,
+                "output": 1,
+                "discardedTokens": 0,
+                "discardedCompute": 0,
+                "sent": 8196,
+                "firstReturn": 34,
+                "lastDelivery": 34,
+                "bubble": {
+                  "numerator": 34,
+                  "denominator": 66
+                }
+              },
+              "peak": [
+                4294957056,
+                4294957056
+              ]
+            },
+            {
+              "mode": "pipeline",
+              "end": 34,
+              "E": 33,
+              "events": 16,
+              "totals": {
+                "delivered": 1,
+                "failed": 0,
+                "rejected": 0,
+                "output": 1,
+                "discardedTokens": 0,
+                "discardedCompute": 0,
+                "sent": 8196,
+                "firstReturn": 34,
+                "lastDelivery": 34,
+                "bubble": {
+                  "numerator": 34,
+                  "denominator": 66
+                }
+              },
+              "peak": [
+                4294957056,
+                4294957056
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "PP07",
+          "bytes": 19651,
+          "results": [
+            {
+              "mode": "serial",
+              "end": 82,
+              "E": 80,
+              "events": 33,
+              "totals": {
+                "delivered": 1,
+                "failed": 0,
+                "rejected": 0,
+                "output": 2,
+                "discardedTokens": 0,
+                "discardedCompute": 0,
+                "sent": 32776,
+                "firstReturn": 41,
+                "lastDelivery": 82,
+                "bubble": {
+                  "numerator": 176,
+                  "denominator": 240
+                }
+              },
+              "peak": [
+                2000054272,
+                1250036992,
+                2750063360,
+                2000054272
+              ]
+            },
+            {
+              "mode": "pipeline",
+              "end": 82,
+              "E": 80,
+              "events": 33,
+              "totals": {
+                "delivered": 1,
+                "failed": 0,
+                "rejected": 0,
+                "output": 2,
+                "discardedTokens": 0,
+                "discardedCompute": 0,
+                "sent": 32776,
+                "firstReturn": 41,
+                "lastDelivery": 82,
+                "bubble": {
+                  "numerator": 176,
+                  "denominator": 240
+                }
+              },
+              "peak": [
+                2000054272,
+                1250036992,
+                2750063360,
+                2000054272
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "PP08",
+          "bytes": 15840,
+          "results": [
+            {
+              "mode": "serial",
+              "end": 20,
+              "E": 20,
+              "events": 22,
+              "totals": {
+                "delivered": 0,
+                "failed": 1,
+                "rejected": 2,
+                "output": 0,
+                "discardedTokens": 0,
+                "discardedCompute": 19,
+                "sent": 8192,
+                "firstReturn": null,
+                "lastDelivery": null,
+                "bubble": {
+                  "numerator": 21,
+                  "denominator": 40
+                }
+              },
+              "peak": [
+                4000081920,
+                4000081920
+              ]
+            },
+            {
+              "mode": "pipeline",
+              "end": 20,
+              "E": 20,
+              "events": 25,
+              "totals": {
+                "delivered": 0,
+                "failed": 2,
+                "rejected": 1,
+                "output": 0,
+                "discardedTokens": 0,
+                "discardedCompute": 23,
+                "sent": 8192,
+                "firstReturn": null,
+                "lastDelivery": null,
+                "bubble": {
+                  "numerator": 17,
+                  "denominator": 40
+                }
+              },
+              "peak": [
+                4000163840,
+                4000163840
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "PP09",
+          "bytes": 104633,
+          "results": [
+            {
+              "mode": "serial",
+              "end": 68,
+              "E": 66,
+              "events": 34,
+              "totals": {
+                "delivered": 2,
+                "failed": 0,
+                "rejected": 0,
+                "output": 2,
+                "discardedTokens": 0,
+                "discardedCompute": 0,
+                "sent": 16392,
+                "firstReturn": 34,
+                "lastDelivery": 68,
+                "bubble": {
+                  "numerator": 68,
+                  "denominator": 132
+                }
+              },
+              "peak": [
+                4000081920,
+                4000081920
+              ]
+            },
+            {
+              "mode": "pipeline",
+              "end": 50,
+              "E": 49,
+              "events": 30,
+              "totals": {
+                "delivered": 2,
+                "failed": 0,
+                "rejected": 0,
+                "output": 2,
+                "discardedTokens": 0,
+                "discardedCompute": 0,
+                "sent": 16392,
+                "firstReturn": 34,
+                "lastDelivery": 50,
+                "bubble": {
+                  "numerator": 34,
+                  "denominator": 98
+                }
+              },
+              "peak": [
+                4000163840,
+                4000163840
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "PP10",
+          "bytes": 16726,
+          "results": [
+            {
+              "mode": "serial",
+              "end": 8560640,
+              "E": 8556408,
+              "events": 11276,
+              "totals": {
+                "delivered": 2,
+                "failed": 0,
+                "rejected": 0,
+                "output": 1024,
+                "discardedTokens": 0,
+                "discardedCompute": 0,
+                "sent": 8392704,
+                "firstReturn": 12452,
+                "lastDelivery": 8560640,
+                "bubble": {
+                  "numerator": 17080048,
+                  "denominator": 17112816
+                }
+              },
+              "peak": [
+                4009463808,
+                4009463808
+              ]
+            },
+            {
+              "mode": "pipeline",
+              "end": 8560640,
+              "E": 8556408,
+              "events": 11276,
+              "totals": {
+                "delivered": 2,
+                "failed": 0,
+                "rejected": 0,
+                "output": 1024,
+                "discardedTokens": 0,
+                "discardedCompute": 0,
+                "sent": 8392704,
+                "firstReturn": 12452,
+                "lastDelivery": 8560640,
+                "bubble": {
+                  "numerator": 17080048,
+                  "denominator": 17112816
+                }
+              },
+              "peak": [
+                4009463808,
+                4009463808
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "MAX",
+          "bytes": 54565,
+          "results": [
+            {
+              "mode": "serial",
+              "end": 36864,
+              "E": 36832,
+              "events": 25506,
+              "totals": {
+                "delivered": 32,
+                "failed": 0,
+                "rejected": 0,
+                "output": 1024,
+                "discardedTokens": 0,
+                "discardedCompute": 0,
+                "sent": 25169920,
+                "firstReturn": 36,
+                "lastDelivery": 36864,
+                "bubble": {
+                  "numerator": 114560,
+                  "denominator": 147328
+                }
+              },
+              "peak": [
+                500088832,
+                500080640,
+                500080640,
+                500080640,
+                500088832,
+                500080640,
+                500080640,
+                500080640,
+                500088832,
+                500080640,
+                500080640,
+                500080640,
+                500088832,
+                500080640,
+                500080640,
+                500080640
+              ]
+            },
+            {
+              "mode": "pipeline",
+              "end": 8220,
+              "E": 8219,
+              "events": 21419,
+              "totals": {
+                "delivered": 32,
+                "failed": 0,
+                "rejected": 0,
+                "output": 1024,
+                "discardedTokens": 0,
+                "discardedCompute": 0,
+                "sent": 25169920,
+                "firstReturn": 36,
+                "lastDelivery": 8220,
+                "bubble": {
+                  "numerator": 108,
+                  "denominator": 32876
+                }
+              },
+              "peak": [
+                500710656,
+                500645120,
+                500645120,
+                500645120,
+                500710656,
+                500645120,
+                500645120,
+                500645120,
+                500710656,
+                500645120,
+                500645120,
+                500645120,
+                500710656,
+                500645120,
+                500645120,
+                500645120
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "node examples/phase33.ts": {
+      "bytes": 3091,
+      "sha256": "d427060224b7997a1f62f0beff83a9c3f463a9f78e08f71de04fe37806bbfce9",
+      "result": [
+        {
+          "kind": "TP01",
+          "bytes": 15628,
+          "results": [
+            {
+              "degree": 1,
+              "end": 1024,
+              "communication": 0,
+              "sent": 0,
+              "collectives": 0,
+              "messages": 0
+            },
+            {
+              "degree": 2,
+              "end": 640,
+              "communication": 128,
+              "sent": 1048576,
+              "collectives": 64,
+              "messages": 256
+            },
+            {
+              "degree": 4,
+              "end": 640,
+              "communication": 384,
+              "sent": 3145728,
+              "collectives": 64,
+              "messages": 1536
+            }
+          ]
+        },
+        {
+          "kind": "TP02",
+          "bytes": 15628,
+          "results": [
+            {
+              "degree": 1,
+              "end": 1024,
+              "communication": 0,
+              "sent": 0,
+              "collectives": 0,
+              "messages": 0
+            },
+            {
+              "degree": 2,
+              "end": 640,
+              "communication": 128,
+              "sent": 1048576,
+              "collectives": 64,
+              "messages": 256
+            },
+            {
+              "degree": 4,
+              "end": 640,
+              "communication": 384,
+              "sent": 3145728,
+              "collectives": 64,
+              "messages": 1536
+            }
+          ]
+        },
+        {
+          "kind": "TP03",
+          "bytes": 15628,
+          "results": [
+            {
+              "degree": 1,
+              "end": 1024,
+              "communication": 0,
+              "sent": 0,
+              "collectives": 0,
+              "messages": 0
+            },
+            {
+              "degree": 2,
+              "end": 640,
+              "communication": 128,
+              "sent": 1048576,
+              "collectives": 64,
+              "messages": 256
+            },
+            {
+              "degree": 4,
+              "end": 640,
+              "communication": 384,
+              "sent": 3145728,
+              "collectives": 64,
+              "messages": 1536
+            }
+          ]
+        },
+        {
+          "kind": "TP04",
+          "bytes": 10209,
+          "results": [
+            {
+              "degree": 1,
+              "end": 1024,
+              "communication": 0,
+              "sent": 0,
+              "collectives": 0,
+              "messages": 0
+            },
+            {
+              "degree": 2,
+              "end": 1152,
+              "communication": 128,
+              "sent": 1048576,
+              "collectives": 64,
+              "messages": 256
+            }
+          ]
+        },
+        {
+          "kind": "TP05",
+          "bytes": 16260,
+          "results": [
+            {
+              "degree": 1,
+              "end": 1024,
+              "communication": 0,
+              "sent": 0,
+              "collectives": 0,
+              "messages": 0
+            },
+            {
+              "degree": 2,
+              "end": 896,
+              "communication": 384,
+              "sent": 1048576,
+              "collectives": 64,
+              "messages": 256
+            },
+            {
+              "degree": 4,
+              "end": 1792,
+              "communication": 1536,
+              "sent": 3145728,
+              "collectives": 64,
+              "messages": 1536
+            }
+          ]
+        },
+        {
+          "kind": "TP06",
+          "bytes": 9969,
+          "results": [
+            {
+              "degree": 1,
+              "end": null,
+              "communication": 0,
+              "sent": 0,
+              "collectives": 0,
+              "messages": 0
+            },
+            {
+              "degree": 2,
+              "end": 640,
+              "communication": 128,
+              "sent": 1048576,
+              "collectives": 64,
+              "messages": 256
+            }
+          ]
+        },
+        {
+          "kind": "TP07",
+          "bytes": 13718,
+          "results": [
+            {
+              "degree": 1,
+              "end": 1024,
+              "communication": 0,
+              "sent": 0,
+              "collectives": 0,
+              "messages": 0
+            },
+            {
+              "degree": 2,
+              "end": 640,
+              "communication": 128,
+              "sent": 1048576,
+              "collectives": 64,
+              "messages": 256
+            },
+            {
+              "degree": 4,
+              "end": null,
+              "communication": 0,
+              "sent": 0,
+              "collectives": 0,
+              "messages": 0
+            }
+          ]
+        },
+        {
+          "kind": "TP08",
+          "bytes": 10660,
+          "results": [
+            {
+              "degree": 1,
+              "end": 1024,
+              "communication": 0,
+              "sent": 0,
+              "collectives": 0,
+              "messages": 0
+            },
+            {
+              "degree": 2,
+              "end": 10,
+              "communication": 2,
+              "sent": 2048,
+              "collectives": 0,
+              "messages": 2
+            }
+          ]
+        },
+        {
+          "kind": "TP09",
+          "bytes": 125177,
+          "results": [
+            {
+              "degree": 1,
+              "end": 1024,
+              "communication": 0,
+              "sent": 0,
+              "collectives": 0,
+              "messages": 0
+            },
+            {
+              "degree": 2,
+              "end": 640,
+              "communication": 128,
+              "sent": 1048576,
+              "collectives": 64,
+              "messages": 256
+            },
+            {
+              "degree": 4,
+              "end": 640,
+              "communication": 384,
+              "sent": 3145728,
+              "collectives": 64,
+              "messages": 1536
+            }
+          ]
+        },
+        {
+          "kind": "TP10",
+          "bytes": 15924,
+          "results": [
+            {
+              "degree": 1,
+              "end": 69632,
+              "communication": 0,
+              "sent": 0,
+              "collectives": 0,
+              "messages": 0
+            },
+            {
+              "degree": 2,
+              "end": 34115584,
+              "communication": 34078720,
+              "sent": 67108864,
+              "collectives": 4096,
+              "messages": 16384
+            },
+            {
+              "degree": 4,
+              "end": 51924992,
+              "communication": 51904512,
+              "sent": 201326592,
+              "collectives": 4096,
+              "messages": 98304
+            }
+          ]
+        },
+        {
+          "kind": "MAX",
+          "bytes": 30063,
+          "results": [
+            {
+              "degree": 1,
+              "end": 65536,
+              "communication": 0,
+              "sent": 0,
+              "collectives": 0,
+              "messages": 0
+            },
+            {
+              "degree": 2,
+              "end": 40960,
+              "communication": 8192,
+              "sent": 67108864,
+              "collectives": 4096,
+              "messages": 16384
+            },
+            {
+              "degree": 4,
+              "end": 40960,
+              "communication": 24576,
+              "sent": 201326592,
+              "collectives": 4096,
+              "messages": 98304
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "projectBytesAndSha256": {
+    "dist/phase28/detached.llmlab": [
+      13105,
+      "3b14e7b3067d2ae1b59e4c941a585e9e6a0e58de4f950a8445ec801725bf07a7"
+    ],
+    "dist/phase28/difference.llmlab": [
+      29445,
+      "1789722f84d11186eb7e7536d24a23fd80ade0610d92112b201e9d7ead62dd46"
+    ],
+    "dist/phase28/disabled.llmlab": [
+      13230,
+      "17cc9fb577598489423d8dd908850e9c27a7a5dc0d37dd39239340a343baa716"
+    ],
+    "dist/phase28/fifo.llmlab": [
+      21895,
+      "eb2089821bcb03bea42199a07fbae2605a00654761bb7821eca4ae6fc3fcda4f"
+    ],
+    "dist/phase28/four.llmlab": [
+      14247,
+      "af2c6863472bf3ea8bfdfc6103914b7817754835b1255fe013a930f539d809d7"
+    ],
+    "dist/phase28/long.llmlab": [
+      36881,
+      "209100a259bf389dd6e43a3cb703847c01f1b4655f5d364dbe893638b9e0d0a4"
+    ],
+    "dist/phase28/mixed.llmlab": [
+      71482,
+      "4d2b3f5488ee643a1268d65ce34660a982a20b5f1e91f4659a41cf4d5a03c54e"
+    ],
+    "dist/phase28/offline.llmlab": [
+      13381,
+      "d506527b8e4bdc5e3678ea57caac248da81cd6b0b5622f4c7a9283e7aaca718b"
+    ],
+    "dist/phase28/old.llmlab": [
+      12543,
+      "bc191a4d007027b8f461e53b292c491f0dfc663415395625f6674d3f266dad82"
+    ],
+    "dist/phase28/rejected.llmlab": [
+      13229,
+      "86d6436519b0a38785be6e639323e81bef48ba4682f290b15abea7eb1335511e"
+    ],
+    "dist/phase28/reordered.llmlab": [
+      22070,
+      "f3dc91d286284dedd1af89ecd6adacf4adc882b9312fda87856eca1fa7d3ca24"
+    ],
+    "dist/phase28/shards.llmlab": [
+      13229,
+      "e5ef016eaae0c0320f7dfa67fd2ca214a511b6ad6e2854272bcdcb0a38812276"
+    ],
+    "dist/phase28/single.llmlab": [
+      70770,
+      "456a429e20bbb937078183c53036c98dcc7c5d9644f130715eb99b9ad872367d"
+    ],
+    "dist/phase28/tie.llmlab": [
+      13229,
+      "e6e99ea0afd989ed72b9e1c320b4d522e810d18c4b594c89acf01477c01a8cbb"
+    ],
+    "dist/phase29/b01.llmlab": [
+      5197,
+      "be14c0fa653e3f3b693a5ac5cf394eb33a790208d32a2c4d01626a12a122b44b"
+    ],
+    "dist/phase29/b03.llmlab": [
+      5197,
+      "023c184d1ef3be93f10b91fcc96a6ecaa8a795e6a3ded68939f872980744ecad"
+    ],
+    "dist/phase29/b04-four.llmlab": [
+      6356,
+      "2c065754c422c2140d2039102f145c70ac2e0ad8bfd331132e1b3cc94b983052"
+    ],
+    "dist/phase29/b04-unavailable.llmlab": [
+      5376,
+      "112135220cd6db2086ed184b9a9b05a6cbf65095a0532f940ba27af312b7ee88"
+    ],
+    "dist/phase29/b05-v9.llmlab": [
+      27235,
+      "dff96d6f844f49846dd54d9cf542e85dc369a0410ce659eb69674e56d366a123"
+    ],
+    "dist/phase29/b05.llmlab": [
+      5568,
+      "2d1444ca7140fe3e1c13819a3a25735b9c5f8fd89e87ea95e204c16b2b75c13b"
+    ],
+    "dist/phase29/b06.llmlab": [
+      5358,
+      "2331d72d4a3148f76e8c08480cab7bcab2b47b1e28a822f3857f2df367223be6"
+    ],
+    "dist/phase29/b07-rejected.llmlab": [
+      5582,
+      "52db335abc5becf49c191905ecb7ff1bf38ec8c709dc410415e0ea43fa45a697"
+    ],
+    "dist/phase30/dual.llmlab": [
+      5748,
+      "0cdec2d93f78c0bebf0c6fb4f2f9814605d0c74baded9ec4d0cf2b79541ab3dc"
+    ],
+    "dist/phase30/fault.llmlab": [
+      5750,
+      "7f28d0dfc344b2a170b99d1614b9851ca93dadb1b10ddf64dec0bdd86b60e66d"
+    ],
+    "dist/phase30/four.llmlab": [
+      7188,
+      "8f9fd1824f06a269f180d3c2c69fe8487612e4ae151c7ec26db62dcdd023e369"
+    ],
+    "dist/phase30/history-v10.llmlab": [
+      83868,
+      "f7218ce321df9ea8a71ef2027054289f7ed1d16e9dae827139c1c14f7bd04b2a"
+    ],
+    "dist/phase30/mixed.llmlab": [
+      6607,
+      "180dae75a362d186fc7ed7221bcb9d35d84bb5ab5b7bf11c877549b0741068ef"
+    ],
+    "dist/phase30/overlap.llmlab": [
+      6369,
+      "7165f3d66e17445848dd98cd26a41874331a857083d130d3bbf743259c86c73d"
+    ],
+    "dist/phase30/shared-blocked.llmlab": [
+      5431,
+      "a870ed6037e3040ad60f56da68d6a187da4cb0461eaa081af30e5eeb31609287"
+    ],
+    "dist/phase30/shared-pressure.llmlab": [
+      5617,
+      "905792470f5a7a160796bdfd190ea942eaca991771455807ade2147547b0d38b"
+    ],
+    "dist/phase30/shared.llmlab": [
+      5432,
+      "2ac10b19335b065e37bffb0398792e4ad759b420f206d788b3b3545e874d95e6"
+    ],
+    "dist/phase31/C01.llmlab": [
+      26095,
+      "eb72b4c9af3385f49c2e12c037d9af1a60722e456b604489acda6ee3093ce2d3"
+    ],
+    "dist/phase31/C02.llmlab": [
+      23637,
+      "fa28c301a5faee6b3944a51d20442684d7544e513dce254dff601ab96bec24aa"
+    ],
+    "dist/phase31/C03.llmlab": [
+      27133,
+      "cd69ecbc4eb117217e73345f3e5abfed6554fc57cb93488bcc5cfa15581fa13d"
+    ],
+    "dist/phase31/C04.llmlab": [
+      29804,
+      "5a63f703e23b655ba1eaae51feb8d47081749740fb6e510ff2cef34a097f78a4"
+    ],
+    "dist/phase31/C05.llmlab": [
+      27104,
+      "5a967ba18a3b9e58fd9a49354c40efa987b325453de9ee25462152dd3ca667a5"
+    ],
+    "dist/phase31/C06.llmlab": [
+      7738,
+      "b51fcbaff660c353dfd0c08accc4e5e709e5c632ceb885e20f04a69661e9e20f"
+    ],
+    "dist/phase31/C07.llmlab": [
+      34846,
+      "d86228d7faebdb05314839e4f2a9fd4507086c73ff48ff03fd12ec433da950aa"
+    ],
+    "dist/phase31/C08.llmlab": [
+      33334,
+      "47f6ece565334a3a8c7baf79f3e8d8289a82cc43fa847d2680d063375d198f8c"
+    ],
+    "dist/phase31/C09.llmlab": [
+      84509,
+      "fb7e57fc69ac76ab41606b445ddedcba4968fca23147c2eda1363b61589bdc39"
+    ],
+    "dist/phase31/C10.llmlab": [
+      24883,
+      "4ef5dd8e2cac2414773b6ec276b702ccf839198ead861739ba9d87f37f7742a4"
+    ],
+    "dist/phase31/MAX.llmlab": [
+      134077,
+      "bf02a8d6c939c1147218dcfbfd2ebdd966fa7a39bae0944d715ae89dea066fb9"
+    ],
+    "dist/phase32/MAX.llmlab": [
+      54565,
+      "6598087209abc118dc91491fd3c9a0ccf61988fa949522c80b4177ee1851ecdf"
+    ],
+    "dist/phase32/PP01.llmlab": [
+      14600,
+      "01b6817e5d8c67883729d0fca1c280f7614f55b7786250cfce3618bbd37be439"
+    ],
+    "dist/phase32/PP02.llmlab": [
+      16165,
+      "bfec73abd9d433c4a6f96e4b35c6a74cf19aa4fa052c5d5c7767c9229d3c2776"
+    ],
+    "dist/phase32/PP03.llmlab": [
+      16186,
+      "0eb441f24ea6d7da165ae0b00482950cd373812cc362c40a4ad07136bfa0943a"
+    ],
+    "dist/phase32/PP04.llmlab": [
+      16143,
+      "b7ab60789be4cd1919ed5f44fc0a6fb44ab6fe1e820ef61fc6d06601508ec10f"
+    ],
+    "dist/phase32/PP05.llmlab": [
+      16189,
+      "5e37d8310d518b0fc172708e90004876f71090785b339edfcaf8fc3db2ffca3d"
+    ],
+    "dist/phase32/PP06.llmlab": [
+      14616,
+      "a4542ab186308364854ff3e649894bb962adac05b337fd6526f5c43c22aa4f92"
+    ],
+    "dist/phase32/PP07.llmlab": [
+      19651,
+      "46f5dab704936dfd0dadad45fc23e90d2a48d22848578fbaec1ccc8412ab6dbb"
+    ],
+    "dist/phase32/PP08.llmlab": [
+      15840,
+      "26bffbb681569e1278c83aa5f8e3c6c9d37111aa1e37e2d2b7f1617b7b1df520"
+    ],
+    "dist/phase32/PP09.llmlab": [
+      104633,
+      "b1f4e317aa357fd89924cc2aa0f8ef67865a7e7410047a98a707e971e87ff485"
+    ],
+    "dist/phase32/PP10.llmlab": [
+      16726,
+      "138b7310fc6b1778ab68fe068c7e448de77cf0afc6feecff75932b56aa9c292e"
+    ],
+    "dist/phase33/MAX.llmlab": [
+      30063,
+      "af814b74ef465cc59ced5f744306be4c54fde11b16242e1262951c7427bfec97"
+    ],
+    "dist/phase33/TP01.llmlab": [
+      15628,
+      "c3f86c2cbb60a8bf7b90da9fcbbdca915a7679f840376992205c34e8de3c53a8"
+    ],
+    "dist/phase33/TP02.llmlab": [
+      15628,
+      "f6284f576b3cc528a1764dfc90cd11203e9599085dd1a30ec2ac7956c87129b0"
+    ],
+    "dist/phase33/TP03.llmlab": [
+      15628,
+      "f00a81926d68cc74844a473891eb23e7b1e13da772f3775fb7887afe3ab03cd8"
+    ],
+    "dist/phase33/TP04.llmlab": [
+      10209,
+      "3b0c0b9b6dbe0937cb2caeec6708ef85f74e7fd877e73cd51472ea55ec41dffc"
+    ],
+    "dist/phase33/TP05.llmlab": [
+      16260,
+      "0ae9a54722ac900fe071cebea742622ffdd5f9144217afcbb4ba3e92d7d553e6"
+    ],
+    "dist/phase33/TP06.llmlab": [
+      9969,
+      "374e0faecc21aa53aefd2748bfc8b3176a00a1f243db8ab849eab02440451e4c"
+    ],
+    "dist/phase33/TP07.llmlab": [
+      13718,
+      "f13eb189b003ed83eb0cc551c83018a95ac9d79b453c49ae972bbe8bc38a192b"
+    ],
+    "dist/phase33/TP08.llmlab": [
+      10660,
+      "ca8d94f9464831b5fb2260574c3b319b596b5ef411fd7b05f8a312ffa2f38daa"
+    ],
+    "dist/phase33/TP09.llmlab": [
+      125177,
+      "3bbad08990ed4fe532a268b63f068ab2aad9131fb26c8289abcf6ffc9f2892fb"
+    ],
+    "dist/phase33/TP10.llmlab": [
+      15924,
+      "8d992c361c979fd8077ea0beeac52a40168a69d8dc7627043f842750925ccbca"
+    ]
+  }
+}
