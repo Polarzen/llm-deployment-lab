@@ -1,24 +1,31 @@
 import type { EditableNode, StoredClusterNode } from "./cluster-setup.ts";
 import { clusterArray, clusterFields } from "./cluster-source.ts";
 import {
+  type BalanceChoicePoint,
   type BalanceComparison,
+  type BalanceDecision,
   compareBalance,
   compareBalanceAsync,
+  describeBalanceTickets,
   type ExpertShare,
   observeBalance,
   validateBalanceTickets,
 } from "./expert-balance.ts";
 import {
+  type CompactObservation,
   type CompactRun,
   captureExpertSetup,
+  committedAt,
   compactRun,
   compareFields,
   openExpertSetup,
   readExpected,
+  readExpertPlanObservation,
   readExpertSetup,
 } from "./expert-record.ts";
 import {
   type BalanceColumn,
+  type BalancePlan,
   type BalanceSource,
   balancePlans,
   type ReplicationPlan,
@@ -30,12 +37,19 @@ import { routingInteger } from "./instance-routing-source.ts";
 type Scene = "A" | "B";
 export type BalancePoint = { column: BalanceColumn; step: number };
 export type BalanceSetup = { scene: Scene; nodes: StoredClusterNode[]; source: BalanceSource };
+export type ChoiceEvidence = {
+  point: BalanceChoicePoint;
+  observation: CompactObservation;
+  decision: BalanceDecision;
+};
 export type BalanceEvidence = {
   column: BalanceColumn;
   metrics: CompactRun;
   shares: ExpertShare[];
   extraBytes: string;
   unusedExtraBytes: string;
+  firstMultiple: ChoiceEvidence | null;
+  divergence: ChoiceEvidence | null;
 };
 export type BalanceRecord = {
   id: string;
@@ -80,6 +94,85 @@ export function openBalanceSetup(raw: BalanceSetup) {
   };
 }
 
+function freezeChoice(
+  comparison: BalanceComparison,
+  column: BalanceColumn,
+  point: BalanceChoicePoint | null,
+): ChoiceEvidence | null {
+  if (!point) return null;
+  const run = comparison.runs.find((r) => r.column === column);
+  if (!run) throw Error("missing balance column");
+  const {
+    previous: _,
+    next: __,
+    events: ___,
+    decisions,
+    ...state
+  } = observeBalance(comparison, column, point.step);
+  const decision = decisions.find(
+    ({ ticket }) =>
+      ticket.request === point.request &&
+      ticket.token === point.token &&
+      ticket.layer === point.layer &&
+      ticket.choice === point.choice,
+  );
+  if (!decision || decision.ticket.owner !== point.owner)
+    throw Error("missing balance choice evidence");
+  return {
+    point,
+    observation: { ...state, committed: committedAt(run.result.rows, point.step) },
+    decision,
+  };
+}
+
+function readChoiceEvidence(
+  raw: unknown,
+  source: BalanceSource,
+  layout: BalancePlan,
+  metrics: CompactRun,
+  multiple: boolean,
+): ChoiceEvidence | null {
+  if (raw === null) return null;
+  const value = clusterFields(raw, ["point", "observation", "decision"], "balance.choice evidence");
+  const point = clusterFields(
+    value.point,
+    ["request", "token", "layer", "choice", "step", "owner"],
+    "balance.choice point",
+  );
+  const observation = readExpertPlanObservation(
+    value.observation,
+    source.source,
+    layout.plan,
+    metrics,
+    (tickets) => validateBalanceTickets(source.source, layout, tickets),
+  );
+  if (!observation || point.step !== observation.step) throw Error("balance: invalid choice step");
+  const actual = describeBalanceTickets(source.source, layout, observation.tickets).find(
+    ({ ticket }) =>
+      ticket.request === point.request &&
+      ticket.token === point.token &&
+      ticket.layer === point.layer &&
+      ticket.choice === point.choice,
+  );
+  if (
+    !actual ||
+    actual.ticket.owner !== point.owner ||
+    compareFields(actual, value.decision, "balance.choice.decision", 1).length
+  )
+    throw Error("balance: invalid archived candidate decision");
+  if (
+    multiple &&
+    actual.candidates.filter((candidate) => candidate.missing.length === 0).length < 2
+  )
+    throw Error("balance: not a multiple-holder decision");
+  const { request, token, layer, choice, owner } = actual.ticket;
+  return {
+    point: { request, token, layer, choice, owner, step: observation.step },
+    observation,
+    decision: actual,
+  };
+}
+
 function freezeEvidence(
   comparison: BalanceComparison,
   selected: BalancePoint | null,
@@ -100,6 +193,16 @@ function freezeEvidence(
       shares: run.shares,
       extraBytes: run.extraBytes,
       unusedExtraBytes: run.unusedExtraBytes,
+      firstMultiple: freezeChoice(comparison, run.column, run.firstMultiple),
+      divergence: freezeChoice(
+        comparison,
+        run.column,
+        run.column === "manual-local"
+          ? (comparison.firstDifference?.local ?? null)
+          : run.column === "manual-balanced"
+            ? (comparison.firstDifference?.balanced ?? null)
+            : null,
+      ),
     };
   });
 }
@@ -161,7 +264,15 @@ export function readBalanceRecord(raw: unknown, hasB: boolean): BalanceRecord {
     (raw, index): BalanceEvidence => {
       const entry = clusterFields(
         raw,
-        ["column", "metrics", "shares", "extraBytes", "unusedExtraBytes"],
+        [
+          "column",
+          "metrics",
+          "shares",
+          "extraBytes",
+          "unusedExtraBytes",
+          "firstMultiple",
+          "divergence",
+        ],
         "balance.expected.column",
       );
       const layout = plans[index];
@@ -232,7 +343,12 @@ export function readBalanceRecord(raw: unknown, hasB: boolean): BalanceRecord {
       if (
         entry.extraBytes !== String(delta * BigInt(layout.copies.length)) ||
         entry.unusedExtraBytes !==
-          String(delta * BigInt(shares.filter((s) => !s.primary && !s.assigned).length))
+          String(
+            delta *
+              BigInt(
+                metrics.end === null ? 0 : shares.filter((s) => !s.primary && !s.assigned).length,
+              ),
+          )
       )
         throw Error("balance: replica weight mismatch");
       return {
@@ -241,9 +357,26 @@ export function readBalanceRecord(raw: unknown, hasB: boolean): BalanceRecord {
         shares,
         extraBytes: entry.extraBytes as string,
         unusedExtraBytes: entry.unusedExtraBytes as string,
+        firstMultiple: readChoiceEvidence(entry.firstMultiple, source, layout, metrics, true),
+        divergence: readChoiceEvidence(entry.divergence, source, layout, metrics, false),
       };
     },
   );
+  const a = expected[1].divergence?.point,
+    b = expected[2].divergence?.point;
+  if (
+    expected[0].divergence ||
+    expected[3].divergence ||
+    Boolean(a) !== Boolean(b) ||
+    (a &&
+      b &&
+      (a.request !== b.request ||
+        a.token !== b.token ||
+        a.layer !== b.layer ||
+        a.choice !== b.choice ||
+        a.owner === b.owner))
+  )
+    throw Error("balance: invalid paired divergence");
   return { id: item.id, name: item.name.trim(), scene, source, selected, automatic, expected };
 }
 

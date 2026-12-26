@@ -320,7 +320,27 @@ export function balancePlans(raw: BalanceSource): {
     for (const selection of plannedSelections(source)()) {
       if (reachable[selection.home][selection.expert].length === 0) {
         blockers.push(
-          `No reachable holder: request ${selection.request}, token ${selection.token}, layer ${selection.layer}, choice ${selection.choice}, E${selection.expert}; candidates ${hosts[selection.expert].map((rank) => `R${rank}`).join(", ")}`,
+          `No reachable holder: request ${selection.request}, token ${selection.token}, layer ${selection.layer}, choice ${selection.choice}, E${selection.expert}; candidates ${hosts[
+            selection.expert
+          ]
+            .map((rank) => {
+              const members = source.settings.members;
+              const enabled = new Set(
+                source.settings.links
+                  .filter((link) => link.enabled)
+                  .map((link) => JSON.stringify([link.from, link.fromGpu, link.to, link.toGpu])),
+              );
+              const missing = [
+                !enabled.has(expertDirection(members[selection.home], members[rank]))
+                  ? "dispatch"
+                  : null,
+                !enabled.has(expertDirection(members[rank], members[selection.home]))
+                  ? "combine"
+                  : null,
+              ].filter(Boolean);
+              return `R${rank} missing ${missing.join("+")}`;
+            })
+            .join(", ")}`,
         );
         break;
       }
@@ -333,4 +353,56 @@ export function balancePlans(raw: BalanceSource): {
     };
   });
   return { source: value, automatic, plans };
+}
+
+/** Reconstruct the candidate table for one planning step, without archiving every table. */
+export function explainReplication(raw: BalanceSource, index: number) {
+  const source = readBalanceSource(raw);
+  const planned = planReplication(source);
+  const winner = planned.decisions[index];
+  if (!Number.isSafeInteger(index) || index < 0 || !winner) throw Error("Unknown replication step");
+  const { hosts, counts, delta, base } = makeFacts(source.source);
+  const resident = base.cards.map((card) => BigInt(card.weight) + BigInt(card.buffer));
+  for (const { expert, rank } of planned.decisions.slice(0, index)) {
+    hosts[expert].push(rank);
+    counts[rank]++;
+    resident[rank] += BigInt(delta);
+  }
+  return hosts.map((ranks, expert) => {
+    const numerator = source.heat.counts[expert];
+    const denominator = ranks.length * (ranks.length + 1);
+    const destinations = resident.map((bytes, rank) => {
+      const free = BigInt(base.cards[rank].available) - bytes;
+      const reason = !numerator
+        ? "cold"
+        : ranks.includes(rank)
+          ? "already-hosted"
+          : free < BigInt(delta)
+            ? "resident-capacity"
+            : null;
+      return {
+        rank,
+        held: counts[rank],
+        free: String(free),
+        after: String(free - BigInt(delta)),
+        reason,
+      };
+    });
+    const feasible = destinations
+      .filter((d) => d.reason === null)
+      .sort((a, b) => a.held - b.held || a.rank - b.rank);
+    const tied =
+      BigInt(numerator) * BigInt(winner.denominator) ===
+      BigInt(winner.numerator) * BigInt(denominator);
+    return {
+      expert,
+      numerator,
+      denominator,
+      holders: [...ranks].sort((a, b) => a - b),
+      candidateRank: feasible[0]?.rank ?? null,
+      tied,
+      chosen: expert === winner.expert,
+      destinations,
+    };
+  });
 }

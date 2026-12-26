@@ -1,0 +1,12 @@
+.balance-panel { min-width: 0; max-width: 100%; }
+.balance-panel .tp-body,.balance-panel .tp-entry { min-width:0; max-width:100%; }
+.balance-panel .tp-line { flex-wrap:wrap; }
+.balance-panel .balance-scroll { width:100%; max-width:100%; overflow:auto; max-height:30rem; margin:.65rem 0; }
+.balance-panel table { border-collapse:collapse; width:max-content; min-width:100%; }
+.balance-panel th,.balance-panel td { border:1px solid #39424e; padding:.4rem .55rem; vertical-align:top; max-width:38rem; overflow-wrap:anywhere; text-align:left; }
+.balance-panel thead th { position:sticky; top:0; background:#252b35; z-index:1; }
+.balance-panel tbody th { background:#252b35; }
+.balance-panel input { max-width:12rem; min-width:3.5rem; }
+.balance-panel pre { max-width:100%; max-height:28rem; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
+.balance-panel dialog { max-width:min(90vw,48rem); max-height:85vh; overflow:auto; }
+.balance-panel dialog p { white-space:pre-wrap; overflow-wrap:anywhere; }

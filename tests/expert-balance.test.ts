@@ -3,17 +3,22 @@ import { test } from "node:test";
 import {
   compareBalance,
   compareBalanceAsync,
+  compareBalanceTiming,
   locateBalance,
   observeBalance,
 } from "../src/expert-balance.ts";
 import { balanceExample } from "../src/expert-balance-examples.ts";
+import { expertExample } from "../src/expert-examples.ts";
 import {
   balancePlans,
+  explainReplication,
+  initialBalance,
   plannedHeat,
   planReplication,
   readBalanceSource,
 } from "../src/expert-replication.ts";
 import { compareExpert } from "../src/expert-scheduling.ts";
+import { expertOwners } from "../src/expert-source.ts";
 
 test("LB01 exact resident weights and KV, zero budget preserves old EP", () => {
   const { source } = balanceExample("LB01");
@@ -252,4 +257,130 @@ test("strict placement, heat validation and cancellation", async () => {
     readBalanceSource({ ...source, heat: { ...source.heat, counts: Array(8).fill(65536) } }),
   );
   assert.equal(await compareBalanceAsync(source, () => true), null);
+});
+
+test("LB01 all extra shares and the MLA/vLLM reservations are exact", () => {
+  const { source } = balanceExample("LB01");
+  source.budget = 8;
+  source.copies = Array.from({ length: 8 }, (_, expert) => ({ expert, rank: expert < 4 ? 1 : 0 }));
+  const plans = balancePlans(source).plans;
+  assert.deepEqual(
+    plans[1].plan.cards.map((c) => c.weight),
+    [8000000000, 8000000000],
+  );
+  assert.equal(compareBalance(source).runs[1].result.end, 576);
+  for (const [kind, kv, bytes] of [
+    ["EP05-mla", 36864, 172032],
+    ["EP05-vllm", 131072, 2121728],
+  ] as const) {
+    const original = expertExample(kind).source;
+    const sample = initialBalance(original, expertOwners("linear", 8, 2, []));
+    sample.budget = 1;
+    sample.copies = [{ expert: 0, rank: 1 }];
+    const plan = balancePlans(sample).plans[1].plan;
+    assert.equal(plan.cards[0].kvPerSlot, kv);
+    assert.equal(plan.requests[0].bytes, bytes);
+  }
+});
+
+test("LB04 explanation reproduces fourth-step integer tie and destination capacities", () => {
+  const { source } = balanceExample("LB04");
+  const detail = explainReplication(source, 3);
+  const chosen = detail.find((x) => x.chosen);
+  assert(chosen);
+  assert.deepEqual(
+    [chosen.expert, chosen.numerator, chosen.denominator, chosen.candidateRank],
+    [0, 96, 6, 3],
+  );
+  assert(detail[3].tied);
+  assert.deepEqual(
+    detail[3].destinations.map((x) => x.held),
+    [3, 3, 3, 2],
+  );
+});
+
+test("LB07 same-host fallback, and max eight holders", () => {
+  const { source } = balanceExample("LB04");
+  const settings = source.source.settings;
+  settings.requests = settings.requests.slice(0, 1);
+  settings.requests[0].choices = [
+    { expert: 4, weight: 6000 },
+    { expert: 6, weight: 4000 },
+  ];
+  source.budget = 2;
+  source.copies = [
+    { expert: 4, rank: 1 },
+    { expert: 6, rank: 0 },
+  ];
+  const local = compareBalance(source).runs[1];
+  assert.deepEqual([local.result.end, local.result.remote, local.result.sent], [256, 0, 524288]);
+  const grid = balanceExample("LB12-grid").source;
+  grid.source.settings.requests = grid.source.settings.requests.slice(0, 1);
+  grid.source.settings.requests[0].outputTokens = 1;
+  grid.source.settings.requests[0].choices = [0, 1, 2, 3].map((expert) => ({
+    expert,
+    weight: 2500,
+  }));
+  grid.source.settings.overrides = [];
+  grid.budget = 7;
+  grid.copies = Array.from({ length: 7 }, (_, i) => ({ expert: 0, rank: i + 1 }));
+  grid.heat = { ...grid.heat, counts: Array.from({ length: 64 }, (_, i) => (i === 0 ? 1 : 0)) };
+  const comparison = compareBalance(grid);
+  const point = comparison.runs[2].firstMultiple;
+  assert(point);
+  const state = observeBalance(comparison, "manual-balanced", point.step);
+  assert.equal(state.decisions[0].candidates.length, 8);
+  assert.equal(state.decisions[0].ticket.owner, 0);
+});
+
+test("LB10 final fault/commit ordering and simultaneous fault, long last-byte boundary", () => {
+  const { source } = balanceExample("LB09-table");
+  for (const step of [1151, 1152]) {
+    source.source.settings.offline = [{ node: "N1", gpu: null, step }];
+    const run = compareBalance(source).runs[1];
+    assert.equal(
+      run.result.rows.filter((r) => r.status === "delivered").length,
+      step === 1152 ? 4 : 0,
+    );
+  }
+  source.source.settings.offline = [
+    { node: "N1", gpu: null, step: 7 },
+    { node: "N1", gpu: "gpu-0", step: 7 },
+  ];
+  const interrupted = compareBalance(source).runs[1];
+  assert.equal(interrupted.result.sent, 24576);
+  const long = compareBalance(balanceExample("LB12").source);
+  for (const c of ["primary", "manual-local"] as const) {
+    const end = long.runs.find((r) => r.column === c)?.result.end;
+    assert(end);
+    const last = observeBalance(long, c, end - 9);
+    const packet = last.messages.find((m) => m.phase === "combine");
+    assert(packet);
+    assert.equal(packet.bytes - packet.sent, 1);
+    assert.equal(
+      observeBalance(long, c, end).terminals.filter((r) => r.status === "delivered").length,
+      8,
+    );
+  }
+});
+
+test("LB02 first shared choice and first differing common coordinate are auditable", () => {
+  const comparison = compareBalance(balanceExample("LB02").source);
+  assert.deepEqual(comparison.runs[1].firstMultiple, {
+    request: "A",
+    token: 1,
+    layer: 1,
+    choice: 1,
+    step: 4,
+    owner: 0,
+  });
+  assert.deepEqual(comparison.firstDifference, {
+    local: { request: "A", token: 1, layer: 1, choice: 2, step: 4, owner: 0 },
+    balanced: { request: "A", token: 1, layer: 1, choice: 2, step: 4, owner: 1 },
+  });
+  const delta = compareBalanceTiming(comparison.runs[0], comparison.runs[2]);
+  assert.equal(delta.comparable, true);
+  assert.equal(delta.elapsed, -640);
+  assert.equal(delta.deltas.compute, -384);
+  assert.equal(delta.deltas.dispatch + delta.deltas.combine, -256);
 });

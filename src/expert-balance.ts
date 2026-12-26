@@ -45,6 +45,15 @@ export type ExpertShare = {
   computed: number;
   delivered: number;
 };
+export type BalanceChoicePoint = {
+  request: string;
+  token: number;
+  layer: number;
+  choice: number;
+  step: number;
+  owner: number;
+};
+export type BalanceDivergence = { local: BalanceChoicePoint; balanced: BalanceChoicePoint };
 export type BalanceRun = {
   column: BalanceColumn;
   layout: BalancePlan;
@@ -52,11 +61,13 @@ export type BalanceRun = {
   shares: ExpertShare[];
   extraBytes: string;
   unusedExtraBytes: string;
+  firstMultiple: BalanceChoicePoint | null;
 };
 export type BalanceComparison = {
   source: BalanceSource;
   automatic: ReplicationPlan;
   runs: BalanceRun[];
+  firstDifference: BalanceDivergence | null;
 };
 
 function compareKey(a: readonly number[], b: readonly number[]) {
@@ -128,11 +139,20 @@ function chooser(source: ExpertSource, layout: BalancePlan) {
     if (select(ticket, assigned) !== ticket.owner) throw Error("Balance replay decision mismatch");
     return { ticket, primary: layout.primary[ticket.expert], candidates };
   }
-  return { select, describe };
+  return {
+    select,
+    describe,
+    count: (ticket: ChoiceInput) => reachable[ticket.home][ticket.expert].length,
+  };
 }
 
-function ledger(source: ExpertSource, layout: BalancePlan) {
-  const { select } = chooser(source, layout);
+function ledger(
+  source: ExpertSource,
+  layout: BalancePlan,
+  observe?: (point: BalanceChoicePoint) => void,
+) {
+  const { select, count } = chooser(source, layout);
+  let firstMultiple: BalanceChoicePoint | null = null;
   const shares: ExpertShare[] = layout.plan.cards
     .flatMap((card) =>
       card.experts.map((expert) => ({
@@ -154,7 +174,11 @@ function ledger(source: ExpertSource, layout: BalancePlan) {
   }
   const hooks: ExpertPlanHooks = {
     select,
-    assigned(ticket) {
+    assigned(ticket, step) {
+      const { request, token, layer, choice, owner } = ticket;
+      const point = { request, token, layer, choice, owner, step };
+      if (firstMultiple === null && count(ticket) > 1) firstMultiple = point;
+      observe?.(point);
       const row = share(ticket);
       row.assigned++;
       round.set(row, (round.get(row) ?? 0) + 1);
@@ -182,22 +206,64 @@ function ledger(source: ExpertSource, layout: BalancePlan) {
       layout,
       result,
       shares,
+      firstMultiple,
       extraBytes: String(bytes * BigInt(layout.copies.length)),
       unusedExtraBytes: String(
-        bytes * BigInt(shares.filter((share) => !share.primary && share.assigned === 0).length),
+        bytes *
+          BigInt(
+            result.end === null
+              ? 0
+              : shares.filter((share) => !share.primary && share.assigned === 0).length,
+          ),
       ),
     };
   }
   return { hooks, finish };
 }
 
+function trackDivergence(source: ExpertSource) {
+  const local = new Map<string, BalanceChoicePoint>();
+  const order = new Map(source.settings.requests.map((r, i) => [r.id, i]));
+  let first: BalanceDivergence | null = null;
+  const key = (p: BalanceChoicePoint) => JSON.stringify([p.request, p.token, p.layer, p.choice]);
+  const coordinate = (p: BalanceChoicePoint) => [
+    order.get(p.request) ?? 0,
+    p.token,
+    p.layer,
+    p.choice,
+  ];
+  return {
+    observe(column: BalanceColumn) {
+      if (column === "manual-local")
+        return (p: BalanceChoicePoint) => {
+          local.set(key(p), p);
+        };
+      if (column === "manual-balanced")
+        return (p: BalanceChoicePoint) => {
+          const other = local.get(key(p));
+          if (
+            other &&
+            other.owner !== p.owner &&
+            (!first || compareKey(coordinate(p), coordinate(first.balanced)) < 0)
+          )
+            first = { local: other, balanced: p };
+        };
+      return undefined;
+    },
+    result() {
+      return first;
+    },
+  };
+}
+
 export function compareBalance(raw: BalanceSource): BalanceComparison {
   const { source, automatic, plans } = balancePlans(raw);
+  const tracking = trackDivergence(source.source);
   const runs = plans.map((layout) => {
-    const state = ledger(source.source, layout);
+    const state = ledger(source.source, layout, tracking.observe(layout.column));
     return state.finish(simulateExpertPlan(source.source, layout.plan, state.hooks));
   });
-  return { source, automatic, runs };
+  return { source, automatic, runs, firstDifference: tracking.result() };
 }
 
 export async function compareBalanceAsync(
@@ -207,8 +273,9 @@ export async function compareBalanceAsync(
   if (cancelled()) return null;
   const { source, automatic, plans } = balancePlans(raw);
   const runs: BalanceRun[] = [];
+  const tracking = trackDivergence(source.source);
   for (const layout of plans) {
-    const state = ledger(source.source, layout);
+    const state = ledger(source.source, layout, tracking.observe(layout.column));
     const result = await simulateExpertPlanAsync(
       source.source,
       layout.plan,
@@ -218,7 +285,7 @@ export async function compareBalanceAsync(
     if (!result || cancelled()) return null;
     runs.push(state.finish(result));
   }
-  return { source, automatic, runs };
+  return { source, automatic, runs, firstDifference: tracking.result() };
 }
 
 export function observeBalance(
@@ -237,13 +304,7 @@ export function observeBalance(
     step,
     run.result.end,
   );
-  const assigned = source.settings.members.map(() => 0);
-  const decisions = obs.tickets.map((ticket) => {
-    const result = selection.describe(ticket, assigned);
-    assigned[ticket.owner]++;
-    return result;
-  });
-  return { ...obs, decisions };
+  return { ...obs, decisions: describeBalanceTickets(source, run.layout, obs.tickets) };
 }
 
 export function locateBalance(
@@ -266,6 +327,20 @@ export function locateBalance(
     layer,
     phase,
   );
+}
+
+export function describeBalanceTickets(
+  source: ExpertSource,
+  layout: BalancePlan,
+  tickets: readonly ExpertTicket[],
+): BalanceDecision[] {
+  const selection = chooser(source, layout);
+  const assigned = source.settings.members.map(() => 0);
+  return tickets.map((ticket) => {
+    const decision = selection.describe(ticket, assigned);
+    assigned[ticket.owner]++;
+    return decision;
+  });
 }
 
 export function validateBalanceTickets(
@@ -293,4 +368,35 @@ export function validateBalanceTickets(
     priorRow = row;
     priorChoice = ticket.choice;
   }
+}
+
+export function compareBalanceTiming(a: BalanceRun, b: BalanceRun) {
+  const complete = (run: BalanceRun) =>
+    run.result.end !== null &&
+    run.result.rows.length > 0 &&
+    run.result.rows.every((row) => row.status === "delivered");
+  const same =
+    JSON.stringify(
+      a.result.rows.filter((row) => row.status === "delivered").map((row) => row.id),
+    ) ===
+    JSON.stringify(b.result.rows.filter((row) => row.status === "delivered").map((row) => row.id));
+  const phases = ["idle", "common", "dispatch", "compute", "combine", "merge"] as const;
+  const comparable = complete(a) && complete(b) && same;
+  const deltas = Object.fromEntries(
+    phases.map((phase) => [phase, b.result.times[phase] - a.result.times[phase]]),
+  );
+  const elapsed =
+    a.result.end === null || b.result.end === null ? null : b.result.end - a.result.end;
+  if (elapsed !== null && Object.values(deltas).reduce((n, v) => n + v, 0) !== elapsed)
+    throw Error("Balance wall clock difference mismatch");
+  return {
+    from: a.column,
+    to: b.column,
+    comparable,
+    sameSuccessSet: same,
+    elapsed,
+    deltas,
+    bytes: b.result.sent - a.result.sent,
+    packets: b.result.messages - a.result.messages,
+  };
 }

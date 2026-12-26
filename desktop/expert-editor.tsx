@@ -785,7 +785,8 @@ function BudgetPreview({ value }: { value: ReturnType<typeof preview> }) {
   </details>;
 }
 
-export function ExpertEditor({ draft, onChange, onPending }: {
+export function ExpertEditor({ draft, onChange, onPending, balanceMode = false }: {
+  balanceMode?: boolean;
   draft: ExpertDraft;
   onChange: (draft: ExpertDraft) => void;
   onPending: (pending: boolean) => void;
@@ -1098,7 +1099,7 @@ export function ExpertEditor({ draft, onChange, onPending }: {
       <FaultSettings settings={settings} bound={check.bound} update={update} />
       {pendingFields.size > 0 ? <p role="status">请先完成当前字段编辑。</p> :
         check.error && <p role="status" className="expert-error" data-testid="expert-precheck-error">{check.error}</p>}
-      {pendingFields.size === 0 && <BudgetPreview value={check} />}
+      {!balanceMode && pendingFields.size === 0 && <BudgetPreview value={check} />}
       <dialog ref={dialog} className="expert-confirm" aria-labelledby={confirmId}
         onCancel={(event) => { event.preventDefault(); event.stopPropagation(); setConfirmation(undefined); }}
         onKeyDown={(event) => { if (event.key === "Escape") event.stopPropagation(); }}>

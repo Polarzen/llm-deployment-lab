@@ -169,12 +169,12 @@ export function previewExpertRecord(
 const landmarks = ["layer", "packet", "contention", "skew", "delivery", "fault"] as const;
 const phases = ["common", "dispatch", "compute", "combine", "merge"] as const;
 
-type CompactObservation = Omit<ExpertObservation, "previous" | "next" | "events"> & {
+export type CompactObservation = Omit<ExpertObservation, "previous" | "next" | "events"> & {
   committed: ExpertObservation["active"];
 };
 type Observations = Record<(typeof landmarks)[number] | "selected", CompactObservation | null>;
 
-function committedAt(rows: Iterable<ExpertRun["rows"][number]>, step: number) {
+export function committedAt(rows: Iterable<ExpertRun["rows"][number]>, step: number) {
   return [...rows].flatMap(({ id, outputs }) => {
     const position = outputs.indexOf(step);
     return position === -1 ? [] : [{ request: id, token: position + 1 }];
@@ -953,4 +953,30 @@ export async function verifyExpertRecordAsync(record: ExpertRecord, cancelled: (
     if (error instanceof DOMException && error.name === "AbortError") throw error;
     return unavailable(error);
   }
+}
+
+/** Validate an additional compact observation using the same bounded physical reader as v15. */
+export function readExpertPlanObservation(
+  raw: unknown,
+  source: ExpertSource,
+  plan: ExpertPlan,
+  metrics: CompactRun,
+  validateTickets?: (tickets: ExpertObservation["tickets"]) => void,
+): CompactObservation | null {
+  if (raw === null) return null;
+  if (metrics.end === null) throw Error("Blocked expert plan cannot have an observation");
+  const rows = readRows(metrics.rows, source, metrics.end);
+  const maxRounds = source.settings.requests.reduce(
+    (sum, request) => sum + request.outputTokens,
+    0,
+  );
+  return observationReader(
+    source,
+    plan,
+    physicalDirections(source),
+    rows,
+    metrics.end,
+    maxRounds,
+    validateTickets,
+  )(raw);
 }

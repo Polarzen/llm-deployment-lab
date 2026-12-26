@@ -21,7 +21,8 @@ const clusterProduction=process.argv.includes("--cluster")||process.argv.include
 const pipelineProduction=process.argv.includes("--pipeline")||process.argv.includes("--p32-manual-ime");
 const tensorProduction=process.argv.includes("--tensor")||process.argv.includes("--p33-manual-ime");
 const hybridProduction=process.argv.includes("--hybrid")||process.argv.includes("--p34-manual-ime");
-const expertProduction=process.argv.includes("--expert")||process.argv.includes("--p35-manual-ime");
+const balanceProduction=process.argv.includes("--balance")||process.argv.includes("--p36-manual-ime");
+const expertProduction=balanceProduction||process.argv.includes("--expert")||process.argv.includes("--p35-manual-ime");
 const sharding = expertProduction||hybridProduction||tensorProduction||pipelineProduction||clusterProduction||routingProduction||multiSweep||multiScheduling||process.argv.includes("--gpu-sharding");
 
 async function main() {
@@ -273,7 +274,7 @@ async function main() {
       if(p29Keyboard){await require("./p29-keyboard.cjs")({js,button,dialog,status,wait,shot,dir,out,pid,cdp,key});return;}
       if(expertProduction||hybridProduction||tensorProduction||pipelineProduction||routingProduction||clusterProduction){
         const restart=async()=>{const previous=pid;await cdp("Browser.close").catch(error=>{if(error.message!=="Production DevTools connection closed")throw error;});await wait(()=>{try{process.kill(previous,0);return false;}catch(error){if(error.code==="ESRCH")return true;throw error;}},"first production process exited");launch=launchDesktop();pid=undefined;await connect();assert.notEqual(previous,pid);};
-        await require(expertProduction?"./expert-production.cjs":hybridProduction?"./hybrid-production.cjs":tensorProduction?"./tensor-production.cjs":pipelineProduction?"./p32-production.cjs":clusterProduction?"./p31-production.cjs":"./p30-production.cjs")({js,button,dialog,status,wait,shot,dir,out,readNativeSave,restart,getPid:()=>pid,cdp,key});return;
+        await require(balanceProduction?"./balance-production.cjs":expertProduction?"./expert-production.cjs":hybridProduction?"./hybrid-production.cjs":tensorProduction?"./tensor-production.cjs":pipelineProduction?"./p32-production.cjs":clusterProduction?"./p31-production.cjs":"./p30-production.cjs")({js,button,dialog,status,wait,shot,dir,out,readNativeSave,restart,getPid:()=>pid,cdp,key});return;
       }
       if(multiSweep){
         const restart=async()=>{const previous=pid;await cdp("Browser.close").catch(error=>{if(error.message!=="Production DevTools connection closed")throw error;});await wait(()=>{try{process.kill(previous,0);return false;}catch(error){if(error.code==="ESRCH")return true;throw error;}},"first production process exited");launch=launchDesktop();pid=undefined;await connect();assert.notEqual(previous,pid);};

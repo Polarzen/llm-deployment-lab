@@ -91,7 +91,7 @@ function isExchange(phase: ExpertPhase): phase is ExpertMessage["phase"] {
 
 export type ExpertPlanHooks = {
   select: (ticket: Omit<ExpertTicket, "owner">, assigned: readonly number[]) => number;
-  assigned?: (ticket: ExpertTicket) => void;
+  assigned?: (ticket: ExpertTicket, step: number) => void;
   computed?: (ticket: ExpertTicket) => void;
   deliveredRound?: () => void;
 };
@@ -323,7 +323,7 @@ function* simulate(
         const ticket = { ...requestTicket, owner };
         assigned[owner]++;
         tickets.push(ticket);
-        hooks?.assigned?.(ticket);
+        hooks?.assigned?.(ticket, step);
         run.hits[expert]++;
         run.ranks[owner].choices++;
         run.choices++;

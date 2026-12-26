@@ -117,3 +117,7 @@ Phase 27 已合入（PR #32）。[有序虚拟 GPU 分片](MULTI_GPU_SHARDING.md
 主动保留专家配置或收录比较时，平铺新增 `preExpertSchemaVersion`（2–14）及 `expert={version:1,setups,records}`。A/B 各最多一份配置，全工程两条完整历史。恢复旧版本交既有读取器后，再验证专家结构、引用、范围和时钟。删除最后一项专家数据时按其余内容重新选版，文件上限仍为 UTF‑8 1 MiB 和 JSON 深度 20。
 
 重开后历史未复核。独立复算使用冻结输入并逐字段比较证据，预览后载入脚本则只替换请求、归属、模板、覆盖和离线脚本，保留当前设备与网络。批量 v5 和摘要 v3 依旧按旧内层资格判断。[专家并行架构](EXPERT_PARALLELISM.md)
+
+## Phase 36 · v16 负载均衡
+
+新增独立 `balance` 归档版本1，外层保存 `preBalanceSchemaVersion` 为2–15；最后新配置与历史删除后按其余数据降版。读取以严格 JSON 容量、深度、物理事实与候选前缀为门槛，打开即空闲未复核；独立复算不能使用保存胜者。旧 v1–v15 与报告格式不变。详见 [专家负载均衡](EXPERT_LOAD_BALANCING.md)。

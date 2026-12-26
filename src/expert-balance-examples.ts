@@ -25,6 +25,7 @@ export const balanceExamples = [
   "LB12",
   "LB12-fast",
   "LB12-grid",
+  "LB12-candidates",
   "LB09-table",
   "LB10-table",
 ] as const;
@@ -40,7 +41,7 @@ export function balanceExample(kind: BalanceExample) {
           ? "EP12"
           : kind === "LB12-fast"
             ? "EP12-fast"
-            : kind === "LB12-grid"
+            : kind === "LB12-grid" || kind === "LB12-candidates"
               ? "EP12-grid"
               : "EP03";
   const { nodes, source: ep } = expertExample(seed);
@@ -48,7 +49,12 @@ export function balanceExample(kind: BalanceExample) {
   const count = ep.model.definition.moe?.routedExperts;
   if (!count) throw Error("missing MoE");
   const group = settings.members.length;
-  settings.manual = expertOwners(kind === "LB12-grid" ? "round-robin" : "linear", count, group, []);
+  settings.manual = expertOwners(
+    kind === "LB12-grid" || kind === "LB12-candidates" ? "round-robin" : "linear",
+    count,
+    group,
+    [],
+  );
   const home = (rank: number) => ({
     node: settings.members[rank].node,
     gpu: settings.members[rank].gpu,
@@ -88,6 +94,12 @@ export function balanceExample(kind: BalanceExample) {
         link.enabled = false;
     }
   if (kind === "LB06") setBalanceAvailable(nodes, settings.members[1], 6_401_163_263);
+  if (kind === "LB12-candidates") {
+    settings.requests = settings.requests.slice(0, 1);
+    settings.requests[0].outputTokens = 1;
+    settings.requests[0].choices = [0, 1, 2, 3].map((expert) => ({ expert, weight: 2500 }));
+    settings.overrides = [];
+  }
   const source = captureExpert(nodes, settings);
   const input: BalanceSource = initialBalance(source);
   input.budget = 2;
@@ -127,6 +139,15 @@ export function balanceExample(kind: BalanceExample) {
     input.budget = 64;
     input.copies = Array.from({ length: 64 }, (_, expert) => ({ expert, rank: (expert + 1) % 8 }));
     input.heat = { ...input.heat, kind: "manual", counts: Array<number>(64).fill(1) };
+  }
+  if (kind === "LB12-candidates") {
+    input.budget = 7;
+    input.copies = Array.from({ length: 7 }, (_, i) => ({ expert: 0, rank: i + 1 }));
+    input.heat = {
+      ...input.heat,
+      kind: "manual",
+      counts: Array.from({ length: 64 }, (_, i) => (i === 0 ? 1 : 0)),
+    };
   }
   return { nodes, source: readBalanceSource(input) };
 }

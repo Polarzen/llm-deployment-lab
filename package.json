@@ -120,7 +120,13 @@
     "desktop:smoke:expert-production": "node desktop/expert-production.cjs",
     "desktop:smoke:expert-restart": "npm run desktop:smoke:expert-production",
     "desktop:smoke:expert-ime": "node desktop/expert-production.cjs --ime",
-    "desktop:smoke:expert-real-scale": "electron desktop/expert-smoke.cjs --real-scale"
+    "desktop:smoke:expert-real-scale": "electron desktop/expert-smoke.cjs --real-scale",
+    "example:phase36": "node examples/phase36.ts",
+    "desktop:smoke:balance": "electron desktop/balance-smoke.cjs --force-device-scale-factor=1",
+    "desktop:smoke:balance-real-scale": "electron desktop/balance-smoke.cjs --real-scale",
+    "desktop:smoke:balance-production": "node desktop/balance-production.cjs",
+    "desktop:smoke:balance-restart": "npm run desktop:smoke:balance-production",
+    "desktop:smoke:balance-ime": "node desktop/balance-production.cjs --ime"
   },
   "devDependencies": {
     "@biomejs/biome": "2.3.11",
