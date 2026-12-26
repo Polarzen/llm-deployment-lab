@@ -2,7 +2,11 @@
 
 [回课程首页](README.md)
 
-## 对应版本和边界
+## 当前版本和边界
+
+2026-12-26 更新：课程当前程序基线为 [main 26f4ad0](https://github.com/Polarzen/llm-deployment-lab/commit/26f4ad05433348d12670ab1fc86a833ae912a186)，包含 Phase 33–35。00–24 保留历史合成算例；25–28 为本次新增课程。下方 2026-12-24 内容保留为旧版核对记录。最新工程格式见[附录](appendix-file-versions.md)。
+
+## 2026-12-24 对应版本和边界
 
 2026-12-24（北京时间）核对的基线为 [3ace565b99ba6ba1455d5319ab718287fce64220](https://github.com/Polarzen/llm-deployment-lab/commit/3ace565b99ba6ba1455d5319ab718287fce64220)，即 Phase 32 已合入的 main（PR #37；合入前为候选分支 `codex/phase-32-pipeline-parallelism` @ 8b47716）。Windows 桌面入口为 `npm.cmd run desktop`；纸笔路径不要求操作系统或软件。
 
@@ -30,7 +34,11 @@
 |19–20|[PHASE_30_EXPERIMENTS](../docs/PHASE_30_EXPERIMENTS.md)、[INSTANCE_ROUTING](../docs/architecture/INSTANCE_ROUTING.md)|按 R01–R10 的合成算例核对：三策略分流、共享池只扣一次、第一次中断可重排或重发一次；routing v1、最多 4 条记录、v10 的 priorSchemaVersion 规则按文档和源码核对。未新做实窗|
 |21–22|[PHASE_31_EXPERIMENTS](../docs/PHASE_31_EXPERIMENTS.md)、[CLUSTER_SCHEDULING](../docs/architecture/CLUSTER_SCHEDULING.md)|按 C01–C10 的合成算例核对：T = L + ceil(4×Token / b)、四列策略、v11 配置与历史。**口径说明：**C04 的原 GOAL 手算回传为 [6,8)，架构说明单列更正为 C 实际回传 [7,9)、在 9 交付、返回等待 1 步；所有者已同意按该口径验收，原 GOAL 保留、差异单列。本课按架构说明。未新做实窗|
 |23|[PHASE_32_EXPERIMENTS](../docs/PHASE_32_EXPERIMENTS.md)、[PIPELINE_PARALLELISM](../docs/architecture/PIPELINE_PARALLELISM.md)|Phase 32 已合并为 main 3ace565（合入前候选 8b47716，文件树一致）；PP01–PP10 为任务书独立预期，全是合成逻辑步，不是现实性能；v12 字段与限制按源码核对。未新做实窗|
-|24|综合以上|纸笔或合成算例：基础部分用第 03–05、09–11 章，进阶部分用第 16–22 章；不新增实测数据|
+|24|综合以上|纸笔或合成算例：基础部分用第03–05、09–11章，进阶用第16–22章；不新增实测数据|
+|25|[Phase 33手册](../docs/PHASE_33_EXPERIMENTS.md)、[TP架构](../docs/architecture/TENSOR_PARALLELISM.md)|TP01/02/03/05/06/08/09：640/640、逐卡1B、v13；合成规则|
+|26|[Phase 34手册](../docs/PHASE_34_EXPERIMENTS.md)、[混合架构](../docs/architecture/HYBRID_PARALLELISM.md)|HP02/03/05/06/09/10/11：652、1304/972、22步方向忙时、v14；含PR #42修复|
+|27|[Phase 35手册](../docs/PHASE_35_EXPERIMENTS.md)、[EP架构](../docs/architecture/EXPERT_PARALLELISM.md)|EP01–12：权重与逐卡阈值、1536/896、逐包384步、v15；含PR #43修复|
+|28|以上三章及各自工程参考样本|公平比较、控制变量、反证和新旧记录；不新增硬件性能证据|
 
 ## 旧版证据仍在但已归档
 
@@ -40,11 +48,11 @@
 
 本课保留的 `assets/phase25-workbench.png`、`assets/phase25-context-failure.png` 仍按原图用于第 02、04 章，并明确标为 Phase 25 实窗；它们只说明当时的界面和读数，不能证明 Phase 26–32 的桌面行为。其余 SVG 是示意图。
 
-## 基线测试（本次编写时实际运行）
+## 2026-12-24 基线测试（当时实际运行）
 
 2026-12-24，Node v24.16.0。合入前在 main 工作区（`c54fe0b`）运行 `node --test "tests/*.test.ts"` → 396 tests / 396 pass，在候选 worktree（`8b47716`）运行 → 417 tests / 417 pass；Phase 32 合入后（main `3ace565`）重新运行同一命令 → **417 tests / 417 pass**。这是单元／领域测试，不等于完整桌面人工验收；本版没有运行新的 Windows 实窗，也没有引用新的 CI 结果。
 
-## P0 复核表
+## 2026-12-24 P0 复核表
 
 |检查|当前证据|判定|
 |---|---|---|
@@ -65,3 +73,11 @@
 - 25 章、25 份分章答案与独立答案索引均存在；相对链接及列出的 npm 脚本核对无缺项。
 - Node v24.16.0 重跑完整领域测试，退出码 0；Phase 26–32 七组示例依次运行均成功，对照第 15–23 章的代表结果（包括 C04 返回等待、PP01–PP10/MAX）。
 - 仅修改 Markdown，未修改应用或模拟源码。没有新增实窗、新手试读或真实性能证据。
+
+## 2026-12-26 更新验证（Phase 33–35）
+
+- 程序基线 26f4ad0；Node v24.16.0、npm 11.13.0。实际执行 npm run check，类型检查、Biome及545/545单元/领域测试通过；实际执行 example:phase33、example:phase34、example:phase35 均退出0。这是作者复核合成实验，不是新增Windows人工试读或真实硬件测试。
+- 源码及参考工程链接：[TP09](../examples/phase33-reference/TP09.llmlab)、[HP11](../examples/phase34-reference/HP11.llmlab)、[EP11](../examples/phase35-reference/EP11.llmlab)；验收报告 [33](../docs/PHASE_33_TEST_REPORT.md)、[34](../docs/PHASE_34_TEST_REPORT.md)、[35](../docs/PHASE_35_TEST_REPORT.md)。
+- Phase 35 主线 [CI 51921353556](https://github.com/Polarzen/llm-deployment-lab/actions/runs/51921353556) 三项已终态成功，两个 Windows 工件对应 26f4ad0。人工 125%/微软拼音是已有 [Phase35 证据](../docs/evidence/phase35/p35-real-scale.json) 与 [IME证据](../docs/evidence/phase35/p35-ime-41072.json)，原受测 SHA 724ee7e；新教材未声称重新进行人工验收。
+- 本次增加三章与一章综合练习、四份分章答案、三张 SVG 示意图。保留旧章节历史口径；没有新增应用中的教师/学生管理、评分、真实推理或宿主执行功能。教学时长为设计值，没有新手试读数据。
+- 本次交叉核对：29章与29份分章答案全部入索引，476处本地相对链接均存在，列出的有效脚本名与 package.json 一致，三张 SVG 均通过 XML 解析。11+44+45=100组生成工程已通过；另从仓库已有的37份参考工程读取并独立复算40条冻结记录，一致；对 TP03/TP05/TP08、HP02/HP03/HP04、EP03/04/06/09/12 的13组代表数值断言通过（含故障边界）。不将这些自动检查表述为新的实窗或真实硬件性能。
