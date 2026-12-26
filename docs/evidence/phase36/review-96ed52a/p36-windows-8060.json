@@ -1,0 +1,169 @@
+{
+  "sha": "96ed52a124537f5c169c1d5a1c000e2626721f12",
+  "mode": "unattended",
+  "pid": 8060,
+  "platform": "win32",
+  "os": "10.0.26300",
+  "electron": "45.7.0",
+  "windows": [
+    {
+      "targetDip": [
+        1380,
+        900
+      ],
+      "actualDip": [
+        1380,
+        900
+      ],
+      "pixels": {
+        "x": 626,
+        "y": 350,
+        "width": 1380,
+        "height": 900
+      },
+      "displayScale": 1,
+      "pageZoom": 1,
+      "dpr": 1,
+      "rootOverflow": false,
+      "forced": true
+    },
+    {
+      "targetDip": [
+        1040,
+        760
+      ],
+      "actualDip": [
+        1040,
+        760
+      ],
+      "pixels": {
+        "x": 626,
+        "y": 350,
+        "width": 1040,
+        "height": 760
+      },
+      "displayScale": 1,
+      "pageZoom": 1,
+      "dpr": 1,
+      "rootOverflow": false,
+      "forced": true
+    },
+    {
+      "targetDip": [
+        1040,
+        760
+      ],
+      "actualDip": [
+        1040,
+        760
+      ],
+      "pixels": {
+        "x": 626,
+        "y": 350,
+        "width": 1040,
+        "height": 760
+      },
+      "displayScale": 1,
+      "pageZoom": 1.25,
+      "dpr": 1.25,
+      "rootOverflow": false,
+      "forced": true
+    },
+    {
+      "targetDip": [
+        960,
+        680
+      ],
+      "actualDip": [
+        960,
+        680
+      ],
+      "pixels": {
+        "x": 626,
+        "y": 350,
+        "width": 960,
+        "height": 680
+      },
+      "displayScale": 1,
+      "pageZoom": 1,
+      "dpr": 1,
+      "rootOverflow": false,
+      "forced": true
+    }
+  ],
+  "cases": {
+    "LB02one": [
+      "1,536",
+      "1,088",
+      "992",
+      "992"
+    ],
+    "LB02": [
+      "1,536",
+      "576",
+      "896",
+      "896"
+    ],
+    "LB04": [
+      "1,536",
+      "704",
+      "672",
+      "672"
+    ],
+    "LB05old": [
+      "1,536",
+      "1,536",
+      "1,536",
+      "1,536"
+    ],
+    "LB05new": [
+      "1,536",
+      "1,536",
+      "1,536",
+      "896"
+    ],
+    "LB06before": [
+      "1,536",
+      "864",
+      "1,184",
+      "1,184"
+    ],
+    "LB06after": [
+      "1,536",
+      "576",
+      "896",
+      "896"
+    ],
+    "LB07": [
+      "受阻",
+      "288",
+      "288",
+      "288"
+    ],
+    "LB09": [
+      "1,056",
+      "1,152",
+      "1,152",
+      "1,152"
+    ],
+    "LB12": [
+      "17,180,381,184",
+      "12,885,364,736",
+      "12,885,364,736",
+      "12,885,364,736"
+    ],
+    "LB12candidates": [
+      "4,608",
+      "4,608",
+      "4,608",
+      "4,608"
+    ],
+    "LB12grid": [
+      79872,
+      79872,
+      86016,
+      79872
+    ]
+  },
+  "pass": true
+}
