@@ -34,8 +34,15 @@
 |多实例路由|把 1–32 条合成请求按策略分给同主机 1–4 个实例；每次先逐卡试放，整组通过才提交。是只读模拟，不改正式部署，也不是真实负载均衡|[19](chapters/19-instances.md)、[20](chapters/20-routing.md)|
 |轮询、最少活跃、资源感知|三种单机路由策略：轮询按模型游标循环；最少活跃选运行中尝试最少的实例；资源感知选试放后「占用 ÷ 有效预算」最大值最小的实例。并列取原序，三策略必须同源比较|[20](chapters/20-routing.md)|
 |离线、重派|实例（或集群节点/实例）在指定逻辑步离线后，其活动尝试释放。第一次中断的请求可重新排队或从原入口整请求重发一次（重新预留完整请求），第二次中断终止；离线本身不立即释放实例权重|[20](chapters/20-routing.md)、[22](chapters/22-cluster-policies.md)|
-|节点、集群|节点是一台独立的虚拟主机，有自己的 Workspace、设备、模型副本和本地资源；集群由 1–4 个节点与它们之间按方向配置的直连链路组成。卡、RAM、文件按节点计，不能跨主机分片或借用|[21](chapters/21-cluster.md)|
+|节点、集群|节点是一台独立的虚拟主机，有自己的 Workspace、设备、模型副本和本地资源；集群由 1–4 个节点与它们之间按方向配置的直连链路组成。卡、RAM、文件按节点计，在本章完整副本集群规则中不能跨主机分片或借用（另见第23章）|[21](chapters/21-cluster.md)|
 |直连链路、带宽 B/步、延迟、返回等待|节点间每个方向单独启用、单独计费：带宽 b 以 B/逻辑步计（1–1,048,576），固定延迟 L 为 0–64 步，传输 T = L + ceil(4×Token / b)；每方向同一时刻只传一份，先排返回再排新输入。返回等待是结果算出后在返回方向排队等到的逻辑步数|[21](chapters/21-cluster.md)|
 |网络开销优先|集群的第四种策略（只用于集群）：只比较当前可立即提交的候选，先取无竞争时 T_in + T_out 最小者，同值比活跃尝试数，再取原序；本地免传算 0。不是实测网络或吞吐|[21](chapters/21-cluster.md)、[22](chapters/22-cluster-policies.md)|
-|流水线阶段、气泡|阶段把同一模型按全局层范围顺序放到多台主机，每段首卡还要放请求缓冲；权重和 KV 按层段函数计，任一段不满足驻留即整组阻断。气泡 = (nE − ΣBᵢ) / (nE)：n 为请求数，E 为每个请求从准入到末次计算完成/中断区间的并集长度，Bᵢ 是阶段 i 的实际忙步；E = 0 不适用。第 23 章整套规则自 Phase 32（main 3ace565）起可用，是合成模型，不是性能保证|[23](chapters/23-pipeline.md)|
-|工程版本 v7–v12|外层版本按新数据选：v7 调度实验记录、v8 显式分片/多 GPU/轨迹 v6、v9 多卡调度记录、v10 路由记录、v11 集群配置与历史、v12 流水线（Phase 32）。没有新数据就按旧规则写出；删除最后一条相应数据后降回旧版本，已另存的原件不改写。旧客户端打不开新版本|[15](chapters/15-save-experiment.md)、[16](chapters/16-gpu-sharding.md)、[17](chapters/17-multi-gpu-queue.md)、[19](chapters/19-instances.md)、[21](chapters/21-cluster.md)、[23](chapters/23-pipeline.md)|
+|流水线阶段、气泡|阶段把同一模型按全局层范围顺序放到多台主机，每段首卡还要放请求缓冲；权重和 KV 按层段函数计，任一段不满足驻留即整组阻断。气泡 = (nE − ΣBᵢ) / (nE)：n 为流水线阶段数，E 为每个请求从准入到末次计算完成/中断区间的并集长度，Bᵢ 是阶段 i 的实际忙步；E = 0 不适用。第 23 章整套规则自 Phase 32（main 3ace565）起可用，是合成模型，不是性能保证|[23](chapters/23-pipeline.md)|
+|工程版本 v7–v15|外层版本按新数据选：v7 调度实验记录、v8 显式分片/多 GPU/轨迹 v6、v9 多卡调度记录、v10 路由记录、v11 集群配置与历史、v12 流水线（Phase 32）、v13 张量并行、v14 混合并行、v15 专家并行。没有新数据就按旧规则写出；删除最后一条相应数据后降回旧版本，已另存的原件不改写。旧客户端打不开新版本|[15](chapters/15-save-experiment.md)、[16](chapters/16-gpu-sharding.md)、[17](chapters/17-multi-gpu-queue.md)、[19](chapters/19-instances.md)、[21](chapters/21-cluster.md)、[23](chapters/23-pipeline.md)|
+|Rank、TP（张量并行）|Rank 是实验组中从0开始的逻辑编号，物理卡由节点与设备ID唯一识别；TP每卡覆盖所有层，切完整头和通道，局部 H 向量须求和|[25](chapters/25-tensor-parallelism.md)|
+|Reduce-Scatter / All-Gather / All-Reduce|分别为按块求和分散、按块序收集、两者组合使每卡得到完整归约结果；轮末同步提交|[25](chapters/25-tensor-parallelism.md)|
+|TP + PP（混合并行）|先分连续层段，再对各段内矩阵做TP；段内环与段间交接可共享物理方向，下一段须全部激活到齐|[26](chapters/26-hybrid-parallelism.md)|
+|EP、归属卡与执行卡|专家并行按专家放置选择执行卡，请求归属卡负责KV、共享部分与归位合并；专家权重无论被选中与否均常驻|[27](chapters/27-expert-parallelism.md)|
+|Top-K、All-to-All|本规则用固定有序专家选择及合计10000的整数权重；矩阵按归属→执行聚包，回送转置，合并还原原选择顺序（不是All-Reduce）|[27](chapters/27-expert-parallelism.md)|
+|物理方向、聚合包、屏障|同主机卡对与跨主机主机对分别映射，有序物理方向每次独占一包，反向独立；服务为延迟+逐包向上取整。屏障等全部必要成员/包完成|[25](chapters/25-tensor-parallelism.md)、[26](chapters/26-hybrid-parallelism.md)、[27](chapters/27-expert-parallelism.md)|
+|倾斜比 / 局部性|专家执行卡最大负载除以所有卡平均负载（含空闲卡）；本地选择比例衡量局部性，二者及方向拥塞共同影响时间|[27](chapters/27-expert-parallelism.md)|

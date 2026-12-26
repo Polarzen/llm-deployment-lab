@@ -2,7 +2,7 @@
 
 [回课程首页](README.md) · [命令与样例索引](appendix-cli.md) · [来源与验收](sources.md)
 
-核对基线：main `3ace565`（Phase 32 已合入，2026-12-24；合入前候选分支 `codex/phase-32-pipeline-parallelism` 顶端 `8b47716`）。本页只汇总读文件、排错和交接时会用到的版本、字段和限制；字段与限额以 `docs/architecture` 与源码为准，不代替正式 schema。
+核对基线：main `26f4ad0`（Phase 35 已合入，2026-12-26）。本页只汇总读文件、排错和交接时会用到的版本、字段和限制；字段与限额以 `docs/architecture` 与源码为准，不代替正式 schema。
 
 ## 工程外层版本（.llmlab）
 
@@ -20,6 +20,9 @@
 |v10|Phase 30|有至少一条路由记录|先按旧规则得到完整 v2–v9 外层，记为 `priorSchemaVersion`，再加 `routing.version = 1`；`baseSchemaVersion` 原样保留|
 |v11|Phase 31|显式保存集群配置或完整集群历史|`preClusterSchemaVersion` 为旧外层 2–10；配置 A/B 各一份，历史最多 2 条；旧 `priorSchemaVersion`/`baseSchemaVersion` 不变|
 |v12|Phase 32|有流水线（PP）配置或历史|`prePipelineSchemaVersion` 为旧外层 2–11；`pipeline.version = 1`，`setups` 每场景 1 份、`records` 全工程 2 份|
+|v13|Phase 33|有 TP 配置或历史|`preTensorSchemaVersion` 为旧外层 2–12；`tensor.version=1`，每场景一份配置、全工程两条历史|
+|v14|Phase 34|有 TP+PP 混合配置或历史|`preHybridSchemaVersion` 为旧外层 2–13；`hybrid.version=1`，每场景一份配置、全工程两条历史|
+|v15|Phase 35|有 EP 配置或历史|`preExpertSchemaVersion` 为旧外层 2–14；`expert.version=1`，每场景一份配置、全工程两条历史|
 
 ## 版本字段与回退规则
 
@@ -27,6 +30,7 @@
 - `priorSchemaVersion`（v10）：v10 之前按旧规则写出的完整外层版本（2–9）。读取时先按它还原并验证旧结构，再验证 `routing.version = 1` 的路由记录。
 - `preClusterSchemaVersion`（v11）：去掉集群配置／历史后，原来的外层版本（2–10）。旧 `priorSchemaVersion`、`baseSchemaVersion` 保持不变。
 - `prePipelineSchemaVersion`（v12）：去掉 PP 数据后，原来的外层版本（2–11）。
+- `preTensorSchemaVersion` / `preHybridSchemaVersion` / `preExpertSchemaVersion`（v13–v15）：分别声明去除 TP / 混合 / EP 数据后需要还原校验的旧完整外层（2–12、2–13、2–14），保留更内层的版本链。
 - **选版规则：有新数据才升版本。** 没有相应数据时按旧规则写出，不写空的升级字段；删除最后一条相应数据后再另存，会按剩下的旧数据重新选版本（例如删光调度记录回到基础 v2–v6，删光集群数据回到 v10）。已经另存的原件不会被改写。
 - 打开只做结构、版本、范围与引用校验；**主动「按原条件复算」**才比较设备、字段和整数。复核状态不写进文件，重开回到「未复核」。
 
@@ -48,6 +52,9 @@
 |路由记录|v1 = Phase 30（外层 v10）|来源事实、请求、离线脚本，三策略的终态、尝试、等待区间、决策、逐卡首峰和守恒量|1–4 条，与调度记录限额分别计算；三策略互相隔离，读档不自动复算|
 |集群配置与历史|v11（Phase 31）|A/B 各一份配置；最多 2 条完整比较历史：规范化源事实、请求／尝试／等待／决策、逐节点与卡账单、方向流量、中断与守恒|打开只校验结构；主动独立计算并逐字段比对；载入只替换请求与离线，保留当前拓扑、资源和方向|
 |流水线配置与历史|v12（Phase 32），`pipeline.version = 1`|每场景 1 份 setup；全工程最多 2 条 history：原始模型与资源事实、两列紧凑统计、关键观察点|打开未复核；E = 0 时不适用气泡；两列全部成功且输出一致才展示加速比|
+|TP 配置与历史|v13（Phase 33），`tensor.version=1`|逐卡、逐层矩阵片、环轮次及观察点、冻结输入|各场景一份配置、全工程2记录；物理边界非法在打开时拒绝|
+|混合配置与历史|v14（Phase 34），`hybrid.version=1`|阶段/Rank、逐卡预算、段内环与前向反馈、方向汇总及观察点|各场景一份配置、全工程2记录；历史冻结，主动独立复算|
+|EP 配置与历史|v15（Phase 35），`expert.version=1`|放置与选择、归属卡、四列冻结证据、分发回送方向和观察点|各场景一份配置、全工程2记录；载入只替换脚本，不把历史硬件带到当前|
 |批量计划（.llmplan）|v1 Phase 4；v2 Phase 16；v3 Phase 17；v4 Phase 18；v5 Phase 29|独立 UTF-8 JSON：来源、外层/基础版本、规则、固定输入、轴或候选集合、预算|v1–v4 为单轴（context、parallel、gpuLayers）；v5 为 C、P、有序层向量三组显式集合，最多 64 个组合。v1 限制 16 KiB、深度 8；导入不自动运行|
 |批量报告（kind=llmlab-sweep-report）|v1–v4 为单轴报告；v5 Phase 29 为多卡报告|只读 JSON（可同时导出 Markdown）：逐点终态、分项账单、逐卡预算与余量、规范坐标、排名、上下文边界等|报告版本与计划版本同代（v5 计划对应 v5 报告）；单份 ≤ 1 MiB UTF-8；未知不补 0；报告不能导回计划或工程|
 |报告比较摘要（kind=llmlab-report-comparison）|v1 旧单轴；v2 Phase 17 扩展；v3 Phase 29|两份完整报告的只读对照；v3 按 (C, P, 有序层向量) 并集对齐，差值一律右减左|缺项、未运行、未知和零各自保留；不能覆盖输入报告，也不能恢复私有工程|
@@ -61,6 +68,7 @@
 |路由记录|最多 4 条|
 |集群配置与历史|配置 A/B 各 1 份（共 0–2 份），历史最多 2 条|
 |流水线配置与历史|setup 每场景 1 份，records 全工程最多 2 条|
+|TP、混合、EP 配置与历史|三种归档各自计限额：每场景1份（A/B合计最多2），全工程各最多2条历史；整个工程仍1MiB|
 |调度实验记录的名称（v1/v2）|去首尾空白后 1–64 个 Unicode 码点；拒绝空名、控制字符和同工程重名|
 |调度实验记录中的请求（v1/v2）|每条 1–32 行；请求 ID 符合 `^[A-Z][A-Z0-9]{0,7}$`；到达步 0–4096；计划输出 1–512；T 为 1–32768（仅预填充／复用视角）|
 |链路|带宽 b 为 1–1,048,576 B/逻辑步；固定延迟 0–64 步；每个有序对最多一条，禁止自环和重复方向|
@@ -74,9 +82,9 @@
 |---|---|
 |字段是 `null`、0，或没运行|`null` 表示未知／不可用／未运行／未到达；`0` 表示已知为零（包括实际未分配）。未知不补 0，未检查的池不伪造预算、需求或空闲值|
 |文件里存了预期值|只是文件写的预期；「未复核」是打开后的正常初始状态。主动复算发现不一致时保留原件，按稳定字段路径报告首个差异|
-|复算与「载入到当前场景」|「按原条件复算」用记录自己的 `source` 在隔离环境重算，不改当前部署；「载入到当前场景」确认后只替换输入，不复制设备、故障、压力或缓存，还要手动比较|
+|复算与「载入到当前场景」|「按原条件复算」用记录自己的 `source` 在隔离环境重算，不改当前部署；「载入到当前场景」确认后按该工具只替换其允许的输入：TP/混合可载入请求和离线脚本，EP还包括归属与专家模板/覆盖；当前设备、压力和方向不被历史替换，还要手动比较|
 |删掉最后一条数据再另存|按当时剩下的旧数据重新选版本；之前已另存的文件不变|
 |旧客户端打不开|v7 起旧客户端无法读取；换用支持该版本的客户端打开或升级。要留给旧客户端，升级前先另存旧版文件；不要用新版文件覆盖原件|
 |重开后想接着运行|打开只恢复停止态输入与可选证据，不恢复运行中的部署、活动分配、已发布缓存或窗口状态；需要手动 Run|
 
-来源：[PROJECT_MIGRATION_AND_REPLAY](../docs/architecture/PROJECT_MIGRATION_AND_REPLAY.md) · [MULTI_GPU_SHARDING](../docs/architecture/MULTI_GPU_SHARDING.md) · [INSTANCE_ROUTING](../docs/architecture/INSTANCE_ROUTING.md) · [CLUSTER_SCHEDULING](../docs/architecture/CLUSTER_SCHEDULING.md) · [PIPELINE_PARALLELISM](../docs/architecture/PIPELINE_PARALLELISM.md) · [OFFLINE_EXPERIMENT_PLANS](../docs/architecture/OFFLINE_EXPERIMENT_PLANS.md) · [EXPERIMENT_REPORTS](../docs/architecture/EXPERIMENT_REPORTS.md) · [REPORT_COMPARISON](../docs/architecture/REPORT_COMPARISON.md)；各 `PHASE_*` 手册见[来源与验收](sources.md)。
+来源：[PROJECT_MIGRATION_AND_REPLAY](../docs/architecture/PROJECT_MIGRATION_AND_REPLAY.md) · [MULTI_GPU_SHARDING](../docs/architecture/MULTI_GPU_SHARDING.md) · [INSTANCE_ROUTING](../docs/architecture/INSTANCE_ROUTING.md) · [CLUSTER_SCHEDULING](../docs/architecture/CLUSTER_SCHEDULING.md) · [PIPELINE_PARALLELISM](../docs/architecture/PIPELINE_PARALLELISM.md) · [TENSOR_PARALLELISM](../docs/architecture/TENSOR_PARALLELISM.md) · [HYBRID_PARALLELISM](../docs/architecture/HYBRID_PARALLELISM.md) · [EXPERT_PARALLELISM](../docs/architecture/EXPERT_PARALLELISM.md) · [OFFLINE_EXPERIMENT_PLANS](../docs/architecture/OFFLINE_EXPERIMENT_PLANS.md) · [EXPERIMENT_REPORTS](../docs/architecture/EXPERIMENT_REPORTS.md) · [REPORT_COMPARISON](../docs/architecture/REPORT_COMPARISON.md)；各 `PHASE_*` 手册见[来源与验收](sources.md)。
