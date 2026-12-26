@@ -1,0 +1,355 @@
+{
+  "base": "ce3b39bdc8b0b17f408e47a2b9185c9fece42f46",
+  "verifiedTree": "26b97f6f4f6fdf27d4b0618e828301f724fa0062",
+  "os": "Windows-11-10.0.26300-SP0",
+  "node": "v24.16.0",
+  "npm": "11.13.0",
+  "lock": {
+    "bytes": 36726,
+    "sha256": "f85571f298770e6af6e593983c047272cafe43bdb04cdfbb2e4a56ee9a173b18"
+  },
+  "tests": 503,
+  "examples": {
+    "example:phase28": {
+      "bytes": 187,
+      "sha256": "891dc9b469ce7557bc9b265c836feaa4629db3ef2af0e73ad509a48705c86312",
+      "result": "[{\"layers\":[32],\"boundaries\":66,\"jumps\":[8703,8703,0,8703]},{\"layers\":[16,16],\"boundaries\":66,\"jumps\":[8703,8703,0,8703]},{\"layers\":[8,8,8,8],\"boundaries\":66,\"jumps\":[8703,8703,0,8703]}]"
+    },
+    "example:phase29": {
+      "bytes": 321,
+      "sha256": "a7d13c3a654e228adefc9c4f81c7ed08da1db20ca2f2da6aa078b5495aa6fb54",
+      "result": "{\"mode\":\"Simulation\",\"case\":\"Phase 29\",\"b01\":{\"total\":12,\"completed\":12,\"ready\":8,\"failed\":4,\"rejected\":0,\"notRun\":0},\"b03\":[{\"parallel\":1,\"layers\":[16,16],\"sampled\":4500,\"verified\":4500}],\"b09\":{\"common\":2,\"total\":4},\"large\":{\"total\":64,\"completed\":64,\"ready\":64,\"failed\":0,\"rejected\":0,\"notRun\":0},\"largeBytes\":368819}"
+    },
+    "example:phase30": {
+      "bytes": 2839,
+      "sha256": "fd9bc4cd0e75e1130b3523ed5ac3d5a133c443d19d45c5216f569a2ab63d9bcb",
+      "result": "{\"kind\":\"dual\",\"totals\":[{\"complete\":5,\"rejected\":0,\"failed\":0,\"attempts\":5,\"retried\":0,\"retryCompleted\":0,\"interrupted\":0,\"delivered\":10,\"discarded\":0,\"wait\":0,\"maxWait\":0},{\"complete\":5,\"rejected\":0,\"failed\":0,\"attempts\":5,\"retried\":0,\"retryCompleted\":0,\"interrupted\":0,\"delivered\":10,\"discarded\":0,\"wait\":0,\"maxWait\":0},{\"complete\":5,\"rejected\":0,\"failed\":0,\"attempts\":5,\"retried\":0,\"retryCompleted\":0,\"interrupted\":0,\"delivered\":10,\"discarded\":0,\"wait\":0,\"maxWait\":0}]}\n{\"kind\":\"mixed\",\"totals\":[{\"complete\":4,\"rejected\":0,\"failed\":0,\"attempts\":4,\"retried\":0,\"retryCompleted\":0,\"interrupted\":0,\"delivered\":8,\"discarded\":0,\"wait\":2,\"maxWait\":2},{\"complete\":4,\"rejected\":0,\"failed\":0,\"attempts\":4,\"retried\":0,\"retryCompleted\":0,\"interrupted\":0,\"delivered\":8,\"discarded\":0,\"wait\":2,\"maxWait\":2},{\"complete\":4,\"rejected\":0,\"failed\":0,\"attempts\":4,\"retried\":0,\"retryCompleted\":0,\"interrupted\":0,\"delivered\":8,\"discarded\":0,\"wait\":2,\"maxWait\":2}]}\n{\"kind\":\"shared\",\"totals\":[{\"complete\":2,\"rejected\":0,\"failed\":0,\"attempts\":2,\"retried\":0,\"retryCompleted\":0,\"interrupted\":0,\"delivered\":4,\"discarded\":0,\"wait\":0,\"maxWait\":0},{\"complete\":2,\"rejected\":0,\"failed\":0,\"attempts\":2,\"retried\":0,\"retryCompleted\":0,\"interrupted\":0,\"delivered\":4,\"discarded\":0,\"wait\":0,\"maxWait\":0},{\"complete\":2,\"rejected\":0,\"failed\":0,\"attempts\":2,\"retried\":0,\"retryCompleted\":0,\"interrupted\":0,\"delivered\":4,\"discarded\":0,\"wait\":0,\"maxWait\":0}]}\n{\"kind\":\"overlap\",\"totals\":[{\"complete\":2,\"rejected\":0,\"failed\":0,\"attempts\":2,\"retried\":0,\"retryCompleted\":0,\"interrupted\":0,\"delivered\":4,\"discarded\":0,\"wait\":2,\"maxWait\":2},{\"complete\":2,\"rejected\":0,\"failed\":0,\"attempts\":2,\"retried\":0,\"retryCompleted\":0,\"interrupted\":0,\"delivered\":4,\"discarded\":0,\"wait\":2,\"maxWait\":2},{\"complete\":2,\"rejected\":0,\"failed\":0,\"attempts\":2,\"retried\":0,\"retryCompleted\":0,\"interrupted\":0,\"delivered\":4,\"discarded\":0,\"wait\":2,\"maxWait\":2}]}\n{\"kind\":\"fault\",\"totals\":[{\"complete\":3,\"rejected\":0,\"failed\":0,\"attempts\":4,\"retried\":1,\"retryCompleted\":1,\"interrupted\":1,\"delivered\":7,\"discarded\":2,\"wait\":5,\"maxWait\":5},{\"complete\":3,\"rejected\":0,\"failed\":0,\"attempts\":4,\"retried\":1,\"retryCompleted\":1,\"interrupted\":1,\"delivered\":7,\"discarded\":2,\"wait\":5,\"maxWait\":5},{\"complete\":3,\"rejected\":0,\"failed\":0,\"attempts\":4,\"retried\":1,\"retryCompleted\":1,\"interrupted\":1,\"delivered\":7,\"discarded\":2,\"wait\":5,\"maxWait\":5}]}\n{\"kind\":\"four\",\"totals\":[{\"complete\":5,\"rejected\":0,\"failed\":0,\"attempts\":5,\"retried\":0,\"retryCompleted\":0,\"interrupted\":0,\"delivered\":10,\"discarded\":0,\"wait\":0,\"maxWait\":0},{\"complete\":5,\"rejected\":0,\"failed\":0,\"attempts\":5,\"retried\":0,\"retryCompleted\":0,\"interrupted\":0,\"delivered\":10,\"discarded\":0,\"wait\":0,\"maxWait\":0},{\"complete\":5,\"rejected\":0,\"failed\":0,\"attempts\":5,\"retried\":0,\"retryCompleted\":0,\"interrupted\":0,\"delivered\":10,\"discarded\":0,\"wait\":0,\"maxWait\":0}]}"
+    },
+    "example:phase31": {
+      "bytes": 9629,
+      "sha256": "a0f60c1c7c16ecfc4b21a01ca2210b5b63d7f07fe82ccccafaf9fe934db838e1",
+      "result": "{\"kind\":\"C01\",\"status\":\"complete\",\"bytes\":26094,\"results\":[{\"strategy\":\"round-robin\",\"end\":10,\"events\":14,\"totals\":{\"delivered\":2,\"rejected\":0,\"failed\":0,\"attempts\":2,\"remote\":1,\"retried\":0,\"retryDelivered\":0,\"output\":5,\"discarded\":0,\"work\":5,\"wait\":0,\"returnWait\":0,\"sent\":32}},{\"strategy\":\"least-requests\",\"end\":10,\"events\":14,\"totals\":{\"delivered\":2,\"rejected\":0,\"failed\":0,\"attempts\":2,\"remote\":1,\"retried\":0,\"retryDelivered\":0,\"output\":5,\"discarded\":0,\"work\":5,\"wait\":0,\"returnWait\":0,\"sent\":32}},{\"strategy\":\"resource-aware\",\"end\":10,\"events\":14,\"totals\":{\"delivered\":2,\"rejected\":0,\"failed\":0,\"attempts\":2,\"remote\":1,\"retried\":0,\"retryDelivered\":0,\"output\":5,\"discarded\":0,\"work\":5,\"wait\":0,\"returnWait\":0,\"sent\":32}},{\"strategy\":\"network-cost\",\"end\":10,\"events\":14,\"totals\":{\"delivered\":2,\"rejected\":0,\"failed\":0,\"attempts\":2,\"remote\":1,\"retried\":0,\"retryDelivered\":0,\"output\":5,\"discarded\":0,\"work\":5,\"wait\":0,\"returnWait\":0,\"sent\":32}}]}\n{\"kind\":\"C02\",\"status\":\"complete\",\"bytes\":23636,\"results\":[{\"strategy\":\"round-robin\",\"end\":2,\"events\":6,\"totals\":{\"delivered\":1,\"rejected\":0,\"failed\":0,\"attempts\":1,\"remote\":0,\"retried\":0,\"retryDelivered\":0,\"output\":2,\"discarded\":0,\"work\":2,\"wait\":0,\"returnWait\":0,\"sent\":0}},{\"strategy\":\"least-requests\",\"end\":2,\"events\":6,\"totals\":{\"delivered\":1,\"rejected\":0,\"failed\":0,\"attempts\":1,\"remote\":0,\"retried\":0,\"retryDelivered\":0,\"output\":2,\"discarded\":0,\"work\":2,\"wait\":0,\"returnWait\":0,\"sent\":0}},{\"strategy\":\"resource-aware\",\"end\":7,\"events\":10,\"totals\":{\"delivered\":1,\"rejected\":0,\"failed\":0,\"attempts\":1,\"remote\":1,\"retried\":0,\"retryDelivered\":0,\"output\":2,\"discarded\":0,\"work\":2,\"wait\":0,\"returnWait\":0,\"sent\":20}},{\"strategy\":\"network-cost\",\"end\":2,\"events\":6,\"totals\":{\"delivered\":1,\"rejected\":0,\"failed\":0,\"attempts\":1,\"remote\":0,\"retried\":0,\"retryDelivered\":0,\"output\":2,\"discarded\":0,\"work\":2,\"wait\":0,\"returnWait\":0,\"sent\":0}}]}\n{\"kind\":\"C03\",\"status\":\"complete\",\"bytes\":27132,\"results\":[{\"strategy\":\"round-robin\",\"end\":9,\"events\":18,\"totals\":{\"delivered\":2,\"rejected\":0,\"failed\":0,\"attempts\":2,\"remote\":2,\"retried\":0,\"retryDelivered\":0,\"output\":3,\"discarded\":0,\"work\":3,\"wait\":3,\"returnWait\":1,\"sent\":36}},{\"strategy\":\"least-requests\",\"end\":9,\"events\":18,\"totals\":{\"delivered\":2,\"rejected\":0,\"failed\":0,\"attempts\":2,\"remote\":2,\"retried\":0,\"retryDelivered\":0,\"output\":3,\"discarded\":0,\"work\":3,\"wait\":3,\"returnWait\":1,\"sent\":36}},{\"strategy\":\"resource-aware\",\"end\":9,\"events\":18,\"totals\":{\"delivered\":2,\"rejected\":0,\"failed\":0,\"attempts\":2,\"remote\":2,\"retried\":0,\"retryDelivered\":0,\"output\":3,\"discarded\":0,\"work\":3,\"wait\":3,\"returnWait\":1,\"sent\":36}},{\"strategy\":\"network-cost\",\"end\":9,\"events\":18,\"totals\":{\"delivered\":2,\"rejected\":0,\"failed\":0,\"attempts\":2,\"remote\":2,\"retried\":0,\"retryDelivered\":0,\"output\":3,\"discarded\":0,\"work\":3,\"wait\":3,\"returnWait\":1,\"sent\":36}}]}\n{\"kind\":\"C04\",\"status\":\"complete\",\"bytes\":29803,\"results\":[{\"strategy\":\"round-robin\",\"end\":10,\"events\":26,\"totals\":{\"delivered\":3,\"rejected\":0,\"failed\":0,\"attempts\":3,\"remote\":3,\"retried\":0,\"retryDelivered\":0,\"output\":3,\"discarded\":0,\"work\":3,\"wait\":2,\"returnWait\":1,\"sent\":36}},{\"strategy\":\"least-requests\",\"end\":10,\"events\":26,\"totals\":{\"delivered\":3,\"rejected\":0,\"failed\":0,\"attempts\":3,\"remote\":3,\"retried\":0,\"retryDelivered\":0,\"output\":3,\"discarded\":0,\"work\":3,\"wait\":2,\"returnWait\":1,\"sent\":36}},{\"strategy\":\"resource-aware\",\"end\":10,\"events\":26,\"totals\":{\"delivered\":3,\"rejected\":0,\"failed\":0,\"attempts\":3,\"remote\":3,\"retried\":0,\"retryDelivered\":0,\"output\":3,\"discarded\":0,\"work\":3,\"wait\":2,\"returnWait\":1,\"sent\":36}},{\"strategy\":\"network-cost\",\"end\":10,\"events\":26,\"totals\":{\"delivered\":3,\"rejected\":0,\"failed\":0,\"attempts\":3,\"remote\":3,\"retried\":0,\"retryDelivered\":0,\"output\":3,\"discarded\":0,\"work\":3,\"wait\":2,\"returnWait\":1,\"sent\":36}}]}\n{\"kind\":\"C05\",\"status\":\"complete\",\"bytes\":27103,\"results\":[{\"strategy\":\"round-robin\",\"end\":4,\"events\":14,\"totals\":{\"delivered\":2,\"rejected\":0,\"failed\":0,\"attempts\":2,\"remote\":1,\"retried\":0,\"retryDelivered\":0,\"output\":4,\"discarded\":0,\"work\":4,\"wait\":0,\"returnWait\":0,\"sent\":64012}},{\"strategy\":\"least-requests\",\"end\":4,\"events\":14,\"totals\":{\"delivered\":2,\"rejected\":0,\"failed\":0,\"attempts\":2,\"remote\":1,\"retried\":0,\"retryDelivered\":0,\"output\":4,\"discarded\":0,\"work\":4,\"wait\":0,\"returnWait\":0,\"sent\":64012}},{\"strategy\":\"resource-aware\",\"end\":4,\"events\":14,\"totals\":{\"delivered\":2,\"rejected\":0,\"failed\":0,\"attempts\":2,\"remote\":1,\"retried\":0,\"retryDelivered\":0,\"output\":4,\"discarded\":0,\"work\":4,\"wait\":0,\"returnWait\":0,\"sent\":64012}},{\"strategy\":\"network-cost\",\"end\":4,\"events\":14,\"totals\":{\"delivered\":2,\"rejected\":0,\"failed\":0,\"attempts\":2,\"remote\":1,\"retried\":0,\"retryDelivered\":0,\"output\":4,\"discarded\":0,\"work\":4,\"wait\":0,\"returnWait\":0,\"sent\":64012}}]}\n{\"kind\":\"C06\",\"status\":\"blocked\",\"bytes\":7737,\"results\":[]}\n{\"kind\":\"C07\",\"status\":\"complete\",\"bytes\":34845,\"results\":[{\"strategy\":\"round-robin\",\"end\":12,\"events\":14,\"totals\":{\"delivered\":1,\"rejected\":0,\"failed\":0,\"attempts\":2,\"remote\":2,\"retried\":1,\"retryDelivered\":1,\"output\":3,\"discarded\":0,\"work\":3,\"wait\":0,\"returnWait\":0,\"sent\":40}},{\"strategy\":\"least-requests\",\"end\":12,\"events\":14,\"totals\":{\"delivered\":1,\"rejected\":0,\"failed\":0,\"attempts\":2,\"remote\":2,\"retried\":1,\"retryDelivered\":1,\"output\":3,\"discarded\":0,\"work\":3,\"wait\":0,\"returnWait\":0,\"sent\":40}},{\"strategy\":\"resource-aware\",\"end\":12,\"events\":14,\"totals\":{\"delivered\":1,\"rejected\":0,\"failed\":0,\"attempts\":2,\"remote\":2,\"retried\":1,\"retryDelivered\":1,\"output\":3,\"discarded\":0,\"work\":3,\"wait\":0,\"returnWait\":0,\"sent\":40}},{\"strategy\":\"network-cost\",\"end\":12,\"events\":14,\"totals\":{\"delivered\":1,\"rejected\":0,\"failed\":0,\"attempts\":2,\"remote\":2,\"retried\":1,\"retryDelivered\":1,\"output\":3,\"discarded\":0,\"work\":3,\"wait\":0,\"returnWait\":0,\"sent\":40}}]}\n{\"kind\":\"C08\",\"status\":\"complete\",\"bytes\":33333,\"results\":[{\"strategy\":\"round-robin\",\"end\":10,\"events\":11,\"totals\":{\"delivered\":1,\"rejected\":0,\"failed\":0,\"attempts\":1,\"remote\":1,\"retried\":0,\"retryDelivered\":0,\"output\":3,\"discarded\":0,\"work\":3,\"wait\":0,\"returnWait\":0,\"sent\":32}},{\"strategy\":\"least-requests\",\"end\":10,\"events\":11,\"totals\":{\"delivered\":1,\"rejected\":0,\"failed\":0,\"attempts\":1,\"remote\":1,\"retried\":0,\"retryDelivered\":0,\"output\":3,\"discarded\":0,\"work\":3,\"wait\":0,\"returnWait\":0,\"sent\":32}},{\"strategy\":\"resource-aware\",\"end\":10,\"events\":11,\"totals\":{\"delivered\":1,\"rejected\":0,\"failed\":0,\"attempts\":1,\"remote\":1,\"retried\":0,\"retryDelivered\":0,\"output\":3,\"discarded\":0,\"work\":3,\"wait\":0,\"returnWait\":0,\"sent\":32}},{\"strategy\":\"network-cost\",\"end\":10,\"events\":11,\"totals\":{\"delivered\":1,\"rejected\":0,\"failed\":0,\"attempts\":1,\"remote\":1,\"retried\":0,\"retryDelivered\":0,\"output\":3,\"discarded\":0,\"work\":3,\"wait\":0,\"returnWait\":0,\"sent\":32}}]}\n{\"kind\":\"C09\",\"status\":\"complete\",\"bytes\":84508,\"results\":[{\"strategy\":\"round-robin\",\"end\":12,\"events\":14,\"totals\":{\"delivered\":1,\"rejected\":0,\"failed\":0,\"attempts\":2,\"remote\":2,\"retried\":1,\"retryDelivered\":1,\"output\":3,\"discarded\":0,\"work\":3,\"wait\":0,\"returnWait\":0,\"sent\":40}},{\"strategy\":\"least-requests\",\"end\":12,\"events\":14,\"totals\":{\"delivered\":1,\"rejected\":0,\"failed\":0,\"attempts\":2,\"remote\":2,\"retried\":1,\"retryDelivered\":1,\"output\":3,\"discarded\":0,\"work\":3,\"wait\":0,\"returnWait\":0,\"sent\":40}},{\"strategy\":\"resource-aware\",\"end\":12,\"events\":14,\"totals\":{\"delivered\":1,\"rejected\":0,\"failed\":0,\"attempts\":2,\"remote\":2,\"retried\":1,\"retryDelivered\":1,\"output\":3,\"discarded\":0,\"work\":3,\"wait\":0,\"returnWait\":0,\"sent\":40}},{\"strategy\":\"network-cost\",\"end\":12,\"events\":14,\"totals\":{\"delivered\":1,\"rejected\":0,\"failed\":0,\"attempts\":2,\"remote\":2,\"retried\":1,\"retryDelivered\":1,\"output\":3,\"discarded\":0,\"work\":3,\"wait\":0,\"returnWait\":0,\"sent\":40}}]}\n{\"kind\":\"C10\",\"status\":\"complete\",\"bytes\":24882,\"results\":[{\"strategy\":\"round-robin\",\"end\":135808,\"events\":10,\"totals\":{\"delivered\":1,\"rejected\":0,\"failed\":0,\"attempts\":1,\"remote\":1,\"retried\":0,\"retryDelivered\":0,\"output\":512,\"discarded\":0,\"work\":512,\"wait\":0,\"returnWait\":0,\"sent\":131072}},{\"strategy\":\"least-requests\",\"end\":135808,\"events\":10,\"totals\":{\"delivered\":1,\"rejected\":0,\"failed\":0,\"attempts\":1,\"remote\":1,\"retried\":0,\"retryDelivered\":0,\"output\":512,\"discarded\":0,\"work\":512,\"wait\":0,\"returnWait\":0,\"sent\":131072}},{\"strategy\":\"resource-aware\",\"end\":135808,\"events\":10,\"totals\":{\"delivered\":1,\"rejected\":0,\"failed\":0,\"attempts\":1,\"remote\":1,\"retried\":0,\"retryDelivered\":0,\"output\":512,\"discarded\":0,\"work\":512,\"wait\":0,\"returnWait\":0,\"sent\":131072}},{\"strategy\":\"network-cost\",\"end\":135808,\"events\":10,\"totals\":{\"delivered\":1,\"rejected\":0,\"failed\":0,\"attempts\":1,\"remote\":1,\"retried\":0,\"retryDelivered\":0,\"output\":512,\"discarded\":0,\"work\":512,\"wait\":0,\"returnWait\":0,\"sent\":131072}}]}\n{\"kind\":\"MAX\",\"status\":\"complete\",\"bytes\":134076,\"results\":[{\"strategy\":\"round-robin\",\"end\":4096,\"events\":208,\"totals\":{\"delivered\":31,\"rejected\":1,\"failed\":0,\"attempts\":31,\"remote\":17,\"retried\":0,\"retryDelivered\":0,\"output\":248,\"discarded\":0,\"work\":248,\"wait\":0,\"returnWait\":14,\"sent\":1632}},{\"strategy\":\"least-requests\",\"end\":4096,\"events\":216,\"totals\":{\"delivered\":31,\"rejected\":1,\"failed\":0,\"attempts\":31,\"remote\":19,\"retried\":0,\"retryDelivered\":0,\"output\":248,\"discarded\":0,\"work\":248,\"wait\":2,\"returnWait\":12,\"sent\":1824}},{\"strategy\":\"resource-aware\",\"end\":4096,\"events\":188,\"totals\":{\"delivered\":31,\"rejected\":1,\"failed\":0,\"attempts\":31,\"remote\":12,\"retried\":0,\"retryDelivered\":0,\"output\":248,\"discarded\":0,\"work\":248,\"wait\":0,\"returnWait\":0,\"sent\":1152}},{\"strategy\":\"network-cost\",\"end\":4096,\"events\":140,\"totals\":{\"delivered\":31,\"rejected\":1,\"failed\":0,\"attempts\":31,\"remote\":0,\"retried\":0,\"retryDelivered\":0,\"output\":248,\"discarded\":0,\"work\":248,\"wait\":0,\"returnWait\":0,\"sent\":0}}]}"
+    },
+    "example:phase32": {
+      "bytes": 6870,
+      "sha256": "89d4cfa1d96aef6ff4496eccb5249a0190f4c8ae931bf800113c8d68943b71e1",
+      "result": "{\"kind\":\"PP01\",\"bytes\":14600,\"results\":[{\"mode\":\"serial\",\"end\":34,\"E\":33,\"events\":16,\"totals\":{\"delivered\":1,\"failed\":0,\"rejected\":0,\"output\":1,\"discardedTokens\":0,\"discardedCompute\":0,\"sent\":8196,\"firstReturn\":34,\"lastDelivery\":34,\"bubble\":{\"numerator\":34,\"denominator\":66}},\"peak\":[4000081920,4000081920]},{\"mode\":\"pipeline\",\"end\":34,\"E\":33,\"events\":16,\"totals\":{\"delivered\":1,\"failed\":0,\"rejected\":0,\"output\":1,\"discardedTokens\":0,\"discardedCompute\":0,\"sent\":8196,\"firstReturn\":34,\"lastDelivery\":34,\"bubble\":{\"numerator\":34,\"denominator\":66}},\"peak\":[4000081920,4000081920]}]}\n{\"kind\":\"PP02\",\"bytes\":16165,\"results\":[{\"mode\":\"serial\",\"end\":68,\"E\":66,\"events\":34,\"totals\":{\"delivered\":2,\"failed\":0,\"rejected\":0,\"output\":2,\"discardedTokens\":0,\"discardedCompute\":0,\"sent\":16392,\"firstReturn\":34,\"lastDelivery\":68,\"bubble\":{\"numerator\":68,\"denominator\":132}},\"peak\":[4000081920,4000081920]},{\"mode\":\"pipeline\",\"end\":50,\"E\":49,\"events\":30,\"totals\":{\"delivered\":2,\"failed\":0,\"rejected\":0,\"output\":2,\"discardedTokens\":0,\"discardedCompute\":0,\"sent\":16392,\"firstReturn\":34,\"lastDelivery\":50,\"bubble\":{\"numerator\":34,\"denominator\":98}},\"peak\":[4000163840,4000163840]}]}\n{\"kind\":\"PP03\",\"bytes\":16186,\"results\":[{\"mode\":\"serial\",\"end\":136,\"E\":134,\"events\":56,\"totals\":{\"delivered\":2,\"failed\":0,\"rejected\":0,\"output\":4,\"discardedTokens\":0,\"discardedCompute\":0,\"sent\":32784,\"firstReturn\":34,\"lastDelivery\":136,\"bubble\":{\"numerator\":140,\"denominator\":268}},\"peak\":[4000100352,4000100352]},{\"mode\":\"pipeline\",\"end\":84,\"E\":83,\"events\":48,\"totals\":{\"delivered\":2,\"failed\":0,\"rejected\":0,\"output\":4,\"discardedTokens\":0,\"discardedCompute\":0,\"sent\":32784,\"firstReturn\":34,\"lastDelivery\":84,\"bubble\":{\"numerator\":38,\"denominator\":166}},\"peak\":[4000200704,4000200704]}]}\n{\"kind\":\"PP04\",\"bytes\":16143,\"results\":[{\"mode\":\"serial\",\"end\":68,\"E\":66,\"events\":34,\"totals\":{\"delivered\":2,\"failed\":0,\"rejected\":0,\"output\":2,\"discardedTokens\":0,\"discardedCompute\":0,\"sent\":16392,\"firstReturn\":34,\"lastDelivery\":68,\"bubble\":{\"numerator\":68,\"denominator\":132}},\"peak\":[2000045056,6000118784]},{\"mode\":\"pipeline\",\"end\":58,\"E\":57,\"events\":30,\"totals\":{\"delivered\":2,\"failed\":0,\"rejected\":0,\"output\":2,\"discardedTokens\":0,\"discardedCompute\":0,\"sent\":16392,\"firstReturn\":34,\"lastDelivery\":58,\"bubble\":{\"numerator\":50,\"denominator\":114}},\"peak\":[2000090112,6000237568]}]}\n{\"kind\":\"PP05\",\"bytes\":16189,\"results\":[{\"mode\":\"serial\",\"end\":130,\"E\":128,\"events\":34,\"totals\":{\"delivered\":2,\"failed\":0,\"rejected\":0,\"output\":2,\"discardedTokens\":0,\"discardedCompute\":0,\"sent\":16392,\"firstReturn\":65,\"lastDelivery\":130,\"bubble\":{\"numerator\":192,\"denominator\":256}},\"peak\":[4000081920,4000081920]},{\"mode\":\"pipeline\",\"end\":97,\"E\":96,\"events\":30,\"totals\":{\"delivered\":2,\"failed\":0,\"rejected\":0,\"output\":2,\"discardedTokens\":0,\"discardedCompute\":0,\"sent\":16392,\"firstReturn\":65,\"lastDelivery\":97,\"bubble\":{\"numerator\":128,\"denominator\":192}},\"peak\":[4000163840,4000163840]}]}\n{\"kind\":\"PP06\",\"bytes\":14616,\"results\":[{\"mode\":\"serial\",\"end\":34,\"E\":33,\"events\":16,\"totals\":{\"delivered\":1,\"failed\":0,\"rejected\":0,\"output\":1,\"discardedTokens\":0,\"discardedCompute\":0,\"sent\":8196,\"firstReturn\":34,\"lastDelivery\":34,\"bubble\":{\"numerator\":34,\"denominator\":66}},\"peak\":[4294957056,4294957056]},{\"mode\":\"pipeline\",\"end\":34,\"E\":33,\"events\":16,\"totals\":{\"delivered\":1,\"failed\":0,\"rejected\":0,\"output\":1,\"discardedTokens\":0,\"discardedCompute\":0,\"sent\":8196,\"firstReturn\":34,\"lastDelivery\":34,\"bubble\":{\"numerator\":34,\"denominator\":66}},\"peak\":[4294957056,4294957056]}]}\n{\"kind\":\"PP07\",\"bytes\":19651,\"results\":[{\"mode\":\"serial\",\"end\":82,\"E\":80,\"events\":33,\"totals\":{\"delivered\":1,\"failed\":0,\"rejected\":0,\"output\":2,\"discardedTokens\":0,\"discardedCompute\":0,\"sent\":32776,\"firstReturn\":41,\"lastDelivery\":82,\"bubble\":{\"numerator\":176,\"denominator\":240}},\"peak\":[2000054272,1250036992,2750063360,2000054272]},{\"mode\":\"pipeline\",\"end\":82,\"E\":80,\"events\":33,\"totals\":{\"delivered\":1,\"failed\":0,\"rejected\":0,\"output\":2,\"discardedTokens\":0,\"discardedCompute\":0,\"sent\":32776,\"firstReturn\":41,\"lastDelivery\":82,\"bubble\":{\"numerator\":176,\"denominator\":240}},\"peak\":[2000054272,1250036992,2750063360,2000054272]}]}\n{\"kind\":\"PP08\",\"bytes\":15840,\"results\":[{\"mode\":\"serial\",\"end\":20,\"E\":20,\"events\":22,\"totals\":{\"delivered\":0,\"failed\":1,\"rejected\":2,\"output\":0,\"discardedTokens\":0,\"discardedCompute\":19,\"sent\":8192,\"firstReturn\":null,\"lastDelivery\":null,\"bubble\":{\"numerator\":21,\"denominator\":40}},\"peak\":[4000081920,4000081920]},{\"mode\":\"pipeline\",\"end\":20,\"E\":20,\"events\":25,\"totals\":{\"delivered\":0,\"failed\":2,\"rejected\":1,\"output\":0,\"discardedTokens\":0,\"discardedCompute\":23,\"sent\":8192,\"firstReturn\":null,\"lastDelivery\":null,\"bubble\":{\"numerator\":17,\"denominator\":40}},\"peak\":[4000163840,4000163840]}]}\n{\"kind\":\"PP09\",\"bytes\":104633,\"results\":[{\"mode\":\"serial\",\"end\":68,\"E\":66,\"events\":34,\"totals\":{\"delivered\":2,\"failed\":0,\"rejected\":0,\"output\":2,\"discardedTokens\":0,\"discardedCompute\":0,\"sent\":16392,\"firstReturn\":34,\"lastDelivery\":68,\"bubble\":{\"numerator\":68,\"denominator\":132}},\"peak\":[4000081920,4000081920]},{\"mode\":\"pipeline\",\"end\":50,\"E\":49,\"events\":30,\"totals\":{\"delivered\":2,\"failed\":0,\"rejected\":0,\"output\":2,\"discardedTokens\":0,\"discardedCompute\":0,\"sent\":16392,\"firstReturn\":34,\"lastDelivery\":50,\"bubble\":{\"numerator\":34,\"denominator\":98}},\"peak\":[4000163840,4000163840]}]}\n{\"kind\":\"PP10\",\"bytes\":16726,\"results\":[{\"mode\":\"serial\",\"end\":8560640,\"E\":8556408,\"events\":11276,\"totals\":{\"delivered\":2,\"failed\":0,\"rejected\":0,\"output\":1024,\"discardedTokens\":0,\"discardedCompute\":0,\"sent\":8392704,\"firstReturn\":12452,\"lastDelivery\":8560640,\"bubble\":{\"numerator\":17080048,\"denominator\":17112816}},\"peak\":[4009463808,4009463808]},{\"mode\":\"pipeline\",\"end\":8560640,\"E\":8556408,\"events\":11276,\"totals\":{\"delivered\":2,\"failed\":0,\"rejected\":0,\"output\":1024,\"discardedTokens\":0,\"discardedCompute\":0,\"sent\":8392704,\"firstReturn\":12452,\"lastDelivery\":8560640,\"bubble\":{\"numerator\":17080048,\"denominator\":17112816}},\"peak\":[4009463808,4009463808]}]}\n{\"kind\":\"MAX\",\"bytes\":54565,\"results\":[{\"mode\":\"serial\",\"end\":36864,\"E\":36832,\"events\":25506,\"totals\":{\"delivered\":32,\"failed\":0,\"rejected\":0,\"output\":1024,\"discardedTokens\":0,\"discardedCompute\":0,\"sent\":25169920,\"firstReturn\":36,\"lastDelivery\":36864,\"bubble\":{\"numerator\":114560,\"denominator\":147328}},\"peak\":[500088832,500080640,500080640,500080640,500088832,500080640,500080640,500080640,500088832,500080640,500080640,500080640,500088832,500080640,500080640,500080640]},{\"mode\":\"pipeline\",\"end\":8220,\"E\":8219,\"events\":21419,\"totals\":{\"delivered\":32,\"failed\":0,\"rejected\":0,\"output\":1024,\"discardedTokens\":0,\"discardedCompute\":0,\"sent\":25169920,\"firstReturn\":36,\"lastDelivery\":8220,\"bubble\":{\"numerator\":108,\"denominator\":32876}},\"peak\":[500710656,500645120,500645120,500645120,500710656,500645120,500645120,500645120,500710656,500645120,500645120,500645120,500710656,500645120,500645120,500645120]}]}"
+    },
+    "example:phase33": {
+      "bytes": 3091,
+      "sha256": "d427060224b7997a1f62f0beff83a9c3f463a9f78e08f71de04fe37806bbfce9",
+      "result": "{\"kind\":\"TP01\",\"bytes\":15628,\"results\":[{\"degree\":1,\"end\":1024,\"communication\":0,\"sent\":0,\"collectives\":0,\"messages\":0},{\"degree\":2,\"end\":640,\"communication\":128,\"sent\":1048576,\"collectives\":64,\"messages\":256},{\"degree\":4,\"end\":640,\"communication\":384,\"sent\":3145728,\"collectives\":64,\"messages\":1536}]}\n{\"kind\":\"TP02\",\"bytes\":15628,\"results\":[{\"degree\":1,\"end\":1024,\"communication\":0,\"sent\":0,\"collectives\":0,\"messages\":0},{\"degree\":2,\"end\":640,\"communication\":128,\"sent\":1048576,\"collectives\":64,\"messages\":256},{\"degree\":4,\"end\":640,\"communication\":384,\"sent\":3145728,\"collectives\":64,\"messages\":1536}]}\n{\"kind\":\"TP03\",\"bytes\":15628,\"results\":[{\"degree\":1,\"end\":1024,\"communication\":0,\"sent\":0,\"collectives\":0,\"messages\":0},{\"degree\":2,\"end\":640,\"communication\":128,\"sent\":1048576,\"collectives\":64,\"messages\":256},{\"degree\":4,\"end\":640,\"communication\":384,\"sent\":3145728,\"collectives\":64,\"messages\":1536}]}\n{\"kind\":\"TP04\",\"bytes\":10209,\"results\":[{\"degree\":1,\"end\":1024,\"communication\":0,\"sent\":0,\"collectives\":0,\"messages\":0},{\"degree\":2,\"end\":1152,\"communication\":128,\"sent\":1048576,\"collectives\":64,\"messages\":256}]}\n{\"kind\":\"TP05\",\"bytes\":16260,\"results\":[{\"degree\":1,\"end\":1024,\"communication\":0,\"sent\":0,\"collectives\":0,\"messages\":0},{\"degree\":2,\"end\":896,\"communication\":384,\"sent\":1048576,\"collectives\":64,\"messages\":256},{\"degree\":4,\"end\":1792,\"communication\":1536,\"sent\":3145728,\"collectives\":64,\"messages\":1536}]}\n{\"kind\":\"TP06\",\"bytes\":9969,\"results\":[{\"degree\":1,\"end\":null,\"communication\":0,\"sent\":0,\"collectives\":0,\"messages\":0},{\"degree\":2,\"end\":640,\"communication\":128,\"sent\":1048576,\"collectives\":64,\"messages\":256}]}\n{\"kind\":\"TP07\",\"bytes\":13718,\"results\":[{\"degree\":1,\"end\":1024,\"communication\":0,\"sent\":0,\"collectives\":0,\"messages\":0},{\"degree\":2,\"end\":640,\"communication\":128,\"sent\":1048576,\"collectives\":64,\"messages\":256},{\"degree\":4,\"end\":null,\"communication\":0,\"sent\":0,\"collectives\":0,\"messages\":0}]}\n{\"kind\":\"TP08\",\"bytes\":10660,\"results\":[{\"degree\":1,\"end\":1024,\"communication\":0,\"sent\":0,\"collectives\":0,\"messages\":0},{\"degree\":2,\"end\":10,\"communication\":2,\"sent\":2048,\"collectives\":0,\"messages\":2}]}\n{\"kind\":\"TP09\",\"bytes\":125177,\"results\":[{\"degree\":1,\"end\":1024,\"communication\":0,\"sent\":0,\"collectives\":0,\"messages\":0},{\"degree\":2,\"end\":640,\"communication\":128,\"sent\":1048576,\"collectives\":64,\"messages\":256},{\"degree\":4,\"end\":640,\"communication\":384,\"sent\":3145728,\"collectives\":64,\"messages\":1536}]}\n{\"kind\":\"TP10\",\"bytes\":15924,\"results\":[{\"degree\":1,\"end\":69632,\"communication\":0,\"sent\":0,\"collectives\":0,\"messages\":0},{\"degree\":2,\"end\":34115584,\"communication\":34078720,\"sent\":67108864,\"collectives\":4096,\"messages\":16384},{\"degree\":4,\"end\":51924992,\"communication\":51904512,\"sent\":201326592,\"collectives\":4096,\"messages\":98304}]}\n{\"kind\":\"MAX\",\"bytes\":30063,\"results\":[{\"degree\":1,\"end\":65536,\"communication\":0,\"sent\":0,\"collectives\":0,\"messages\":0},{\"degree\":2,\"end\":40960,\"communication\":8192,\"sent\":67108864,\"collectives\":4096,\"messages\":16384},{\"degree\":4,\"end\":40960,\"communication\":24576,\"sent\":201326592,\"collectives\":4096,\"messages\":98304}]}"
+    },
+    "example:phase34": {
+      "bytes": 2851,
+      "sha256": "262d678d12f0b027bbf1b9111e879d0c426bb59cfc639af1ab6a936375be7554",
+      "result": "{\"kind\":\"HP01\",\"bytes\":31220,\"ends\":[652,652,1024,1035]}\n{\"kind\":\"HP02\",\"bytes\":31220,\"ends\":[652,652,1024,1035]}\n{\"kind\":\"HP03\",\"bytes\":32682,\"ends\":[1304,972,2048,1291]}\n{\"kind\":\"HP04\",\"bytes\":32643,\"ends\":[1304,1132,2048,1291]}\n{\"kind\":\"HP05\",\"bytes\":28739,\"ends\":[1304,1302,null,1291]}\n{\"kind\":\"HP06\",\"bytes\":22557,\"ends\":[30,25,null,null]}\n{\"kind\":\"HP07\",\"bytes\":32769,\"ends\":[2608,1624,4096,2326]}\n{\"kind\":\"HP08\",\"bytes\":30958,\"ends\":[662,662,null,null]}\n{\"kind\":\"HP09\",\"bytes\":27506,\"ends\":[10,10,10,10]}\n{\"kind\":\"HP10\",\"bytes\":35793,\"ends\":[652,652,650,650]}\n{\"kind\":\"HP11\",\"bytes\":179126,\"ends\":[2312,1670,50432,1544]}\n{\"kind\":\"HP12\",\"bytes\":40166,\"ends\":[6488744192,6488744192,null,null]}\n{\"kind\":\"HP03-window1\",\"bytes\":32325,\"ends\":[1304,1304,2048,2070]}\n{\"kind\":\"HP03-shifted\",\"bytes\":32800,\"ends\":[1404,1072,2148,1391]}\n{\"kind\":\"HP04-slow-card\",\"bytes\":32728,\"ends\":[1816,1484,2560,1803]}\n{\"kind\":\"HP04-slow-link\",\"bytes\":33367,\"ends\":[2312,1670,50432,1544]}\n{\"kind\":\"HP05-exact-two\",\"bytes\":29002,\"ends\":[1304,972,null,1291]}\n{\"kind\":\"HP05-exact-one\",\"bytes\":28769,\"ends\":[1304,1302,null,1291]}\n{\"kind\":\"HP05-rejected\",\"bytes\":21920,\"ends\":[0,0,null,1291]}\n{\"kind\":\"HP05-vllm-rejected\",\"bytes\":21957,\"ends\":[0,0,null,1291]}\n{\"kind\":\"HP05-vllm-fit\",\"bytes\":32687,\"ends\":[1304,972,2048,1291]}\n{\"kind\":\"HP05-local-fit\",\"bytes\":30165,\"ends\":[1286,963,1280,1287]}\n{\"kind\":\"HP05-local-blocked\",\"bytes\":14722,\"ends\":[null,null,null,null]}\n{\"kind\":\"HP06-grouped\",\"bytes\":24876,\"ends\":[34,23,null,null]}\n{\"kind\":\"HP07-simultaneous\",\"bytes\":32426,\"ends\":[1956,1624,3072,2070]}\n{\"kind\":\"HP07-earlier\",\"bytes\":32411,\"ends\":[1956,1623,3072,2070]}\n{\"kind\":\"HP07-queue\",\"bytes\":30408,\"ends\":[1956,1952,null,1547]}\n{\"kind\":\"HP08-ffn\",\"bytes\":27126,\"ends\":[652,652,null,1035]}\n{\"kind\":\"HP08-odd-kv\",\"bytes\":16351,\"ends\":[null,null,null,134]}\n{\"kind\":\"HP08-disabled\",\"bytes\":21285,\"ends\":[null,null,1024,1035]}\n{\"kind\":\"HP08-missing\",\"bytes\":15217,\"ends\":[null,null,null,null]}\n{\"kind\":\"HP08-residency\",\"bytes\":29002,\"ends\":[1304,972,null,1291]}\n{\"kind\":\"HP09-delay-end\",\"bytes\":26414,\"ends\":[9,9,9,9]}\n{\"kind\":\"HP09-forward-ready\",\"bytes\":30201,\"ends\":[320,320,320,320]}\n{\"kind\":\"HP09-forward-first\",\"bytes\":31485,\"ends\":[325,325,325,325]}\n{\"kind\":\"HP09-forward-partial\",\"bytes\":31509,\"ends\":[327,327,327,327]}\n{\"kind\":\"HP09-forward-last\",\"bytes\":32564,\"ends\":[330,330,330,330]}\n{\"kind\":\"HP10-late-arrival\",\"bytes\":36868,\"ends\":[652,652,651,651]}\n{\"kind\":\"HP10-unfinished\",\"bytes\":31090,\"ends\":[651,651,651,651]}\n{\"kind\":\"HP10-final-feedback\",\"bytes\":31710,\"ends\":[652,652,651,651]}\n{\"kind\":\"HP10-delivery\",\"bytes\":32742,\"ends\":[652,652,652,652]}\n{\"kind\":\"HP12-fast\",\"bytes\":39877,\"ends\":[1724800,1724800,null,null]}\n{\"kind\":\"HP12-grid\",\"bytes\":71387,\"ends\":[44928,10782,null,null]}\n{\"kind\":\"HP12-grid-256\",\"bytes\":71884,\"ends\":[331648,85822,null,null]}"
+    }
+  },
+  "projects": {
+    "docs/evidence/phase28/19dd42f/samples/detached.llmlab": {
+      "bytes": 13619,
+      "sha256": "f32df2a31bbfc7e8ba323c022501abf3674009bf9c3115a2aca24fa5872f8183"
+    },
+    "docs/evidence/phase28/19dd42f/samples/difference.llmlab": {
+      "bytes": 29445,
+      "sha256": "1789722f84d11186eb7e7536d24a23fd80ade0610d92112b201e9d7ead62dd46"
+    },
+    "docs/evidence/phase28/19dd42f/samples/disabled.llmlab": {
+      "bytes": 13750,
+      "sha256": "eb1befc78a14bc930b5914ff624ea11e311197a5ae95f07c5767c0ce01f88ba4"
+    },
+    "docs/evidence/phase28/19dd42f/samples/fifo.llmlab": {
+      "bytes": 22646,
+      "sha256": "ff6180e06627186cbd0d1b8602ff8735cb78dac931e2b9c5ddc89c5710b888e8"
+    },
+    "docs/evidence/phase28/19dd42f/samples/four.llmlab": {
+      "bytes": 14801,
+      "sha256": "3146271f0061daf58368e871879471763c3a6ecceac321f2d05029e3601f8cd9"
+    },
+    "docs/evidence/phase28/19dd42f/samples/long.llmlab": {
+      "bytes": 38132,
+      "sha256": "cf17f8f4574cb8cb5eb85981c163449e6f3291f399ff6925797446b578a30025"
+    },
+    "docs/evidence/phase28/19dd42f/samples/mixed.llmlab": {
+      "bytes": 73880,
+      "sha256": "2ac470cc15cd7466a30247a5381ecc5480b3bc1fe1ccad388894bb22e7b8f253"
+    },
+    "docs/evidence/phase28/19dd42f/samples/offline.llmlab": {
+      "bytes": 13909,
+      "sha256": "6a4012813c7a630a118c9208d6ee3e73b95a8dd4723486c77adb76898872cc50"
+    },
+    "docs/evidence/phase28/19dd42f/samples/old.llmlab": {
+      "bytes": 13037,
+      "sha256": "715bc5cbad3eed98d86d04f434d573e0615d39aa313747eebe38ff9ae775c907"
+    },
+    "docs/evidence/phase28/19dd42f/samples/rejected.llmlab": {
+      "bytes": 13749,
+      "sha256": "090960104e7436819864fec26408173e22f064aa997e3c7fd35794ad5f73ffef"
+    },
+    "docs/evidence/phase28/19dd42f/samples/reordered.llmlab": {
+      "bytes": 22839,
+      "sha256": "a9cff7fd5f0017efe222f8c2e2733df66dfd7177e376f77564148bd229692b34"
+    },
+    "docs/evidence/phase28/19dd42f/samples/shards.llmlab": {
+      "bytes": 13749,
+      "sha256": "8478dde043eb2a75b18eb2d7e8316c9ae45882c84a77ae50fa03b7a8b71b3750"
+    },
+    "docs/evidence/phase28/19dd42f/samples/single.llmlab": {
+      "bytes": 73141,
+      "sha256": "1db7b97bd23454d8cc739d2c35903ddec22529d893ef3494e64cd3a1fee4f2e4"
+    },
+    "docs/evidence/phase28/19dd42f/samples/tie.llmlab": {
+      "bytes": 13749,
+      "sha256": "9ed29e8684bf953d7960e031d9906bd9289a717bcc761c0564937a73416ef417"
+    },
+    "examples/phase1-reference-v1.llmlab": {
+      "bytes": 2311,
+      "sha256": "b756bd460a693f6df9aa190c69aa1e9a3c06dddb34f3fe27b45ba944baeb232e"
+    },
+    "examples/phase2-migration/frozen-ab-v2.llmlab": {
+      "bytes": 8432,
+      "sha256": "ad76b528c6b947f752908178586e4fa96e3970928e1798b75d0bdb14f2cf3f79"
+    },
+    "examples/phase2-migration/single-v2.llmlab": {
+      "bytes": 4243,
+      "sha256": "d1a176570cba873512520f1ecb5e1e08bfc9b7c924bcbb55647b3e2075a60c0c"
+    },
+    "examples/phase2-migration/traced-ab-v2.llmlab": {
+      "bytes": 46036,
+      "sha256": "110057be87e8ec4c04fb87ffc6f6d32302574c1d2ed6a73a4e98e0a8fd97ebec"
+    },
+    "examples/phase3-resource-reference.llmlab": {
+      "bytes": 10881,
+      "sha256": "b5588de5edc922fe22e93d7e0e32fabb9b2120f9204ba475c55845d2405c075d"
+    },
+    "examples/phase30-reference/dual.llmlab": {
+      "bytes": 5996,
+      "sha256": "c8bef67397500598a4afa6c9b3ed81fcbe184d55949886e35a06ca591c3b5bdf"
+    },
+    "examples/phase30-reference/fault.llmlab": {
+      "bytes": 5998,
+      "sha256": "6ecb1a4f2a0c1784383bc704d9a071e95c7848bd183711e18f6c02f6607fcde0"
+    },
+    "examples/phase30-reference/four.llmlab": {
+      "bytes": 7498,
+      "sha256": "339208063df04ad97ddbd67cf5c616b8c85357b864fc23d851761ca79e4e3e17"
+    },
+    "examples/phase30-reference/history-v10.llmlab": {
+      "bytes": 86751,
+      "sha256": "187cc08fa3e24ed5646bc3e3dead1dbf6975334e7de0439ea59eddb625b2a4dd"
+    },
+    "examples/phase30-reference/mixed.llmlab": {
+      "bytes": 6892,
+      "sha256": "e7a285f80b162a3e35be365ecf0934dfbb88fc66d7bd7dc3d20529c7723ef700"
+    },
+    "examples/phase30-reference/overlap.llmlab": {
+      "bytes": 6643,
+      "sha256": "43a098052037f60d34e72bfd08ac75f82f3eae1b258bf5a1ca5a407fe726ba5b"
+    },
+    "examples/phase30-reference/shared-blocked.llmlab": {
+      "bytes": 5666,
+      "sha256": "42af09413900fa154515a85894b175e125d83f4664d281139254d74ac79d70b6"
+    },
+    "examples/phase30-reference/shared-pressure.llmlab": {
+      "bytes": 5861,
+      "sha256": "9d2e572f715621b2e9f099132b18a0147709164ba5ae30a36a1daf2d13372036"
+    },
+    "examples/phase30-reference/shared.llmlab": {
+      "bytes": 5667,
+      "sha256": "d57673642949fee69e6da7c1c012d43f4406914c4d33e62af163ea92b826168e"
+    },
+    "examples/phase31-reference/C01.llmlab": {
+      "bytes": 26096,
+      "sha256": "3e2fa043c9afad973d63e506b44e0e4217f2b8492b2e852dd67d9c11e210fc16"
+    },
+    "examples/phase31-reference/C02.llmlab": {
+      "bytes": 23638,
+      "sha256": "ff5e04b98b8d53cbee3ae5a566636d3dc8774ac1671d861637dfc2a2a6ec5839"
+    },
+    "examples/phase31-reference/C03.llmlab": {
+      "bytes": 27134,
+      "sha256": "78a51319b55b3656ff8416d07854201066dcbff4aa2c580a479126b1db1df6e4"
+    },
+    "examples/phase31-reference/C04.llmlab": {
+      "bytes": 29805,
+      "sha256": "6f2c8cffe53d6e95214df75f1fb54b645a5cce2aeb8e890a75b8933c85a9dde6"
+    },
+    "examples/phase31-reference/C05.llmlab": {
+      "bytes": 27105,
+      "sha256": "d0c66d3a60435d246a864d11c1d19c41431841f2bdb65724ab7eafa80aa8ed55"
+    },
+    "examples/phase31-reference/C06.llmlab": {
+      "bytes": 7739,
+      "sha256": "f86fc3b19b14c419fb57613be56aa990af2183455d76d1ab4e409a64b2f9b581"
+    },
+    "examples/phase31-reference/C07.llmlab": {
+      "bytes": 34847,
+      "sha256": "287461520818521004af088789a655345e722e8ef85385e2f7b0b8ec515feeff"
+    },
+    "examples/phase31-reference/C08.llmlab": {
+      "bytes": 33335,
+      "sha256": "8032e5b0c7d3ccaebed176dea9ee5eefe27ecbfdd7aaccc4835bbd5f36df09c6"
+    },
+    "examples/phase31-reference/C09.llmlab": {
+      "bytes": 84510,
+      "sha256": "601394f2d0d8c14333320d7c993c17bb18ceb8cf56efe89801c51473d5711e3c"
+    },
+    "examples/phase31-reference/C10.llmlab": {
+      "bytes": 24884,
+      "sha256": "ac37d48b8500f3934823940d800021ae1bd08009cfb88e0d3afd7e054309842e"
+    },
+    "examples/phase31-reference/MAX.llmlab": {
+      "bytes": 134078,
+      "sha256": "072a0b786ac6b81365d852562ea09ecd7b2b922339b09c81275214df560f2d5d"
+    },
+    "examples/phase32-reference/MAX.llmlab": {
+      "bytes": 54565,
+      "sha256": "6598087209abc118dc91491fd3c9a0ccf61988fa949522c80b4177ee1851ecdf"
+    },
+    "examples/phase32-reference/PP01.llmlab": {
+      "bytes": 14600,
+      "sha256": "01b6817e5d8c67883729d0fca1c280f7614f55b7786250cfce3618bbd37be439"
+    },
+    "examples/phase32-reference/PP02.llmlab": {
+      "bytes": 16165,
+      "sha256": "bfec73abd9d433c4a6f96e4b35c6a74cf19aa4fa052c5d5c7767c9229d3c2776"
+    },
+    "examples/phase32-reference/PP03.llmlab": {
+      "bytes": 16186,
+      "sha256": "0eb441f24ea6d7da165ae0b00482950cd373812cc362c40a4ad07136bfa0943a"
+    },
+    "examples/phase32-reference/PP04.llmlab": {
+      "bytes": 16143,
+      "sha256": "b7ab60789be4cd1919ed5f44fc0a6fb44ab6fe1e820ef61fc6d06601508ec10f"
+    },
+    "examples/phase32-reference/PP05.llmlab": {
+      "bytes": 16189,
+      "sha256": "5e37d8310d518b0fc172708e90004876f71090785b339edfcaf8fc3db2ffca3d"
+    },
+    "examples/phase32-reference/PP06.llmlab": {
+      "bytes": 14616,
+      "sha256": "a4542ab186308364854ff3e649894bb962adac05b337fd6526f5c43c22aa4f92"
+    },
+    "examples/phase32-reference/PP07.llmlab": {
+      "bytes": 19651,
+      "sha256": "46f5dab704936dfd0dadad45fc23e90d2a48d22848578fbaec1ccc8412ab6dbb"
+    },
+    "examples/phase32-reference/PP08.llmlab": {
+      "bytes": 15840,
+      "sha256": "26bffbb681569e1278c83aa5f8e3c6c9d37111aa1e37e2d2b7f1617b7b1df520"
+    },
+    "examples/phase32-reference/PP09.llmlab": {
+      "bytes": 104633,
+      "sha256": "b1f4e317aa357fd89924cc2aa0f8ef67865a7e7410047a98a707e971e87ff485"
+    },
+    "examples/phase32-reference/PP10.llmlab": {
+      "bytes": 16726,
+      "sha256": "138b7310fc6b1778ab68fe068c7e448de77cf0afc6feecff75932b56aa9c292e"
+    },
+    "examples/phase33-reference/MAX.llmlab": {
+      "bytes": 30063,
+      "sha256": "af814b74ef465cc59ced5f744306be4c54fde11b16242e1262951c7427bfec97"
+    },
+    "examples/phase33-reference/TP01.llmlab": {
+      "bytes": 15628,
+      "sha256": "c3f86c2cbb60a8bf7b90da9fcbbdca915a7679f840376992205c34e8de3c53a8"
+    },
+    "examples/phase33-reference/TP02.llmlab": {
+      "bytes": 15628,
+      "sha256": "f6284f576b3cc528a1764dfc90cd11203e9599085dd1a30ec2ac7956c87129b0"
+    },
+    "examples/phase33-reference/TP03.llmlab": {
+      "bytes": 15628,
+      "sha256": "f00a81926d68cc74844a473891eb23e7b1e13da772f3775fb7887afe3ab03cd8"
+    },
+    "examples/phase33-reference/TP04.llmlab": {
+      "bytes": 10209,
+      "sha256": "3b0c0b9b6dbe0937cb2caeec6708ef85f74e7fd877e73cd51472ea55ec41dffc"
+    },
+    "examples/phase33-reference/TP05.llmlab": {
+      "bytes": 16260,
+      "sha256": "0ae9a54722ac900fe071cebea742622ffdd5f9144217afcbb4ba3e92d7d553e6"
+    },
+    "examples/phase33-reference/TP06.llmlab": {
+      "bytes": 9969,
+      "sha256": "374e0faecc21aa53aefd2748bfc8b3176a00a1f243db8ab849eab02440451e4c"
+    },
+    "examples/phase33-reference/TP07.llmlab": {
+      "bytes": 13718,
+      "sha256": "f13eb189b003ed83eb0cc551c83018a95ac9d79b453c49ae972bbe8bc38a192b"
+    },
+    "examples/phase33-reference/TP08.llmlab": {
+      "bytes": 10660,
+      "sha256": "ca8d94f9464831b5fb2260574c3b319b596b5ef411fd7b05f8a312ffa2f38daa"
+    },
+    "examples/phase33-reference/TP09.llmlab": {
+      "bytes": 125177,
+      "sha256": "3bbad08990ed4fe532a268b63f068ab2aad9131fb26c8289abcf6ffc9f2892fb"
+    },
+    "examples/phase33-reference/TP10.llmlab": {
+      "bytes": 15924,
+      "sha256": "8d992c361c979fd8077ea0beeac52a40168a69d8dc7627043f842750925ccbca"
+    },
+    "examples/phase34-reference/HP01.llmlab": {
+      "bytes": 31220,
+      "sha256": "57addf2dd1920f8627755c2a582db0542e3ebf36e1fecf8881b12d00b963faa7"
+    },
+    "examples/phase34-reference/HP02.llmlab": {
+      "bytes": 31220,
+      "sha256": "279b7a491603fa198d963f0467c6e4442875f1e5ebc45515a6540842e367a717"
+    },
+    "examples/phase34-reference/HP03.llmlab": {
+      "bytes": 32682,
+      "sha256": "1bd066cde0518318ae746f861194215038db35d3adcf112d2cb09d860ab47870"
+    },
+    "examples/phase34-reference/HP04.llmlab": {
+      "bytes": 32643,
+      "sha256": "45549ff513b4150070f00ab3bea17e214e03ce1870eb467298fd5a1d653b6541"
+    },
+    "examples/phase34-reference/HP05.llmlab": {
+      "bytes": 28739,
+      "sha256": "6bc34a50cb7f7fee22a2b018d87329133d90961887b2830118f762effd403945"
+    },
+    "examples/phase34-reference/HP06.llmlab": {
+      "bytes": 22557,
+      "sha256": "50a573275aeb7f1675b3a20dc0c6efd84906e7cb534593a77d0ee9c4eec0ad48"
+    },
+    "examples/phase34-reference/HP07.llmlab": {
+      "bytes": 32769,
+      "sha256": "c8e99378d1ec4cc37a0d437251b35f964614999fcda3be617c845fa9068271b9"
+    },
+    "examples/phase34-reference/HP08.llmlab": {
+      "bytes": 30958,
+      "sha256": "9477059775c2fa2af04092a85697692077cf324cfe66d77bda36d34641a55bf1"
+    },
+    "examples/phase34-reference/HP09.llmlab": {
+      "bytes": 27506,
+      "sha256": "e3301fe789d9550a728c42105e106aa9cb4901c3f5e1ef409e5d9de8adf94337"
+    },
+    "examples/phase34-reference/HP10.llmlab": {
+      "bytes": 35793,
+      "sha256": "5d54778d9a3d17147d86c403bf1e3fa4b812a63268caee1df05fb3cd85e0b447"
+    },
+    "examples/phase34-reference/HP11.llmlab": {
+      "bytes": 179126,
+      "sha256": "d43dc464a39cc87203d73555eb20758cc59e32e82552486aa7083bebda10e801"
+    },
+    "examples/phase34-reference/HP12.llmlab": {
+      "bytes": 40166,
+      "sha256": "0d3ab3b9c1ddb191f439330b50365c0e68c617e5a94575ba105a2d389ed4948c"
+    },
+    "tests/fixtures/phase26/writer-v4.llmlab": {
+      "bytes": 4638,
+      "sha256": "0254df84636e4f48153f08fbda21d179a05c69bc21d70c7ce862580161164f04"
+    },
+    "tests/fixtures/phase26/writer-v5.llmlab": {
+      "bytes": 4786,
+      "sha256": "5ed7350df84cf18429efa25d07ee0caa5f0064f2453d7369a23691bcc267fbb8"
+    },
+    "tests/fixtures/phase26/writer-v6.llmlab": {
+      "bytes": 5057,
+      "sha256": "30bb5bd4c2cad28c6742c76e2613655378092ad421e91022f3aa756c2bc62967"
+    }
+  }
+}

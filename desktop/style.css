@@ -235,6 +235,7 @@ main:not(.sweep-mode):has(.request-scheduling[open]){grid-template-rows:auto aut
 .workbench-popover,.workbench-message{position:relative}
 .workbench-popup{position:absolute;z-index:5;top:100%;inset-inline-end:0;display:grid;gap:5px;min-width:12rem;max-width:19rem;padding:8px;background:#152637;border:1px solid #658099;border-radius:6px}
 #workbench-files{inset-inline-start:0;inset-inline-end:auto}
+#workbench-tools{max-height:calc(100vh - 8rem);overflow-y:auto}
 .workbench-popup[hidden],.workbench-section[hidden]{display:none}
 .workbench-toolbar{display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
 .workbench-run,.workbench-applied{display:flex;align-items:center;flex-wrap:wrap;gap:5px;min-width:0}

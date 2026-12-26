@@ -303,4 +303,8 @@ Phase 33 已由 PR #40 合入 main（`04d5338`）。在「实验工具 → 张�
 
 ## Phase 34 · 张量并行与流水线并行
 
-Phase 34 已进入草稿验收，尚未发布。「实验工具 → 混合并行 · Simulation」把全局层分成阶段，再在每段内切分张量。用 HP02 跟踪一条请求的两份跨段激活和最终反馈，用 HP03 比较两种混合窗口及四卡纯 TP、纯 PP，再从 HP06 的物理方向定位归约和前向争用。本阶段包括逐卡账单、计算离线结算、工程 v14 和历史独立复算。结果以逻辑步及整数 B 表示。[实验手册](docs/PHASE_34_EXPERIMENTS.md) · [架构](docs/architecture/HYBRID_PARALLELISM.md) · [任务书](docs/roadmap/PHASE_34_GOAL.zh-CN.md)
+Phase 34 已由 [PR #41](https://github.com/Polarzen/llm-deployment-lab/pull/41) 合入 main（`ce3b39b`）。「实验工具 → 混合并行 · Simulation」把全局层分成阶段，再在每段内切分张量。用 HP02 跟踪一条请求的两份跨段激活和最终反馈，用 HP03 比较两种混合窗口及四卡纯 TP、纯 PP，再从 HP06 的物理方向定位归约和前向争用。本阶段包括逐卡账单、计算离线结算、工程 v14 和历史独立复算。结果以逻辑步及整数 B 表示。[实验手册](docs/PHASE_34_EXPERIMENTS.md) · [架构](docs/architecture/HYBRID_PARALLELISM.md) · [任务书](docs/roadmap/PHASE_34_GOAL.zh-CN.md)
+
+## Phase 35 · MoE 专家并行与 All-to-All
+
+Phase 35 已在独立分支实现，当前为本地验收版本。在「实验工具 → 专家并行 · Simulation」从 EP03 的 C1 第 1 层开始，跟踪两份选择的去向和回送，再比较全副本本地、连续、轮转与手动放置。EP04 改变请求的专家局部性，EP05 检查逐卡显存和准入临界，EP11 对照工程 v15 的冻结历史与当前网络。手册提供独立手算，实测和待验项见[验收记录](docs/PHASE_35_TEST_REPORT.md)与[交付状态](docs/PHASE_35_FINAL_REPORT.md)。[实验手册](docs/PHASE_35_EXPERIMENTS.md) · [架构](docs/architecture/EXPERT_PARALLELISM.md) · [任务书](docs/roadmap/PHASE_35_GOAL.zh-CN.md)

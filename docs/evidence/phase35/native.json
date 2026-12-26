@@ -1,0 +1,400 @@
+{
+  "sha": null,
+  "id": "EP11",
+  "entry": "npm.cmd run desktop",
+  "platform": "win32",
+  "osRelease": "10.0.26300",
+  "node": "v24.16.0",
+  "firstPid": 44116,
+  "nativeDialogs": true,
+  "osImeTested": false,
+  "keyboard": [
+    {
+      "label": "实验工具",
+      "tabs": 3,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "专家并行",
+      "tabs": 9,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "空白节点",
+      "tabs": 14,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "空白节点",
+      "tabs": 0,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "复制 空白节点",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "当前单机",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "复制 当前单机",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "已保留集群",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "复制 已保留集群",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "已保留混合并行",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "复制 已保留混合并行",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "专家并行样例",
+      "tabs": 77,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "预览 EP03",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "复制 EP03",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "运行比较",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "results view",
+      "tabs": 3,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "记录名称",
+      "tabs": 2,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "收录完整比较",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "确认 收录完整比较",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "history view",
+      "tabs": 0,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "editor view",
+      "tabs": 20,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "专家并行样例",
+      "tabs": 90,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "预览 EP04",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "复制 EP04",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "运行比较",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "results view",
+      "tabs": 3,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "记录名称",
+      "tabs": 2,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "收录完整比较",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "确认 收录完整比较",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "editor view",
+      "tabs": 24,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "保留当前配置",
+      "tabs": 7,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "确认 保留当前配置",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "history view",
+      "tabs": 90,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "实验工具",
+      "tabs": 3,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "专家并行",
+      "tabs": 9,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "results view",
+      "tabs": 11,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "history view",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "独立复算 1",
+      "tabs": 3,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "独立复算 2",
+      "tabs": 4,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "editor view",
+      "tabs": 18,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "更慢的机间方向 0",
+      "tabs": 71,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "更慢的机间方向 1",
+      "tabs": 4,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "B ·",
+      "tabs": 85,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "当前请求 B 输出长度",
+      "tabs": 5,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "history view",
+      "tabs": 41,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "第 1 条历史载入预览",
+      "tabs": 4,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "editor view",
+      "tabs": 21,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "history view",
+      "tabs": 2,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "再次预览",
+      "tabs": 4,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "确认载入请求与脚本",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "editor view",
+      "tabs": 0,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "B ·",
+      "tabs": 66,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "运行比较",
+      "tabs": 42,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "results view",
+      "tabs": 3,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "尝试收录第三条记录",
+      "tabs": 3,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "history view",
+      "tabs": 41,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "改网后重新独立复算历史",
+      "tabs": 24,
+      "reverse": true,
+      "activation": "Enter"
+    },
+    {
+      "label": "返回工作区",
+      "tabs": 25,
+      "reverse": true,
+      "activation": "Enter"
+    },
+    {
+      "label": "实验工具",
+      "tabs": 0,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "混合并行历史",
+      "tabs": 8,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "旧历史",
+      "tabs": 12,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "复算 HP11 旧记录",
+      "tabs": 3,
+      "reverse": false,
+      "activation": "Enter"
+    }
+  ],
+  "checks": [
+    "Visible source previews, confirmation, and Escape focus return",
+    "Native picker cancellation, bounded v15 save, original bytes and intact v14 chain",
+    "Independent PID, idle reopen and replay, cancelled and confirmed load, current network preserved, old HP11 replay"
+  ],
+  "baseline": {
+    "bytes": 179126,
+    "sha256": "d43dc464a39cc87203d73555eb20758cc59e32e82552486aa7083bebda10e801"
+  },
+  "saved": {
+    "bytes": 244963,
+    "sha256": "546d794cb8a9d7d88e9f3cac998f90a9be49495190946fa72b835df322f3bf07"
+  },
+  "secondPid": 49184,
+  "pass": true
+}

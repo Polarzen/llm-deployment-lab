@@ -1,0 +1,288 @@
+{
+  "initial": {
+    "desktop:smoke:expert-production": {
+      "code": 0,
+      "seconds": 19.8
+    },
+    "desktop:smoke": {
+      "code": 0,
+      "seconds": 65.4
+    },
+    "desktop:smoke:restart": {
+      "code": 0,
+      "seconds": 1.9
+    },
+    "desktop:smoke:review": {
+      "code": 0,
+      "seconds": 6.0
+    },
+    "desktop:smoke:review-restart": {
+      "code": 0,
+      "seconds": 2.0
+    },
+    "desktop:smoke:scheduling": {
+      "code": 0,
+      "seconds": 20.9
+    },
+    "desktop:smoke:scheduling-restart": {
+      "code": 0,
+      "seconds": 22.6
+    },
+    "desktop:smoke:scheduling-production": {
+      "code": 0,
+      "seconds": 17.2
+    },
+    "desktop:smoke:repair-options": {
+      "code": 0,
+      "seconds": 39.9
+    },
+    "desktop:smoke:repair-options-restart": {
+      "code": 0,
+      "seconds": 40.0
+    },
+    "desktop:smoke:repair-options-production": {
+      "code": 0,
+      "seconds": 14.8
+    },
+    "desktop:smoke:workbench": {
+      "code": 0,
+      "seconds": 109.4
+    },
+    "desktop:smoke:workbench-blank": {
+      "code": 0,
+      "seconds": 5.6
+    },
+    "desktop:smoke:workbench-restart": {
+      "code": 0,
+      "seconds": 95.7
+    },
+    "desktop:smoke:workbench-production": {
+      "code": 0,
+      "seconds": 23.3
+    },
+    "desktop:smoke:reproduction": {
+      "code": 1,
+      "seconds": 2.8
+    },
+    "desktop:smoke:reproduction-production": {
+      "code": 0,
+      "seconds": 50.8
+    },
+    "desktop:smoke:gpu-sharding-layout": {
+      "code": 1,
+      "seconds": 1.9
+    },
+    "desktop:smoke:gpu-sharding-production": {
+      "code": 0,
+      "seconds": 92.0
+    },
+    "desktop:smoke:admission": {
+      "code": 0,
+      "seconds": 5.6
+    },
+    "desktop:smoke:multi-gpu-scheduling": {
+      "code": 0,
+      "seconds": 12.5
+    },
+    "desktop:smoke:multi-gpu-scheduling-production": {
+      "code": 0,
+      "seconds": 28.2
+    },
+    "desktop:smoke:multi-gpu-sweep": {
+      "code": 1,
+      "seconds": 3.7
+    },
+    "desktop:smoke:multi-gpu-sweep-restart": {
+      "code": 0,
+      "seconds": 45.6
+    },
+    "desktop:smoke:multi-gpu-sweep-production": {
+      "code": 0,
+      "seconds": 43.6
+    },
+    "desktop:smoke:routing": {
+      "code": 1,
+      "seconds": 11.7
+    },
+    "desktop:smoke:routing-production": {
+      "code": 0,
+      "seconds": 19.8
+    },
+    "desktop:smoke:cluster": {
+      "code": 0,
+      "seconds": 9.7
+    },
+    "desktop:smoke:cluster-production": {
+      "code": 0,
+      "seconds": 17.5
+    },
+    "desktop:smoke:pipeline": {
+      "code": 1,
+      "seconds": 25.2
+    },
+    "desktop:smoke:pipeline-production": {
+      "code": 0,
+      "seconds": 22.1
+    },
+    "desktop:smoke:tensor": {
+      "code": 0,
+      "seconds": 5.6
+    },
+    "desktop:smoke:tensor-production": {
+      "code": 0,
+      "seconds": 18.7
+    },
+    "desktop:smoke:hybrid": {
+      "code": 0,
+      "seconds": 23.6
+    },
+    "desktop:smoke:hybrid-production": {
+      "code": 0,
+      "seconds": 18.5
+    }
+  },
+  "initialBuild": {
+    "dist/desktop/renderer.js": {
+      "bytes": 4121869,
+      "sha256": "3f5fff6db5533fbf53d68a75e4a416f0cfeda3c3e94fab897215b8bcb64f96bb"
+    },
+    "dist/desktop/renderer.css": {
+      "bytes": 106410,
+      "sha256": "466020e5122b1bd480fe6f69c7b1b164ad844216b43c40126e461959248f9463"
+    },
+    "dist/desktop/index.html": {
+      "bytes": 564,
+      "sha256": "c26e2d5cb6ade05278c5b80f26dec8e7eba0da23064a7729ed81d6c198e23397"
+    },
+    "dist/desktop-main/validation.cjs": {
+      "bytes": 238859,
+      "sha256": "9b448cba29932514f63885c262825b96f878d680ac24c8410a041a02262e24f5"
+    }
+  },
+  "recheck": {
+    "desktop:smoke:reproduction": {
+      "args": [
+        "--",
+        "--force-device-scale-factor=1"
+      ],
+      "code": 0,
+      "seconds": 11.0
+    },
+    "desktop:build": {
+      "args": [],
+      "code": 0,
+      "seconds": 0.8
+    },
+    "desktop:smoke:expert": {
+      "args": [],
+      "code": 0,
+      "seconds": 18.2
+    },
+    "desktop:smoke:expert-production": {
+      "args": [],
+      "code": 0,
+      "seconds": 19.3
+    },
+    "desktop:smoke:gpu-sharding-layout": {
+      "args": [
+        "--",
+        "--force-device-scale-factor=1"
+      ],
+      "code": 0,
+      "seconds": 2.4
+    },
+    "desktop:smoke:multi-gpu-sweep": {
+      "args": [],
+      "code": 1,
+      "seconds": 3.8
+    }
+  },
+  "focusAttempt": {
+    "desktop:smoke:multi-gpu-sweep": {
+      "args": [],
+      "foregroundObserved": false,
+      "code": 1,
+      "seconds": 3.8
+    },
+    "desktop:smoke:routing": {
+      "args": [],
+      "foregroundObserved": false,
+      "code": 1,
+      "seconds": 11.5
+    },
+    "desktop:smoke:pipeline": {
+      "args": [],
+      "foregroundObserved": false,
+      "code": 0,
+      "seconds": 18.6
+    }
+  },
+  "occlusionDisabled": {
+    "desktop:smoke:multi-gpu-sweep": {
+      "args": [
+        "--",
+        "--disable-features=CalculateNativeWinOcclusion",
+        "--disable-backgrounding-occluded-windows"
+      ],
+      "foregroundObserved": false,
+      "code": 0,
+      "seconds": 13.5
+    },
+    "desktop:smoke:routing": {
+      "args": [
+        "--",
+        "--disable-features=CalculateNativeWinOcclusion",
+        "--disable-backgrounding-occluded-windows"
+      ],
+      "foregroundObserved": false,
+      "code": 0,
+      "seconds": 18.3
+    }
+  },
+  "firstFailures": {
+    "desktop:smoke:reproduction": "1381x901 DIP, expected 1380x900 at host DPI 144",
+    "desktop:smoke:gpu-sharding-layout": "1381x901 DIP, expected 1380x900 at host DPI 144",
+    "desktop:smoke:multi-gpu-sweep": "Current display surface not available for capture",
+    "desktop:smoke:routing": "Timeout: P30-29 exact invalid request focus",
+    "desktop:smoke:pipeline": "Timeout: PP06 preview after numeric draft edit"
+  },
+  "effectiveExitCodes": {
+    "desktop:smoke:expert-production": 0,
+    "desktop:smoke": 0,
+    "desktop:smoke:restart": 0,
+    "desktop:smoke:review": 0,
+    "desktop:smoke:review-restart": 0,
+    "desktop:smoke:scheduling": 0,
+    "desktop:smoke:scheduling-restart": 0,
+    "desktop:smoke:scheduling-production": 0,
+    "desktop:smoke:repair-options": 0,
+    "desktop:smoke:repair-options-restart": 0,
+    "desktop:smoke:repair-options-production": 0,
+    "desktop:smoke:workbench": 0,
+    "desktop:smoke:workbench-blank": 0,
+    "desktop:smoke:workbench-restart": 0,
+    "desktop:smoke:workbench-production": 0,
+    "desktop:smoke:reproduction": 0,
+    "desktop:smoke:reproduction-production": 0,
+    "desktop:smoke:gpu-sharding-layout": 0,
+    "desktop:smoke:gpu-sharding-production": 0,
+    "desktop:smoke:admission": 0,
+    "desktop:smoke:multi-gpu-scheduling": 0,
+    "desktop:smoke:multi-gpu-scheduling-production": 0,
+    "desktop:smoke:multi-gpu-sweep": 0,
+    "desktop:smoke:multi-gpu-sweep-restart": 0,
+    "desktop:smoke:multi-gpu-sweep-production": 0,
+    "desktop:smoke:routing": 0,
+    "desktop:smoke:routing-production": 0,
+    "desktop:smoke:cluster": 0,
+    "desktop:smoke:cluster-production": 0,
+    "desktop:smoke:pipeline": 0,
+    "desktop:smoke:pipeline-production": 0,
+    "desktop:smoke:tensor": 0,
+    "desktop:smoke:tensor-production": 0,
+    "desktop:smoke:hybrid": 0,
+    "desktop:smoke:hybrid-production": 0,
+    "desktop:build": 0,
+    "desktop:smoke:expert": 0
+  }
+}

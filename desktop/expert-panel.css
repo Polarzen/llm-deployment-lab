@@ -1,0 +1,13 @@
+.expert-panel .tp-sources [data-testid=expert-setup] { margin-left: auto; }
+.expert-panel .tp-head select { width: min(252px, 100%); }
+.expert-panel .tp-shell .tp-message { max-height: 4em; overflow: auto; }
+.expert-panel .tp-entry pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.expert-panel dialog { width: min(640px, 92vw); max-width: 92vw; box-sizing: border-box; }
+.expert-panel dialog p { white-space: pre-wrap; }
+@media (max-width: 960px), (max-height: 700px) {
+  .expert-panel .tp-shell { position: static; }
+  .expert-panel { scroll-padding-top: 12px; }
+  .expert-panel .tp-sources [data-testid=expert-setup] { margin-left: 0; }
+}
+
+.expert-panel button.tp-action:not(:disabled):hover, .expert-panel button[aria-pressed=true]:not(:disabled):hover { background: #07544f; color: #fff; }

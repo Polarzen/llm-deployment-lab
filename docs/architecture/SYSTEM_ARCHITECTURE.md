@@ -27,3 +27,7 @@
 ## Phase 34 · 混合并行工作台
 
 实验工具的 [混合面板](../../desktop/hybrid-panel.tsx) 在场景会话内管理编辑、运行、观察、取消和历史操作。[来源与几何](../../src/hybrid-source.ts)、[调度](../../src/hybrid-scheduling.ts) 和 [归档](../../src/hybrid-record.ts) 处理虚拟输入与结果。场景会话和草稿修订用于隔离过期运行与确认，原生工程菜单负责打开和保存。[混合并行架构](HYBRID_PARALLELISM.md)
+
+## Phase 35 · 专家并行工作台
+
+「实验工具 → 专家并行 · Simulation」在当前场景内管理独立来源、专家表、请求脚本和四列对照。按请求、位置、层和选择跨列定位，或从分发、回送矩阵的方向包反查请求。文本表格与键盘操作覆盖编辑和观察。运行、复算和确认绑定场景与修订，打开和另存使用原生工程菜单。[操作手册](../PHASE_35_EXPERIMENTS.md) · [专家并行架构](EXPERT_PARALLELISM.md)

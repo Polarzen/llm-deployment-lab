@@ -52,6 +52,7 @@ jobs:
       - run: npm run example:phase32
       - run: npm run example:phase33
       - run: npm run example:phase34
+      - run: npm run example:phase35
 
       - name: Install checksum-verified desktop runtime
         if: runner.os == 'Windows'
@@ -167,6 +168,7 @@ jobs:
           name: windows-desktop-evidence
           path: |
             dist/phase34/
+            dist/phase35/
             dist/desktop-smoke/*.png
             dist/desktop-smoke/phase7-results.json
             dist/desktop-smoke/phase7-restart.json
@@ -330,6 +332,16 @@ jobs:
         env:
           P34_SHA: ${{ github.sha }}
         run: npm run desktop:smoke:hybrid-production
+      - name: Verify Phase 35 expert workbench and window matrix
+        if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
+        env:
+          P35_SHA: ${{ github.sha }}
+        run: npm run desktop:smoke:expert
+      - name: Verify Phase 35 native save and independent reopen
+        if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
+        env:
+          P35_SHA: ${{ github.sha }}
+        run: npm run desktop:smoke:expert-production
       - name: Preserve scheduling desktop evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -349,9 +361,11 @@ jobs:
             dist/phase32/
             dist/desktop-smoke/p33-*
             dist/desktop-smoke/p34-*
+            dist/desktop-smoke/p35-*
             dist/phase33/
             docs/PHASE_33_TEST_REPORT.md
             docs/PHASE_34_TEST_REPORT.md
+            docs/PHASE_35_TEST_REPORT.md
             docs/PHASE_32_TEST_REPORT.md
             docs/PHASE_31_TEST_REPORT.md
             docs/PHASE_30_TEST_REPORT.md

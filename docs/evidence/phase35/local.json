@@ -1,0 +1,52 @@
+{
+  "branch": "codex/phase-35-expert-parallelism",
+  "base": "ce3b39bdc8b0b17f408e47a2b9185c9fece42f46",
+  "testedCommit": null,
+  "source": {
+    "scope": "All files recursively in src, desktop, tests and examples/phase35-reference, plus package.json, package-lock.json, .github/workflows/ci.yml, examples/phase35.ts, tsconfig.json",
+    "algorithm": "SHA-256 of UTF-8 lines sorted by POSIX path. Each line is the lowercase SHA-256 of file bytes, two spaces, path and LF.",
+    "files": 299,
+    "sha256": "124f33cbec26f82001dd8e6f638a0c197551f45f5259788dae98705aaa38afb9"
+  },
+  "bundle": {
+    "dist/desktop/renderer.js": {
+      "bytes": 4121844,
+      "sha256": "1ba00bd6709156735c1f8834cbdc6971135e55ca933fcb968dce099f2a78e11f"
+    },
+    "dist/desktop/renderer.css": {
+      "bytes": 106410,
+      "sha256": "466020e5122b1bd480fe6f69c7b1b164ad844216b43c40126e461959248f9463"
+    },
+    "dist/desktop/index.html": {
+      "bytes": 564,
+      "sha256": "c26e2d5cb6ade05278c5b80f26dec8e7eba0da23064a7729ed81d6c198e23397"
+    },
+    "dist/desktop-main/validation.cjs": {
+      "bytes": 238859,
+      "sha256": "9b448cba29932514f63885c262825b96f878d680ac24c8410a041a02262e24f5"
+    }
+  },
+  "testSummary": [
+    "Checked 214 files in 1000ms. No fixes applied.",
+    "Found 33 warnings.",
+    "Found 187 infos.",
+    "ℹ tests 543",
+    "ℹ suites 0",
+    "ℹ pass 543",
+    "ℹ fail 0",
+    "ℹ cancelled 0",
+    "ℹ skipped 0",
+    "ℹ todo 0",
+    "ℹ duration_ms 11038.2672"
+  ],
+  "checks": {
+    "npm run check": 0,
+    "npm run example:phase35": 0
+  },
+  "windowsScripts": 36,
+  "manual": {
+    "system125": null,
+    "microsoftPinyin": null
+  },
+  "remoteCI": null
+}
