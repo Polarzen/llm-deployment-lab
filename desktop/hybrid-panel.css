@@ -1,0 +1,10 @@
+.hybrid-panel .tp-sources [data-testid=hybrid-setup] { margin-left: auto; }
+.hybrid-panel .tp-head select { width: min(252px, 100%); }
+.hybrid-panel .tp-shell .tp-message { max-height: 4em; overflow: auto; }
+.hybrid-panel .tp-entry pre { white-space: pre-wrap; }
+.hybrid-panel dialog { width: min(640px, 92vw); max-width: 92vw; }
+.hybrid-panel dialog p { white-space: pre-wrap; }
+@media (max-width: 960px), (max-height: 700px) {
+  .hybrid-panel .tp-shell { position: static; }
+  .hybrid-panel { scroll-padding-top: 12px; }
+}

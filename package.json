@@ -108,7 +108,13 @@
     "desktop:smoke:tensor": "npm run example:phase33 && electron desktop/tensor-smoke.cjs --force-device-scale-factor=1",
     "desktop:smoke:tensor-production": "npm run example:phase33 && node desktop/tensor-production.cjs",
     "desktop:smoke:tensor-restart": "npm run desktop:smoke:tensor-production",
-    "desktop:smoke:tensor-ime": "npm run example:phase33 && node desktop/tensor-production.cjs --ime"
+    "desktop:smoke:tensor-ime": "npm run example:phase33 && node desktop/tensor-production.cjs --ime",
+    "example:phase34": "node examples/phase34.ts --full",
+    "desktop:smoke:hybrid": "electron desktop/hybrid-smoke.cjs --force-device-scale-factor=1",
+    "desktop:smoke:hybrid-production": "node desktop/hybrid-production.cjs",
+    "desktop:smoke:hybrid-restart": "npm run desktop:smoke:hybrid-production",
+    "desktop:smoke:hybrid-ime": "node desktop/hybrid-production.cjs --ime",
+    "desktop:smoke:hybrid-real-scale": "electron desktop/hybrid-smoke.cjs --real-scale"
   },
   "devDependencies": {
     "@biomejs/biome": "2.3.11",
