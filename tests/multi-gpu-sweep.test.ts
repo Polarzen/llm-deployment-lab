@@ -4,6 +4,8 @@ import { schedulingReference } from "../examples/phase19.ts";
 import { architectureRules } from "../src/architecture-evidence.ts";
 import type { Experiment } from "../src/experiment.ts";
 import { copyBaseline, decodeExperiment, encodeExperiment } from "../src/experiment.ts";
+import { expertExample } from "../src/expert-examples.ts";
+import { captureExpertSetup } from "../src/expert-record.ts";
 import { gpuPlacementRule } from "../src/gpu-sharding.ts";
 import { hybridExample } from "../src/hybrid-examples.ts";
 import { captureHybridSetup } from "../src/hybrid-record.ts";
@@ -1096,7 +1098,7 @@ test("P29 copied workload is independent of history, cancellation and stale sour
   assert.throws(() => live.preview(withHistory, 1, first.points[0].coordinate));
 });
 
-test("v13 and v14 preserve the v8 sweep binding and its exact v5 report", async () => {
+test("v13 through v15 preserve the v8 sweep binding and its exact v5 report", async () => {
   const { project, plan } = fixture();
   const base = decodeExperiment(encodeExperiment(project, false));
   const { nodes, source } = tensorExample("TP05");
@@ -1142,4 +1144,18 @@ test("v13 and v14 preserve the v8 sweep binding and its exact v5 report", async 
   assert.equal(withHybrid.fileBaseSchema, 8);
   assert.throws(() => bindSweep(withHybrid, text(plan), 1), /单卡工程/);
   assert.equal(await report(withHybrid), expected);
+  const ep = expertExample("EP03");
+  const withExpert = decodeExperiment(
+    encodeExperiment(
+      {
+        ...withHybrid,
+        expert: { version: 1, setups: [captureExpertSetup("A", ep.nodes, ep.source)], records: [] },
+      },
+      false,
+    ),
+  );
+  assert.equal(withExpert.fileSchema, 15);
+  assert.equal(withExpert.preExpertSchemaVersion, 14);
+  assert.throws(() => bindSweep(withExpert, text(plan), 1), /单卡工程/);
+  assert.equal(await report(withExpert), expected);
 });

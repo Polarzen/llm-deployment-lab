@@ -1,0 +1,1287 @@
+{
+  "sha": "724ee7eea40c3549a892c08cbff49bea75283a4c",
+  "id": "EP11",
+  "entry": "npm.cmd run desktop",
+  "platform": "win32",
+  "osRelease": "10.0.26300",
+  "node": "v24.16.0",
+  "firstPid": 41072,
+  "nativeDialogs": true,
+  "osImeTested": true,
+  "keyboard": [
+    {
+      "label": "实验工具",
+      "tabs": 3,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "专家并行",
+      "tabs": 9,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "专家并行样例",
+      "tabs": 7,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "预览 EP03",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "复制 EP03",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "运行比较",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "results view",
+      "tabs": 3,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "记录名称",
+      "tabs": 2,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "收录完整比较",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "确认 收录完整比较",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "history view",
+      "tabs": 0,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "editor view",
+      "tabs": 20,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "专家并行样例",
+      "tabs": 90,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "预览 EP04",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "复制 EP04",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "运行比较",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "results view",
+      "tabs": 3,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "微软拼音记录名称",
+      "tabs": 2,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "history view",
+      "tabs": 42,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "results view",
+      "tabs": 21,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "手动收录拼音名称",
+      "tabs": 3,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "history view",
+      "tabs": 0,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "editor view",
+      "tabs": 24,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "保留当前配置",
+      "tabs": 7,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "确认 保留当前配置",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "history view",
+      "tabs": 90,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "实验工具",
+      "tabs": 3,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "专家并行",
+      "tabs": 9,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "results view",
+      "tabs": 11,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "history view",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "独立复算 1",
+      "tabs": 3,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "独立复算 2",
+      "tabs": 4,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "editor view",
+      "tabs": 18,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "更慢的机间方向 0",
+      "tabs": 71,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "更慢的机间方向 1",
+      "tabs": 4,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "B ·",
+      "tabs": 85,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "当前请求 B 输出长度",
+      "tabs": 5,
+      "reverse": false,
+      "activation": null
+    },
+    {
+      "label": "history view",
+      "tabs": 41,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "第 1 条历史载入预览",
+      "tabs": 4,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "editor view",
+      "tabs": 21,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "history view",
+      "tabs": 2,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "再次预览",
+      "tabs": 4,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "确认载入请求与脚本",
+      "tabs": 1,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "editor view",
+      "tabs": 0,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "B ·",
+      "tabs": 66,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "运行比较",
+      "tabs": 42,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "results view",
+      "tabs": 3,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "尝试收录第三条记录",
+      "tabs": 3,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "history view",
+      "tabs": 41,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "改网后重新独立复算历史",
+      "tabs": 24,
+      "reverse": true,
+      "activation": "Enter"
+    },
+    {
+      "label": "返回工作区",
+      "tabs": 25,
+      "reverse": true,
+      "activation": "Enter"
+    },
+    {
+      "label": "实验工具",
+      "tabs": 0,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "混合并行历史",
+      "tabs": 8,
+      "reverse": false,
+      "activation": "Enter"
+    },
+    {
+      "label": "旧历史",
+      "tabs": 12,
+      "reverse": false,
+      "activation": "Space"
+    },
+    {
+      "label": "复算 HP11 旧记录",
+      "tabs": 3,
+      "reverse": false,
+      "activation": "Enter"
+    }
+  ],
+  "checks": [
+    "Native picker cancellation, bounded v15 save, original bytes and intact v14 chain",
+    "Independent PID, idle reopen and replay, cancelled and confirmed load, current network preserved, old HP11 replay"
+  ],
+  "baseline": {
+    "bytes": 179126,
+    "sha256": "d43dc464a39cc87203d73555eb20758cc59e32e82552486aa7083bebda10e801"
+  },
+  "ime": [
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyZ",
+      "keyCode": 229,
+      "composing": false,
+      "value": "EP03 · 热门专家",
+      "focused": true
+    },
+    {
+      "type": "compositionstart",
+      "trusted": true,
+      "value": "EP03 · 热门专家",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "EP03 · 热门专家",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "z",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyH",
+      "keyCode": 229,
+      "composing": true,
+      "value": "z",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "z",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "zh",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyU",
+      "keyCode": 229,
+      "composing": true,
+      "value": "zh",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "zh",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "zhu",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyA",
+      "keyCode": 229,
+      "composing": true,
+      "value": "zhu",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "zhu",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "zhua",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyN",
+      "keyCode": 229,
+      "composing": true,
+      "value": "zhua",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "zhua",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "zhuan",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyJ",
+      "keyCode": 229,
+      "composing": true,
+      "value": "zhuan",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "zhuan",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "zhuan'j",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyI",
+      "keyCode": 229,
+      "composing": true,
+      "value": "zhuan'j",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "zhuan'j",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "zhuan'ji",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyA",
+      "keyCode": 229,
+      "composing": true,
+      "value": "zhuan'ji",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "zhuan'ji",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "zhuan'jia",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyS",
+      "keyCode": 229,
+      "composing": true,
+      "value": "zhuan'jia",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "zhuan'jia",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "zhuan'jia's",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyH",
+      "keyCode": 229,
+      "composing": true,
+      "value": "zhuan'jia's",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "zhuan'jia's",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "zhuan'jia'sh",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyI",
+      "keyCode": 229,
+      "composing": true,
+      "value": "zhuan'jia'sh",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "zhuan'jia'sh",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "zhuan'jia'shi",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyY",
+      "keyCode": 229,
+      "composing": true,
+      "value": "zhuan'jia'shi",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "zhuan'jia'shi",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "zhuan'jia'shi'y",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyA",
+      "keyCode": 229,
+      "composing": true,
+      "value": "zhuan'jia'shi'y",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "zhuan'jia'shi'y",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "zhuan'jia'shi'ya",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyN",
+      "keyCode": 229,
+      "composing": true,
+      "value": "zhuan'jia'shi'ya",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "zhuan'jia'shi'ya",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "zhuan'jia'shi'yan",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "Enter",
+      "keyCode": 229,
+      "composing": true,
+      "value": "zhuan'jia'shi'yan",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "zhuan'jia'shi'yan",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "zhuanjiashiyan",
+      "focused": true
+    },
+    {
+      "type": "compositionend",
+      "trusted": false,
+      "value": "zhuanjiashiyan",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Control",
+      "code": "ControlLeft",
+      "keyCode": 17,
+      "composing": false,
+      "value": "zhuanjiashiyan",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "a",
+      "code": "KeyA",
+      "keyCode": 65,
+      "composing": false,
+      "value": "zhuanjiashiyan",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyZ",
+      "keyCode": 229,
+      "composing": false,
+      "value": "zhuanjiashiyan",
+      "focused": true
+    },
+    {
+      "type": "compositionstart",
+      "trusted": true,
+      "value": "zhuanjiashiyan",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "zhuanjiashiyan",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "z",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyH",
+      "keyCode": 229,
+      "composing": true,
+      "value": "z",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "z",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "zh",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyU",
+      "keyCode": 229,
+      "composing": true,
+      "value": "zh",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "zh",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "zhu",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyA",
+      "keyCode": 229,
+      "composing": true,
+      "value": "zhu",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "zhu",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "zhua",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "Space",
+      "keyCode": 229,
+      "composing": true,
+      "value": "zhua",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "zhua",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "抓",
+      "focused": true
+    },
+    {
+      "type": "compositionend",
+      "trusted": false,
+      "value": "抓",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Backspace",
+      "code": "Backspace",
+      "keyCode": 8,
+      "composing": false,
+      "value": "抓",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": false,
+      "inputType": "deleteContentBackward",
+      "value": "",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyZ",
+      "keyCode": 229,
+      "composing": false,
+      "value": "",
+      "focused": true
+    },
+    {
+      "type": "compositionstart",
+      "trusted": true,
+      "value": "",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "z",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyH",
+      "keyCode": 229,
+      "composing": true,
+      "value": "z",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "z",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "zh",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyU",
+      "keyCode": 229,
+      "composing": true,
+      "value": "zh",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "zh",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "zhu",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyA",
+      "keyCode": 229,
+      "composing": true,
+      "value": "zhu",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "zhu",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "zhua",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyN",
+      "keyCode": 229,
+      "composing": true,
+      "value": "zhua",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "zhua",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "zhuan",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyJ",
+      "keyCode": 229,
+      "composing": true,
+      "value": "zhuan",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "zhuan",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "zhuan'j",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyI",
+      "keyCode": 229,
+      "composing": true,
+      "value": "zhuan'j",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "zhuan'j",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "zhuan'ji",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyA",
+      "keyCode": 229,
+      "composing": true,
+      "value": "zhuan'ji",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "zhuan'ji",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "zhuan'jia",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyS",
+      "keyCode": 229,
+      "composing": true,
+      "value": "zhuan'jia",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "zhuan'jia",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "zhuan'jia's",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyH",
+      "keyCode": 229,
+      "composing": true,
+      "value": "zhuan'jia's",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "zhuan'jia's",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "zhuan'jia'sh",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyI",
+      "keyCode": 229,
+      "composing": true,
+      "value": "zhuan'jia'sh",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "zhuan'jia'sh",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "zhuan'jia'shi",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyY",
+      "keyCode": 229,
+      "composing": true,
+      "value": "zhuan'jia'shi",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "zhuan'jia'shi",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "zhuan'jia'shi'y",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyA",
+      "keyCode": 229,
+      "composing": true,
+      "value": "zhuan'jia'shi'y",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "zhuan'jia'shi'y",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "zhuan'jia'shi'ya",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyN",
+      "keyCode": 229,
+      "composing": true,
+      "value": "zhuan'jia'shi'ya",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "zhuan'jia'shi'ya",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "zhuan'jia'shi'yan",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "Digit1",
+      "keyCode": 229,
+      "composing": true,
+      "value": "zhuan'jia'shi'yan",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "zhuan'jia'shi'yan",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "inputType": "insertCompositionText",
+      "value": "专家实验",
+      "focused": true
+    },
+    {
+      "type": "compositionend",
+      "trusted": false,
+      "value": "专家实验",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Tab",
+      "code": "Tab",
+      "keyCode": 9,
+      "composing": false,
+      "value": "专家实验",
+      "focused": true
+    }
+  ],
+  "archiveKeys": [
+    "expert-record",
+    "expert-confirm"
+  ],
+  "saved": {
+    "bytes": 244946,
+    "sha256": "0490a3fd1e1baa2505c2acf9273b73dac198bf62d2ac7f967b1eaa1b4c37c253"
+  },
+  "secondPid": 48972,
+  "pass": true
+}

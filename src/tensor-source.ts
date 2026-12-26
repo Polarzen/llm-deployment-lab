@@ -34,18 +34,34 @@ function id(value: unknown, path: string, device = false): string {
   return value;
 }
 
-export function readTensorModel(raw: unknown): RoutingModel {
-  const input = clusterFields(raw, ["definition", "revision"], "tensor.model");
+type TensorTopology = Pick<
+  TensorSettings,
+  "modelId" | "engine" | "context" | "members" | "bindings" | "links" | "offline"
+>;
+type ParallelSource = "tensor" | "expert";
+
+export function readTensorModel(raw: unknown, kind: ParallelSource = "tensor"): RoutingModel {
+  const input = clusterFields(raw, ["definition", "revision"], `${kind}.model`);
   const modelId = (input.definition as { id?: unknown } | null)?.id;
   if (
     typeof modelId !== "string" ||
     !/^[a-z0-9][a-z0-9.:-]{0,79}$/.test(modelId) ||
     modelId.includes("..")
   )
-    throw Error("tensor.model: invalid ID");
+    throw Error(`${kind}.model: invalid ID`);
   const registered = workspaceModels.find((model) => model.id === modelId);
   if (!registered && !/^[a-z0-9][a-z0-9.-]{0,79}$/.test(modelId))
-    throw Error("tensor.model: invalid custom model ID");
+    throw Error(`${kind}.model: invalid custom model ID`);
+  if (kind === "expert") {
+    const supplied = modelFacts(parseModel(input.definition));
+    const model = registered ? modelFacts(registered) : supplied;
+    if (
+      input.revision !== model.revision ||
+      JSON.stringify(supplied.definition) !== JSON.stringify(model.definition)
+    )
+      throw Error(`${modelId}: model definition or revision differs`);
+    return model;
+  }
   const model = modelFacts(registered ?? parseModel(input.definition));
   supportedModel(model);
   const definition = clusterFields(
@@ -72,30 +88,59 @@ function supportedModel(model: RoutingModel) {
   routingInteger(definition.hidden, 1, 65536, "model.hidden");
 }
 
-export const tensorSettingFields = [
+export const tensorTopologyFields = [
   "modelId",
   "engine",
   "context",
-  "ffn",
-  "attention",
-  "feedForward",
   "members",
   "bindings",
   "links",
-  "requests",
   "offline",
 ];
+export const tensorSettingFields = [
+  ...tensorTopologyFields,
+  "ffn",
+  "attention",
+  "feedForward",
+  "requests",
+];
+
+type TensorInputLimits = { members: number; links: number; kind?: ParallelSource };
 
 export function readTensorInputs(
   s: Record<string, unknown>,
-  hybrid?: { members: number; links: number },
+  limits?: TensorInputLimits,
 ): TensorSettings {
+  const { modelId, engine, context, members, bindings, links, offline } = readTensorTopology(
+    s,
+    limits,
+  );
+  const requests = readTensorRequests(s.requests);
+  return {
+    modelId,
+    engine,
+    context,
+    ffn: routingInteger(s.ffn, 1, 262144, "ffn"),
+    attention: routingInteger(s.attention, 1, 4096, "attention"),
+    feedForward: routingInteger(s.feedForward, 1, 4096, "feedForward"),
+    members,
+    bindings,
+    links,
+    requests,
+    offline,
+  };
+}
+
+export function readTensorTopology(
+  s: Record<string, unknown>,
+  limits?: TensorInputLimits,
+): TensorTopology {
   if (typeof s.modelId !== "string" || !isNewEngine(s.engine))
-    throw Error("tensor.settings: invalid model or framework");
+    throw Error(`${limits?.kind ?? "tensor"}.settings: invalid model or framework`);
   const physical = new Set<string>();
   const participants = new Set<string>();
   const members = Array.from(
-    clusterArray(s.members, hybrid?.members ?? 2, hybrid?.members ?? 4, "members"),
+    clusterArray(s.members, limits?.members ?? 2, limits?.members ?? 4, "members"),
     (raw) => {
       const m = clusterFields(raw, ["node", "gpu", "multiplier"], "member");
       const node = id(m.node, "member.node"),
@@ -107,7 +152,7 @@ export function readTensorInputs(
       return { node, gpu, multiplier: routingInteger(m.multiplier, 1, 8, `${key}.multiplier`) };
     },
   );
-  if (!hybrid && members.length === 3) throw Error("members: select 2 or 4 physical cards");
+  if (!limits && members.length === 3) throw Error("members: select 2 or 4 physical cards");
   const boundNodes = new Set<string>();
   const bindings = Array.from(
     clusterArray(s.bindings, participants.size, participants.size, "bindings"),
@@ -123,7 +168,7 @@ export function readTensorInputs(
     },
   );
   const directions = new Set<string>();
-  const links = Array.from(clusterArray(s.links, 0, hybrid?.links ?? 12, "links"), (raw) => {
+  const links = Array.from(clusterArray(s.links, 0, limits?.links ?? 12, "links"), (raw) => {
     const link = clusterFields(
       raw,
       ["from", "to", "fromGpu", "toGpu", "bandwidth", "latency", "enabled"],
@@ -155,21 +200,6 @@ export function readTensorInputs(
       latency: routingInteger(link.latency, 0, 64, `${key}.latency`),
     };
   });
-  const requestIds = new Set<string>();
-  const requests = Array.from(clusterArray(s.requests, 1, 16, "requests"), (raw) => {
-    const r = clusterFields(raw, ["id", "arrivalStep", "inputTokens", "outputTokens"], "request");
-    const key = id(r.id, "request.id");
-    if (requestIds.has(key)) throw Error(`${key}: duplicate request`);
-    requestIds.add(key);
-    return {
-      id: key,
-      arrivalStep: routingInteger(r.arrivalStep, 0, 4096, `${key}.arrival`),
-      inputTokens: routingInteger(r.inputTokens, 1, 32767, `${key}.input`),
-      outputTokens: routingInteger(r.outputTokens, 1, 64, `${key}.output`),
-    };
-  });
-  if (requests.reduce((sum, r) => sum + r.outputTokens, 0) > 64)
-    throw Error("requests: total output limit is 64");
   const targets = new Set<string>();
   const offline = Array.from(clusterArray(s.offline, 0, 8, "offline"), (raw) => {
     const f = clusterFields(raw, ["node", "gpu", "step"], "offline");
@@ -185,18 +215,33 @@ export function readTensorInputs(
     modelId: s.modelId,
     engine: s.engine,
     context: routingInteger(s.context, 1, 32768, "context"),
-    ffn: routingInteger(s.ffn, 1, 262144, "ffn"),
-    attention: routingInteger(s.attention, 1, 4096, "attention"),
-    feedForward: routingInteger(s.feedForward, 1, 4096, "feedForward"),
     members,
     bindings,
     links,
-    requests,
     offline,
   };
 }
 
-export function readTensorNodes(raw: unknown, settings: TensorSettings): TensorNode[] {
+export function readTensorRequests(raw: unknown): TensorSettings["requests"] {
+  const requestIds = new Set<string>();
+  const requests = Array.from(clusterArray(raw, 1, 16, "requests"), (raw) => {
+    const r = clusterFields(raw, ["id", "arrivalStep", "inputTokens", "outputTokens"], "request");
+    const key = id(r.id, "request.id");
+    if (requestIds.has(key)) throw Error(`${key}: duplicate request`);
+    requestIds.add(key);
+    return {
+      id: key,
+      arrivalStep: routingInteger(r.arrivalStep, 0, 4096, `${key}.arrival`),
+      inputTokens: routingInteger(r.inputTokens, 1, 32767, `${key}.input`),
+      outputTokens: routingInteger(r.outputTokens, 1, 64, `${key}.output`),
+    };
+  });
+  if (requests.reduce((sum, r) => sum + r.outputTokens, 0) > 64)
+    throw Error("requests: total output limit is 64");
+  return requests;
+}
+
+export function readTensorNodes(raw: unknown, settings: TensorTopology): TensorNode[] {
   const bindings = new Map(settings.bindings.map((binding) => [binding.node, binding]));
   return Array.from(clusterArray(raw, bindings.size, bindings.size, "nodes"), (raw) => {
     const n = clusterFields(raw, ["node", "pools", "faults", "disabled"], "tensor node");
@@ -346,7 +391,11 @@ export function captureTensor(nodes: readonly EditableNode[], input: TensorSetti
   return assembleTensor(facts.model, settings, facts.nodes);
 }
 
-export function captureTensorFacts(nodes: readonly EditableNode[], settings: TensorSettings) {
+export function captureTensorFacts(
+  nodes: readonly EditableNode[],
+  settings: TensorTopology,
+  kind: ParallelSource = "tensor",
+) {
   const local = settings.bindings.map((selection) => {
     const { node, engineDeviceId, modelDeviceId } = selection;
     const matches = nodes.filter((n) => n.id === node);
@@ -368,6 +417,16 @@ export function captureTensorFacts(nodes: readonly EditableNode[], settings: Ten
     const priorBindings = [...entry.instances, ...(state.deployment ? [state.deployment] : [])];
     if (priorBindings.some((b) => b.modelDeviceId === modelDeviceId && b.model !== definition.id))
       throw Error(`${node}/${modelDeviceId}: conflicting registered model binding`);
+    if (
+      kind === "expert" &&
+      priorBindings.some(
+        (b) =>
+          b.engineDeviceId === engineDeviceId &&
+          b.modelDeviceId === modelDeviceId &&
+          b.precision !== "fp16",
+      )
+    )
+      throw Error(`${node}/${modelDeviceId}: expert parallelism requires FP16 precision`);
 
     // Resolve shared topology without applying the legacy layer-placement rules.
     const binding = resolveDeployment(state, {
@@ -395,6 +454,18 @@ export function captureTensorFacts(nodes: readonly EditableNode[], settings: Ten
       if (owners.length !== 1 || owners[0].from !== binding.host.id)
         throw Error(`${node}/${device.id}: invalid host ownership (CONTAINS)`);
     }
+    if (kind === "expert") {
+      const owners = new Set(
+        state.devices
+          .filter((d) => d.enabled && (d.kind === "engine" || d.kind === "endpoint"))
+          .map((d) => d.id),
+      );
+      const poolIds = new Set(devices.map((d) => d.id));
+      for (const a of state.allocations) {
+        if (poolIds.has(a.deviceId) && !owners.has(a.ownerId))
+          throw Error(`${node}/${a.deviceId}: invalid allocation owner ${a.ownerId}`);
+      }
+    }
     const pools = devices.map(
       (d): RoutingPool => ({
         id: d.id,
@@ -415,7 +486,7 @@ export function captureTensorFacts(nodes: readonly EditableNode[], settings: Ten
     };
     return { facts, model: modelFacts(definition) };
   });
-  const model = readTensorModel(local[0].model);
+  const model = readTensorModel(local[0].model, kind);
   for (const item of local.slice(1)) {
     if (JSON.stringify(item.model) !== JSON.stringify(model))
       throw Error(`${item.facts.node}: conflicting model definition or revision`);
@@ -525,7 +596,7 @@ export function tensorBudget(source: TensorSource, p: number): TensorBudget {
 }
 
 export function tensorNodeBudget(
-  source: Pick<TensorSource, "model" | "settings">,
+  source: { model: RoutingModel; settings: Pick<TensorTopology, "engine" | "bindings"> },
   node: TensorNode,
 ): { pools: TensorBudget["pools"]; blockers: string[] } {
   const m = source.model.definition;

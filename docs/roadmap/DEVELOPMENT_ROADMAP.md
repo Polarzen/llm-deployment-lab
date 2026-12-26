@@ -95,4 +95,8 @@ Phase 33 已由 PR #40 合入 main（`04d5338`），交付有序卡组、逐 Ran
 
 ### Phase 34 · 张量并行与流水线并行
 
-从包含 Phase 33 的 `04d5338` 启动本地开发，尚未发布。交付范围包括二维布置与独立来源、逐段几何及逐卡资源、同源窗口与四卡参照、共享方向及故障时钟、紧凑证据和工程 v14。HP01–HP12 为独立预期，完成状态见[逐项验收](../PHASE_34_TEST_REPORT.md)和[交付报告](../PHASE_34_FINAL_REPORT.md)。[任务书](PHASE_34_GOAL.zh-CN.md) · [架构](../architecture/HYBRID_PARALLELISM.md) · [实验手册](../PHASE_34_EXPERIMENTS.md)
+Phase 34 已由 PR #41 合入 main（`ce3b39b`）。交付范围包括二维布置与独立来源、逐段几何及逐卡资源、同源窗口与四卡参照、共享方向及故障时钟、紧凑证据和工程 v14。HP01–HP12 为独立预期，完成状态见[逐项验收](../PHASE_34_TEST_REPORT.md)和[交付报告](../PHASE_34_FINAL_REPORT.md)。[PR #41](https://github.com/Polarzen/llm-deployment-lab/pull/41) · [任务书](PHASE_34_GOAL.zh-CN.md) · [架构](../architecture/HYBRID_PARALLELISM.md) · [实验手册](../PHASE_34_EXPERIMENTS.md)
+
+### Phase 35 · MoE 专家并行与 All-to-All
+
+以 Phase 34 合并提交 `ce3b39b` 为基线开发。P0 范围为同源四列放置、归属卡 KV、逐卡常驻与准入、逐层分发和回送、离线结算、工程 v15 及历史复算。EP01–EP12 已提供合成工程和本地实测。真实系统缩放、微软拼音与远端交付待验，见[验收记录](../PHASE_35_TEST_REPORT.md)及[交付状态](../PHASE_35_FINAL_REPORT.md)。[任务书](PHASE_35_GOAL.zh-CN.md) · [架构](../architecture/EXPERT_PARALLELISM.md) · [实验手册](../PHASE_35_EXPERIMENTS.md)
