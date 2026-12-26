@@ -1,6 +1,6 @@
 # Phase 34 · TP+PP 混合并行交付报告
 
-**本地自动检查和 P34-29 两项人工验收均通过。** 应用提交为 [b6a4597](https://github.com/Polarzen/llm-deployment-lab/commit/b6a4597e928c1e2c2998ea94d5f87e4787a633cf)，人工受测提交为 [fd6509e](https://github.com/Polarzen/llm-deployment-lab/commit/fd6509ea692a6e4237dd1a1467ab8a1294fefde5)。[草稿 PR #41](https://github.com/Polarzen/llm-deployment-lab/pull/41) 保持开放，等待所有者审查。P34-30 的最终结果按该 PR 最新提交的 [三项检查](https://github.com/Polarzen/llm-deployment-lab/pull/41/checks) 和两份 Windows 工件核对。
+**本地自动检查和 P34-29 两项人工验收均通过。** 应用提交为 [b6a4597](https://github.com/Polarzen/llm-deployment-lab/commit/b6a4597e928c1e2c2998ea94d5f87e4787a633cf)，人工受测提交为 [fd6509e](https://github.com/Polarzen/llm-deployment-lab/commit/fd6509ea692a6e4237dd1a1467ab8a1294fefde5)。[PR #41](https://github.com/Polarzen/llm-deployment-lab/pull/41) 已合入 main（ce3b39b）。P34-30 的最终结果按该 PR 最新提交的 [三项检查](https://github.com/Polarzen/llm-deployment-lab/pull/41/checks) 和两份 Windows 工件核对。
 
 [任务书](roadmap/PHASE_34_GOAL.zh-CN.md) · [逐项验收](PHASE_34_TEST_REPORT.md) · [实验指南](PHASE_34_EXPERIMENTS.md) · [架构](architecture/HYBRID_PARALLELISM.md) · [分支检查](https://github.com/Polarzen/llm-deployment-lab/actions/workflows/ci.yml?query=branch%3Acodex%2Fphase-34-hybrid-parallelism)
 
@@ -38,3 +38,7 @@ npm.cmd run desktop:build
 2. 执行 `npm.cmd run desktop:smoke:hybrid-ime`。等待终端显示 `P34 MANUAL IME READY`，在已选中的名称框中使用微软拼音。组合过程中按一次 Enter。若 Enter 上屏的是字母，按 Ctrl+A 后重新输入并选词，最终名称为「混合实验」，按 Tab。90 秒内完成，不粘贴。脚本检查可信组合输入、Enter 和 Tab，确认未误收录，随后显式收录只增加一条，并完成独立重开。核对同目录 `p34-native-<进程号>.json` 的 `osImeTested`、`pass` 及截图。
 
 后续如有新提交，须按最新提交核对 CI。保持草稿，不自动合并或启动下一阶段。
+
+## 合并后 P34-26 校验修复
+
+独立修复 HP06 历史方向占用的逐消息取整下界；拒绝物理不可能的 21 步记录，保留 22 步原始工程及 23 步合法差异的复算行为。详见[复核与回归](PHASE_34_TEST_REPORT.md#p34-26-合并后复核物理方向逐消息取整)。此前真实系统缩放、微软拼音及原生重启证据仍对应原人工受测提交；本次修复不修改 UI 或其交互。

@@ -308,6 +308,41 @@ test("v14 reader rejects malformed envelopes, scene ownership, clocks and messag
   assert.throws(() => decodeExperiment(JSON.stringify(decoded)), /duplicate/);
 });
 
+test("HP06 rejects aggregated busy steps that cannot fit individually rounded messages", () => {
+  const text = readFileSync("examples/phase34-reference/HP06.llmlab", "utf8");
+  const raw = JSON.parse(text);
+  const direction = raw.hybrid.records[0].expected[1].directions[1];
+  assert.deepEqual(direction, {
+    direction: '["H2",null,"H1",null]',
+    remote: true,
+    sent: 168,
+    busy: 22,
+    queued: 6,
+    completed: 20,
+    ring: 128,
+    forward: 32,
+    feedback: 8,
+  });
+  const pristine = decodeExperiment(text).hybrid?.records[0];
+  assert.ok(pristine);
+  assert.equal(verifyHybridRecord(pristine).status, "consistent");
+  // 16 ring messages at 1 step each, 2 forward at 2 each, and 2 feedback at 1 each.
+  // 168 B fits 21 aggregate steps at 8 B/step, but separate messages need 22 steps.
+  direction.busy = 21;
+  assert.throws(() => decodeExperiment(JSON.stringify(raw)), /elapsed latency and bandwidth/);
+  direction.busy = 23;
+  const plausible = decodeExperiment(JSON.stringify(raw)).hybrid?.records[0];
+  assert.ok(plausible);
+  const review = verifyHybridRecord(plausible);
+  assert.equal(review.status, "different");
+  assert.equal(review.differences.length, 1);
+  assert.deepEqual(review.firstDifference, {
+    path: 'HP06.expected[hybrid-pipeline].directions[["H2",null,"H1",null]].busy',
+    expected: 23,
+    actual: 22,
+  });
+});
+
 test("HP09 stores partial physical evidence and HP06 identifies both contending message roles", () => {
   const fault = createHybridRecord(
     "fault",

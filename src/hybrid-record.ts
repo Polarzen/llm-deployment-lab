@@ -620,7 +620,11 @@ function readExpected(
     const busy = step(item.busy, "direction busy");
     integer(item.queued, "direction queued steps", Math.min(maximum, count * end));
     let bytes = 0;
-    let maxComplete = 0;
+    const link = linkMap.get(item.direction);
+    if (!link) throw new Error("invalid hybrid direction link");
+    const bandwidth = BigInt(link.bandwidth);
+    const latency = BigInt(link.latency);
+    const completedBounds = [];
     for (const kind of kinds) {
       const actual = integer(
         item[kind],
@@ -629,14 +633,30 @@ function readExpected(
       );
       bytes += actual;
       countedBytes[kind] += actual;
-      maxComplete += Math.floor(actual / payload[kind]);
+      const size = BigInt(payload[kind]);
+      completedBounds.push({
+        count: BigInt(actual) / size,
+        cost: latency + (size + bandwidth - 1n) / bandwidth,
+      });
     }
-    const link = linkMap.get(item.direction);
+    // The archive only stores the total completion count, not its split by kind.
+    // Even the cheapest feasible split must fit: each completed message occupies
+    // its own rounded service interval on this non-preemptive physical direction.
+    let remaining = BigInt(complete);
+    let minBusy = 0n;
+    for (const { count, cost } of completedBounds.sort((a, b) =>
+      a.cost < b.cost ? -1 : a.cost > b.cost ? 1 : 0,
+    )) {
+      const taken = count < remaining ? count : remaining;
+      minBusy += taken * cost;
+      remaining -= taken;
+    }
+    const payloadSteps = BigInt(busy) - BigInt(complete) * latency;
     if (
-      !link ||
-      complete > maxComplete ||
+      remaining !== 0n ||
+      minBusy > BigInt(busy) ||
       item.sent !== bytes ||
-      BigInt(bytes) > BigInt(Math.max(0, busy - complete * link.latency)) * BigInt(link.bandwidth)
+      BigInt(bytes) > (payloadSteps > 0n ? payloadSteps : 0n) * bandwidth
     )
       throw new Error("invalid hybrid direction counts or bytes for elapsed latency and bandwidth");
     if (identity.remote) remoteBytes += bytes;
