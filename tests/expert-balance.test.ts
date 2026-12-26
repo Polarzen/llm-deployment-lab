@@ -9,6 +9,7 @@ import {
 } from "../src/expert-balance.ts";
 import { balanceExample } from "../src/expert-balance-examples.ts";
 import { expertExample } from "../src/expert-examples.ts";
+import { weightedExpertMerge } from "../src/expert-exchange.ts";
 import {
   balancePlans,
   explainReplication,
@@ -383,4 +384,80 @@ test("LB02 first shared choice and first differing common coordinate are auditab
   assert.equal(delta.elapsed, -640);
   assert.equal(delta.deltas.compute, -384);
   assert.equal(delta.deltas.dispatch + delta.deltas.combine, -256);
+});
+
+test("Independent small enumeration proves the one-copy greedy policy is not globally optimal", () => {
+  let minimum = Infinity;
+  for (let mask = 0; mask < 16; mask++) {
+    const matrix = [
+      [0, 0],
+      [0, 0],
+    ];
+    for (let i = 0; i < 4; i++) {
+      const home = i < 2 ? 0 : 1;
+      const owner = (mask >> i) & 1;
+      matrix[home][owner]++;
+      matrix[home][0]++;
+    }
+    const loads = [matrix[0][0] + matrix[1][0], matrix[0][1] + matrix[1][1]];
+    const duration = (entries: number) =>
+      entries === 0 ? 0 : 1 + Math.ceil((entries * 8192) / 4096);
+    const transfer = Math.max(duration(matrix[0][1]), duration(matrix[1][0]));
+    minimum = Math.min(minimum, 32 * (4 + transfer + 3 * Math.max(...loads) + transfer + 2));
+  }
+  assert.equal(minimum, 896);
+  const { source } = balanceExample("LB02");
+  source.budget = 1;
+  source.copies = source.copies.slice(0, 1);
+  assert.equal(compareBalance(source).runs[2].result.end, 992);
+  const plans = balancePlans(source).plans;
+  assert.equal(
+    plans[1].plan.cards.reduce((n, c) => n + c.weight, 0),
+    10400000000,
+  );
+});
+
+test("Layer row order ignores arrival order, and weights never change heat", () => {
+  const { source } = balanceExample("LB02");
+  const req = source.source.settings.requests;
+  req[0].outputTokens = 2;
+  req[3].arrivalStep = 1;
+  req[1].arrivalStep = 2;
+  req[2].arrivalStep = 2;
+  const original = plannedHeat(source.source).counts;
+  for (const row of req)
+    row.choices = [
+      { expert: 0, weight: 1000 },
+      { expert: 1, weight: 9000 },
+    ];
+  assert.deepEqual(plannedHeat(source.source).counts, original);
+  const c = compareBalance(source);
+  const at = locateBalance(c, "manual-balanced", "A", 2, 1, "compute");
+  assert(at !== null);
+  const obs = observeBalance(c, "manual-balanced", at);
+  assert.deepEqual(
+    obs.tickets.map((t) => t.request + "/" + t.token + "/" + t.choice),
+    ["A/2/1", "A/2/2", "B/1/1", "B/1/2", "C/1/1", "C/1/2", "D/1/1", "D/1/2"],
+  );
+});
+
+test("Logical weighted merge rejects a returning result from a different valid replica", () => {
+  const comparison = compareBalance(balanceExample("LB08").source);
+  const at = locateBalance(comparison, "manual-local", "A", 1, 1, "compute");
+  assert(at !== null);
+  const tickets = observeBalance(comparison, "manual-local", at).tickets;
+  const values = tickets.map((ticket) => ({ ticket, value: 10 * (ticket.expert + 1) })).reverse();
+  assert.equal(weightedExpertMerge(tickets, values), 24);
+  const bad = values.map((v) =>
+    v.ticket.expert === 2 ? { ...v, ticket: { ...v.ticket, owner: 1 } } : v,
+  );
+  assert.throws(() => weightedExpertMerge(tickets, bad));
+  const equal = tickets.map((ticket) => ({ ...ticket, weight: 5000 }));
+  assert.equal(
+    weightedExpertMerge(
+      equal,
+      equal.map((ticket) => ({ ticket, value: 10 * (ticket.expert + 1) })),
+    ),
+    25,
+  );
 });
