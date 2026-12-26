@@ -215,3 +215,26 @@ test("EP12 clocks and maximum script grid fit an entire setup and four-column re
     assert.equal(verifyExpertRecord(saved).status, "consistent", kind);
   }
 });
+
+test("EP06 rejects physically impossible aggregate per-packet direction rounding", () => {
+  const { source } = expertExample("EP06");
+  const modified = structuredClone(source);
+  for (const link of modified.settings.links) link.bandwidth = 6000;
+  const record = createExpertRecord("rounding", "Rounding", "A", compareExpert(modified));
+  const direction = (candidate: ExpertRecord) => {
+    const lane = candidate.expected[1].directions.find((item) => item.completed > 0);
+    assert.ok(lane);
+    return lane;
+  };
+  assert.equal(direction(record).messages, 128);
+  assert.equal(direction(record).completed, 128);
+  assert.equal(direction(record).sent, 1_048_576);
+  assert.equal(direction(record).busy, 384); // 128 * (1 + ceil(8192 / 6000))
+  assert.equal(verifyExpertRecord(readExpertRecord(record, false)).status, "consistent");
+  const impossible = structuredClone(record);
+  direction(impossible).busy -= 1;
+  assert.throws(() => readExpertRecord(impossible, false), /direction.*(bandwidth|busy)/);
+  const fragmented = structuredClone(record);
+  direction(fragmented).sent += 1;
+  assert.throws(() => readExpertRecord(fragmented, false), /completed expert direction payload/);
+});

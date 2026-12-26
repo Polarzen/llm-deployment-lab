@@ -344,8 +344,47 @@ function readDirections(
     integer(d.queued, "direction queued steps", Math.min(maximum, count * times[d.phase]));
     const bytes = integer(d.sent, "direction sent bytes", count * maxPacket, completed * vector);
     const { latency, bandwidth } = identity.link;
-    if (BigInt(bytes) > BigInt(Math.max(0, busy - completed * latency)) * BigInt(bandwidth))
+    // Every completed packet occupies at least one whole vector's service interval.
+    // Rounding only the aggregate bytes can otherwise hide missing per-packet steps.
+    const packetMinimum = BigInt(expertTransferDuration(vector, identity.link));
+    if (
+      BigInt(busy) < BigInt(completed) * packetMinimum ||
+      BigInt(bytes) > BigInt(Math.max(0, busy - completed * latency)) * BigInt(bandwidth)
+    )
       throw new Error("expert direction bytes exceed elapsed latency and bandwidth");
+    if (count === completed) {
+      // A fully delivered direction consists exclusively of whole-vector packets.
+      // The lower/upper convex envelopes bound the sum of rounded service times
+      // over all packet-size distributions compatible with the aggregate payload.
+      if (bytes % vector !== 0 || (count === 0 && busy !== 0))
+        throw new Error("invalid completed expert direction payload or busy steps");
+      const n = BigInt(count);
+      const total = BigInt(bytes / vector);
+      const claimed = BigInt(busy);
+      const sizes = maxPacket / vector;
+      const costs = Array.from({ length: sizes }, (_, i) =>
+        BigInt(expertTransferDuration((i + 1) * vector, identity.link)),
+      );
+      let aboveMinimum = count === 0;
+      let belowMaximum = count === 0;
+      for (let i = 1; i <= sizes; i++) {
+        const left = BigInt(i) * n;
+        if (left > total) break;
+        for (let j = i; j <= sizes; j++) {
+          const right = BigInt(j) * n;
+          if (right < total) continue;
+          const denominator = BigInt(j - i || 1);
+          const bound =
+            i === j
+              ? costs[i - 1] * n
+              : costs[i - 1] * (right - total) + costs[j - 1] * (total - left);
+          aboveMinimum ||= claimed * denominator >= bound;
+          belowMaximum ||= claimed * denominator <= bound;
+        }
+      }
+      if (!aboveMinimum || !belowMaximum)
+        throw new Error("invalid completed expert direction busy steps");
+    }
     sent += bytes;
     if (identity.remote) remote += bytes;
     messages += count;
