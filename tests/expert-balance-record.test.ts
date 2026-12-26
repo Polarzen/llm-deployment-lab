@@ -162,3 +162,17 @@ test("v16 size, duplicate keys, depth and exact two-message busy lower bound", (
   entry.busy = 5;
   assert.throws(() => readBalanceRecord(exact, false));
 });
+
+test("partial fault record rejects impossible per-logical-expert delivered counts even when totals cancel", () => {
+  const { source } = balanceExample("LB02");
+  source.source.settings.requests[0].outputTokens = 2;
+  source.source.settings.offline = [{ node: "N1", gpu: null, step: 584 }];
+  const record = createBalanceRecord("fault", "fault", "A", compareBalance(source));
+  const column = record.expected[1];
+  const a = column.shares.find((s) => s.rank === 0 && s.expert === 0);
+  const b = column.shares.find((s) => s.rank === 0 && s.expert === 1);
+  assert(a && b && a.delivered > 0 && b.computed > b.delivered);
+  a.delivered--;
+  b.delivered++;
+  assert.throws(() => readBalanceRecord(record, false), /logical expert delivery/);
+});

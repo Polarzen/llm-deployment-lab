@@ -28,6 +28,7 @@ import {
   type BalancePlan,
   type BalanceSource,
   balancePlans,
+  plannedHeat,
   type ReplicationPlan,
   readBalanceSource,
 } from "./expert-replication.ts";
@@ -259,6 +260,13 @@ export function readBalanceRecord(raw: unknown, hasB: boolean): BalanceRecord {
   const model = source.source.model.definition.moe;
   if (!model) throw Error("balance: missing model");
   const delta = 2n * BigInt(model.expertLayers) * BigInt(model.parametersPerExpert);
+  const planned = plannedHeat(source.source).counts;
+  const replacements = new Map(
+    source.source.settings.overrides.map((o) => [
+      JSON.stringify([o.request, o.token, o.layer]),
+      o.choices,
+    ]),
+  );
   const expected = Array.from(
     clusterArray(item.expected, 4, 4, "balance.expected"),
     (raw, index): BalanceEvidence => {
@@ -327,6 +335,24 @@ export function readBalanceRecord(raw: unknown, hasB: boolean): BalanceRecord {
           rank.choices
         )
           throw Error("balance: rank assignment count mismatch");
+      }
+      const committedByExpert = Array<number>(model.routedExperts).fill(0);
+      for (const [index, row] of metrics.rows.entries()) {
+        const request = source.source.settings.requests[index];
+        for (let token = 1; token <= row.outputs.length; token++)
+          for (const layer of source.source.settings.layers) {
+            const choices =
+              replacements.get(JSON.stringify([row.id, token, layer])) ?? request.choices;
+            for (const { expert } of choices) committedByExpert[expert]++;
+          }
+      }
+      for (const [expert, hits] of metrics.hits.entries()) {
+        if (
+          hits > planned[expert] ||
+          shares.filter((s) => s.expert === expert).reduce((sum, s) => sum + s.delivered, 0) !==
+            committedByExpert[expert]
+        )
+          throw Error("balance: logical expert delivery or planned count mismatch");
       }
       const committed =
         metrics.rows.reduce((total, row) => total + row.outputs.length, 0) *
@@ -398,12 +424,12 @@ export function readBalanceArchive(raw: unknown, hasB: boolean): BalanceArchive 
   return { version: 1, setups, records };
 }
 
-function verifyEvidence(saved: BalanceRecord, computed: BalanceComparison) {
-  const differences = compareFields(
-    saved.expected,
-    freezeEvidence(computed, saved.selected),
-    `${saved.id}.expected`,
-  );
+function verifyEvidence(
+  saved: BalanceRecord,
+  computed: BalanceComparison,
+  actual = freezeEvidence(computed, saved.selected),
+) {
+  const differences = compareFields(saved.expected, actual, `${saved.id}.expected`);
   return {
     status: differences.length ? ("different" as const) : ("consistent" as const),
     firstDifference: differences[0] ?? null,
@@ -437,7 +463,13 @@ export async function verifyBalanceRecordAsync(raw: BalanceRecord, cancelled: ()
     const saved = readBalanceRecord(raw, raw.scene === "B");
     const computed = await compareBalanceAsync(saved.source, cancelled);
     if (!computed || cancelled()) throw new DOMException("Balance replay cancelled", "AbortError");
-    const result = verifyEvidence(saved, computed);
+    const actual: BalanceEvidence[] = [];
+    for (const run of computed.runs) {
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      if (cancelled()) throw new DOMException("Balance replay cancelled", "AbortError");
+      actual.push(...freezeEvidence({ ...computed, runs: [run] }, saved.selected));
+    }
+    const result = verifyEvidence(saved, computed, actual);
     if (cancelled()) throw new DOMException("Balance replay cancelled", "AbortError");
     return result;
   } catch (error) {

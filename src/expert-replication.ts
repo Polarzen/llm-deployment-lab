@@ -120,8 +120,11 @@ export function readBalanceSource(raw: unknown): BalanceSource {
   const counts = Array.from(clusterArray(h.counts, count, count, "balance.heat.counts"), (v, i) =>
     routingInteger(v, 0, 65536, `balance.heat.counts[${i}]`),
   );
-  if (counts.reduce((sum, v) => sum + v, 0) > 65536)
-    throw Error("balance.heat.counts: total exceeds 65536");
+  const total = counts.reduce((sum, v) => sum + v, 0);
+  if (total > 65536) throw Error("balance.heat.counts: total exceeds 65536");
+  const perPosition = source.settings.layers.length * active;
+  if (h.kind !== "manual" && (total === 0 || total % perPosition !== 0 || total / perPosition > 64))
+    throw Error("balance.heat.counts: sampled heat is not a complete logical position count");
   return {
     rule: balanceRule,
     placementRule: replicationRule,

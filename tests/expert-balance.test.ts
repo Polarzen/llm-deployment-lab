@@ -461,3 +461,11 @@ test("Logical weighted merge rejects a returning result from a different valid r
     25,
   );
 });
+
+test("frozen sampled heat must describe complete logical positions", () => {
+  const { source } = balanceExample("LB02");
+  source.heat.counts[0]--;
+  assert.throws(() => readBalanceSource(source), /complete logical position/);
+  source.heat.kind = "manual";
+  assert.doesNotThrow(() => readBalanceSource(source));
+});
