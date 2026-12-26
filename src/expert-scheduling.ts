@@ -89,10 +89,18 @@ function isExchange(phase: ExpertPhase): phase is ExpertMessage["phase"] {
   return phase === "dispatch" || phase === "combine";
 }
 
+export type ExpertPlanHooks = {
+  select: (ticket: Omit<ExpertTicket, "owner">, assigned: readonly number[]) => number;
+  assigned?: (ticket: ExpertTicket) => void;
+  computed?: (ticket: ExpertTicket) => void;
+  deliveredRound?: () => void;
+};
+
 function* simulate(
   source: ExpertSource,
   plan: ExpertPlan,
   replay?: Replay,
+  hooks?: ExpertPlanHooks,
 ): Generator<void, ExpertRun> {
   const run = emptyRun(plan);
   const { settings } = source;
@@ -222,6 +230,7 @@ function* simulate(
   }
 
   function deliverRound(): void {
+    hooks?.deliveredRound?.();
     for (const request of active) {
       request.row.outputs.push(step);
       emit("token", () => `${request.row.id}/${request.row.outputs.length}`);
@@ -289,14 +298,13 @@ function* simulate(
 
   function buildExchange(layer: number): Exchange {
     const tickets: ExpertTicket[] = [];
+    const assigned = cards.map(() => 0);
     for (const { index, row, home } of active) {
       const token = row.outputs.length + 1;
       const choices =
         overrides.get(`${row.id}/${token}/${layer}`) ?? settings.requests[index].choices;
       for (const [choice, { expert, weight }] of choices.entries()) {
-        const owner = plan.column === "replica" ? home : owners[expert];
-        if (owner === undefined) throw new Error(`Missing owner of expert ${expert}`);
-        tickets.push({
+        const requestTicket = {
           request: row.id,
           token,
           layer,
@@ -304,8 +312,18 @@ function* simulate(
           expert,
           weight,
           home,
-          owner,
-        });
+        };
+        const owner = hooks
+          ? hooks.select(requestTicket, assigned)
+          : plan.column === "replica"
+            ? home
+            : owners[expert];
+        if (owner === undefined || !cards[owner]?.experts.includes(expert))
+          throw new Error(`Missing owner of expert ${expert}`);
+        const ticket = { ...requestTicket, owner };
+        assigned[owner]++;
+        tickets.push(ticket);
+        hooks?.assigned?.(ticket);
         run.hits[expert]++;
         run.ranks[owner].choices++;
         run.choices++;
@@ -417,6 +435,7 @@ function* simulate(
       if (job.done >= job.count || start + (job.done + 1) * job.cost !== step) continue;
       if (phase === "compute" && exchange?.execution) {
         const ticket = exchange.execution[rank][job.done];
+        hooks?.computed?.(exchange.tickets[ticket]);
         if (exchange.tickets[ticket].home === rank) exchange.returned.push(ticket);
       }
       job.done++;
@@ -741,5 +760,61 @@ export function locateExpert(
   if (run?.end == null) return null;
   const replay: Replay = { point: { request, token, layer, phase } };
   finish(simulate(comparison.source, run.plan, replay));
+  return replay.match ?? null;
+}
+
+/** Same event scheduler with a validated static placement and one selected owner per ticket. */
+export function simulateExpertPlan(
+  source: ExpertSource,
+  plan: ExpertPlan,
+  hooks: ExpertPlanHooks,
+): ExpertRun {
+  return finish(simulate(source, plan, undefined, hooks));
+}
+
+export async function simulateExpertPlanAsync(
+  source: ExpertSource,
+  plan: ExpertPlan,
+  hooks: ExpertPlanHooks,
+  cancelled: () => boolean,
+): Promise<ExpertRun | null> {
+  const iterator = simulate(source, plan, undefined, hooks);
+  for (;;) {
+    if (cancelled()) return null;
+    let event = iterator.next();
+    for (let i = 1; i < 2048 && !event.done; i++) event = iterator.next();
+    if (cancelled()) return null;
+    if (event.done) return event.value;
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  }
+}
+
+export function observeExpertPlan(
+  source: ExpertSource,
+  plan: ExpertPlan,
+  hooks: ExpertPlanHooks,
+  step: number,
+  end: number,
+): ExpertObservation {
+  if (!Number.isSafeInteger(step) || step < 0 || step > end)
+    throw new RangeError(`Expert step must be an integer between 0 and ${end}`);
+  const replay: Replay = { step };
+  finish(simulate(source, plan, replay, hooks));
+  if (!replay.observation) throw Error("Missing balance observation");
+  return replay.observation;
+}
+
+export function locateExpertPlan(
+  source: ExpertSource,
+  plan: ExpertPlan,
+  hooks: ExpertPlanHooks,
+  request: string,
+  token: number,
+  layer: number,
+  phase: ExpertPhase,
+): number | null {
+  if (plan.blockers.length) return null;
+  const replay: Replay = { point: { request, token, layer, phase } };
+  finish(simulate(source, plan, replay, hooks));
   return replay.match ?? null;
 }

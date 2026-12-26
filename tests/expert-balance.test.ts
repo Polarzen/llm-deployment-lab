@@ -1,0 +1,255 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  compareBalance,
+  compareBalanceAsync,
+  locateBalance,
+  observeBalance,
+} from "../src/expert-balance.ts";
+import { balanceExample } from "../src/expert-balance-examples.ts";
+import {
+  balancePlans,
+  plannedHeat,
+  planReplication,
+  readBalanceSource,
+} from "../src/expert-replication.ts";
+import { compareExpert } from "../src/expert-scheduling.ts";
+
+test("LB01 exact resident weights and KV, zero budget preserves old EP", () => {
+  const { source } = balanceExample("LB01");
+  const { plans } = balancePlans(source);
+  assert.deepEqual(
+    plans.map(({ plan }) => plan.cards.map((c) => c.weight)),
+    [
+      [4800000000, 4800000000],
+      [4800000000, 6400000000],
+      [4800000000, 6400000000],
+      [4800000000, 6400000000],
+    ],
+  );
+  assert.deepEqual(
+    plans[1].plan.cards.map((c) => c.buffer),
+    [65536, 65536],
+  );
+  assert.deepEqual(
+    plans[1].plan.requests.map((r) => r.bytes),
+    Array(4).fill(548864),
+  );
+  const result = compareBalance(source);
+  assert.equal(result.runs[1].result.ranks[1].peak, 6401163264);
+  source.budget = 0;
+  source.copies = [];
+  const old = compareExpert(source.source).runs[3];
+  for (const { result: actual } of compareBalance(source).runs) assert.deepEqual(actual, old);
+});
+
+test("LB02 exact clock, matrices, prefix picks and conservation", () => {
+  const result = compareBalance(balanceExample("LB02").source);
+  assert.deepEqual(
+    result.runs.map((r) => r.result.end),
+    [1536, 576, 896, 896],
+  );
+  assert.deepEqual(
+    result.runs.map((r) => r.result.remote),
+    [2097152, 0, 2097152, 2097152],
+  );
+  assert.deepEqual(
+    result.runs.map((r) => r.result.messages),
+    [64, 0, 128, 128],
+  );
+  const obs = observeBalance(result, "manual-balanced", 4);
+  assert.deepEqual(
+    obs.tickets.map((t) => t.owner),
+    [0, 1, 0, 1, 1, 0, 1, 0],
+  );
+  assert.deepEqual(obs.matrix, [
+    [2, 2],
+    [2, 2],
+  ]);
+  assert.deepEqual(
+    obs.decisions[1].candidates.map((c) => c.projected),
+    [6, 3],
+  );
+  assert.deepEqual(obs.decisions[5].ticket, {
+    request: "C",
+    token: 1,
+    layer: 1,
+    choice: 2,
+    expert: 1,
+    weight: 4000,
+    home: 1,
+    owner: 0,
+  });
+  for (const run of result.runs)
+    assert.deepEqual(
+      run.shares.map((s) => s.delivered),
+      run.shares.map((s) => s.assigned),
+    );
+  const at = locateBalance(result, "manual-local", "C", 1, 1, "compute");
+  assert.equal(at, 4);
+  assert.equal(observeBalance(result, "manual-local", 4).tickets[5].owner, 1);
+  const one = balanceExample("LB02").source;
+  one.budget = 1;
+  one.copies = one.copies.slice(0, 1);
+  assert.deepEqual(
+    compareBalance(one).runs.map((r) => r.result.end),
+    [1536, 1088, 992, 992],
+  );
+});
+
+test("LB03 lower skew can increase elapsed time; fast direction and slow card variants", () => {
+  const { source } = balanceExample("LB03");
+  assert.deepEqual(
+    compareBalance(source).runs.map((r) => r.result.end),
+    [1152, 1152, 1344, 1344],
+  );
+  for (const link of source.source.settings.links) link.bandwidth = 32768;
+  assert.deepEqual(
+    compareBalance(source).runs.map((r) => r.result.end),
+    [1152, 1152, 896, 896],
+  );
+  for (const link of source.source.settings.links) link.bandwidth = 4096;
+  source.source.settings.members[1].multiplier = 2;
+  assert.deepEqual(
+    compareBalance(source).runs.map((r) => r.result.end),
+    [1152, 1152, 1280, 1280],
+  );
+});
+
+test("LB04 exact planner uses rational ties independent of input order", () => {
+  const { source } = balanceExample("LB04");
+  const auto = planReplication(source);
+  assert.deepEqual(
+    auto.decisions.map(({ expert, rank, numerator, denominator }) => [
+      expert,
+      rank,
+      numerator,
+      denominator,
+    ]),
+    [
+      [0, 1, 96, 2],
+      [2, 0, 64, 2],
+      [1, 2, 48, 2],
+      [0, 3, 96, 6],
+    ],
+  );
+  source.copies = auto.copies;
+  const runs = compareBalance(source).runs;
+  assert.deepEqual(runs[2].result, runs[3].result);
+  assert.deepEqual(runs[2].shares, runs[3].shares);
+  source.heat.counts.fill(0);
+  assert.deepEqual(planReplication(source).copies, []);
+  assert.equal(planReplication(source).unused, 4);
+});
+
+test("LB05 frozen counts differ from current planned heat", () => {
+  const { source } = balanceExample("LB05");
+  assert.deepEqual(source.heat.counts, [128, 128, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(plannedHeat(source.source).counts, [0, 0, 128, 128, 0, 0, 0, 0]);
+  const old = compareBalance(source);
+  assert.deepEqual(
+    old.runs.map((r) => r.result.end),
+    [1536, 1536, 1536, 1536],
+  );
+  assert.equal(old.runs[3].unusedExtraBytes, "1600000000");
+  source.heat = plannedHeat(source.source);
+  assert.deepEqual(
+    compareBalance(source).runs.map((r) => r.result.end),
+    [1536, 1536, 1536, 896],
+  );
+});
+
+test("LB07 missing return route is column-specific, LB08 per-layer reset and override", () => {
+  const { source } = balanceExample("LB07");
+  assert.deepEqual(
+    compareBalance(source).runs.map((r) => r.result.end),
+    [null, 288, 288, 288],
+  );
+  source.copies.pop();
+  assert.deepEqual(
+    compareBalance(source).runs.map((r) => r.result.end),
+    [null, null, null, 288],
+  );
+  const sparse = balanceExample("LB08").source;
+  assert.deepEqual(
+    compareBalance(sparse).runs.map((r) => r.result.end),
+    [22, 20, 22, 22],
+  );
+  sparse.source.settings.overrides = [
+    {
+      request: "A",
+      token: 1,
+      layer: 3,
+      choices: [
+        { expert: 0, weight: 6000 },
+        { expert: 1, weight: 4000 },
+      ],
+    },
+  ];
+  assert.deepEqual(
+    compareBalance(sparse).runs.map((r) => r.result.end),
+    [21, 20, 21, 21],
+  );
+  assert.deepEqual(plannedHeat(sparse.source).counts, [1, 2, 1, 0, 0]);
+});
+
+test("LB09 direction contention and LB10 exact truncation", () => {
+  const { source } = balanceExample("LB09");
+  const result = compareBalance(source);
+  assert.deepEqual(
+    result.runs.slice(0, 2).map((r) => [r.result.end, r.result.messages, r.result.sent]),
+    [
+      [1056, 512, 4194304],
+      [1248, 448, 3670016],
+    ],
+  );
+  // The GOAL's stated local rule also selects the same-host replica for B.
+  // Disable that direction to independently reproduce its 1152-step hand table.
+  const sameHost = source.source.settings.links.find(
+    (link) =>
+      link.from === "N0" && link.to === "N0" && link.fromGpu === "gpu-1" && link.toGpu === "gpu-0",
+  );
+  assert(sameHost);
+  sameHost.enabled = false;
+  const table = compareBalance(source);
+  assert.equal(table.runs[1].result.end, 1152);
+  assert.equal(table.runs[1].result.sent, 3670016);
+  for (const [step, bytes] of [
+    [2, 0],
+    [7, 24576],
+    [14, 57344],
+    [25, 65536],
+    [35, 114688],
+  ]) {
+    source.source.settings.offline = [{ node: "N1", gpu: null, step }];
+    const run = compareBalance(source).runs[1];
+    assert.equal(run.result.sent, bytes);
+    assert.equal(
+      run.shares.reduce((s, row) => s + row.delivered, 0),
+      0,
+    );
+  }
+});
+
+test("LB12 clock uses safe integers and last exact byte", () => {
+  const result = compareBalance(balanceExample("LB12").source);
+  assert.deepEqual(
+    result.runs.map((r) => r.result.end),
+    [17180381184, 12885364736, 12885364736, 12885364736],
+  );
+  assert.equal(observeBalance(result, "primary", 4177).messages[0].sent, 1);
+  assert.equal(observeBalance(result, "primary", 2 ** 32).step, 2 ** 32);
+});
+
+test("strict placement, heat validation and cancellation", async () => {
+  const { source } = balanceExample("LB02");
+  assert.throws(() => readBalanceSource({ ...source, budget: "2" }));
+  assert.throws(() => readBalanceSource({ ...source, copies: [{ expert: 0, rank: 0 }] }));
+  assert.throws(() =>
+    readBalanceSource({ ...source, copies: [source.copies[0], source.copies[0]] }),
+  );
+  assert.throws(() =>
+    readBalanceSource({ ...source, heat: { ...source.heat, counts: Array(8).fill(65536) } }),
+  );
+  assert.equal(await compareBalanceAsync(source, () => true), null);
+});
