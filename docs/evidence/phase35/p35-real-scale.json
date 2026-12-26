@@ -1,0 +1,77 @@
+{
+  "sha": "724ee7eea40c3549a892c08cbff49bea75283a4c",
+  "rules": [
+    "expert-decode-v1",
+    "expert-exchange-v1"
+  ],
+  "platform": "win32",
+  "osRelease": "10.0.26300",
+  "electron": "45.7.0",
+  "node": "24.23.0",
+  "pid": 41928,
+  "mode": "real-system-scale",
+  "cases": {
+    "EP06": {
+      "comparison": "连续放置\n1,056 步\n整批完成\n完成 / 中断 / 拒绝\n4 / 0 / 0\n交付位置\n4\n首位置 / 首条完整\n1,056 / 1,056\n整批跨度 / 最后终态\n1,056 / 1,056\n最忙卡 / 耗时最长卡\nR0、R1、R2、R3 / R0、R1、R2、R3\n最忙方向\nN0 → N1 · 分发、N1 → N0 · 分发、N0 → N1 · 回送、N1 → N0 · 回送\n分发 / 回送实发\n2,097,152 B / 2,097,152 B\n跨机 / 本地率\n4,194,304 B / 0.0%\n逐卡峰值\nR0 3,200,614,400 B · R1 3,200,614,400 B · R2 3,200,614,400 B · R3 3,200,614,400 B\n查看连续放置",
+      "step": 13,
+      "waits": [
+        0,
+        3,
+        6,
+        9
+      ],
+      "traffic": "包 / 物理方向\t就绪 / 启动 / 到齐\t排队 / 前驱\t实发 / 载荷\t状态\n#1 · R0 → R2\nN0 → N1\n\t2 / 2 / 5\t0 步\t8,192 B / 8,192 B\t已到齐\n#2 · R0 → R3\nN0 → N1\n\t2 / 5 / 8\t3 步\n前驱 #1 · R0 → R2\n\t8,192 B / 8,192 B\t已到齐\n#3 · R1 → R2\nN0 → N1\n\t2 / 8 / 11\t6 步\n前驱 #2 · R0 → R3\n\t8,192 B / 8,192 B\t已到齐\n#4 · R1 → R3\nN0 → N1\nB · 位置 1 · 第 1 层 · 选择 2 · E6 · 4,000 / 10,000\n\t2 / 11 / —\t9 步\n前驱 #3 · R1 → R2\n\t4,096 B / 8,192 B\t部分到达"
+    }
+  },
+  "windows": [
+    {
+      "targetDip": [
+        1040,
+        760
+      ],
+      "actualDip": [
+        1042,
+        762
+      ],
+      "actualPixels": {
+        "x": 448,
+        "y": 238,
+        "width": 1303,
+        "height": 953
+      },
+      "displayScale": 1.25,
+      "forcedScale": null,
+      "pageZoom": 1,
+      "dpr": 1.25,
+      "rootOverflow": false
+    },
+    {
+      "targetDip": [
+        1040,
+        760
+      ],
+      "actualDip": [
+        1042,
+        762
+      ],
+      "actualPixels": {
+        "x": 448,
+        "y": 238,
+        "width": 1303,
+        "height": 953
+      },
+      "displayScale": 1.25,
+      "forcedScale": null,
+      "pageZoom": 1,
+      "dpr": 1.25,
+      "rootOverflow": false,
+      "visibleRows": {
+        "matrix": 8,
+        "experts": 64,
+        "requests": 16,
+        "columns": 4
+      }
+    }
+  ],
+  "pass": true
+}

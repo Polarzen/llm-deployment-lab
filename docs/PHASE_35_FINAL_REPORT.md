@@ -1,6 +1,6 @@
 # Phase 35 · MoE 专家并行与 All-to-All 交付报告
 
-**PARTIAL · 本地自动验收版。** 当前工作树位于 `codex/phase-35-expert-parallelism`，起点为 [PR #41 合并提交](https://github.com/Polarzen/llm-deployment-lab/commit/ce3b39bdc8b0b17f408e47a2b9185c9fece42f46)。该 PR 合并后的三项主线检查已成功，原分支已删除。Phase 35 尚未提交、推送或创建 PR。[本地摘要](evidence/phase35/local.json)记录工作树和构建标识。
+**PARTIAL · 本地自动及人工验收已通过，等待最终远端 CI。** 当前工作树位于 `codex/phase-35-expert-parallelism`，起点为 [PR #41 合并提交](https://github.com/Polarzen/llm-deployment-lab/commit/ce3b39bdc8b0b17f408e47a2b9185c9fece42f46)。该 PR 合并后的三项主线检查已成功，原分支已删除。原应用已提交为 `724ee7e`；最终候选整合最新 main `19707a2`（PR #42）。所有者已授权推送和草稿 PR，最终远端检查仍待完成。[本地摘要](evidence/phase35/local.json)记录工作树和构建标识。
 
 [任务书](roadmap/PHASE_35_GOAL.zh-CN.md) · [验收矩阵](PHASE_35_TEST_REPORT.md) · [实验手册](PHASE_35_EXPERIMENTS.md) · [架构与公式](architecture/EXPERT_PARALLELISM.md) · [合成工程](../examples/phase35-reference/)
 
@@ -18,15 +18,12 @@
 - 选择 `expert-decode-v1` 和 `expert-exchange-v1` 的固定教学规则。专家选择由脚本指定，只模拟离线解码、字节和逻辑步。未接入真实模型、GPU 或网络。未引入专家迁移、动态路由、计算通信重叠或 EP 与 TP/PP 联合执行。
 - 工程仅在保留配置或收录比较后写入 v15，内层专家归档 v1。每场景至多一份配置，全工程至多两条记录。删除最后一项后按剩余数据选择旧版格式。保留版本链，旧读端请使用另存前的文件。工程上限为 1 MiB，历史 v1–v14、批量 v5 和摘要 v3 的回归见验收矩阵。
 
-## 未完成门槛
+## 人工验收与最终复核
 
-### P35-29 · 待所有者进行两项人工验证
+P35-29 已通过。受测应用提交为 `724ee7eea40c3549a892c08cbff49bea75283a4c`。真实 Windows 125% 缩放实际 1042×762 DIP、DPR 1.25、页面 100%、无强制缩放、无横向溢出；[JSON](evidence/phase35/p35-real-scale.json)及[矩阵截图](evidence/phase35/p35-real-1040-760-1-matrix.png)。微软拼音真实输入「专家实验」，116 条过程事件、显式确认收录一次；[JSON](evidence/phase35/p35-ime-41072.json)、[截图](evidence/phase35/p35-manual-ime.png)及[独立重开](evidence/phase35/p35-ime-reopened.png)。
 
-两项均须在已确认的应用提交上重新构建，设置 `$env:P35_SHA = (git rev-parse HEAD).Trim()`。当前 HEAD 仍指向 Phase 34 合并点，不可拿它为本地改动标注受测版本。
+P35-26 后续复核修复逐包向上取整导致的物理方向忙时漏检。最终候选应用 `657bcf09fe979ac3b456698287aba51e46c3a13c` 已包含 Phase 34 修复、通过 545 项测试、Phase 34/35 示例和桌面构建；使用最终读取器重新打开人工留存的工程，两条冻结记录独立复算一致。人工受测提交和最终自动检查提交分别记录，详见[测试报告](PHASE_35_TEST_REPORT.md)。
 
-1. **Windows 显示缩放。** 手动将受测显示器缩放设为 125%，在该屏运行 `npm.cmd run desktop:smoke:expert-real-scale`。保持页面 100%，不传强制设备比例。检查系统比例和 DPR 均为 1.25，窗口 1040×760 DIP 各轴误差不超过 2 DIP。核对 EP06 方向反查、EP12 矩阵和末项可达，根页无横向溢出，截图中原始字节和控件可见。保留实际尺寸、像素、缩放和截图。
-2. **微软拼音。** 运行 `npm.cmd run desktop:smoke:expert-ime`。看到 `P35 MANUAL IME READY` 后，在已聚焦的记录名中使用微软拼音，组合期间按 Enter。若提交为字母，按 Ctrl+A 重新选词。最终得到「专家实验」，再按 Tab 移焦。此时仍只有原来一条记录，无意外运行、删除、保存或确认框。看到 `P35 MANUAL ARCHIVE READY` 后按 Enter 收录，移至确认按钮并按 Enter 一次。每段等待 90 秒。确认可信组合、Enter、中文提交、Tab 事件齐全，第二进程重开恰有两条，名称无误。禁止粘贴或程序赋值替代这次输入。
+## 剩余交付门槛
 
-### P35-30 · 远端交付和 CI 待授权
-
-按任务书第 14.3 节，Phase 35 需要单独的提交、推送和草稿 PR 授权。授权后应分别记下应用提交、人工受测提交和证据归档提交。最终头提交须通过 Ubuntu、Windows 全量和 Windows 调度专项，核对 `windows-desktop-evidence` 和 `windows-scheduling-evidence` 两份工件、运行链接及对应受测版本。[工作流](../.github/workflows/ci.yml)已包含本地新增入口。当前无 Phase 35 远端结果，不能据此判定全阶段通过。
+P35-30：所有者已授权推送与创建独立草稿 PR。最终头提交须通过 Ubuntu、Windows 全量及 Windows 调度专项，并核对两份 Windows 工件与对应 SHA；此前保持 PARTIAL。交付后停止等待所有者审查。
