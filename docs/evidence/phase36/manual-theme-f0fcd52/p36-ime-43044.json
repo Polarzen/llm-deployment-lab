@@ -1,0 +1,1046 @@
+{
+  "sha": "f0fcd52f21887cf827389736866106f7f41fda6d",
+  "entry": "npm.cmd run desktop",
+  "platform": "win32",
+  "os": "10.0.26300",
+  "firstPid": 43044,
+  "nativeDialogs": true,
+  "osImeTested": true,
+  "keyboard": [
+    {
+      "label": "experiment tools",
+      "tabs": 3,
+      "activation": "Enter"
+    },
+    {
+      "label": "expert tool",
+      "tabs": 9,
+      "activation": "Space"
+    },
+    {
+      "label": "balance mode",
+      "tabs": 7,
+      "activation": "Enter"
+    },
+    {
+      "label": "editor",
+      "tabs": 6,
+      "activation": "Space"
+    },
+    {
+      "label": "sample",
+      "tabs": 115,
+      "activation": null
+    },
+    {
+      "label": "preview LB02",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "confirm LB02",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "retain LB02",
+      "tabs": 12,
+      "activation": "Enter"
+    },
+    {
+      "label": "confirm retain LB02",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "run comparison",
+      "tabs": 108,
+      "activation": "Enter"
+    },
+    {
+      "label": "record name",
+      "tabs": 5,
+      "activation": null
+    },
+    {
+      "label": "capture complete comparison",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "confirm capture complete comparison",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "editor",
+      "tabs": 25,
+      "activation": "Space"
+    },
+    {
+      "label": "sample",
+      "tabs": 115,
+      "activation": null
+    },
+    {
+      "label": "preview LB03",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "confirm LB03",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "run comparison",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "Microsoft Pinyin name",
+      "tabs": 5,
+      "activation": null
+    },
+    {
+      "label": "explicit archive",
+      "tabs": 0,
+      "activation": null
+    },
+    {
+      "label": "history",
+      "tabs": 32,
+      "activation": "Space"
+    },
+    {
+      "label": "history",
+      "tabs": 0,
+      "activation": "Space"
+    },
+    {
+      "label": "experiment tools",
+      "tabs": 3,
+      "activation": "Enter"
+    },
+    {
+      "label": "expert tool",
+      "tabs": 9,
+      "activation": "Space"
+    },
+    {
+      "label": "balance mode",
+      "tabs": 7,
+      "activation": "Enter"
+    },
+    {
+      "label": "results",
+      "tabs": 7,
+      "activation": "Space"
+    },
+    {
+      "label": "history",
+      "tabs": 1,
+      "activation": "Space"
+    },
+    {
+      "label": "verify saved 0",
+      "tabs": 4,
+      "activation": "Enter"
+    },
+    {
+      "label": "verify saved 1",
+      "tabs": 5,
+      "activation": "Enter"
+    },
+    {
+      "label": "editor",
+      "tabs": 21,
+      "activation": "Space"
+    },
+    {
+      "label": "slower direction",
+      "tabs": 73,
+      "activation": null
+    },
+    {
+      "label": "slower direction",
+      "tabs": 4,
+      "activation": null
+    },
+    {
+      "label": "history",
+      "tabs": 44,
+      "activation": "Space"
+    },
+    {
+      "label": "load preview",
+      "tabs": 5,
+      "activation": "Enter"
+    },
+    {
+      "label": "preview again",
+      "tabs": 0,
+      "activation": "Enter"
+    },
+    {
+      "label": "confirm load",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "run comparison",
+      "tabs": 15,
+      "activation": "Enter"
+    },
+    {
+      "label": "third record refused",
+      "tabs": 6,
+      "activation": "Enter"
+    },
+    {
+      "label": "return to original expert mode",
+      "tabs": 31,
+      "activation": "Enter"
+    },
+    {
+      "label": "old expert history",
+      "tabs": 18,
+      "activation": "Enter"
+    },
+    {
+      "label": "independent old EP recheck",
+      "tabs": 3,
+      "activation": "Enter"
+    },
+    {
+      "label": "close EP",
+      "tabs": 22,
+      "activation": "Enter"
+    },
+    {
+      "label": "experiment tools",
+      "tabs": 0,
+      "activation": "Enter"
+    },
+    {
+      "label": "old HP history",
+      "tabs": 8,
+      "activation": "Enter"
+    },
+    {
+      "label": "hybrid history",
+      "tabs": 12,
+      "activation": "Enter"
+    },
+    {
+      "label": "independent old HP recheck",
+      "tabs": 3,
+      "activation": "Enter"
+    }
+  ],
+  "checks": [
+    "native save and cancel, original v15 bytes, two independent processes, replays, cancelled load, changed network and third-record guard"
+  ],
+  "baseline": {
+    "bytes": 246347,
+    "sha256": "43be63dcdee0957730545bb5e631293ef1a6cbdab6a9d12b671ea0144c475825"
+  },
+  "ime": [
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyF",
+      "keyCode": 229,
+      "composing": false,
+      "value": "LB02 reference",
+      "focused": true
+    },
+    {
+      "type": "compositionstart",
+      "trusted": true,
+      "value": "LB02 reference",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "LB02 reference",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "value": "f",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyU",
+      "keyCode": 229,
+      "composing": true,
+      "value": "f",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "f",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "value": "fu",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyB",
+      "keyCode": 229,
+      "composing": true,
+      "value": "fu",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "fu",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "value": "fu'b",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyE",
+      "keyCode": 229,
+      "composing": true,
+      "value": "fu'b",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "fu'b",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "value": "fu'be",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyN",
+      "keyCode": 229,
+      "composing": true,
+      "value": "fu'be",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "fu'be",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "value": "fu'ben",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyS",
+      "keyCode": 229,
+      "composing": true,
+      "value": "fu'ben",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "fu'ben",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "value": "fu'ben's",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyH",
+      "keyCode": 229,
+      "composing": true,
+      "value": "fu'ben's",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "fu'ben's",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "value": "fu'ben'sh",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyI",
+      "keyCode": 229,
+      "composing": true,
+      "value": "fu'ben'sh",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "fu'ben'sh",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "value": "fu'ben'shi",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyY",
+      "keyCode": 229,
+      "composing": true,
+      "value": "fu'ben'shi",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "fu'ben'shi",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "value": "fu'ben'shi'y",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyA",
+      "keyCode": 229,
+      "composing": true,
+      "value": "fu'ben'shi'y",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "fu'ben'shi'y",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "value": "fu'ben'shi'ya",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyN",
+      "keyCode": 229,
+      "composing": true,
+      "value": "fu'ben'shi'ya",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "fu'ben'shi'ya",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "value": "fu'ben'shi'yan",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "Enter",
+      "keyCode": 229,
+      "composing": true,
+      "value": "fu'ben'shi'yan",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "fu'ben'shi'yan",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "value": "fubenshiyan",
+      "focused": true
+    },
+    {
+      "type": "compositionend",
+      "trusted": false,
+      "value": "fubenshiyan",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Tab",
+      "code": "Tab",
+      "keyCode": 9,
+      "composing": false,
+      "value": "fubenshiyan",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Control",
+      "code": "ControlLeft",
+      "keyCode": 17,
+      "composing": false,
+      "value": "fubenshiyan",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "a",
+      "code": "KeyA",
+      "keyCode": 65,
+      "composing": false,
+      "value": "fubenshiyan",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyD",
+      "keyCode": 229,
+      "composing": false,
+      "value": "fubenshiyan",
+      "focused": true
+    },
+    {
+      "type": "compositionstart",
+      "trusted": true,
+      "value": "fubenshiyan",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "fubenshiyan",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "value": "d",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyU",
+      "keyCode": 229,
+      "composing": true,
+      "value": "d",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "d",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "value": "du",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "Backspace",
+      "keyCode": 229,
+      "composing": true,
+      "value": "du",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "du",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "value": "d",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "Backspace",
+      "keyCode": 229,
+      "composing": true,
+      "value": "d",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "d",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "value": "",
+      "focused": true
+    },
+    {
+      "type": "compositionend",
+      "trusted": false,
+      "value": "",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyF",
+      "keyCode": 229,
+      "composing": false,
+      "value": "",
+      "focused": true
+    },
+    {
+      "type": "compositionstart",
+      "trusted": true,
+      "value": "",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "value": "f",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyU",
+      "keyCode": 229,
+      "composing": true,
+      "value": "f",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "f",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "value": "fu",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyB",
+      "keyCode": 229,
+      "composing": true,
+      "value": "fu",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "fu",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "value": "fu'b",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyN",
+      "keyCode": 229,
+      "composing": true,
+      "value": "fu'b",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "fu'b",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "value": "fu'b'n",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "Backspace",
+      "keyCode": 229,
+      "composing": true,
+      "value": "fu'b'n",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "fu'b'n",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "value": "fu'b",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyE",
+      "keyCode": 229,
+      "composing": true,
+      "value": "fu'b",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "fu'b",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "value": "fu'be",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyN",
+      "keyCode": 229,
+      "composing": true,
+      "value": "fu'be",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "fu'be",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "value": "fu'ben",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyS",
+      "keyCode": 229,
+      "composing": true,
+      "value": "fu'ben",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "fu'ben",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "value": "fu'ben's",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyH",
+      "keyCode": 229,
+      "composing": true,
+      "value": "fu'ben's",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "fu'ben's",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "value": "fu'ben'sh",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyI",
+      "keyCode": 229,
+      "composing": true,
+      "value": "fu'ben'sh",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "fu'ben'sh",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "value": "fu'ben'shi",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyY",
+      "keyCode": 229,
+      "composing": true,
+      "value": "fu'ben'shi",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "fu'ben'shi",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "value": "fu'ben'shi'y",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyA",
+      "keyCode": 229,
+      "composing": true,
+      "value": "fu'ben'shi'y",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "fu'ben'shi'y",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "value": "fu'ben'shi'ya",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "KeyN",
+      "keyCode": 229,
+      "composing": true,
+      "value": "fu'ben'shi'ya",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "fu'ben'shi'ya",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "value": "fu'ben'shi'yan",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Process",
+      "code": "Digit1",
+      "keyCode": 229,
+      "composing": true,
+      "value": "fu'ben'shi'yan",
+      "focused": true
+    },
+    {
+      "type": "compositionupdate",
+      "trusted": true,
+      "value": "fu'ben'shi'yan",
+      "focused": true
+    },
+    {
+      "type": "input",
+      "trusted": true,
+      "composing": true,
+      "value": "副本实验",
+      "focused": true
+    },
+    {
+      "type": "compositionend",
+      "trusted": false,
+      "value": "副本实验",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "CapsLock",
+      "code": "CapsLock",
+      "keyCode": 20,
+      "composing": false,
+      "value": "副本实验",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "CapsLock",
+      "code": "CapsLock",
+      "keyCode": 20,
+      "composing": false,
+      "value": "副本实验",
+      "focused": true
+    },
+    {
+      "type": "keydown",
+      "trusted": true,
+      "key": "Tab",
+      "code": "Tab",
+      "keyCode": 9,
+      "composing": false,
+      "value": "副本实验",
+      "focused": true
+    }
+  ],
+  "archiveKeys": [
+    "balance-record",
+    "balance-confirm"
+  ],
+  "saved": {
+    "bytes": 336920,
+    "sha256": "0e036854cac9137a5e978a48b14f77c39fe0820f0d841e7019017a6e40bb7946"
+  },
+  "secondPid": 19620,
+  "pass": true
+}
