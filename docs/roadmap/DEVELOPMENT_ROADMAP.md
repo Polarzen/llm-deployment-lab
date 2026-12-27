@@ -103,4 +103,8 @@ Phase 34 已由 PR #41 合入 main（`ce3b39b`）。交付范围包括二维布�
 
 ### Phase 36 · 专家复制与均衡
 
-Phase 35 PR #43 已合并 main 26f4ad0，[合并后 CI](https://github.com/Polarzen/llm-deployment-lab/actions/runs/51921353556) 3/3。Phase 36 在独立分支开发，按 [GOAL](PHASE_36_GOAL.zh-CN.md)、[架构](../architecture/EXPERT_LOAD_BALANCING.md)、[实验](../PHASE_36_EXPERIMENTS.md) 和 [验收](../PHASE_36_TEST_REPORT.md) 交付。不得自动合并或启动 Phase37。
+Phase 36 已由 PR #45 合入主线 `dbd781f`。专家工作台点击回归由 PR #47 修复并合入 `2f5dd2d`，为 Phase 37 开发基线。[PR #45](https://github.com/Polarzen/llm-deployment-lab/pull/45) · [PR #47](https://github.com/Polarzen/llm-deployment-lab/pull/47) · [点击回归说明](../EXPERT_POINTER_REGRESSION.zh-CN.md) · [任务书](PHASE_36_GOAL.zh-CN.md) · [架构](../architecture/EXPERT_LOAD_BALANCING.md) · [实验](../PHASE_36_EXPERIMENTS.md) · [验收](../PHASE_36_TEST_REPORT.md)
+
+### Phase 37 · MoE 在线专家热度与动态重平衡（开发中）
+
+同源批次流、四列策略、交付热度滚动窗口、专家工作量阈值、同批回测与批间换表。工作台支持从已结算的批次追踪候选、下一批胜者与事后评价。v17 增加独立配置与冻结历史。批间采用零成本替换假设。Phase 38 研究实际搬运、临时双份驻留及失败回滚。教学分支独立维护。[任务书](PHASE_37_GOAL.zh-CN.md) · [架构](../architecture/EXPERT_REBALANCING.md) · [实验](../PHASE_37_EXPERIMENTS.md)

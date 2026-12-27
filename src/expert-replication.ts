@@ -196,13 +196,14 @@ function hostsFor(source: ExpertSource, copies: readonly ExpertCopy[]): number[]
   return hosts;
 }
 
-function makeFacts(source: ExpertSource): PlacementFacts {
+export function replicaWeight(source: ExpertSource): bigint {
   const parameters = expertParameters(source.model.definition);
   if (!parameters) throw Error("balance: requires MoE");
-  const delta = routingSafe(
-    2n * BigInt(parameters.expertLayers) * BigInt(parameters.parametersPerExpert),
-    "balance replica weight",
-  );
+  return 2n * BigInt(parameters.expertLayers) * BigInt(parameters.parametersPerExpert);
+}
+
+function makeFacts(source: ExpertSource): PlacementFacts {
+  const delta = routingSafe(replicaWeight(source), "balance replica weight");
   const hosts = hostsFor(source, []);
   const counts = source.settings.members.map(
     (_, rank) => hosts.filter((ranks) => ranks.includes(rank)).length,
@@ -219,16 +220,45 @@ function makeFacts(source: ExpertSource): PlacementFacts {
 
 export function planReplication(raw: BalanceSource): ReplicationPlan {
   const value = readBalanceSource(raw);
-  const { hosts, counts, delta, base } = makeFacts(value.source);
-  const q = value.heat.counts;
+  return scoreReplication(value.source, value.budget, value.heat.counts);
+}
+
+function readWindowCounts(source: ExpertSource, raw: readonly number[]): number[] {
+  const { count, active } = shape(source);
+  const limit = 256 * source.settings.layers.length * active;
+  const field = "expert-heat-window.counts";
+  const counts = Array.from(clusterArray(raw, count, count, field), (value, i) =>
+    routingInteger(value, 0, limit, `${field}[${i}]`),
+  );
+  if (counts.reduce((sum, value) => sum + value, 0) > limit)
+    throw Error(`${field}: total exceeds ${limit}`);
+  return counts;
+}
+
+export function planWindowReplication(
+  source: ExpertSource,
+  budget: number,
+  counts: readonly number[],
+): ReplicationPlan {
+  const { count, group } = shape(source);
+  routingInteger(budget, 0, Math.min(64, count * (group - 1)), "balance.budget");
+  return scoreReplication(source, budget, readWindowCounts(source, counts));
+}
+
+function scoreReplication(
+  source: ExpertSource,
+  budget: number,
+  q: readonly number[],
+): ReplicationPlan {
+  const { hosts, counts, delta, base } = makeFacts(source);
   const decisions: ReplicationDecision[] = [];
   const resident = base.cards.map((card) => BigInt(card.weight) + BigInt(card.buffer));
   const reasons = new Set<string>();
   if (base.blockers.length) {
     reasons.add("primary-resident-blocked");
-    return { copies: [], decisions, unused: value.budget, reasons: [...reasons] };
+    return { copies: [], decisions, unused: budget, reasons: [...reasons] };
   }
-  while (decisions.length < value.budget) {
+  while (decisions.length < budget) {
     const feasible = hosts.flatMap((ranks, expert) => {
       if (q[expert] === 0) {
         reasons.add("cold");
@@ -277,21 +307,25 @@ export function planReplication(raw: BalanceSource): ReplicationPlan {
   const copies = decisions
     .map(({ expert, rank }) => ({ expert, rank }))
     .sort((a, b) => a.expert - b.expert || a.rank - b.rank);
-  const unused = value.budget - copies.length;
+  const unused = budget - copies.length;
   return { copies, decisions, unused, reasons: unused ? [...reasons].sort() : [] };
+}
+
+export function enabledBalanceDirections(source: ExpertSource): ReadonlySet<string> {
+  return new Set(
+    source.settings.links
+      .filter((link) => link.enabled)
+      .map((link) => JSON.stringify([link.from, link.fromGpu, link.to, link.toGpu])),
+  );
 }
 
 export function reachableRanks(
   source: ExpertSource,
   hosts: readonly number[],
   home: number,
+  enabled = enabledBalanceDirections(source),
 ): number[] {
   const members = source.settings.members;
-  const enabled = new Set(
-    source.settings.links
-      .filter((link) => link.enabled)
-      .map((link) => JSON.stringify([link.from, link.fromGpu, link.to, link.toGpu])),
-  );
   return hosts.filter(
     (rank) =>
       rank === home ||
@@ -300,71 +334,88 @@ export function reachableRanks(
   );
 }
 
+function buildBalancePlan(
+  source: ExpertSource,
+  column: BalanceColumn,
+  copies: ExpertCopy[],
+): BalancePlan {
+  const { manual, members } = source.settings;
+  const hosts = hostsFor(source, copies);
+  const hosted = members.map((_, rank) =>
+    hosts.flatMap((ranks, expert) => (ranks.includes(rank) ? [expert] : [])),
+  );
+  const blockers: string[] = [];
+  const enabled = enabledBalanceDirections(source);
+  const reachable = members.map((_, rank) =>
+    hosts.map((ranks) => reachableRanks(source, ranks, rank, enabled)),
+  );
+  for (const selection of plannedSelections(source)()) {
+    if (reachable[selection.home][selection.expert].length > 0) continue;
+    const candidates = hosts[selection.expert].map((rank) => {
+      const missing = [
+        !enabled.has(expertDirection(members[selection.home], members[rank])) ? "dispatch" : null,
+        !enabled.has(expertDirection(members[rank], members[selection.home])) ? "combine" : null,
+      ].filter(Boolean);
+      return `R${rank} missing ${missing.join("+")}`;
+    });
+    blockers.push(
+      `No reachable holder: request ${selection.request}, token ${selection.token}, layer ${selection.layer}, choice ${selection.choice}, E${selection.expert}; candidates ${candidates.join(", ")}`,
+    );
+    break;
+  }
+  return {
+    column,
+    primary: [...manual],
+    copies,
+    plan: expertPlans(source, { hosted, blockers })[0],
+  };
+}
+
+export function fixedBalancePlan(source: BalanceSource): BalancePlan {
+  return buildBalancePlan(source.source, "manual-balanced", source.copies);
+}
+
 export function balancePlans(raw: BalanceSource): {
   source: BalanceSource;
   automatic: ReplicationPlan;
   plans: BalancePlan[];
 } {
   const value = readBalanceSource(raw);
-  const source = value.source;
   const automatic = planReplication(value);
-  const primary = source.settings.manual;
-  const plans = balanceColumns.map((column): BalancePlan => {
-    const copies =
-      column === "primary" ? [] : column === "auto-balanced" ? automatic.copies : value.copies;
-    const hosts = hostsFor(source, copies);
-    const hosted = source.settings.members.map((_, rank) =>
-      hosts.flatMap((ranks, expert) => (ranks.includes(rank) ? [expert] : [])),
-    );
-    const blockers: string[] = [];
-    const reachable = source.settings.members.map((_, rank) =>
-      hosts.map((ranks) => reachableRanks(source, ranks, rank)),
-    );
-    for (const selection of plannedSelections(source)()) {
-      if (reachable[selection.home][selection.expert].length === 0) {
-        blockers.push(
-          `No reachable holder: request ${selection.request}, token ${selection.token}, layer ${selection.layer}, choice ${selection.choice}, E${selection.expert}; candidates ${hosts[
-            selection.expert
-          ]
-            .map((rank) => {
-              const members = source.settings.members;
-              const enabled = new Set(
-                source.settings.links
-                  .filter((link) => link.enabled)
-                  .map((link) => JSON.stringify([link.from, link.fromGpu, link.to, link.toGpu])),
-              );
-              const missing = [
-                !enabled.has(expertDirection(members[selection.home], members[rank]))
-                  ? "dispatch"
-                  : null,
-                !enabled.has(expertDirection(members[rank], members[selection.home]))
-                  ? "combine"
-                  : null,
-              ].filter(Boolean);
-              return `R${rank} missing ${missing.join("+")}`;
-            })
-            .join(", ")}`,
-        );
-        break;
-      }
-    }
-    return {
+  const plans = balanceColumns.map((column) =>
+    buildBalancePlan(
+      value.source,
       column,
-      primary: [...primary],
-      copies,
-      plan: expertPlans(source, { hosted, blockers })[0],
-    };
-  });
+      column === "primary" ? [] : column === "auto-balanced" ? automatic.copies : value.copies,
+    ),
+  );
   return { source: value, automatic, plans };
 }
 
 /** Reconstruct the candidate table for one planning step, without archiving every table. */
 export function explainReplication(raw: BalanceSource, index: number) {
   const source = readBalanceSource(raw);
-  const planned = planReplication(source);
+  return describeReplication(source.source, source.heat.counts, planReplication(source), index);
+}
+
+export function explainWindowReplication(
+  source: ExpertSource,
+  budget: number,
+  counts: readonly number[],
+  index: number,
+) {
+  return describeReplication(source, counts, planWindowReplication(source, budget, counts), index);
+}
+
+function describeReplication(
+  source: ExpertSource,
+  heat: readonly number[],
+  planned: ReplicationPlan,
+  index: number,
+) {
   const winner = planned.decisions[index];
   if (!Number.isSafeInteger(index) || index < 0 || !winner) throw Error("Unknown replication step");
-  const { hosts, counts, delta, base } = makeFacts(source.source);
+  const { hosts, counts, delta, base } = makeFacts(source);
   const resident = base.cards.map((card) => BigInt(card.weight) + BigInt(card.buffer));
   for (const { expert, rank } of planned.decisions.slice(0, index)) {
     hosts[expert].push(rank);
@@ -372,7 +423,7 @@ export function explainReplication(raw: BalanceSource, index: number) {
     resident[rank] += BigInt(delta);
   }
   return hosts.map((ranks, expert) => {
-    const numerator = source.heat.counts[expert];
+    const numerator = heat[expert];
     const denominator = ranks.length * (ranks.length + 1);
     const destinations = resident.map((bytes, rank) => {
       const free = BigInt(base.cards[rank].available) - bytes;

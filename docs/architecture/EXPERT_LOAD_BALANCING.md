@@ -1,5 +1,7 @@
 # Phase 36 · 专家复制与负载均衡
 
+本页描述单批静态布局比较。多批次热度、同批回测及批间替换见 [Phase 37 动态重平衡](EXPERT_REBALANCING.md)。
+
 ## 模型和物理份
 
 `expert-replication-v1` 和 `expert-balance-v1` 建立在 Phase 35 的 `expert-decode-v1`、`expert-exchange-v1` 上。每位逻辑专家一份主份，可有 0–G−1 个额外份，每份跨 M 个专家层。旧 EP 的全模型副本模式保持原义。模型参数 N、激活参数、KV 头数、选择序号及权重均不改变。仅合成静态放置，没有在线权重搬运、真实推理或故障接管。

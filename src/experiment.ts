@@ -9,6 +9,7 @@ import { simulateDeployment, workspaceContextCapacity } from "./deployment.ts";
 import { resolveDeployment } from "./deployment-binding.ts";
 import { engineVersions } from "./engine-versions.ts";
 import { type BalanceArchive, readBalanceArchive } from "./expert-balance-record.ts";
+import { type RebalanceArchive, readRebalanceArchive } from "./expert-rebalance-record.ts";
 import { type ExpertArchive, readExpertArchive } from "./expert-record.ts";
 import { type Fault, faultLimit, faultRule } from "./faults.ts";
 import { gpuPlacementRule } from "./gpu-sharding.ts";
@@ -57,7 +58,9 @@ export type Experiment = {
   createdAt: string;
   active: ScenarioId;
   sourceSchema?: 1 | 2 | 3 | 4 | 5 | 6;
-  fileSchema?: 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16;
+  fileSchema?: 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17;
+  preRebalanceSchemaVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16;
+  rebalance?: RebalanceArchive;
   preBalanceSchemaVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
   balance?: BalanceArchive;
   preExpertSchemaVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
@@ -232,9 +235,30 @@ function restoreScenario(
   return { ...restored, ...exercise, importedTrace };
 }
 export function decodeExperiment(text: string): Experiment {
+  if (!text.isWellFormed()) throw new Error("Project is not valid UTF-8");
   const parsed = readStrictJson(text, projectLimit, 20);
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
     throw new Error("Invalid experiment");
+  if ((parsed as Dict).schemaVersion === 17) {
+    const { rebalance, preRebalanceSchemaVersion, ...base } = parsed as Dict;
+    if (
+      typeof preRebalanceSchemaVersion !== "number" ||
+      !Number.isInteger(preRebalanceSchemaVersion) ||
+      preRebalanceSchemaVersion < 2 ||
+      preRebalanceSchemaVersion > 16
+    )
+      throw new Error("Invalid preRebalanceSchemaVersion");
+    const old = decodeExperiment(
+      JSON.stringify({ ...base, schemaVersion: preRebalanceSchemaVersion }),
+    );
+    return {
+      ...old,
+      fileSchema: 17,
+      preRebalanceSchemaVersion:
+        preRebalanceSchemaVersion as Experiment["preRebalanceSchemaVersion"],
+      rebalance: readRebalanceArchive(rebalance, Boolean(old.b)),
+    };
+  }
   if ((parsed as Dict).schemaVersion === 16) {
     const { balance, preBalanceSchemaVersion, ...base } = parsed as Dict;
     if (
@@ -551,7 +575,9 @@ export function legacyExperimentEnvelope(
 export function experimentEnvelope(
   project: Experiment,
   includeTrace?: boolean,
-): 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | undefined {
+): Experiment["fileSchema"] {
+  if (project.rebalance && (project.rebalance.setups.length || project.rebalance.records.length))
+    return 17;
   if (project.balance && (project.balance.setups.length || project.balance.records.length))
     return 16;
   if (project.expert && (project.expert.setups.length || project.expert.records.length)) return 15;
@@ -565,9 +591,37 @@ export function experimentEnvelope(
 }
 
 export function encodeExperiment(project: Experiment, includeTrace?: boolean): string {
+  return encodeExperimentText(project, includeTrace, false);
+}
+
+function encodeExperimentText(
+  project: Experiment,
+  includeTrace: boolean | undefined,
+  compact: boolean,
+): string {
+  const { rebalance } = project;
+  if (rebalance && (rebalance.setups.length || rebalance.records.length)) {
+    const old = JSON.parse(
+      encodeExperimentText({ ...project, rebalance: undefined }, includeTrace, true),
+    ) as Dict;
+    const text = JSON.stringify({
+      ...old,
+      schemaVersion: 17,
+      preRebalanceSchemaVersion: old.schemaVersion,
+      rebalance,
+    });
+    const size = new TextEncoder().encode(text).length;
+    if (size > projectLimit)
+      throw new Error(
+        `Experiment exceeds 1 MiB: ${size} / ${projectLimit} UTF-8 B (${size - projectLimit} B over). ` +
+          `You can remove from ${rebalance.setups.length} rebalance setups and ${rebalance.records.length} rebalance records.`,
+      );
+    decodeExperiment(text);
+    return text;
+  }
   if (project.balance && (project.balance.setups.length || project.balance.records.length)) {
     const old = JSON.parse(
-      encodeExperiment({ ...project, balance: undefined }, includeTrace),
+      encodeExperimentText({ ...project, balance: undefined }, includeTrace, compact),
     ) as Dict;
     const text = JSON.stringify({
       ...old,
@@ -585,7 +639,7 @@ export function encodeExperiment(project: Experiment, includeTrace?: boolean): s
   }
   if (project.expert && (project.expert.setups.length || project.expert.records.length)) {
     const old = JSON.parse(
-      encodeExperiment({ ...project, expert: undefined }, includeTrace),
+      encodeExperimentText({ ...project, expert: undefined }, includeTrace, compact),
     ) as Dict;
     const text = JSON.stringify({
       ...old,
@@ -603,7 +657,7 @@ export function encodeExperiment(project: Experiment, includeTrace?: boolean): s
   }
   if (project.hybrid && (project.hybrid.setups.length || project.hybrid.records.length)) {
     const old = JSON.parse(
-      encodeExperiment({ ...project, hybrid: undefined }, includeTrace),
+      encodeExperimentText({ ...project, hybrid: undefined }, includeTrace, compact),
     ) as Dict;
     const text = JSON.stringify({
       ...old,
@@ -621,7 +675,7 @@ export function encodeExperiment(project: Experiment, includeTrace?: boolean): s
   }
   if (project.tensor && (project.tensor.setups.length || project.tensor.records.length)) {
     const old = JSON.parse(
-      encodeExperiment({ ...project, tensor: undefined }, includeTrace),
+      encodeExperimentText({ ...project, tensor: undefined }, includeTrace, compact),
     ) as Dict;
     const text = JSON.stringify({
       ...old,
@@ -639,7 +693,7 @@ export function encodeExperiment(project: Experiment, includeTrace?: boolean): s
   }
   if (project.pipeline && (project.pipeline.setups.length || project.pipeline.records.length)) {
     const old = JSON.parse(
-      encodeExperiment({ ...project, pipeline: undefined }, includeTrace),
+      encodeExperimentText({ ...project, pipeline: undefined }, includeTrace, compact),
     ) as Dict;
     const text = JSON.stringify({
       ...old,
@@ -657,7 +711,7 @@ export function encodeExperiment(project: Experiment, includeTrace?: boolean): s
   }
   if (project.cluster && (project.cluster.setups.length || project.cluster.records.length)) {
     const old = JSON.parse(
-      encodeExperiment({ ...project, cluster: undefined }, includeTrace),
+      encodeExperimentText({ ...project, cluster: undefined }, includeTrace, compact),
     ) as Dict;
     const text = JSON.stringify({
       ...old,
@@ -674,7 +728,11 @@ export function encodeExperiment(project: Experiment, includeTrace?: boolean): s
     return text;
   }
   if (project.routingRecords?.length) {
-    const oldText = encodeExperiment({ ...project, routingRecords: undefined }, includeTrace);
+    const oldText = encodeExperimentText(
+      { ...project, routingRecords: undefined },
+      includeTrace,
+      compact,
+    );
     const old = JSON.parse(oldText) as Dict;
     const text = JSON.stringify(
       {
@@ -684,7 +742,7 @@ export function encodeExperiment(project: Experiment, includeTrace?: boolean): s
         routing: { version: routingRecordVersion, records: project.routingRecords },
       },
       null,
-      2,
+      compact ? undefined : 2,
     );
     const size = new TextEncoder().encode(text).length;
     if (size > projectLimit)
@@ -740,7 +798,7 @@ export function encodeExperiment(project: Experiment, includeTrace?: boolean): s
       ...(b ? { b } : {}),
     },
     null,
-    2,
+    compact ? undefined : 2,
   );
   const sizeBytes = new TextEncoder().encode(text).length;
   if (sizeBytes > projectLimit)

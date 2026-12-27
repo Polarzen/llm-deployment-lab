@@ -1,8 +1,12 @@
 # llm-deployment-lab
 
-## Phase 36 · MoE 热门专家复制与负载均衡（候选）
+## Phase 37 · MoE 在线热度与动态重平衡（开发中）
 
-旧 EP 入口仍可用；在专家并行工作台进入复制与均衡，按主份/额外份、冻结热度、局部性或最小预计工作量比较四列。逐卡精确资源、同向包排队、真实逻辑步与 v16 历史独立复算。[架构](docs/architecture/EXPERT_LOAD_BALANCING.md) · [实验](docs/PHASE_36_EXPERIMENTS.md) · [测试](docs/PHASE_36_TEST_REPORT.md) · [交付](docs/PHASE_36_FINAL_REPORT.md)。Phase 35 已由 PR #43 合并，CI 3/3；Phase 36 为独立开发候选，未完成最终验收前不标 PASS。教学分支独立维护。
+从「实验工具 → 专家并行 → 复制与均衡」进入动态重平衡。用同一批次流比较静态、周期、阈值和保护四列，查看窗口如何累计真实交付，候选如何回测，以及批准何时在下一批生效。首个练习从 RB01 第 3 批开始。实验采用合成数据和批间零成本替换假设。[实验手册](docs/PHASE_37_EXPERIMENTS.md) · [架构](docs/architecture/EXPERT_REBALANCING.md) · [任务书](docs/roadmap/PHASE_37_GOAL.zh-CN.md)
+
+## Phase 36 · MoE 热门专家复制与负载均衡
+
+在「实验工具 → 专家并行 → 复制与均衡」按主份、额外份、冻结热度和逐项均衡规则比较四列，检查逐卡资源、方向包与 v16 历史复算。Phase 36 已由 PR #45 合入主线 `dbd781f`，随后工作台点击修复 PR #47 合入 `2f5dd2d`。教学分支独立维护。[架构](docs/architecture/EXPERT_LOAD_BALANCING.md) · [实验](docs/PHASE_36_EXPERIMENTS.md) · [验收](docs/PHASE_36_TEST_REPORT.md) · [交付](docs/PHASE_36_FINAL_REPORT.md) · [PR #45](https://github.com/Polarzen/llm-deployment-lab/pull/45) · [PR #47](https://github.com/Polarzen/llm-deployment-lab/pull/47)
 
 [从零开始学习 · 完整中文教程](teach/README.md) · [旧版入门教程（归档）](docs/learning/zh-CN/README.md)
 

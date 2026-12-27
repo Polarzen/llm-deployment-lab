@@ -1,0 +1,52 @@
+.rebalance-panel .tp-body {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+.rebalance-panel .tp-caption,
+.rebalance-panel .rb-result-actions,
+.rebalance-panel .rb-history-actions {
+  margin: 10px 0;
+}
+
+.rebalance-panel .rb-run-controls,
+.rebalance-panel .rb-source-controls {
+  margin-bottom: 10px;
+}
+
+.rebalance-panel .rb-source-controls label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.rebalance-panel .rb-result-actions input {
+  box-sizing: border-box;
+  width: min(18rem, 75vw);
+  max-width: 100%;
+}
+
+.rebalance-panel dialog {
+  width: min(46rem, 92vw);
+  max-height: 85vh;
+}
+
+.rebalance-panel dialog p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.rebalance-panel [data-testid=rb-check] {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1050px), (max-height: 760px) {
+  .rebalance-panel .tp-shell {
+    position: static;
+  }
+
+  .rebalance-panel {
+    scroll-padding-top: 12px;
+  }
+}

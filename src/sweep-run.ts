@@ -486,17 +486,7 @@ type Ticket = {
 };
 
 export function bindSweep(project: Experiment, text: string, session: number) {
-  const beforeHybrid =
-    project.fileSchema === 15 ? project.preExpertSchemaVersion : project.fileSchema;
-  const file = beforeHybrid === 14 ? project.preHybridSchemaVersion : beforeHybrid;
-  const outer = file === 13 ? project.preTensorSchemaVersion : file;
-  const beforePipeline = outer === 12 ? project.prePipelineSchemaVersion : outer;
-  const beforeCluster = beforePipeline === 11 ? project.preClusterSchemaVersion : beforePipeline;
-  if (
-    beforeCluster === 8 ||
-    (beforeCluster === 10 && project.priorSchemaVersion === 8) ||
-    needsExperimentV8(project)
-  )
+  if (project.fileBaseSchema === 8 || needsExperimentV8(project))
     throw new Error("批量实验不适用：请另存兼容的单卡工程");
   const plan = readSweepPlan(text);
   const scene = plan.scene === "A" ? project.a : project.b;

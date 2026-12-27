@@ -3,8 +3,11 @@ import {
   type BalancePlan,
   type BalanceSource,
   balancePlans,
+  enabledBalanceDirections,
+  fixedBalancePlan,
   type ReplicationPlan,
   reachableRanks,
+  replicaWeight,
 } from "./expert-replication.ts";
 import {
   type ExpertPlanHooks,
@@ -62,6 +65,7 @@ export type BalanceRun = {
   extraBytes: string;
   unusedExtraBytes: string;
   firstMultiple: BalanceChoicePoint | null;
+  peakImbalance?: { step: number; layer: number; work: number[] };
 };
 export type BalanceComparison = {
   source: BalanceSource;
@@ -77,16 +81,12 @@ function compareKey(a: readonly number[], b: readonly number[]) {
 
 function chooser(source: ExpertSource, layout: BalancePlan) {
   const members = source.settings.members;
-  const links = new Set(
-    source.settings.links
-      .filter((link) => link.enabled)
-      .map((link) => JSON.stringify([link.from, link.fromGpu, link.to, link.toGpu])),
-  );
+  const links = enabledBalanceDirections(source);
   const placements = layout.primary.map((_, expert) =>
     layout.plan.cards.flatMap((card) => (card.experts.includes(expert) ? [card.rank] : [])),
   );
   const reachable = members.map((_, home) =>
-    placements.map((hosts) => reachableRanks(source, hosts, home)),
+    placements.map((hosts) => reachableRanks(source, hosts, home, links)),
   );
   const details = members.map((_, home) =>
     placements.map((hosts, expert) =>
@@ -146,12 +146,51 @@ function chooser(source: ExpertSource, layout: BalancePlan) {
   };
 }
 
+function trackLayerWork(source: ExpertSource) {
+  const costs = source.settings.members.map(
+    ({ multiplier }) => source.settings.compute * multiplier,
+  );
+  const work = costs.map(() => 0);
+  let current: { step: number; layer: number } | null = null;
+  let peak: BalanceRun["peakImbalance"];
+  let peakMax = 0n;
+  let peakTotal = 1n;
+
+  function settle() {
+    if (!current) return;
+    const max = BigInt(Math.max(...work));
+    const total = BigInt(work.reduce((sum, value) => sum + value, 0));
+    if (max * peakTotal > peakMax * total) {
+      peak = { ...current, work: [...work] };
+      peakMax = max;
+      peakTotal = total;
+    }
+  }
+
+  return {
+    assigned({ layer, owner }: ExpertTicket, step: number) {
+      if (current?.step !== step) {
+        settle();
+        current = { step, layer };
+        work.fill(0);
+      }
+      work[owner] += costs[owner];
+    },
+    finish() {
+      settle();
+      return peak;
+    },
+  };
+}
+
 function ledger(
   source: ExpertSource,
   layout: BalancePlan,
   observe?: (point: BalanceChoicePoint) => void,
+  captureLayerWork = false,
 ) {
   const { select, count } = chooser(source, layout);
+  const layerWork = captureLayerWork ? trackLayerWork(source) : undefined;
   let firstMultiple: BalanceChoicePoint | null = null;
   const shares: ExpertShare[] = layout.plan.cards
     .flatMap((card) =>
@@ -179,6 +218,7 @@ function ledger(
       const point = { request, token, layer, choice, owner, step };
       if (firstMultiple === null && count(ticket) > 1) firstMultiple = point;
       observe?.(point);
+      layerWork?.assigned(ticket, step);
       const row = share(ticket);
       row.assigned++;
       round.set(row, (round.get(row) ?? 0) + 1);
@@ -198,15 +238,15 @@ function ledger(
     }
     if (shares.reduce((sum, share) => sum + share.assigned, 0) !== result.choices)
       throw Error("Balance physical share conservation failed");
-    const moe = source.model.definition.moe;
-    if (!moe) throw Error("Missing MoE metadata");
-    const bytes = 2n * BigInt(moe.expertLayers) * BigInt(moe.parametersPerExpert);
+    const bytes = replicaWeight(source);
+    const peakImbalance = layerWork?.finish();
     return {
       column: layout.column,
       layout,
       result,
       shares,
       firstMultiple,
+      ...(peakImbalance && { peakImbalance }),
       extraBytes: String(bytes * BigInt(layout.copies.length)),
       unusedExtraBytes: String(
         bytes *
@@ -218,13 +258,12 @@ function ledger(
       ),
     };
   }
-  return { hooks, finish };
+  return { hooks, finish, shares };
 }
 
-function trackDivergence(source: ExpertSource) {
-  const local = new Map<string, BalanceChoicePoint>();
+export function trackBalanceChoices(source: ExpertSource) {
+  const reference = new Map<string, BalanceChoicePoint>();
   const order = new Map(source.settings.requests.map((r, i) => [r.id, i]));
-  let first: BalanceDivergence | null = null;
   const key = (p: BalanceChoicePoint) => JSON.stringify([p.request, p.token, p.layer, p.choice]);
   const coordinate = (p: BalanceChoicePoint) => [
     order.get(p.request) ?? 0,
@@ -233,27 +272,59 @@ function trackDivergence(source: ExpertSource) {
     p.choice,
   ];
   return {
-    observe(column: BalanceColumn) {
-      if (column === "manual-local")
-        return (p: BalanceChoicePoint) => {
-          local.set(key(p), p);
-        };
-      if (column === "manual-balanced")
-        return (p: BalanceChoicePoint) => {
-          const other = local.get(key(p));
+    observeReference(point: BalanceChoicePoint) {
+      reference.set(key(point), point);
+    },
+    comparison() {
+      let first: BalanceDivergence | null = null;
+      return {
+        observe(point: BalanceChoicePoint) {
+          const other = reference.get(key(point));
           if (
             other &&
-            other.owner !== p.owner &&
-            (!first || compareKey(coordinate(p), coordinate(first.balanced)) < 0)
+            other.owner !== point.owner &&
+            (!first || compareKey(coordinate(point), coordinate(first.balanced)) < 0)
           )
-            first = { local: other, balanced: p };
-        };
-      return undefined;
-    },
-    result() {
-      return first;
+            first = { local: other, balanced: point };
+        },
+        result: () => first,
+      };
     },
   };
+}
+
+function trackDivergence(source: ExpertSource) {
+  const tracking = trackBalanceChoices(source);
+  const comparison = tracking.comparison();
+  return {
+    observe(column: BalanceColumn) {
+      if (column === "manual-local") return tracking.observeReference;
+      if (column === "manual-balanced") return comparison.observe;
+      return undefined;
+    },
+    result: comparison.result,
+  };
+}
+
+export function runFixedBalance(
+  source: BalanceSource,
+  observe?: (point: BalanceChoicePoint) => void,
+): BalanceRun {
+  const layout = fixedBalancePlan(source);
+  const state = ledger(source.source, layout, observe, true);
+  return state.finish(simulateExpertPlan(source.source, layout.plan, state.hooks));
+}
+
+export async function runFixedBalanceAsync(
+  source: BalanceSource,
+  cancelled: () => boolean,
+  observe?: (point: BalanceChoicePoint) => void,
+): Promise<BalanceRun | null> {
+  if (cancelled()) return null;
+  const layout = fixedBalancePlan(source);
+  const state = ledger(source.source, layout, observe, true);
+  const result = await simulateExpertPlanAsync(source.source, layout.plan, state.hooks, cancelled);
+  return result && !cancelled() ? state.finish(result) : null;
 }
 
 export function compareBalance(raw: BalanceSource): BalanceComparison {
@@ -294,16 +365,28 @@ export function observeBalance(
   step: number,
 ): ExpertObservation & { decisions: BalanceDecision[] } {
   const run = comparison.runs.find((r) => r.column === column);
-  if (!run || run.result.end === null) throw Error("Balance column has no timeline");
+  if (!run) throw Error("Balance column has no timeline");
   const source = comparison.source.source;
-  const selection = chooser(source, run.layout);
-  const obs = observeExpertPlan(
-    source,
-    run.layout.plan,
-    { select: selection.select },
-    step,
-    run.result.end,
-  );
+  return observeBalanceTimeline(source, run, step, { select: chooser(source, run.layout).select });
+}
+
+export function observeBalanceRun(
+  source: ExpertSource,
+  run: BalanceRun,
+  step: number,
+): ExpertObservation & { decisions: BalanceDecision[]; shares: ExpertShare[] } {
+  const { hooks, shares } = ledger(source, run.layout);
+  return { ...observeBalanceTimeline(source, run, step, hooks), shares };
+}
+
+function observeBalanceTimeline(
+  source: ExpertSource,
+  run: BalanceRun,
+  step: number,
+  hooks: ExpertPlanHooks,
+): ExpertObservation & { decisions: BalanceDecision[] } {
+  if (run.result.end === null) throw Error("Balance column has no timeline");
+  const obs = observeExpertPlan(source, run.layout.plan, hooks, step, run.result.end);
   return { ...obs, decisions: describeBalanceTickets(source, run.layout, obs.tickets) };
 }
 
@@ -316,8 +399,18 @@ export function locateBalance(
   phase: ExpertPhase,
 ): number | null {
   const run = comparison.runs.find((r) => r.column === column);
-  if (!run || run.result.end === null) return null;
-  const source = comparison.source.source;
+  return run ? locateBalanceRun(comparison.source.source, run, request, token, layer, phase) : null;
+}
+
+export function locateBalanceRun(
+  source: ExpertSource,
+  run: BalanceRun,
+  request: string,
+  token: number,
+  layer: number,
+  phase: ExpertPhase,
+): number | null {
+  if (run.result.end === null) return null;
   return locateExpertPlan(
     source,
     run.layout.plan,
@@ -370,18 +463,20 @@ export function validateBalanceTickets(
   }
 }
 
+export function completeBalanceEnd(run: BalanceRun): number | null {
+  return run.result.rows.length > 0 && run.result.rows.every((row) => row.status === "delivered")
+    ? run.result.end
+    : null;
+}
+
 export function compareBalanceTiming(a: BalanceRun, b: BalanceRun) {
-  const complete = (run: BalanceRun) =>
-    run.result.end !== null &&
-    run.result.rows.length > 0 &&
-    run.result.rows.every((row) => row.status === "delivered");
   const same =
     JSON.stringify(
       a.result.rows.filter((row) => row.status === "delivered").map((row) => row.id),
     ) ===
     JSON.stringify(b.result.rows.filter((row) => row.status === "delivered").map((row) => row.id));
   const phases = ["idle", "common", "dispatch", "compute", "combine", "merge"] as const;
-  const comparable = complete(a) && complete(b) && same;
+  const comparable = completeBalanceEnd(a) !== null && completeBalanceEnd(b) !== null && same;
   const deltas = Object.fromEntries(
     phases.map((phase) => [phase, b.result.times[phase] - a.result.times[phase]]),
   );
