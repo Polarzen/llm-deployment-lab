@@ -1,10 +1,10 @@
 # 从零学会大模型部署与实验
 
-**最细版：从单机显存到多卡、多实例与集群**
+**从单机显存到多卡、集群、张量并行、混合并行与专家并行**
 
 你只知道「显卡 8 GiB」也可以开始。目标是能看懂一张账单，解释一次部署失败，再把自己的结论写成别人能重做的实验。课程独立于软件，可离线阅读，不需要模型权重、账号、独立显卡或 Python。
 
-**对应版本：** [Phase 32 已合入的主线 3ace565](https://github.com/Polarzen/llm-deployment-lab/commit/3ace565b99ba6ba1455d5319ab718287fce64220)，2026-12-24（北京时间）核对；Windows 桌面路线（`npm.cmd run desktop`）、任意系统的 Markdown 纸笔路线。00–14 章的基础实验行为沿用 Phase 25 的合成单机实验；15–22 章覆盖 Phase 26–31 的主线功能；23 章讲 Phase 32 的跨主机流水线并行（已并入 main；合入前候选分支为 8b47716）；24 章综合。调度实验、多卡分片与多卡调度、路由、集群与流水线历史从 Phase 26（v7）起可按章保存并复算，外层版本依次到 v12，详见[第 15 章](chapters/15-save-experiment.md)及后续各章。首次准备依赖可能联网，运行期模拟不访问真实模型服务。
+**对应版本：** [Phase 35 已合入的 main 26f4ad0](https://github.com/Polarzen/llm-deployment-lab/commit/26f4ad05433348d12670ab1fc86a833ae912a186)，2026-12-26（北京时间）核对；Windows 桌面路线（`npm.cmd run desktop`）与任意系统的 Markdown 纸笔路线。00–14 章沿用 Phase 25 基础合成实验，15–22 章对应 Phase 26–31，23–24 章覆盖 Phase 32 流水线与集群综合，25–27 章新增 Phase 33 张量并行、Phase 34 混合并行（含 PR #42 修复）、Phase 35 专家并行（含 PR #43 的逐包校验修复），28 章综合。调度、路由、集群和并行历史可保存并独立复算，对应外层 v7–v15，详见[工程版本](appendix-file-versions.md)。首次准备依赖可能联网；模拟运行期不访问真实模型服务。
 
 ## 从哪里开始
 
@@ -15,6 +15,7 @@
 - **已经会单机，想学多卡**：15 → 16 → 17 → 18 → 24。
 - **想学多实例或集群**：16–17（至少 17）→ 19 → 20 → 21 → 22 → 24。
 - **想学跨主机流水线**：21 → 22 → 23。
+- **想学模型并行**：23 → 25 → 26 → 27 → 28（MoE 先复习 08）。
 
 |路线|顺序|做到什么算完成|
 |---|---|---|
@@ -27,6 +28,8 @@
 |多卡实战|16 → 17 → 18 → 24|算清逐卡预算，比较多 GPU 方案并写建议|
 |多实例与集群|19 → 20 → 21 → 22 → 24|解释三策略、离线重派、节点与链路，读完四列比较|
 |跨主机流水线|21 → 22 → 23|分清完整副本与流水线阶段，读懂气泡与交付|
+|张量与混合并行|23 → 25 → 26 → 28|计算矩阵切分、集合轮次、逐卡账单与共享方向|
+|MoE 专家并行|08 → 25 → 27 → 28|区分常驻与激活、分发/回送、热点与局部性|
 
 时间为阅读设计值，不含环境安装；新路线未单独标时，以各章开头标注的约读分钟数为准。未进行新手试读。
 
@@ -75,6 +78,13 @@
 - [23 · 把模型切段放到多台主机上顺序计算](chapters/23-pipeline.md)（选修 · Phase 32）
 - [24 · 综合实践：给一个小集群写部署与路由建议](chapters/24-capstone.md)（综合实践）
 
-[练习空表与示例](exercises/lab-record.md) · [纸笔填写样例](exercises/paper-check.md) · [分章答案](answers/README.md) · [术语](glossary.md) · [排查表](troubleshooting.md) · [来源与验收](sources.md) · [工程版本速查](appendix-file-versions.md) · [命令与样例索引](appendix-cli.md)
+### 最新并行方式（25–28）
+
+- [25 · 同一层分给多张卡：张量并行与集合通信](chapters/25-tensor-parallelism.md)（Phase 33）
+- [26 · 先切层，再切矩阵：TP + PP 混合并行](chapters/26-hybrid-parallelism.md)（Phase 34）
+- [27 · 专家放在哪里、Token 就去哪：MoE 专家并行与 All-to-All](chapters/27-expert-parallelism.md)（Phase 35）
+- [28 · 综合实践：面对多卡部署需求，选哪一种并行方式？](chapters/28-parallel-capstone.md)（综合实践）
+
+[并行综合练习单](exercises/28-parallel-reading.md) · [练习空表与示例](exercises/lab-record.md) · [纸笔填写样例](exercises/paper-check.md) · [分章答案](answers/README.md) · [术语](glossary.md) · [排查表](troubleshooting.md) · [来源与验收](sources.md) · [工程版本速查](appendix-file-versions.md) · [命令与样例索引](appendix-cli.md)
 
 文档内的图示都配有等价文字，可只用纸笔完成基础主线。练习建议：先预测，写下理由，再看分章答案。关于证据口径：未重新执行 Windows 实窗的章节会明确说按基线实现和手册编写；逻辑步与字节是合成模拟，不是实测性能。
