@@ -13,7 +13,7 @@
     "example:phase3": "node examples/phase3.ts",
     "example:phase4": "node examples/phase4.ts",
     "example:phase5": "node examples/phase5.ts",
-    "test": "node --test \"tests/*.test.ts\" desktop/workbench-smoke-nav.test.cjs",
+    "test": "node --test \"tests/*.test.ts\" desktop/workbench-smoke-nav.test.cjs desktop/smoke-pointer.test.cjs",
     "typecheck": "tsc -p tsconfig.json",
     "format": "biome format --write .",
     "lint": "biome check --max-diagnostics=100 .",
