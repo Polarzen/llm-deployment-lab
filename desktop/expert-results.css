@@ -1,11 +1,11 @@
 .expert-results {
-  --ep-ink: #17334a;
-  --ep-muted: #435e73;
-  --ep-line: #c8d8e2;
-  --ep-surface: #f2f7fb;
-  --ep-tint: #e7f3f0;
-  --ep-accent: #08645f;
-  --ep-error: #8e2d25;
+  --ep-ink: var(--text);
+  --ep-muted: var(--muted);
+  --ep-line: var(--border);
+  --ep-surface: var(--panel);
+  --ep-tint: var(--selected);
+  --ep-accent: var(--accent);
+  --ep-error: var(--error);
   color: var(--ep-ink);
   display: grid;
   gap: 14px;
@@ -29,7 +29,7 @@
   margin-top: 8px;
 }
 .expert-results .ep-comparison article {
-  background: white;
+  background: var(--panel);
   border: 1px solid var(--ep-line);
   border-radius: 8px;
   display: flex;
@@ -37,7 +37,7 @@
   gap: 5px;
   padding: 9px;
 }
-.expert-results .ep-comparison article[data-active="true"] { border-color: var(--ep-accent); background: #f3fbf9; }
+.expert-results .ep-comparison article[data-active="true"] { border-color: var(--ep-accent); background: var(--selected); }
 .expert-results .ep-comparison article > button { align-self: flex-start; margin-top: auto; }
 .expert-results .ep-facts { margin: 0; font-size: .79rem; }
 .expert-results .ep-facts > div { border-top: 1px solid var(--ep-line); padding: 4px 0; }
@@ -46,13 +46,13 @@
 .expert-results .ep-total { color: var(--ep-accent); font-size: 1.25rem; }
 .expert-results :is(.ep-total, .ep-current, .ep-facts dd, td) { font-variant-numeric: tabular-nums; }
 
-.expert-results .ep-box { padding: 9px; border: 1px solid var(--ep-line); border-radius: 8px; background: white; }
+.expert-results .ep-box { padding: 9px; border: 1px solid var(--ep-line); border-radius: 8px; background: var(--panel); }
 .expert-results summary { cursor: pointer; font-weight: 650; }
 .expert-results details[open] > summary { margin-bottom: 7px; }
 .expert-results .ep-stack { display: grid; gap: 8px; }
 .expert-results .ep-callout {
   background: var(--ep-tint);
-  border-inline-start: 3px solid #659f99;
+  border-inline-start: 3px solid var(--accent);
   border-radius: 3px;
   display: grid;
   gap: 4px;
@@ -61,9 +61,9 @@
 .expert-results .ep-wrap, .expert-results .ep-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 5px; }
 .expert-results label { color: var(--ep-muted); display: grid; font-size: .8rem; gap: 3px; max-width: 100%; min-width: 0; }
 .expert-results :is(button, input, select) {
-  background: white;
+  background: var(--panel);
   color: var(--ep-ink);
-  border: 1px solid #9fb7c8;
+  border: 1px solid var(--border);
   border-radius: 5px;
   font: inherit;
   min-height: 32px;
@@ -73,8 +73,8 @@
 }
 .expert-results button { cursor: pointer; text-align: start; }
 .expert-results button:disabled { cursor: default; opacity: .55; }
-.expert-results button[aria-pressed="true"] { background: var(--ep-accent); border-color: var(--ep-accent); color: white; }
-.expert-results :is(button, input, select, summary, .ep-table):focus-visible { outline: 2px solid #007984; outline-offset: 2px; }
+.expert-results button[aria-pressed="true"] { background: var(--selected); border-color: var(--ep-accent); color: var(--text); }
+.expert-results :is(button, input, select, summary, .ep-table):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .expert-results input { width: 8ch; }
 .expert-results input.ep-step { width: 17ch; }
 .expert-results .ep-current { color: var(--ep-accent); align-self: center; }
@@ -89,14 +89,14 @@
 }
 .expert-results table { width: 100%; border-spacing: 0; font-size: .8rem; }
 .expert-results table :is(th, td) {
-  border-bottom: 1px solid #dce6ed;
+  border-bottom: 1px solid var(--border);
   min-width: 65px;
   text-align: start;
   vertical-align: top;
   padding: 6px 8px;
 }
 .expert-results thead th { background: var(--ep-surface); position: sticky; top: 0; z-index: 1; }
-.expert-results tr[data-focused="true"] > * { background: #ecf7f4; }
+.expert-results tr[data-focused="true"] > * { background: var(--selected); }
 .expert-results tbody tr:last-child > * { border-bottom: none; }
 .expert-results td button { min-height: 27px; padding: 2px 5px; }
 .expert-results .ep-stage-bar { display: flex; height: 10px; margin-top: 8px; border-radius: 3px; overflow: hidden; }

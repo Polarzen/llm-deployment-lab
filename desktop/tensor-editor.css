@@ -1,9 +1,9 @@
 .tensor-panel .tensor-editor {
-  color: #153044;
-  color-scheme: light;
-  --tensor-editor-border: #cbdadf;
-  --tensor-editor-muted: #486477;
-  --tensor-editor-accent: #08645f;
+  color: var(--text);
+  color-scheme: dark;
+  --tensor-editor-border: var(--border);
+  --tensor-editor-muted: var(--muted);
+  --tensor-editor-accent: var(--accent);
   display: grid;
   gap: 12px;
   min-width: 0;
@@ -17,11 +17,11 @@
   padding: 12px;
   border: 1px solid var(--tensor-editor-border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--panel);
 }
 
 .tensor-panel .tensor-editor-card {
-  background: #f6fafb;
+  background: var(--field);
 }
 
 .tensor-panel .tensor-editor summary {
@@ -84,9 +84,9 @@
 .tensor-panel .tensor-editor :is(input, select, button) {
   max-width: 100%;
   min-width: 0;
-  background: #fff;
-  border: 1px solid #8aa6b1;
-  color: #153044;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text);
 }
 
 .tensor-panel .tensor-editor :is(input:not([type="checkbox"]), select, button) {
@@ -110,7 +110,7 @@
 }
 
 .tensor-panel .tensor-editor button:hover:not(:disabled) {
-  background: #ecf8f6;
+  background: var(--selected);
   border-color: var(--tensor-editor-accent);
 }
 
@@ -121,11 +121,11 @@
 
 .tensor-panel .tensor-editor [aria-invalid="true"],
 .tensor-panel .tensor-editor select:invalid {
-  border-color: #a3332b;
+  border-color: var(--error);
 }
 
 .tensor-panel .tensor-editor :is(small, .tensor-editor-error) {
-  color: #932e24;
+  color: var(--error);
 }
 
 .tensor-panel .tensor-editor p {

@@ -51,6 +51,26 @@ async function main(){
       await cdp("Input.insertText",{text:String(value)});
       await wait(control+".value==="+JSON.stringify(String(value)),"filled "+value);
     }
+    // Read computed colors from actual Electron DOM, not CSS source or screenshots alone.
+    async function auditTheme(label,root=panel){
+      const result=await js("("+(()=>{
+        const scope=document.querySelector('[data-testid="__THEME_SCOPE__"]');
+        const rgba=value=>{const m=value.match(/[0-9.]+/g);return m?m.map(Number):[0,0,0,0];};
+        const luminance=rgb=>rgb.slice(0,3).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4;}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+        const opaque=el=>{for(let node=el;node;node=node.parentElement){const c=rgba(getComputedStyle(node).backgroundColor);if(c.length===3||c[3]>.99)return c;}return [15,24,36];};
+        const visible=el=>el.getClientRects().length>0&&el.checkVisibility({visibilityProperty:true,contentVisibilityAuto:true});
+        const elements=[scope,...scope.querySelectorAll('section,article,header,dialog,th,td,button,input,select,textarea,label,summary,p,h2,h3,pre,.tp-shell,.tp-nav,.tp-history,.expert-card,.expert-section')].filter(visible);
+        const violations=[];let checked=0, minContrast=Infinity,maxSurface=0;
+        for(const el of elements){const css=getComputedStyle(el),bg=opaque(el),lum=luminance(bg);maxSurface=Math.max(maxSurface,lum);
+          if(lum>.2)violations.push({tag:el.tagName,text:(el.innerText||el.value||'').slice(0,50),reason:'light surface',background:css.backgroundColor});
+          const hasText=Array.from(el.childNodes).some(n=>n.nodeType===Node.TEXT_NODE&&n.textContent.trim())||el.matches('button,input:not([type="checkbox"]),select,textarea');
+          if(hasText&&!el.matches(':disabled')&&css.opacity==='1'){const fg=luminance(rgba(css.color)),ratio=(Math.max(lum,fg)+.05)/(Math.min(lum,fg)+.05);checked++;minContrast=Math.min(minContrast,ratio);if(ratio<4.5)violations.push({tag:el.tagName,text:(el.innerText||el.value||'').slice(0,50),reason:'low contrast',contrast:ratio,color:css.color,background:bg});}
+        }
+        return {scheme:getComputedStyle(scope).colorScheme,checked,surfaces:elements.length,minContrast,maxSurface,violations:violations.slice(0,16)};
+      }).toString().replace('__THEME_SCOPE__',root===panel?'balance-panel':'expert-panel')+")()");
+      assert.equal(result.scheme,"dark",label);assert(result.checked>0&&result.surfaces>0,label);assert.deepEqual(result.violations,[],label+" "+JSON.stringify(result));
+      evidence.theme??={};evidence.theme[label]=result;
+    }
     async function choose(id){
       await click(test("view-editor"));await select(test("example"),id);await click(test("example-preview"));
       await click(test("confirm"),"confirm example "+id);await wait(test("status")+".innerText.includes("+JSON.stringify(id)+")","loaded "+id);
@@ -78,9 +98,11 @@ async function main(){
     await click(query('[data-testid="expert-balance-mode"]'),"balance mode");
     await wait(visible(panel),"balance visible");
     if(real) await resize(1040,760,1);
-    await click(test("from-current"));await click(test("cancel"),"cancel current EP source preview");
+    await auditTheme("empty editor");
+    await click(test("from-current"));await auditTheme("confirmation dialog");await click(test("cancel"),"cancel current EP source preview");
     await click(test("from-current"));await click(test("confirm"),"copy current EP");
     await choose("LB02");
+    await auditTheme("populated editor");
     await click(editor("card-0-down"),"preview logical rank exchange");
     assert.match(await js(test("confirm")+".closest('dialog').innerText"),/R0/);
     await click(test("cancel"),"cancel exchange");
@@ -97,6 +119,7 @@ async function main(){
     const decisions=await js(test("decisions")+".innerText");
     assert.match(decisions,/C\/1\/1\/2/);assert.match(decisions,/4000/);
     assert.equal(await js(test("matrix")+".querySelectorAll('tbody tr').length"),2);
+    await auditTheme("four column results");
     await shot("lb02-candidates");
     await choose("LB04");await select(test("plan-step"),"3");
     assert.match(await js(test("plan-detail")+".innerText"),/"expert":0/);
@@ -143,7 +166,9 @@ async function main(){
     await shot("grid-result");
     await click(test("record"));await click(test("confirm"));await click(test("verify"));await click(test("stop"),"cancel independent replay");await wait(test("status")+".innerText.includes('已取消')","cancel replay");
     assert.equal(await js(panel+".querySelectorAll('[data-testid=balance-verify]').length"),1);
+    await auditTheme("archived history");await shot("history-dark");
     await click(test("expert-mode"));await wait(visible(query('[data-testid="expert-panel"]')),"legacy expert mode visible");
+    await auditTheme("legacy expert",query('[data-testid="expert-panel"]'));await shot("legacy-expert-dark");
     evidence.pass=true;console.log("Phase 36 balance Windows smoke PASS");
   }catch(e){evidence.error=e.stack??String(e);if(wc)await shot("failure").catch(()=>{});throw e;}
   finally{await fs.writeFile(path.join(out,"p36-"+(real?"real-":"windows-")+process.pid+".json"),JSON.stringify(evidence,null,2));}
