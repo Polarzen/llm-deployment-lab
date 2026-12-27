@@ -1,6 +1,6 @@
 # Phase 37 · MoE 动态重平衡交付摘要
 
-**PARTIAL · 待人工验收及最终远端检查。** 开发分支 `codex/phase-37-expert-rebalancing`，起点 `2f5dd2d`，本地桌面受测应用 `68c4b669be9c186f543e841f7e674af4d73e090e`。后续归档提交仅加入验收报告和脱敏证据。最终 PR、头提交、检查与工件以 [GitHub 分支 PR](https://github.com/Polarzen/llm-deployment-lab/pulls?q=head%3Acodex%2Fphase-37-expert-rebalancing) 中的记录为准。
+**PARTIAL · 两项人工验收通过，取消行为、归档校验及最终 CI 仍待处理。** [草稿 PR #48](https://github.com/Polarzen/llm-deployment-lab/pull/48) 使用分支 `codex/phase-37-expert-rebalancing`，起点 `2f5dd2d`，自动验收应用 `68c4b669be9c186f543e841f7e674af4d73e090e`，人工受测提交 `c26426dc353d1be39791319aba893ac8b01b36e1`。两次受测间仅增加文档及证据。
 
 ## 如何体验
 
@@ -19,4 +19,6 @@
 
 [逐项验收记录](PHASE_37_TEST_REPORT.md)收录 30 项核对依据、失败复测及正式人工步骤。620 项测试和 37 个参考工程通过。四种窗口组合共 32 个截面均无根页横向溢出。本机最大表执行 4386 ms，取消请求至确认 49 ms，慢链路和快链路各为 4951 ms、5352 ms。计时反映本机此次执行情况。
 
-P37-29 仍需在真实 Windows 系统缩放 125% 下操作，并由用户用微软拼音录入「热度实验」。P37-30 需核实草稿 PR 最终头的 Ubuntu、Windows 和 windows-scheduling 三项检查以及 `windows-desktop-evidence`、`windows-scheduling-evidence`。实窗及原生记录以受测 SHA 为准。审查与验收完成前保持草稿状态。
+P37-29 已通过。真实 Windows 125% 下四处观察均无根页横向溢出。微软拼音组合期间未误提交，重开后第二条记录名为「热度实验」，两条复算一致。[人工证据](evidence/phase37/manual-c26426d/manual.json)
+
+本地复核发现，长观察不能取消，取消重跑会丢失上次完整结果。归档读取还会放行反向流量与低于物理下限的显存峰值。详见[复核缺口](PHASE_37_TEST_REPORT.md#本地复核缺口)。[CI #224](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52117735467) 的三项检查通过，覆盖 `c26426d`。P37-30 须核对新增证据提交的三项检查与两份 Windows 工件。

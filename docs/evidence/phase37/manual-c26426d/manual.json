@@ -1,0 +1,196 @@
+{
+  "sha": "c26426dc353d1be39791319aba893ac8b01b36e1",
+  "realScale": {
+    "rawSha256": "178fa3d4312716f801cc4247da8bebf11fabc6fe8237faabcab651cf56604d1e",
+    "mode": "real-system-scale",
+    "windows": [
+      {
+        "targetDip": [
+          1040,
+          760
+        ],
+        "actualDip": [
+          1042,
+          762
+        ],
+        "pixelBounds": {
+          "width": 1303,
+          "height": 953
+        },
+        "displayScale": 1.25,
+        "pageZoom": 1,
+        "dpr": 1.25,
+        "forced": false,
+        "rootOverflow": false,
+        "view": "rb04-after",
+        "check": "第 2 批批准的调整 · 第 3 批事后节省 −640 步\n\n实际 1,536 步 · 沿用旧表 896 步\n\n事后阶段与通信差额\n追踪决定依据"
+      },
+      {
+        "targetDip": [
+          1040,
+          760
+        ],
+        "actualDip": [
+          1042,
+          762
+        ],
+        "pixelBounds": {
+          "width": 1303,
+          "height": 953
+        },
+        "displayScale": 1.25,
+        "pageZoom": 1,
+        "dpr": 1.25,
+        "forced": false,
+        "rootOverflow": false,
+        "view": "rb12-batches",
+        "check": {
+          "metrics": "已用模板 8 · 模板库 8/8 · 批次 32/32 · 展开输出 256/256 · 模板覆盖 256/256",
+          "lastBatch": "G7"
+        }
+      },
+      {
+        "targetDip": [
+          1040,
+          760
+        ],
+        "actualDip": [
+          1042,
+          762
+        ],
+        "pixelBounds": {
+          "width": 1303,
+          "height": 953
+        },
+        "displayScale": 1.25,
+        "pageZoom": 1,
+        "dpr": 1.25,
+        "forced": false,
+        "rootOverflow": false,
+        "view": "rb12-grid",
+        "check": {
+          "lastChoice": "R8/1/256/4 · E59 · 权重 2500 · 归属 R7 · 主份 R3 · 胜者 R4\n\n分发至 R4，回送至 R7\n\n持有卡\t前缀 u\t预计计算\t排序键\t可达性 / 胜者\nR3 · 主份\t4\t15\t15 / 2 / 0 / 3\t双向可达\nR4 · 额外\t3\t12\t12 / 2 / 1 / 4\t双向可达 · 胜出\n\n对应包：#32 分发 R7→R4\n\n定位分发\n定位回送\n定位归位",
+          "heat": 1024,
+          "cardMatrix": [
+            8,
+            8
+          ],
+          "locateMs": 229
+        }
+      },
+      {
+        "targetDip": [
+          1040,
+          760
+        ],
+        "actualDip": [
+          1042,
+          762
+        ],
+        "pixelBounds": {
+          "width": 1303,
+          "height": 953
+        },
+        "displayScale": 1.25,
+        "pageZoom": 1,
+        "dpr": 1.25,
+        "forced": false,
+        "rootOverflow": false,
+        "view": "rb12-long-clock",
+        "check": {
+          "lastTime": "执行中 · 局部步 12,885,364,727 · 全程步 51,541,458,935",
+          "packet": "包 / 阶段\t方向\t就绪 / 开始 / 结束\t实发 / 计划 B\t前驱与逻辑条目\n#1 · 分发\tR1→R0\n[\"N1\",null,\"N0\",null]\t12,879,073,072 / 12,879,073,072 / 12,882,218,864 · 等待 0 步 · 完整\t3,145,728 / 3,145,728\t前驱 无 ·\nR1/8/256/2\nR1/8/256/3\nR1/8/256/4\nR2/8/256/2\nR2/8/256/3\nR2/8/256/4\nR3/8/256/2\nR3/8/256/3\nR3/8/256/4\nR4/8/256/2\nR4/8/256/3\nR4/8/256/4\nR5/8/256/2\nR5/8/256/3\nR5/8/256/4\nR6/8/256/2\nR6/8/256/3\nR6/8/256/4\nR7/8/256/2\nR7/8/256/3\nR7/8/256/4\nR8/8/256/2\nR8/8/256/3\nR8/8/256/4\n\n#2 · 回送\tR0→R1\n[\"N0\",null,\"N1\",null]\t12,882,218,936 / 12,882,218,936 / — · 等待 0 步 · 未完整\t3,145,727 / 3,145,728\t前驱 无 ·\nR1/8/256/2\nR1/8/256/3\nR1/8/256/4\nR2/8/256/2\nR2/8/256/3\nR2/8/256/4\nR3/8/256/2\nR3/8/256/3\nR3/8/256/4\nR4/8/256/2\nR4/8/256/3\nR4/8/256/4\nR5/8/256/2\nR5/8/256/3\nR5/8/256/4\nR6/8/256/2\nR6/8/256/3\nR6/8/256/4\nR7/8/256/2\nR7/8/256/3\nR7/8/256/4\nR8/8/256/2\nR8/8/256/3\nR8/8/256/4"
+        }
+      }
+    ],
+    "pass": true
+  },
+  "ime": {
+    "rawSha256": "37941f6649d994bb8bb2cc666bcaf38126a0d33494126300b60bcd94ffb104f6",
+    "eventCount": 75,
+    "selectedTrustedEvents": [
+      {
+        "index": 3,
+        "type": "compositionstart",
+        "trusted": true,
+        "focused": true
+      },
+      {
+        "index": 33,
+        "type": "keydown",
+        "trusted": true,
+        "key": "Process",
+        "code": "Enter",
+        "keyCode": 229,
+        "composing": true,
+        "focused": true
+      },
+      {
+        "index": 40,
+        "type": "compositionstart",
+        "trusted": true,
+        "focused": true
+      },
+      {
+        "index": 72,
+        "type": "input",
+        "trusted": true,
+        "composing": true,
+        "value": "热度实验",
+        "focused": true
+      },
+      {
+        "index": 74,
+        "type": "keydown",
+        "trusted": true,
+        "key": "Tab",
+        "code": "Tab",
+        "keyCode": 9,
+        "composing": false,
+        "value": "热度实验",
+        "focused": true
+      }
+    ],
+    "savedNames": [
+      "RB01 reference",
+      "热度实验"
+    ],
+    "osImeTested": true,
+    "nativeDialogs": true,
+    "firstPid": 15696,
+    "secondPid": 49624,
+    "compositionActions": [],
+    "captureActions": [
+      {
+        "id": "rb-save-record",
+        "label": "收录完整比较"
+      },
+      {
+        "id": "rb-confirm",
+        "label": "确认"
+      }
+    ],
+    "saved": {
+      "bytes": 398674,
+      "sha256": "4ae3c536213af2e64395543501735d9748215d0081b1abcbece8c08915b06709"
+    },
+    "reopen": {
+      "summaryVisible": false,
+      "reviews": [
+        "未复核",
+        "未复核"
+      ]
+    },
+    "reviews": [
+      "复算一致",
+      "复算一致"
+    ],
+    "pass": true
+  },
+  "screenshotSha256": {
+    "p37-real-rb04-after-1040-760-1.png": "dedc23d76888151d805e4934b8e71d035b9792d09f1985682e1a0dcf79e50d4c",
+    "p37-real-rb12-grid-last-choice-1042-762-1.png": "ff640eac28a8021d354f4a7c6a110ffb061e618847cc89ebec74ab866a9e3119",
+    "p37-real-rb12-last-packet-1042-762-1.png": "411548919bfc445ed0cb85f3e661f903786ae1c4fef7fc8440b785c1b362887a",
+    "p37-ime-reopened.png": "aaae17f165644f74479ed6b1f36a5ca2815db7010579c08e3b3f595f1032c12e"
+  }
+}
