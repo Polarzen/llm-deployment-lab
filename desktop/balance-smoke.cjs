@@ -5,6 +5,7 @@ const os=require("node:os");
 const path=require("node:path");
 const {app,screen}=require("electron");
 const {start}=require("./main.cjs");
+const {trustedPointerClick}=require("./smoke-pointer.cjs");
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const query=s=>"document.querySelector("+JSON.stringify(s)+")";
 const panel=query('[data-testid="balance-panel"]');
@@ -34,9 +35,7 @@ async function main(){
     }
     async function click(control,label=control){
       await wait(visible(control)+"&&!"+control+".disabled",label);
-      const coordinate=await js("(()=>{const el="+control+";el.scrollIntoView({block:'center',inline:'nearest'});const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return el.contains(document.elementFromPoint(x,y))?{x,y}:null})()");
-      assert(coordinate,label+" unobscured");
-      for(const type of ["mousePressed","mouseReleased"])await cdp("Input.dispatchMouseEvent",{type,...coordinate,button:"left",clickCount:1});
+      await trustedPointerClick(js,cdp,control,label);
     }
     async function select(control,value){
       await wait(visible(control),"select "+value);

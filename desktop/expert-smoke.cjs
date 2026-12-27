@@ -7,6 +7,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { app, dialog, screen } = require("electron");
 const { start } = require("./main.cjs");
+const { trustedPointerClick } = require("./smoke-pointer.cjs");
 
 const query = (selector) => "document.querySelector(" + JSON.stringify(selector) + ")";
 const test = (id) => query('[data-testid="expert-' + id + '"]');
@@ -103,14 +104,7 @@ async function main() {
 
     async function click(control, label = control) {
       await wait(visible(control) + "&&!(" + control + ").disabled", label);
-      const point = await js("(() => { const target = " + control + ";" +
-        "target.scrollIntoView({block:'center',inline:'nearest'});" +
-        "const r=target.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height/2;" +
-        "return target.contains(document.elementFromPoint(x,y)) ? {x,y} : null; })()");
-      assert(point, "Unobscured control: " + label);
-      for (const type of ["mousePressed", "mouseReleased"]) {
-        await cdp("Input.dispatchMouseEvent", { type, ...point, button: "left", clickCount: 1 });
-      }
+      await trustedPointerClick(js, cdp, control, label);
     }
 
     async function key(name, modifiers = 0) {
