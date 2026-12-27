@@ -1,10 +1,10 @@
 .hybrid-editor {
-  --hybrid-border: #cbdadf;
-  --hybrid-ink: #153044;
-  --hybrid-muted: #486477;
-  --hybrid-accent: #08645f;
-  --hybrid-error: #932e24;
-  color-scheme: light;
+  --hybrid-border: var(--border);
+  --hybrid-ink: var(--text);
+  --hybrid-muted: var(--muted);
+  --hybrid-accent: var(--accent);
+  --hybrid-error: var(--error);
+  color-scheme: dark;
   color: var(--hybrid-ink);
   display: grid;
   gap: 12px;
@@ -18,11 +18,11 @@
   padding: 10px;
   border: 1px solid var(--hybrid-border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--panel);
 }
 
 .hybrid-editor .hybrid-cell {
-  background: #f6fafb;
+  background: var(--field);
 }
 
 .hybrid-editor summary {
@@ -81,8 +81,8 @@
   max-width: 100%;
   min-width: 0;
   color: var(--hybrid-ink);
-  border: 1px solid #8aa6b1;
-  background: #fff;
+  border: 1px solid var(--border);
+  background: var(--panel);
 }
 
 .hybrid-editor :is(input:not([type="checkbox"]), select, button) {
@@ -103,7 +103,7 @@
 
 .hybrid-editor button:hover:not(:disabled),
 .hybrid-editor button[aria-pressed="true"] {
-  background: #e3f5f1;
+  background: var(--selected);
   border-color: var(--hybrid-accent);
 }
 
@@ -171,7 +171,7 @@
   max-height: 65vh;
   overflow: auto;
   padding: 16px;
-  background: #fff;
+  background: var(--panel);
   border: 2px solid var(--hybrid-accent);
   border-radius: 8px;
   color: var(--hybrid-ink);

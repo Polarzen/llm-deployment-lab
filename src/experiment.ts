@@ -8,6 +8,7 @@ import { configRule, readStrictJson } from "./config-draft.ts";
 import { simulateDeployment, workspaceContextCapacity } from "./deployment.ts";
 import { resolveDeployment } from "./deployment-binding.ts";
 import { engineVersions } from "./engine-versions.ts";
+import { type BalanceArchive, readBalanceArchive } from "./expert-balance-record.ts";
 import { type ExpertArchive, readExpertArchive } from "./expert-record.ts";
 import { type Fault, faultLimit, faultRule } from "./faults.ts";
 import { gpuPlacementRule } from "./gpu-sharding.ts";
@@ -56,7 +57,9 @@ export type Experiment = {
   createdAt: string;
   active: ScenarioId;
   sourceSchema?: 1 | 2 | 3 | 4 | 5 | 6;
-  fileSchema?: 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
+  fileSchema?: 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16;
+  preBalanceSchemaVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
+  balance?: BalanceArchive;
   preExpertSchemaVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
   expert?: ExpertArchive;
   preHybridSchemaVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
@@ -232,6 +235,25 @@ export function decodeExperiment(text: string): Experiment {
   const parsed = readStrictJson(text, projectLimit, 20);
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
     throw new Error("Invalid experiment");
+  if ((parsed as Dict).schemaVersion === 16) {
+    const { balance, preBalanceSchemaVersion, ...base } = parsed as Dict;
+    if (
+      typeof preBalanceSchemaVersion !== "number" ||
+      !Number.isInteger(preBalanceSchemaVersion) ||
+      preBalanceSchemaVersion < 2 ||
+      preBalanceSchemaVersion > 15
+    )
+      throw Error("Invalid preBalanceSchemaVersion");
+    const old = decodeExperiment(
+      JSON.stringify({ ...base, schemaVersion: preBalanceSchemaVersion }),
+    );
+    return {
+      ...old,
+      fileSchema: 16,
+      preBalanceSchemaVersion: preBalanceSchemaVersion as Experiment["preBalanceSchemaVersion"],
+      balance: readBalanceArchive(balance, Boolean(old.b)),
+    };
+  }
   if ((parsed as Dict).schemaVersion === 15) {
     const { expert, preExpertSchemaVersion, ...base } = parsed as Dict;
     if (
@@ -529,7 +551,9 @@ export function legacyExperimentEnvelope(
 export function experimentEnvelope(
   project: Experiment,
   includeTrace?: boolean,
-): 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | undefined {
+): 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | undefined {
+  if (project.balance && (project.balance.setups.length || project.balance.records.length))
+    return 16;
   if (project.expert && (project.expert.setups.length || project.expert.records.length)) return 15;
   if (project.hybrid && (project.hybrid.setups.length || project.hybrid.records.length)) return 14;
   if (project.tensor && (project.tensor.setups.length || project.tensor.records.length)) return 13;
@@ -541,6 +565,24 @@ export function experimentEnvelope(
 }
 
 export function encodeExperiment(project: Experiment, includeTrace?: boolean): string {
+  if (project.balance && (project.balance.setups.length || project.balance.records.length)) {
+    const old = JSON.parse(
+      encodeExperiment({ ...project, balance: undefined }, includeTrace),
+    ) as Dict;
+    const text = JSON.stringify({
+      ...old,
+      schemaVersion: 16,
+      preBalanceSchemaVersion: old.schemaVersion,
+      balance: project.balance,
+    });
+    const size = new TextEncoder().encode(text).length;
+    if (size > projectLimit)
+      throw Error(
+        `Experiment exceeds 1 MiB: ${size} / ${projectLimit} UTF-8 B. Remove a balance record or setup explicitly.`,
+      );
+    decodeExperiment(text);
+    return text;
+  }
   if (project.expert && (project.expert.setups.length || project.expert.records.length)) {
     const old = JSON.parse(
       encodeExperiment({ ...project, expert: undefined }, includeTrace),

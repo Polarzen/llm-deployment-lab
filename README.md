@@ -1,5 +1,9 @@
 # llm-deployment-lab
 
+## Phase 36 · MoE 热门专家复制与负载均衡（候选）
+
+旧 EP 入口仍可用；在专家并行工作台进入复制与均衡，按主份/额外份、冻结热度、局部性或最小预计工作量比较四列。逐卡精确资源、同向包排队、真实逻辑步与 v16 历史独立复算。[架构](docs/architecture/EXPERT_LOAD_BALANCING.md) · [实验](docs/PHASE_36_EXPERIMENTS.md) · [测试](docs/PHASE_36_TEST_REPORT.md) · [交付](docs/PHASE_36_FINAL_REPORT.md)。Phase 35 已由 PR #43 合并，CI 3/3；Phase 36 为独立开发候选，未完成最终验收前不标 PASS。教学分支独立维护。
+
 [从零开始学习 · 完整中文教程](teach/README.md) · [旧版入门教程（归档）](docs/learning/zh-CN/README.md)
 
 ## Phase 28 · 多 GPU 请求调度

@@ -66,7 +66,7 @@ function evidenceLocation(item: unknown): string | undefined {
   return undefined;
 }
 
-function compareFields(expected: unknown, actual: unknown, root: string, limit = Infinity) {
+export function compareFields(expected: unknown, actual: unknown, root: string, limit = Infinity) {
   const differences: Difference[] = [];
   function visit(a: unknown, b: unknown, path: string) {
     if (a === b || differences.length >= limit) return;
@@ -169,12 +169,12 @@ export function previewExpertRecord(
 const landmarks = ["layer", "packet", "contention", "skew", "delivery", "fault"] as const;
 const phases = ["common", "dispatch", "compute", "combine", "merge"] as const;
 
-type CompactObservation = Omit<ExpertObservation, "previous" | "next" | "events"> & {
+export type CompactObservation = Omit<ExpertObservation, "previous" | "next" | "events"> & {
   committed: ExpertObservation["active"];
 };
 type Observations = Record<(typeof landmarks)[number] | "selected", CompactObservation | null>;
 
-function committedAt(rows: Iterable<ExpertRun["rows"][number]>, step: number) {
+export function committedAt(rows: Iterable<ExpertRun["rows"][number]>, step: number) {
   return [...rows].flatMap(({ id, outputs }) => {
     const position = outputs.indexOf(step);
     return position === -1 ? [] : [{ request: id, token: position + 1 }];
@@ -198,14 +198,10 @@ function compactObservation(
   comparison: ExpertComparison,
   run: ExpertRun,
   step: number | null,
+  observe = (at: number) => observeExpert(comparison, run.plan.column, at),
 ): CompactObservation | null {
   if (step === null) return null;
-  const {
-    previous: _,
-    next: __,
-    events: ___,
-    ...observation
-  } = observeExpert(comparison, run.plan.column, step);
+  const { previous: _, next: __, events: ___, ...observation } = observe(step);
   return { ...observation, committed: committedAt(run.rows, step) };
 }
 
@@ -215,16 +211,21 @@ function compactMetrics(run: ExpertRun) {
   return { column, cards, pools, blockers, ...metrics };
 }
 
-function compactRun(comparison: ExpertComparison, run: ExpertRun, selected: ExpertPoint | null) {
+export function compactRun(
+  comparison: ExpertComparison,
+  run: ExpertRun,
+  selected: ExpertPoint | null,
+  observe?: (step: number) => ExpertObservation,
+) {
   const observations = Object.fromEntries(
     Object.entries(observationPoints(run, selected)).map(([key, step]) => [
       key,
-      compactObservation(comparison, run, step),
+      compactObservation(comparison, run, step, observe),
     ]),
   ) as Observations;
   return { ...compactMetrics(run), observations };
 }
-type CompactRun = ReturnType<typeof compactRun>;
+export type CompactRun = ReturnType<typeof compactRun>;
 
 function readPoint(raw: unknown, plans: ExpertPlan[]): ExpertPoint {
   const fields = clusterFields(raw, ["column", "step"], "expert observation point");
@@ -502,6 +503,7 @@ function observationReader(
   rows: ReadRows,
   end: number,
   maxRounds: number,
+  validateTickets?: (tickets: ExpertObservation["tickets"]) => void,
 ) {
   const { requests, window, layers, overrides } = source.settings;
   const moe = source.model.definition.moe;
@@ -624,6 +626,7 @@ function observationReader(
     } else clusterArray(o.matrix, 0, 0, "empty observation matrix");
 
     const ticketsAt = tickets as ExpertObservation["tickets"];
+    validateTickets?.(ticketsAt);
     const execution = tickets.length ? expertExecutionOrder(ticketsAt, degree, rowOrder) : [];
     if (compareFields(o.execution, execution, "execution", 1).length)
       throw new Error("invalid expert execution lists");
@@ -638,11 +641,12 @@ const metricFields = ["sent", "remote", "messages", "rounds", "local", "choices"
 const listFields = ["rows", "ranks", "directions", "hits"];
 const observationNames = [...landmarks, "selected"];
 
-function readExpected(
+export function readExpected(
   raw: unknown,
   source: ExpertSource,
   plan: ExpertPlan,
   selected: ExpertPoint | null,
+  validateTickets?: (tickets: ExpertObservation["tickets"]) => void,
 ): CompactRun {
   const values = clusterFields(
     raw,
@@ -788,7 +792,15 @@ function readExpected(
   )
     throw new Error("expert physical direction totals do not balance");
 
-  const readObservation = observationReader(source, plan, physical, rows, end, maxRounds);
+  const readObservation = observationReader(
+    source,
+    plan,
+    physical,
+    rows,
+    end,
+    maxRounds,
+    validateTickets,
+  );
   const observed = Object.fromEntries(
     observationNames.map((name) => [name, readObservation(observations[name])]),
   );
@@ -941,4 +953,30 @@ export async function verifyExpertRecordAsync(record: ExpertRecord, cancelled: (
     if (error instanceof DOMException && error.name === "AbortError") throw error;
     return unavailable(error);
   }
+}
+
+/** Validate an additional compact observation using the same bounded physical reader as v15. */
+export function readExpertPlanObservation(
+  raw: unknown,
+  source: ExpertSource,
+  plan: ExpertPlan,
+  metrics: CompactRun,
+  validateTickets?: (tickets: ExpertObservation["tickets"]) => void,
+): CompactObservation | null {
+  if (raw === null) return null;
+  if (metrics.end === null) throw Error("Blocked expert plan cannot have an observation");
+  const rows = readRows(metrics.rows, source, metrics.end);
+  const maxRounds = source.settings.requests.reduce(
+    (sum, request) => sum + request.outputTokens,
+    0,
+  );
+  return observationReader(
+    source,
+    plan,
+    physicalDirections(source),
+    rows,
+    metrics.end,
+    maxRounds,
+    validateTickets,
+  )(raw);
 }

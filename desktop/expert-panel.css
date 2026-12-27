@@ -10,4 +10,4 @@
   .expert-panel .tp-sources [data-testid=expert-setup] { margin-left: 0; }
 }
 
-.expert-panel button.tp-action:not(:disabled):hover, .expert-panel button[aria-pressed=true]:not(:disabled):hover { background: #07544f; color: #fff; }
+.expert-panel button.tp-action:not(:disabled):hover, .expert-panel button[aria-pressed=true]:not(:disabled):hover { background: var(--surface); color: var(--text); }

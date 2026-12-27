@@ -341,7 +341,10 @@ function directionBlockers(
   return [...blockers.values()];
 }
 
-export function expertPlans(source: ExpertSource): ExpertPlan[] {
+export function expertPlans(
+  source: ExpertSource,
+  layout?: { hosted: readonly (readonly number[])[]; blockers: readonly string[] },
+): ExpertPlan[] {
   const {
     settings,
     model: { definition },
@@ -366,10 +369,14 @@ export function expertPlans(source: ExpertSource): ExpertPlan[] {
       .map((link) => JSON.stringify([link.from, link.fromGpu, link.to, link.toGpu])),
   );
 
-  return expertColumns.map((column) => {
+  const columns = layout ? (["manual"] as const) : expertColumns;
+  return columns.map((column) => {
     const owners = expertOwners(column, count, group, settings.manual);
-    const blockers =
-      column === "replica" ? [] : directionBlockers(settings, owners, requests, overrides, enabled);
+    const blockers = layout
+      ? [...layout.blockers]
+      : column === "replica"
+        ? []
+        : directionBlockers(settings, owners, requests, overrides, enabled);
     const pools = nodeBudgets.flatMap((node) => {
       blockers.push(...node.blockers);
       return node.pools.map((pool) => ({ ...pool }));
@@ -385,7 +392,9 @@ export function expertPlans(source: ExpertSource): ExpertPlan[] {
       )
         blockers.push(`${label}: unavailable GPU`);
 
-      const hosted = full.filter((expert) => column === "replica" || owners[expert] === rank);
+      const hosted = layout
+        ? [...layout.hosted[rank]]
+        : full.filter((expert) => column === "replica" || owners[expert] === rank);
       const weight = 2n * (BigInt(experts.common) + BigInt(hosted.length) * expertWeight);
       const available = tensorPoolAvailable(gpu, node.faults);
       const shortage = weight + BigInt(buffer) - BigInt(available);

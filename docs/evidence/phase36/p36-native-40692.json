@@ -1,0 +1,315 @@
+{
+  "sha": "1e64fd8ef6a90470b8fd316b7bfa3e6de7404025",
+  "entry": "npm.cmd run desktop",
+  "platform": "win32",
+  "os": "10.0.26300",
+  "firstPid": 40692,
+  "nativeDialogs": true,
+  "osImeTested": false,
+  "keyboard": [
+    {
+      "label": "experiment tools",
+      "tabs": 3,
+      "activation": "Enter"
+    },
+    {
+      "label": "expert tool",
+      "tabs": 9,
+      "activation": "Space"
+    },
+    {
+      "label": "balance mode",
+      "tabs": 7,
+      "activation": "Enter"
+    },
+    {
+      "label": "editor",
+      "tabs": 6,
+      "activation": "Space"
+    },
+    {
+      "label": "preview blank",
+      "tabs": 3,
+      "activation": "Enter"
+    },
+    {
+      "label": "preview blank",
+      "tabs": 0,
+      "activation": "Enter"
+    },
+    {
+      "label": "copy blank",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "preview workspace",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "copy workspace",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "preview cluster",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "copy cluster",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "preview hybrid",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "copy hybrid",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "preview stored",
+      "tabs": 2,
+      "activation": "Enter"
+    },
+    {
+      "label": "copy stored",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "editor",
+      "tabs": 110,
+      "activation": "Space"
+    },
+    {
+      "label": "sample",
+      "tabs": 114,
+      "activation": null
+    },
+    {
+      "label": "preview LB02",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "confirm LB02",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "retain LB02",
+      "tabs": 12,
+      "activation": "Enter"
+    },
+    {
+      "label": "confirm retain LB02",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "run comparison",
+      "tabs": 108,
+      "activation": "Enter"
+    },
+    {
+      "label": "record name",
+      "tabs": 5,
+      "activation": null
+    },
+    {
+      "label": "capture complete comparison",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "confirm capture complete comparison",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "editor",
+      "tabs": 25,
+      "activation": "Space"
+    },
+    {
+      "label": "sample",
+      "tabs": 115,
+      "activation": null
+    },
+    {
+      "label": "preview LB03",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "confirm LB03",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "run comparison",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "record name",
+      "tabs": 5,
+      "activation": null
+    },
+    {
+      "label": "capture complete comparison",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "confirm capture complete comparison",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "history",
+      "tabs": 32,
+      "activation": "Space"
+    },
+    {
+      "label": "experiment tools",
+      "tabs": 3,
+      "activation": "Enter"
+    },
+    {
+      "label": "expert tool",
+      "tabs": 9,
+      "activation": "Space"
+    },
+    {
+      "label": "balance mode",
+      "tabs": 7,
+      "activation": "Enter"
+    },
+    {
+      "label": "results",
+      "tabs": 7,
+      "activation": "Space"
+    },
+    {
+      "label": "history",
+      "tabs": 1,
+      "activation": "Space"
+    },
+    {
+      "label": "verify saved 0",
+      "tabs": 4,
+      "activation": "Enter"
+    },
+    {
+      "label": "verify saved 1",
+      "tabs": 5,
+      "activation": "Enter"
+    },
+    {
+      "label": "editor",
+      "tabs": 21,
+      "activation": "Space"
+    },
+    {
+      "label": "slower direction",
+      "tabs": 73,
+      "activation": null
+    },
+    {
+      "label": "slower direction",
+      "tabs": 4,
+      "activation": null
+    },
+    {
+      "label": "history",
+      "tabs": 44,
+      "activation": "Space"
+    },
+    {
+      "label": "load preview",
+      "tabs": 5,
+      "activation": "Enter"
+    },
+    {
+      "label": "preview again",
+      "tabs": 0,
+      "activation": "Enter"
+    },
+    {
+      "label": "confirm load",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "run comparison",
+      "tabs": 15,
+      "activation": "Enter"
+    },
+    {
+      "label": "third record refused",
+      "tabs": 6,
+      "activation": "Enter"
+    },
+    {
+      "label": "return to original expert mode",
+      "tabs": 31,
+      "activation": "Enter"
+    },
+    {
+      "label": "old expert history",
+      "tabs": 18,
+      "activation": "Enter"
+    },
+    {
+      "label": "independent old EP recheck",
+      "tabs": 3,
+      "activation": "Enter"
+    },
+    {
+      "label": "close EP",
+      "tabs": 22,
+      "activation": "Enter"
+    },
+    {
+      "label": "experiment tools",
+      "tabs": 0,
+      "activation": "Enter"
+    },
+    {
+      "label": "old HP history",
+      "tabs": 8,
+      "activation": "Enter"
+    },
+    {
+      "label": "hybrid history",
+      "tabs": 12,
+      "activation": "Enter"
+    },
+    {
+      "label": "independent old HP recheck",
+      "tabs": 3,
+      "activation": "Enter"
+    }
+  ],
+  "checks": [
+    "Native visible source previews, blank cancellation, workspace/cluster/hybrid/stored EP independent copy",
+    "native save and cancel, original v15 bytes, two independent processes, replays, cancelled load, changed network and third-record guard"
+  ],
+  "baseline": {
+    "bytes": 246347,
+    "sha256": "43be63dcdee0957730545bb5e631293ef1a6cbdab6a9d12b671ea0144c475825"
+  },
+  "saved": {
+    "bytes": 336921,
+    "sha256": "bae005e1a7e5f04abac207103515218b10c727b48fea15114c5836f133da8b54"
+  },
+  "secondPid": 30248,
+  "pass": true
+}

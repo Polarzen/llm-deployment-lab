@@ -100,3 +100,7 @@ Phase 34 已由 PR #41 合入 main（`ce3b39b`）。交付范围包括二维布�
 ### Phase 35 · MoE 专家并行与 All-to-All
 
 以 Phase 34 合并提交 `ce3b39b` 为基线开发。P0 范围为同源四列放置、归属卡 KV、逐卡常驻与准入、逐层分发和回送、离线结算、工程 v15 及历史复算。EP01–EP12 已提供合成工程和本地实测。真实系统缩放、微软拼音与远端交付待验，见[验收记录](../PHASE_35_TEST_REPORT.md)及[交付状态](../PHASE_35_FINAL_REPORT.md)。[任务书](PHASE_35_GOAL.zh-CN.md) · [架构](../architecture/EXPERT_PARALLELISM.md) · [实验手册](../PHASE_35_EXPERIMENTS.md)
+
+### Phase 36 · 专家复制与均衡
+
+Phase 35 PR #43 已合并 main 26f4ad0，[合并后 CI](https://github.com/Polarzen/llm-deployment-lab/actions/runs/51921353556) 3/3。Phase 36 在独立分支开发，按 [GOAL](PHASE_36_GOAL.zh-CN.md)、[架构](../architecture/EXPERT_LOAD_BALANCING.md)、[实验](../PHASE_36_EXPERIMENTS.md) 和 [验收](../PHASE_36_TEST_REPORT.md) 交付。不得自动合并或启动 Phase37。

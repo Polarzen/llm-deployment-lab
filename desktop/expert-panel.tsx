@@ -1,4 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { BalancePanel } from "./balance-panel.tsx";
+import type { BalanceArchive } from "../src/expert-balance-record.ts";
 import { exportNodeSetup, importNodeSetup, newClusterNode, openClusterSetup } from "../src/cluster-setup.ts";
 import { expertExample, expertExamples, type ExpertExample } from "../src/expert-examples.ts";
 import {
@@ -30,6 +32,7 @@ type Props = {
   draftPending: boolean;
   includeTrace: boolean;
   update: (archive: ExpertArchive | undefined) => void;
+  updateBalance: (archive: BalanceArchive | undefined) => void;
   onClose: () => void;
 };
 type Tab = "editor" | "results" | "history";
@@ -78,7 +81,7 @@ function RecordEvidence({ record }: { record: ExpertRecord }) {
   );
 }
 
-export function ExpertPanel(p: Props) {
+function ExpertPlacementPanel(p: Props & { onBalance: (draft: ExpertDraft) => void }) {
   const archive: ExpertArchive = p.project.expert ?? { version: 1, setups: [], records: [] };
   const setup = archive.setups.find((s) => s.scene === p.scene);
   const cluster = p.project.cluster?.setups.find((s) => s.scene === p.scene);
@@ -453,6 +456,7 @@ export function ExpertPanel(p: Props) {
       <div className="tp-shell">
         <div className="tp-line tp-head">
           <h2>专家并行</h2>
+          <button type="button" data-testid="expert-balance-mode" onClick={()=>{clearRun();p.onBalance({nodes:draft.nodes.map(node=>importNodeSetup(exportNodeSetup(node))),settings:structuredClone(draft.settings)});}}>复制与均衡</button>
           <span className="tp-scene">
             场景 {p.scene} · Simulation · {point && tab === "results" ? columns[point.column] : "四列对照"} · 修订 {workspaceRevision}/{revision.current}
           </span>
@@ -603,4 +607,16 @@ export function ExpertPanel(p: Props) {
       )}
     </section>
   );
+}
+
+export function ExpertPanel(p: Props) {
+  const [mode,setMode]=useState<"placement"|"balance">("placement");
+  const [visited,setVisited]=useState(false);
+  const [seed,setSeed]=useState<ExpertDraft|null>(null);
+  return <>
+    <ExpertPlacementPanel {...p} visible={p.visible&&mode==="placement"} onBalance={draft=>{setSeed(draft);setVisited(true);setMode("balance");}}/>
+    {visited&&<BalancePanel visible={p.visible&&mode==="balance"} scene={p.scene} session={p.session}
+      project={p.project} draftPending={p.draftPending} includeTrace={p.includeTrace} seed={seed}
+      update={p.updateBalance} onExpert={()=>setMode("placement")} onClose={p.onClose}/>}
+  </>;
 }
