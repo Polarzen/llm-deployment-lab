@@ -3,7 +3,9 @@ import {
   type BalanceRun,
   completeBalanceEnd,
   locateBalanceRun,
+  locateBalanceRunAsync,
   observeBalanceRun,
+  observeBalanceRunAsync,
   runFixedBalance,
   runFixedBalanceAsync,
   trackBalanceChoices,
@@ -250,6 +252,14 @@ export function observeRebalance(batch: RebalanceBatch, step: number) {
   return observeBalanceRun(batch.source.source, batch.run, step);
 }
 
+export function observeRebalanceAsync(
+  batch: RebalanceBatch,
+  step: number,
+  cancelled: () => boolean,
+) {
+  return observeBalanceRunAsync(batch.source.source, batch.run, step, cancelled);
+}
+
 export function locateRebalance(
   batch: RebalanceBatch,
   request: string,
@@ -258,4 +268,23 @@ export function locateRebalance(
   phase: ExpertPhase,
 ) {
   return locateBalanceRun(batch.source.source, batch.run, request, token, layer, phase);
+}
+
+export function locateRebalanceAsync(
+  batch: RebalanceBatch,
+  request: string,
+  token: number,
+  layer: number,
+  phase: ExpertPhase,
+  cancelled: () => boolean,
+) {
+  return locateBalanceRunAsync(
+    batch.source.source,
+    batch.run,
+    request,
+    token,
+    layer,
+    phase,
+    cancelled,
+  );
 }

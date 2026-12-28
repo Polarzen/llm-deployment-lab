@@ -3,6 +3,7 @@ import type { BalanceRun } from "./expert-balance.ts";
 import { expertTransferDuration } from "./expert-exchange.ts";
 import { compareFields } from "./expert-record.ts";
 import type { BalancePlan } from "./expert-replication.ts";
+import { expertDirection } from "./expert-source.ts";
 import type { ExpertRun, ExpertSource } from "./expert-types.ts";
 import { routingInteger } from "./instance-routing-source.ts";
 
@@ -240,6 +241,163 @@ function physicalBusy(
   return false;
 }
 
+type Placement = { rank: number; expert: number };
+type Routes = (number | null)[][];
+
+function sideBounds(
+  routes: Routes,
+  counts: number[],
+  opposite: number[],
+  routeCount: number,
+  exact: boolean,
+) {
+  const minimum = Array<number>(routeCount).fill(0);
+  const maximum = Array<number>(routeCount).fill(0);
+  for (const [rank, count] of counts.entries()) {
+    if (count === 0) continue;
+    const capacity = Array<number>(routeCount).fill(0);
+    for (const [other, route] of routes[rank].entries()) {
+      if (route !== null) capacity[route] += opposite[other];
+    }
+    const total = sum(capacity);
+    if (exact && count > total)
+      throw Error("rebalance: physical assignments exceed reachable choices or holders");
+    for (const [route, available] of capacity.entries()) {
+      maximum[route] += Math.min(count, available);
+      if (exact) minimum[route] += Math.max(0, count - (total - available));
+    }
+  }
+  return { minimum, maximum };
+}
+
+function routeBounds(
+  byHome: number[][],
+  placements: Placement[],
+  shares: number[],
+  fromHome: Routes,
+  toOwner: Routes,
+  routeCount: number,
+  exactHomes: boolean,
+) {
+  const byOwner = byHome.map(() => toOwner.map(() => 0));
+  for (const [index, { rank, expert }] of placements.entries())
+    byOwner[expert][rank] = shares[index];
+
+  const minimum = Array<number>(routeCount).fill(0);
+  const maximum = Array<number>(routeCount).fill(0);
+  for (const [expert, owners] of byOwner.entries()) {
+    if (!owners.some(Boolean)) continue;
+    const homes = byHome[expert];
+    const homeBounds = sideBounds(fromHome, homes, owners, routeCount, exactHomes);
+    const ownerBounds = sideBounds(toOwner, owners, homes, routeCount, true);
+    // Either side of a route can constrain how many copies of this expert's vector travel on it.
+    for (let route = 0; route < routeCount; route++) {
+      const least = Math.max(homeBounds.minimum[route], ownerBounds.minimum[route]);
+      const most = Math.min(homeBounds.maximum[route], ownerBounds.maximum[route]);
+      if (least > most) throw Error("rebalance: incompatible physical assignment bounds");
+      minimum[route] += least;
+      maximum[route] += most;
+    }
+  }
+  return { minimum, maximum };
+}
+
+function checkAssignmentRoutes(
+  source: ExpertSource,
+  physical: ReturnType<typeof lanes>,
+  directions: Direction[],
+  placements: Placement[],
+  evidence: {
+    deliveredByHome: number[][];
+    pendingByHome: number[][];
+    assigned: number[];
+    computed: number[];
+    delivered: number[];
+    vectorBytes: number;
+    local: number;
+    valid: boolean;
+  },
+) {
+  const {
+    deliveredByHome,
+    pendingByHome,
+    assigned,
+    computed,
+    delivered,
+    vectorBytes,
+    local,
+    valid,
+  } = evidence;
+  const { members } = source.settings;
+  const dispatchLanes = physical.slice(0, physical.length / 2);
+  const indexByKey = new Map(dispatchLanes.map(({ direction }, index) => [direction, index]));
+  const reverse = dispatchLanes.map(({ from, fromGpu, to, toGpu }) =>
+    indexByKey.get(JSON.stringify([to, toGpu, from, fromGpu])),
+  );
+  // Route 0 is local. A remote assignment can use a dispatch lane only if the return lane exists.
+  const fromHome = members.map((home, from) =>
+    members.map((owner, to) => {
+      if (from === to) return 0;
+      const lane = indexByKey.get(expertDirection(home, owner));
+      return lane !== undefined && reverse[lane] !== undefined ? lane + 1 : null;
+    }),
+  );
+  const toOwner = members.map((_, owner) => fromHome.map((routes) => routes[owner]));
+  const routeCount = dispatchLanes.length + 1;
+  const deliveredBounds = routeBounds(
+    deliveredByHome,
+    placements,
+    delivered,
+    fromHome,
+    toOwner,
+    routeCount,
+    true,
+  );
+  const pendingBounds = (shares: number[]) =>
+    routeBounds(
+      pendingByHome,
+      placements,
+      shares.map((count, index) => count - delivered[index]),
+      fromHome,
+      toOwner,
+      routeCount,
+      false,
+    );
+  const assignedBounds = pendingBounds(assigned);
+  const computedBounds = computed === assigned ? assignedBounds : pendingBounds(computed);
+  if (
+    local < deliveredBounds.minimum[0] + assignedBounds.minimum[0] ||
+    local > deliveredBounds.maximum[0] + assignedBounds.maximum[0]
+  )
+    throw Error("rebalance: local count contradicts physical assignments");
+
+  const entries = new Map(directions.map((entry) => [entry[0], entry]));
+  for (const [index, { phase }] of physical.entries()) {
+    const dispatch = phase === "dispatch" ? index : reverse[index - dispatchLanes.length];
+    const entry = entries.get(index);
+    if (dispatch === undefined || reverse[dispatch] === undefined) {
+      if (entry) throw Error("rebalance: direction without a paired lane for physical assignments");
+      continue;
+    }
+    const route = dispatch + 1;
+    const sent = entry?.[1] ?? 0;
+    // Completed packets contain whole vectors. A truncated packet has at least one more
+    // assigned vector than its transmitted whole vectors, even when it stopped in latency.
+    const required = Math.floor(sent / vectorBytes) + Number(entry?.[4] !== entry?.[5]);
+    const pending = phase === "dispatch" ? assignedBounds : computedBounds;
+    if (
+      sent < deliveredBounds.minimum[route] * vectorBytes ||
+      required > deliveredBounds.maximum[route] + pending.maximum[route]
+    )
+      throw Error("rebalance: direction payload contradicts physical assignments");
+    if (phase === "combine") {
+      const offered = entries.get(dispatch)?.[1] ?? 0;
+      if (required * vectorBytes > offered || (valid && sent !== offered))
+        throw Error("rebalance: direction payload did not return on its physical reverse path");
+    }
+  }
+}
+
 export function readMetrics(raw: unknown, source: ExpertSource, layout: BalancePlan) {
   const item = clusterFields(
     raw,
@@ -296,11 +454,14 @@ export function readMetrics(raw: unknown, source: ExpertSource, layout: BalanceP
   const logicalAssigned = Array<number>(model.routedExperts).fill(0);
   const deliveredByExpert = Array<number>(model.routedExperts).fill(0);
   const plannedByExpert = Array<number>(model.routedExperts).fill(0);
+  const deliveredByHome = plannedByExpert.map(() => members.map(() => 0));
+  const pendingByHome = plannedByExpert.map(() => members.map(() => 0));
   const replacements = new Map(
     overrides.map((row) => [`${row.request}/${row.token}/${row.layer}`, row.choices]),
   );
   for (const [index, request] of requests.entries()) {
     const outputs = rows[index]?.[3].length ?? 0;
+    const { home } = plan.requests[index];
     const started =
       timing.end === null || rows[index][0] === null
         ? 0
@@ -310,7 +471,12 @@ export function readMetrics(raw: unknown, source: ExpertSource, layout: BalanceP
         const choices = replacements.get(`${request.id}/${token}/${layer}`) ?? request.choices;
         for (const { expert } of choices) {
           plannedByExpert[expert]++;
-          if (token <= outputs) deliveredByExpert[expert]++;
+          if (token <= outputs) {
+            deliveredByExpert[expert]++;
+            deliveredByHome[expert][home]++;
+          } else {
+            pendingByHome[expert][home]++;
+          }
         }
       }
     }
@@ -398,6 +564,16 @@ export function readMetrics(raw: unknown, source: ExpertSource, layout: BalanceP
         peak !== resident + sum(atPeak.map(({ budget }) => budget.bytes))
       )
         throw Error("rebalance: rank peak does not balance");
+      const admissions = rows.flatMap(([start, end], index) => {
+        const { home, bytes } = plan.requests[index];
+        return start !== null && home === rank ? [{ start, end, bytes }] : [];
+      });
+      for (const { start } of admissions) {
+        // The scheduler releases completed rows before admitting their replacements at that step.
+        const held = admissions.filter((row) => row.start <= start && start < row.end);
+        if (peak < resident + sum(held.map(({ bytes }) => bytes)))
+          throw Error("rebalance: rank peak below admitted KV");
+      }
       const service = times[1] + times[3] + times[5];
       const completedWork = shared[rank] + work[rank] + merged[rank];
       const busy = integer(rawBusy, "rank busy", valid ? completedWork : service, completedWork);
@@ -448,6 +624,16 @@ export function readMetrics(raw: unknown, source: ExpertSource, layout: BalanceP
       return [index, sent, busy, queued, messages, completed];
     },
   );
+  checkAssignmentRoutes(source, physical, directions, placements, {
+    deliveredByHome,
+    pendingByHome,
+    assigned,
+    computed,
+    delivered,
+    vectorBytes: plan.vector,
+    local,
+    valid,
+  });
   const remoteBytes = (choices - local) * plan.vector;
   for (const phase of ["dispatch", "combine"] as const) {
     const sent = sum(
@@ -455,19 +641,6 @@ export function readMetrics(raw: unknown, source: ExpertSource, layout: BalanceP
     );
     if (sent > remoteBytes || (valid && sent !== remoteBytes))
       throw Error("rebalance: phase direction bytes do not conserve remote selections");
-  }
-  const dispatched = new Map(
-    directions
-      .filter(([index]) => physical[index].phase === "dispatch")
-      .map(([index, sent]) => [physical[index].direction, sent]),
-  );
-  for (const [index, sent] of directions) {
-    const lane = physical[index];
-    if (lane.phase !== "combine") continue;
-    const opposite = JSON.stringify([lane.to, lane.toGpu, lane.from, lane.fromGpu]);
-    const offered = dispatched.get(opposite) ?? 0;
-    if (sent > offered || (valid && sent !== offered))
-      throw Error("rebalance: direction payload did not return on its physical reverse path");
   }
   const facts: MetricsEvidence = {
     ...timing,

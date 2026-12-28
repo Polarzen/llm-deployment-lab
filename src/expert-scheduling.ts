@@ -702,6 +702,25 @@ function finish(iterator: Generator<void, ExpertRun>): ExpertRun {
   }
 }
 
+async function finishAsync(
+  iterator: Generator<void, ExpertRun>,
+  cancelled: () => boolean,
+): Promise<ExpertRun | null> {
+  for (;;) {
+    if (cancelled()) return null;
+    let event = iterator.next();
+    for (let i = 1; i < 2048 && !event.done; i++) event = iterator.next();
+    if (cancelled()) return null;
+    if (event.done) return event.value;
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  }
+}
+
+function validateObservationStep(step: number, end: number) {
+  if (!Number.isSafeInteger(step) || step < 0 || step > end)
+    throw new RangeError(`Expert step must be an integer between 0 and ${end}`);
+}
+
 export function compareExpert(raw: ExpertSource): ExpertComparison {
   const source = readExpertSource(raw);
   return { source, runs: expertPlans(source).map((plan) => finish(simulate(source, plan))) };
@@ -738,9 +757,7 @@ export function observeExpert(
 ): ExpertObservation {
   const run = comparison.runs.find(({ plan }) => plan.column === column);
   if (run?.end == null) throw new RangeError(`Expert column ${column} has no simulation timeline`);
-  if (!Number.isSafeInteger(step) || step < 0 || step > run.end) {
-    throw new RangeError(`Expert step must be an integer between 0 and ${run.end}`);
-  }
+  validateObservationStep(step, run.end);
   const replay: Replay = { step };
   finish(simulate(comparison.source, run.plan, replay));
   if (!replay.observation)
@@ -772,21 +789,18 @@ export function simulateExpertPlan(
   return finish(simulate(source, plan, undefined, hooks));
 }
 
-export async function simulateExpertPlanAsync(
+export function simulateExpertPlanAsync(
   source: ExpertSource,
   plan: ExpertPlan,
   hooks: ExpertPlanHooks,
   cancelled: () => boolean,
 ): Promise<ExpertRun | null> {
-  const iterator = simulate(source, plan, undefined, hooks);
-  for (;;) {
-    if (cancelled()) return null;
-    let event = iterator.next();
-    for (let i = 1; i < 2048 && !event.done; i++) event = iterator.next();
-    if (cancelled()) return null;
-    if (event.done) return event.value;
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
-  }
+  return finishAsync(simulate(source, plan, undefined, hooks), cancelled);
+}
+
+function balanceObservation(replay: Replay): ExpertObservation {
+  if (!replay.observation) throw Error("Missing balance observation");
+  return replay.observation;
 }
 
 export function observeExpertPlan(
@@ -796,12 +810,25 @@ export function observeExpertPlan(
   step: number,
   end: number,
 ): ExpertObservation {
-  if (!Number.isSafeInteger(step) || step < 0 || step > end)
-    throw new RangeError(`Expert step must be an integer between 0 and ${end}`);
+  validateObservationStep(step, end);
   const replay: Replay = { step };
   finish(simulate(source, plan, replay, hooks));
-  if (!replay.observation) throw Error("Missing balance observation");
-  return replay.observation;
+  return balanceObservation(replay);
+}
+
+export async function observeExpertPlanAsync(
+  source: ExpertSource,
+  plan: ExpertPlan,
+  hooks: ExpertPlanHooks,
+  step: number,
+  end: number,
+  cancelled: () => boolean,
+): Promise<ExpertObservation | null> {
+  if (cancelled()) return null;
+  validateObservationStep(step, end);
+  const replay: Replay = { step };
+  const completed = await finishAsync(simulate(source, plan, replay, hooks), cancelled);
+  return completed && !cancelled() ? balanceObservation(replay) : null;
 }
 
 export function locateExpertPlan(
@@ -817,4 +844,20 @@ export function locateExpertPlan(
   const replay: Replay = { point: { request, token, layer, phase } };
   finish(simulate(source, plan, replay, hooks));
   return replay.match ?? null;
+}
+
+export async function locateExpertPlanAsync(
+  source: ExpertSource,
+  plan: ExpertPlan,
+  hooks: ExpertPlanHooks,
+  request: string,
+  token: number,
+  layer: number,
+  phase: ExpertPhase,
+  cancelled: () => boolean,
+): Promise<number | null> {
+  if (plan.blockers.length) return null;
+  const replay: Replay = { point: { request, token, layer, phase } };
+  const completed = await finishAsync(simulate(source, plan, replay, hooks), cancelled);
+  return completed && !cancelled() ? (replay.match ?? null) : null;
 }

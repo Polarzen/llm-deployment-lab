@@ -12,7 +12,9 @@ import {
 import {
   type ExpertPlanHooks,
   locateExpertPlan,
+  locateExpertPlanAsync,
   observeExpertPlan,
+  observeExpertPlanAsync,
   simulateExpertPlan,
   simulateExpertPlanAsync,
 } from "./expert-scheduling.ts";
@@ -379,15 +381,44 @@ export function observeBalanceRun(
   return { ...observeBalanceTimeline(source, run, step, hooks), shares };
 }
 
+export async function observeBalanceRunAsync(
+  source: ExpertSource,
+  run: BalanceRun,
+  step: number,
+  cancelled: () => boolean,
+): Promise<(ExpertObservation & { decisions: BalanceDecision[]; shares: ExpertShare[] }) | null> {
+  if (cancelled()) return null;
+  const { hooks, shares } = ledger(source, run.layout);
+  const observation = await observeExpertPlanAsync(
+    source,
+    run.layout.plan,
+    hooks,
+    step,
+    balanceTimelineEnd(run),
+    cancelled,
+  );
+  return observation && !cancelled()
+    ? { ...describeObservation(source, run.layout, observation), shares }
+    : null;
+}
+
+function balanceTimelineEnd(run: BalanceRun): number {
+  if (run.result.end === null) throw Error("Balance column has no timeline");
+  return run.result.end;
+}
+
+function describeObservation(source: ExpertSource, layout: BalancePlan, obs: ExpertObservation) {
+  return { ...obs, decisions: describeBalanceTickets(source, layout, obs.tickets) };
+}
+
 function observeBalanceTimeline(
   source: ExpertSource,
   run: BalanceRun,
   step: number,
   hooks: ExpertPlanHooks,
 ): ExpertObservation & { decisions: BalanceDecision[] } {
-  if (run.result.end === null) throw Error("Balance column has no timeline");
-  const obs = observeExpertPlan(source, run.layout.plan, hooks, step, run.result.end);
-  return { ...obs, decisions: describeBalanceTickets(source, run.layout, obs.tickets) };
+  const obs = observeExpertPlan(source, run.layout.plan, hooks, step, balanceTimelineEnd(run));
+  return describeObservation(source, run.layout, obs);
 }
 
 export function locateBalance(
@@ -419,6 +450,28 @@ export function locateBalanceRun(
     token,
     layer,
     phase,
+  );
+}
+
+export async function locateBalanceRunAsync(
+  source: ExpertSource,
+  run: BalanceRun,
+  request: string,
+  token: number,
+  layer: number,
+  phase: ExpertPhase,
+  cancelled: () => boolean,
+): Promise<number | null> {
+  if (run.result.end === null || cancelled()) return null;
+  return locateExpertPlanAsync(
+    source,
+    run.layout.plan,
+    { select: chooser(source, run.layout).select },
+    request,
+    token,
+    layer,
+    phase,
+    cancelled,
   );
 }
 

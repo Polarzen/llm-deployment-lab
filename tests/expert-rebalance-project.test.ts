@@ -228,6 +228,37 @@ test("v17 rejects wrong layers, hidden fields, invalid scene links and oversized
   assert.equal(ab.rebalance, undefined);
 });
 
+test("main-process validation rejects paired reverse lanes and a resident-only RB01 peak", () => {
+  const base = decodeExperiment(load("examples/phase2-migration/single-v2.llmlab"));
+  const { source } = rebalanceExample("RB01");
+  const record = createRebalanceRecord(
+    "RB01",
+    "physical observations",
+    "A",
+    compareRebalance(source),
+  );
+  const text = encodeExperiment(
+    { ...base, rebalance: { version: 1, setups: [], records: [record] } },
+    false,
+  );
+  assert.doesNotThrow(() => validateExperiment(text));
+
+  const reversed = JSON.parse(text);
+  const { directions } = reversed.rebalance.records[0].expected[0].batches[2].actual;
+  directions[0][0] = 0;
+  directions[1][0] = 3;
+  assert.throws(
+    () => validateExperiment(JSON.stringify(reversed)),
+    /direction.*physical assignments/,
+  );
+
+  const undervalued = JSON.parse(text);
+  const { ranks } = undervalued.rebalance.records[0].expected[0].batches[0].actual;
+  ranks[0][0] = 4_800_065_536;
+  ranks[0][3] = 0;
+  assert.throws(() => validateExperiment(JSON.stringify(undervalued)), /peak.*admitted KV/);
+});
+
 test("sweep bindings, v5 reports and v3 summaries are independent of the v17 archive", async () => {
   const legacySingle = decodeExperiment(load(legacy[2]));
   const rebalance = archive();

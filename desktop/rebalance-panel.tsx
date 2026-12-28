@@ -55,10 +55,12 @@ type Context = {
   visible: boolean; scene: Props["scene"]; session: number; project: Experiment;
   workspaceRevision: number;
 };
+type Result = { comparison: RebalanceComparison; complete: boolean };
 type Job = {
   kind: "comparison" | "verification";
   context: Context;
   pauseAtBoundary: boolean;
+  previousResult?: Result;
   release?: () => void;
 };
 
@@ -182,7 +184,7 @@ export function RebalancePanel(p: Props) {
   const [editing, setEditing] = useState(false);
   const [composing, setComposing] = useState(false);
   const [activity, setActivity] = useState<Activity>();
-  const [result, setResult] = useState<{ comparison: RebalanceComparison; complete: boolean }>();
+  const [result, setResult] = useState<Result>();
   const [name, setName] = useState("动态重平衡比较");
   const [checks, setChecks] = useState(() => new Map<RebalanceRecord, string>());
   const [confirmation, setConfirmation] = useState<Confirmation>();
@@ -232,7 +234,8 @@ export function RebalancePanel(p: Props) {
     const before = previous.current;
     const now = current.current;
     previous.current = now;
-    if (before.scene !== now.scene || before.session !== now.session) {
+    if (before.scene !== now.scene || before.session !== now.session ||
+      before.project.projectId !== now.project.projectId) {
       detachJob();
       draftRevision.current++;
       revealed.current = 0;
@@ -321,6 +324,10 @@ export function RebalancePanel(p: Props) {
   }
 
   function edited(value: Config) {
+    if (job.current?.kind === "comparison") {
+      detachJob();
+      setActivity(undefined);
+    }
     draftRevision.current++;
     setDraft(old => ({ ...old, value }));
     setResult(undefined);
@@ -436,6 +443,7 @@ export function RebalancePanel(p: Props) {
     try { source = capture(); } catch (failure) { setError(errorText(failure)); return; }
 
     const work = startJob("comparison", step);
+    work.previousResult = result?.complete ? result : undefined;
     point.current = null;
     revealed.current = 0;
     setResult(undefined);
@@ -500,7 +508,7 @@ export function RebalancePanel(p: Props) {
     const work = detachJob();
     if (!work) return;
     if (work.kind === "comparison") {
-      setResult(undefined);
+      setResult(sameContext(work.context, current.current) ? work.previousResult : undefined);
       point.current = null;
     }
     setActivity(undefined);

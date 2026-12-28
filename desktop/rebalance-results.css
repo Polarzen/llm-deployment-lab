@@ -67,6 +67,9 @@
 .rb-results :is(button, select, input, summary, .rb-scroll, h3):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .rb-results .rb-clock input { width: 16ch; }
 .rb-results [role="status"] { color: var(--error); }
+.rb-results .rb-observation-task { align-items: center; }
+.rb-results .rb-observation-task:has(> p:empty) { position: absolute; }
+.rb-results .rb-observation-task [role="status"] { color: var(--accent); }
 
 .rb-results .rb-scroll {
   margin: .45rem 0;

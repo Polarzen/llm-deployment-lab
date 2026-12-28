@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { compareBalanceTiming, type BalanceRun, type ExpertShare } from "../src/expert-balance.ts";
-import { locateRebalance, observeRebalance } from "../src/expert-rebalance.ts";
+import { locateRebalanceAsync, observeRebalanceAsync } from "../src/expert-rebalance.ts";
 import {
   rebalanceColumns,
   type DecisionReason,
@@ -18,9 +18,21 @@ import "./rebalance-results.css";
 type Point = {column: RebalanceColumn; batch: number; step: number};
 type Props = {comparison: RebalanceComparison; onPoint: (point: Point | null) => void};
 type Coordinate = Pick<ExpertTicket, "request" | "token" | "layer" | "choice">;
-type Observation = ReturnType<typeof observeRebalance>;
+type Observation = NonNullable<Awaited<ReturnType<typeof observeRebalanceAsync>>>;
 type View = {column: RebalanceColumn; batch: number | null; step: number | null; target: Coordinate | null; phase: ExpertPhase};
-type ReturnView = {view: View; coordinate: Coordinate | null; focus: HTMLElement | null; scroll: {element: HTMLElement; x: number; y: number}[]};
+type ReturnView = {view: View; coordinate: Coordinate | null; focus: HTMLElement; scroll: {element: HTMLElement; x: number; y: number}[]};
+type Selection = {
+  source: RebalanceComparison["source"];
+  view: View;
+  observed: {batch: RebalanceBatch; value: Observation} | null;
+};
+type Navigation = {
+  locate?: boolean;
+  trigger?: HTMLElement;
+  prior?: ReturnView;
+  coordinate?: Coordinate;
+};
+type ObservationJob = {focus: HTMLElement | null};
 
 const labels: Record<RebalanceColumn, string> = {
   static: "静态", periodic: "固定周期", threshold: "失衡阈值", guarded: "阈值与冷却",
@@ -569,9 +581,8 @@ function scrollSnapshot(root: HTMLElement | null): ReturnView["scroll"] {
     .map(element => ({element, x: element.scrollLeft, y: element.scrollTop}));
 }
 
-function traceLocation(batch: RebalanceBatch, coordinate: Coordinate, phase: ExpertPhase) {
+function traceLocation(batch: RebalanceBatch, coordinate: Coordinate, step: number | null) {
   const result = batch.run.result;
-  const step = locateRebalance(batch, coordinate.request, coordinate.token, coordinate.layer, phase);
   if (step !== null) return {step, message: ""};
   const requested = coordinateLabel(coordinate);
   if (result.end === null) return {step: null, message: requested + " · 预检阻断 · " + result.plan.blockers.join("、")};
@@ -589,16 +600,22 @@ function traceLocation(batch: RebalanceBatch, coordinate: Coordinate, phase: Exp
 const initialView: View = {column: "static", batch: null, step: null, target: null, phase: "compute"};
 
 export function RebalanceResults({comparison, onPoint}: Props) {
-  const [view, setView] = useState<View>(initialView);
+  const {runs, source} = comparison;
+  const [selection, setSelection] = useState<Selection>({source, view: initialView, observed: null});
   const [editedCoordinate, setCoordinate] = useState<Coordinate | null>(null);
   const [expert, setExpert] = useState(0);
   const [error, setError] = useState("");
   const [trail, setTrail] = useState<ReturnView[]>([]);
+  const [activity, setActivity] = useState<{comparison: RebalanceComparison; pending: boolean} | null>(null);
+  const work = useRef<ObservationJob | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const focusAfterChange = useRef(false);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  const focusAfterChange = useRef<HTMLElement | true | null>(null);
   const restore = useRef<ReturnView | null>(null);
-  const {runs, source} = comparison;
+  const currentActivity = activity?.comparison === comparison ? activity : null;
+  const sameSource = selection.source === source;
+  const view = sameSource ? selection.view : initialView;
   const latest = Math.min(source.sequence.length, ...runs.map(run => run.batches.length));
   const run = runs.find(item => item.column === view.column);
   const batchNumber = Math.min(view.batch ?? latest, latest);
@@ -612,10 +629,19 @@ export function RebalanceResults({comparison, onPoint}: Props) {
   const settledThrough = settled ? batchNumber : Math.max(0, batchNumber - 1);
   const complete = settledThrough > 0 && settledThrough === source.sequence.length && rebalanceColumns.every(column => runs.some(item => item.column === column && item.batches.length === settledThrough));
   const offset = before.every(item => item.valid) ? sum(before.map(item => actualStep(item) ?? 0)) : null;
-  const coordinate = editedCoordinate ?? (batch ? {request: batch.source.source.settings.requests[0].id, token: 1, layer: batch.source.source.settings.layers[0], choice: 1} : null);
+  const coordinate = (sameSource ? editedCoordinate : null) ?? (batch ? {request: batch.source.source.settings.requests[0].id, token: 1, layer: batch.source.source.settings.layers[0], choice: 1} : null);
   const expertIndex = Math.min(expert, Math.max(0, (batch?.heat.length ?? 1) - 1));
 
-  const observation = useMemo(() => batch && step !== null ? observeRebalance(batch, step) : null, [batch, step]);
+  const observation = sameSource && batch && selection.observed?.batch === batch ? selection.observed.value : null;
+
+  useLayoutEffect(() => () => { work.current = null; }, [comparison]);
+  useLayoutEffect(() => {
+    if (selection.source === source) return;
+    setSelection({source, view: initialView, observed: null});
+    setCoordinate(null);
+    setTrail([]);
+    setError("");
+  }, [selection.source, source]);
 
   useEffect(() => {
     const local = step ?? end;
@@ -623,12 +649,14 @@ export function RebalanceResults({comparison, onPoint}: Props) {
   }, [batchNumber, end, onPoint, step, view.column]);
 
   useLayoutEffect(() => {
+    const focusTarget = focusAfterChange.current;
+    focusAfterChange.current = null;
     if (restore.current) {
       const saved = restore.current;
       restore.current = null;
       const trigger = saved.focus;
-      const testId = trigger?.dataset.testid;
-      const found = trigger?.isConnected ? trigger : testId ? root.current?.querySelector<HTMLElement>("[data-testid=\"" + testId + "\"]") : null;
+      const testId = trigger.dataset.testid;
+      const found = trigger.isConnected ? trigger : testId ? root.current?.querySelector<HTMLElement>("[data-testid=\"" + testId + "\"]") : null;
       const focus = found ?? heading.current;
       if (focus) {
         for (let parent = focus.parentElement; parent; parent = parent.parentElement)
@@ -641,80 +669,124 @@ export function RebalanceResults({comparison, onPoint}: Props) {
           Array.from(root.current?.querySelectorAll<HTMLElement>(".rb-scroll") ?? []).find(node => node.getAttribute("aria-label") === region);
         element?.scrollTo(savedPosition.x, savedPosition.y);
       }
-    } else if (focusAfterChange.current) {
-      focusAfterChange.current = false;
-      heading.current?.focus();
+    } else if (focusTarget) {
+      if (focusTarget !== true && focusTarget.isConnected) focusTarget.focus({preventScroll: true});
+      else heading.current?.focus();
     }
   }, [view]);
 
-  function push(trigger: HTMLElement, moveFocus = true) {
-    setTrail(items => [...items, {view, coordinate: editedCoordinate, focus: trigger, scroll: scrollSnapshot(root.current)}]);
-    focusAfterChange.current = moveFocus;
+  function stopObservation(cancelled = false) {
+    const job = work.current;
+    work.current = null;
+    setActivity(cancelled ? {comparison, pending: false} : null);
+    if (job && !focusAfterChange.current && !restore.current && document.activeElement === cancelButton.current) {
+      (job.focus?.isConnected ? job.focus : heading.current)?.focus({preventScroll: true});
+    }
+  }
+
+  async function navigate(next: View, navigation: Navigation = {}) {
+    stopObservation();
+    const nextBatch = runs.find(item => item.column === next.column)?.batches[Math.min(next.batch ?? latest, latest) - 1];
+    if (!nextBatch) return;
+    const {trigger, prior} = navigation;
+    const origin = trigger ? {view, coordinate: editedCoordinate, focus: trigger, scroll: scrollSnapshot(root.current)} : null;
+
+    const commit = (resolved: View, observation: Observation | null, message: string) => {
+      if (prior) {
+        restore.current = prior;
+        setTrail(items => items.slice(0, -1));
+        setCoordinate(prior.coordinate);
+      } else if (origin) {
+        setTrail(items => [...items, origin]);
+        if (!(trigger instanceof HTMLSelectElement)) focusAfterChange.current = true;
+      }
+      if (navigation.coordinate) setCoordinate(navigation.coordinate);
+      setError(message);
+      setSelection({source, view: resolved, observed: observation ? {batch: nextBatch, value: observation} : null});
+    };
+
+    const replayEnd = nextBatch.run.result.end;
+    const target = navigation.locate ? next.target : null;
+    if (replayEnd === null || (next.step === null && !target)) {
+      const message = target ? traceLocation(nextBatch, target, null).message : "";
+      commit(target ? {...next, step: null} : next, null, message);
+      return;
+    }
+
+    const focus = document.activeElement;
+    const job = {focus: focus instanceof HTMLElement ? focus : null};
+    work.current = job;
+    setActivity({comparison, pending: true});
+    const cancelled = () => work.current !== job;
+    try {
+      // Let the pending controls render before the first replay chunk.
+      await new Promise<void>(resolve => setTimeout(resolve, 0));
+      if (cancelled()) return;
+      let resolved = next;
+      let message = "";
+      if (target) {
+        const at = await locateRebalanceAsync(nextBatch, target.request, target.token, target.layer, next.phase, cancelled);
+        if (cancelled()) return;
+        const located = traceLocation(nextBatch, target, at);
+        resolved = {...next, step: located.step};
+        message = located.message;
+      }
+      const observation = resolved.step === null ? null :
+        await observeRebalanceAsync(nextBatch, Math.min(replayEnd, resolved.step), cancelled);
+      if (cancelled() || (resolved.step !== null && !observation)) return;
+      if (document.activeElement === cancelButton.current) focusAfterChange.current = job.focus ?? true;
+      commit(resolved, observation, message);
+    } catch (failure) {
+      if (!cancelled()) {
+        setError("无法完成观察。" + (failure instanceof Error ? " " + failure.message : ""));
+      }
+    } finally {
+      if (!cancelled()) stopObservation();
+    }
   }
 
   function back() {
     const prior = trail.at(-1);
-    if (!prior) return;
-    restore.current = prior;
-    setTrail(items => items.slice(0, -1));
-    setCoordinate(prior.coordinate);
-    setError("");
-    setView({...prior.view});
+    if (prior) void navigate({...prior.view}, {prior});
   }
 
   function changeBatch(index: number, trigger?: HTMLElement, atStart = false) {
     if (!run || index < 1 || index > latest) return;
-    if (trigger) push(trigger);
-    setError("");
-    setView({...view, batch: index === latest && !atStart ? null : index, step: atStart ? 0 : null, target: null});
+    void navigate({...view, batch: index === latest && !atStart ? null : index, step: atStart ? 0 : null, target: null}, {trigger});
   }
 
   function chooseColumn(column: RebalanceColumn, trigger?: HTMLElement) {
-    if (column === view.column) return;
-    const next = runs.find(item => item.column === column)?.batches[batchNumber - 1];
-    if (!next) return;
-    if (trigger && view.target) push(trigger, !(trigger instanceof HTMLSelectElement));
-    if (!view.target) {
-      setError("");
-      setView({...view, column});
+    if (column === view.column) {
+      stopObservation();
       return;
     }
-    const located = traceLocation(next, view.target, view.phase);
-    setError(located.message);
-    setView({...view, column, step: located.step});
+    void navigate({...view, column}, {locate: view.target !== null, trigger: view.target ? trigger : undefined});
   }
 
   function locate(coordinate: Coordinate, phase: ExpertPhase, trigger?: HTMLElement) {
     if (!batch) return;
-    if (trigger) push(trigger);
-    const located = traceLocation(batch, coordinate, phase);
-    setCoordinate(coordinate);
-    setError(located.message);
-    setView({...view, batch: batchNumber, step: located.step, target: coordinate, phase});
+    void navigate({...view, batch: batchNumber, target: coordinate, phase}, {locate: true, trigger, coordinate});
   }
 
   function alignBatch(index: number, trigger: HTMLElement) {
-    const next = run?.batches[index - 1];
-    if (!next || !view.target || index > latest) return;
-    push(trigger);
-    const located = traceLocation(next, view.target, view.phase);
-    setError(located.message);
-    setView({...view, batch: index, step: located.step});
+    if (!view.target || index < 1 || index > latest) return;
+    void navigate({...view, batch: index}, {locate: true, trigger});
   }
 
-  function jumpLocal(raw: string) {
+  function jumpLocal(raw: string, trigger?: HTMLElement) {
     const next = unsigned(raw.trim());
     if (next === null || end === null || next > end) {
+      stopObservation();
       setError("请输入本批已可观察范围内的非负整数步。");
       return;
     }
-    setError("");
-    setView({...view, batch: batchNumber, step: next, target: null});
+    void navigate({...view, batch: batchNumber, step: next, target: null}, {trigger});
   }
 
   function jumpAbsolute(raw: string) {
     const at = unsigned(raw.trim());
     if (!run || at === null) {
+      stopObservation();
       setError("请输入已发生前缀内的全程整数步。");
       return;
     }
@@ -723,13 +795,13 @@ export function RebalanceResults({comparison, onPoint}: Props) {
       const end = candidate.run.result.end;
       if (end === null) break;
       if (at <= elapsed + end) {
-        setError("");
-        setView({...view, batch: candidate.index, step: at - elapsed, target: null});
+        void navigate({...view, batch: candidate.index, step: at - elapsed, target: null});
         return;
       }
       if (!candidate.valid) break;
       elapsed += end;
     }
+    stopObservation();
     setError("该全程步尚无可比较的已执行位置。");
   }
 
@@ -737,13 +809,15 @@ export function RebalanceResults({comparison, onPoint}: Props) {
   const prefixWindow = run.batches[settledThrough - 1];
   const current = step ?? end;
   const latestSwitch = settledThrough > 0 ? run.batches.slice(0, settledThrough).findLast(item => item.reason === "approved") : undefined;
-  const resume = () => { setError(""); setView({...view, batch: batchNumber === latest ? null : batchNumber, step: null, target: null}); };
+  const resume = () => void navigate({...view, batch: batchNumber === latest ? null : batchNumber, step: null, target: null});
 
   return <div className="rb-results" data-testid="rb-results" ref={root} onKeyDown={event => {
-    if (event.key === "Escape" && !event.nativeEvent.isComposing && !(event.target instanceof HTMLSelectElement) && trail.length > 0) {
+    if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+    if (currentActivity?.pending || (!(event.target instanceof HTMLSelectElement) && trail.length > 0)) {
       event.preventDefault();
       event.stopPropagation();
-      back();
+      if (currentActivity?.pending) stopObservation(true);
+      else back();
     }
   }}>
     <Overview runs={runs} batch={batchNumber} settledThrough={settledThrough} complete={complete} column={view.column} choose={chooseColumn}/>
@@ -775,25 +849,32 @@ export function RebalanceResults({comparison, onPoint}: Props) {
         <StepField key={"local-" + batchNumber} name="局部步" id="local-step" step={current} apply={jumpLocal} disabled={end === null}/>
         <StepField key={"global-" + batchNumber} name="全程步" id="global-step" step={offset === null ? null : offset + (current ?? 0)} apply={jumpAbsolute}/>
       </div>
-      <LocateFields batch={batch} coordinate={coordinate} update={setCoordinate} apply={() => locate(coordinate, "compute")}/>
+      <LocateFields batch={batch} coordinate={coordinate} update={coordinate => { stopObservation(); setCoordinate(coordinate); }}
+        apply={() => locate(coordinate, "compute")}/>
       {view.target && <div className="rb-controls">
         <button type="button" data-testid="rb-align-previous" disabled={batchNumber <= 1} onClick={e => alignBatch(batchNumber - 1, e.currentTarget)}>上一批同坐标</button>
         <button type="button" data-testid="rb-align-next" disabled={batchNumber >= latest} onClick={e => alignBatch(batchNumber + 1, e.currentTarget)}>下一批同坐标</button>
       </div>}
+      <div className="rb-controls rb-observation-task">
+        <p role="status" data-testid="rb-observation-status">{currentActivity?.pending ? "正在观察…" : currentActivity ? "观察已取消。" : ""}</p>
+        {currentActivity?.pending && <button ref={cancelButton} type="button" data-testid="rb-cancel-observation"
+          onClick={() => stopObservation(true)}>取消观察</button>}
+      </div>
       {error && <p role="status" data-testid="rb-observation-error">{error}</p>}
       {settled && !observation && <div className="rb-controls">
-        {batch.run.result.landmarks.fault !== null && <button type="button" data-testid="rb-fault" onClick={e => { push(e.currentTarget); jumpLocal(String(batch.run.result.landmarks.fault)); }}>观察故障步</button>}
+        {batch.run.result.landmarks.fault !== null && <button type="button" data-testid="rb-fault" onClick={e => jumpLocal(String(batch.run.result.landmarks.fault), e.currentTarget)}>观察故障步</button>}
         {(batch.difference || batch.run.firstMultiple) && <button type="button" data-testid="rb-first-choice" onClick={e => {
           const point = batch.difference ?? batch.run.firstMultiple;
           if (point) locate(coordinateOf(point), "compute", e.currentTarget);
         }}>{batch.difference ? "首个与静态落点不同的选择" : "首个多候选选择"}</button>}
       </div>}
       {observation && <ObservedLayer observation={observation} target={view.target} choose={target => {
+        stopObservation();
         setCoordinate(target);
-        setView({...view, target, phase: observation.phase ?? view.phase});
+        setSelection({...selection, view: {...view, target, phase: observation.phase ?? view.phase}});
       }} packetStage={(phase, trigger) => view.target && locate(view.target, phase, trigger)}/>}
     </section>
-    <Layout batch={batch} previous={previous} tracePeak={settled && end !== null ? (at, trigger) => { push(trigger); jumpLocal(String(at)); } : null}/>
+    <Layout batch={batch} previous={previous} tracePeak={settled && end !== null ? (at, trigger) => jumpLocal(String(at), trigger) : null}/>
     {settled && <Decision batch={batch} previous={previous} column={view.column} policy={source.policy}
       lastApproval={lastApproval} canNext={batch.index < latest} goto={changeBatch} goApplied={(index, trigger) => {
         if (view.target) alignBatch(index, trigger);

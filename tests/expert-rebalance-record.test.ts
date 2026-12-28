@@ -183,6 +183,48 @@ test("v17 rejects unfinished comparisons, impossible window and approval facts, 
   );
 });
 
+test("v17 rejects reverse paths without matching owners and peaks below admitted KV", () => {
+  const { source } = rebalanceExample("RB01");
+  const normal = createRebalanceRecord(
+    "RB01",
+    "physical observations",
+    "A",
+    compareRebalance(source),
+  );
+  const reversed = structuredClone(normal);
+  const { directions } = reversed.expected[0].batches[2].actual;
+  assert.deepEqual(
+    directions.map(([lane]) => lane),
+    [1, 2],
+  );
+  directions[0][0] = 0;
+  directions[1][0] = 3;
+  assert.throws(() => readRebalanceRecord(reversed, false), /direction.*physical assignments/);
+
+  const undervalued = structuredClone(normal);
+  const { ranks } = undervalued.expected[0].batches[0].actual;
+  assert.equal(ranks[0][0], 4_801_163_264);
+  assert.equal(ranks[0][3], 3);
+  ranks[0][0] = 4_800_614_400;
+  ranks[0][3] = 1;
+  assert.throws(() => readRebalanceRecord(undervalued, false), /peak.*admitted KV/);
+});
+
+test("v17 admits a replacement at the same step that a request releases its KV", () => {
+  const { source } = rebalanceExample("RB01");
+  source.base.source.settings.window = 1;
+  const template = source.templates[0];
+  template.requests = template.requests.slice(0, 2);
+  source.templates = [template];
+  source.sequence = [template.id];
+  const comparison = compareRebalance(source);
+  const record = createRebalanceRecord("same-step", "release and admission", "A", comparison);
+  const { rows, ranks } = record.expected[0].batches[0].actual;
+  assert.equal(rows[0][1], rows[1][0]);
+  assert.equal(ranks[0][3], 1);
+  assert.deepEqual(decodeExperiment(withRecord(record)).rebalance?.records, [record]);
+});
+
 test("RB08 closed fault archive validates partial logical contribution conservation", () => {
   const { source } = rebalanceExample("RB08-partial");
   const template = source.templates.find(({ id }) => id === source.sequence[1]);

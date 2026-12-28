@@ -15,6 +15,7 @@ const panel = query('[data-testid="rb-panel"]');
 const rb = (id) => panel + "?.querySelector(" + JSON.stringify('[data-testid="rb-' + id + '"]') + ")";
 const visible = (control) =>
   "Boolean((" + control + ")?.checkVisibility({visibilityProperty:true,contentVisibilityAuto:true}))";
+const enabled = (control) => visible(control) + "&&!(" + control + ").disabled";
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const columns = ["static", "periodic", "threshold", "guarded"];
 const completeTotals = columns.map((column) => "(" + rb("total-" + column) + ")?.innerText").join(",");
@@ -66,7 +67,7 @@ async function main() {
     }
 
     async function click(control, description) {
-      await wait(visible(control) + "&&!(" + control + ").disabled", description);
+      await wait(enabled(control), description);
       await trustedPointerClick(js, cdp, control, description);
       evidence.actions.push(description);
     }
@@ -149,10 +150,8 @@ async function main() {
 
     async function heading(control, pattern) {
       const readText = "(" + control + ")?.innerText";
-      await wait(visible(control), "visible fact matching " + pattern);
-      const text = await js(readText);
-      assert.match(text, pattern);
-      return text;
+      return wait("(()=>{const text=" + readText + ";return " + visible(control) +
+        "&&" + pattern + ".test(text)?text:null;})()", "visible fact matching " + pattern);
     }
 
     function cells(table, row) {
@@ -237,15 +236,19 @@ async function main() {
 
     async function locate(request, token, layer, choice) {
       for (const [id, value] of Object.entries({ request, token, layer, choice })) await select(id, value);
-      await clickId("locate", "trace " + [request, token, layer, choice].join("/"));
-      return heading(rb("choice-detail"), /胜者 R[0-7]/);
+      const coordinate = [request, token, layer, choice].join("/");
+      await clickId("locate", "trace " + coordinate);
+      const detail = rb("choice-detail");
+      return wait("(()=>{const text=(" + detail + ")?.innerText;return " + visible(detail) +
+        "&&text.includes(" + JSON.stringify(coordinate + " ·") + ")&&/胜者 R[0-7]/.test(text)?text:null;})()",
+        "choice detail for " + coordinate);
     }
 
     async function jump(id, step) {
       await fill(id, step);
       await clickId("jump-" + id, "jump to " + step + " using " + id);
       const format = step.toLocaleString("en-US");
-      await heading(rb("view-time"), new RegExp((id === "local-step" ? "局部步 " : "全程步 ") + format + "(?:\\b|$)"));
+      return heading(rb("view-time"), new RegExp((id === "local-step" ? "局部步 " : "全程步 ") + format + "(?= · |$)"));
     }
 
     if (!real) {
@@ -332,6 +335,24 @@ async function main() {
       await clickId("resume", "resume exactly once after the third batch");
       const rb01 = await collect("RB01", [7936, 6656, 6016, 6656], started);
 
+      const priorTotals = await js("[" + completeTotals + "]");
+      const priorHistory = await read("history");
+      await clickId("step", "start a new RB01 comparison after a complete result");
+      await heading(rb("status"), /已暂停。已结算 1 \/ 6 批/);
+      const partialTotals = await js("[" + completeTotals + "]");
+      assert.deepEqual(partialTotals, columns.map(() => "前缀 896 步"));
+      assert.equal(await js(visible(rb("save-record"))), true);
+      assert.equal(await js("(" + rb("save-record") + ")?.disabled"), true, "partial comparison cannot be captured");
+      assert.equal(await js(visible(rb("confirm"))), false);
+      await clickId("stop", "cancel the paused RB01 comparison");
+      await heading(rb("status"), /比较已取消/);
+      await wait(enabled(rb("save-record")), "complete RB01 comparison is available for capture again");
+      const restoredTotals = await js("[" + completeTotals + "]");
+      assert.deepEqual(restoredTotals, priorTotals);
+      assert.equal(await read("history"), priorHistory, "no partial comparison was captured");
+      rb01.cancelledRerun = { partialTotals, restoredTotals };
+
+      await column("threshold");
       await atBatch(3);
       await clickId("apply-next", "follow RB01 approval to the first applying batch");
       rb01.firstApplication = await heading(rb("view-time"), /本批开始 · 局部步 0/);
@@ -346,8 +367,10 @@ async function main() {
       assert.match(rb01.newSecond, /C\/1\/1\/2 · E3 · 权重 4000.*胜者 R0/);
       assert.equal(await js("(" + rb("candidates") + ")?.tBodies[0].rows.length"), 2);
       await clickId("trace-dispatch", "follow C/1/1/2 dispatch");
-      assert.match(await read("choice-detail"), /分发 R1→R0/);
+      await heading(rb("observation"), /分发$/);
+      await heading(rb("choice-detail"), /分发 R1→R0/);
       await clickId("trace-combine", "follow C/1/1/2 return");
+      await heading(rb("observation"), /回送$/);
       rb01.return = await heading(rb("choice-detail"), /回送 R0→R1/);
       await inWindows("rb01-choice-return", async () => {
         await reveal(rb("choice-detail"));
@@ -372,16 +395,17 @@ async function main() {
       assert.deepEqual((await cells("window-sources", 1)).slice(0, 3), ["第 2 批 · X", "保留", "128 / 128"]);
       assert.match(await read("heat-0"), /128.*128/s);
       await clickId("window-source-1", "trace E0's evicted sample");
-      assert.match(await read("batch-heading"), /^第 1 批/);
+      await heading(rb("batch-heading"), /^第 1 批/);
       await openDetails("contribution-details");
       assert.match(await read("contributions"), /脚本选择 32 份.*属于有效批样本/s);
       const origin = label(rb("contributions"), "button", "定位执行");
       await click(origin, "trace first raw layer contribution");
-      assert.match(await read("choice-detail"), /A\/1\/1\/1 · E0/);
+      await heading(rb("choice-detail"), /A\/1\/1\/1 · E0/);
       await clickId("trace-back", "return from the layer to the originating batch");
-      assert.match(await read("batch-heading"), /^第 1 批/);
+      await heading(rb("view-time"), /^本批结算/);
+      await heading(rb("batch-heading"), /^第 1 批/);
       await clickId("trace-back", "return to E0 at the fourth boundary");
-      assert.match(await read("window-movement"), /出窗 第 1 批/);
+      await heading(rb("window-movement"), /出窗 第 1 批/);
       await wait("document.activeElement===(" + rb("window-source-1") + ")", "window source keyboard focus restored");
       await inWindows("rb02-window-origin", async () => {
         await reveal(rb("window-source-1"));
@@ -419,6 +443,8 @@ async function main() {
     await atBatch(2);
     rb04.trial = await heading(rb("backtest"), /旧表 1,536 步 · 候选 896 步 · 节省 \+640/);
     await clickId("apply-next", "follow RB04 approval into batch 3");
+    await heading(rb("batch-heading"), /^第 3 批/);
+    await heading(rb("view-time"), /^本批开始/);
     await clickId("settled", "show the completed next batch");
     rb04.after = await heading(rb("after"), /第 3 批事后节省 −640 步/);
     assert.match(rb04.after, /实际 1,536 步 · 沿用旧表 896 步/);
@@ -506,6 +532,7 @@ async function main() {
       await sample("RB12-candidates");
       await run("RB12-candidates");
       await clickId("first-choice", "locate the first choice with eight candidates");
+      await heading(rb("choice-detail"), /胜者 R[0-7]/);
       await inWindows("rb12-candidates", async () => {
         const candidate = "(" + rb("candidates") + ")?.tBodies[0]?.rows[7]";
         await reveal(candidate);
@@ -541,7 +568,7 @@ async function main() {
     await inWindows("rb12-grid", async () => {
       const started = performance.now();
       await clickId("last-batch", "jump to final grid batch");
-      assert.match(await read("batch-heading"), /^第 32 批 · G7/);
+      await heading(rb("batch-heading"), /^第 32 批 · G7/);
       assert.match(await read("service-total"), /计划 8,192 · 分派 8,192 · 完成 8,192 · 交付 8,192/);
       assert.match(await read("window-summary"), /有效样本 8\/8 · 合计 65,536/);
       const heat = "(" + rb("heat-63") + ")?.querySelector('button')";
@@ -562,7 +589,7 @@ async function main() {
       const observation = { lastChoice: details, heat: 1024, cardMatrix: [8, 8], locateMs: Math.round(performance.now() - started) };
       await shot("rb12-grid-last-choice-" + win.getSize().join("-") + "-" + wc.getZoomFactor());
       await clickId("first-batch", "return to the opening batch");
-      assert.match(await read("decision"), /^第 1 批/);
+      await heading(rb("decision"), /^第 1 批/);
       assert.equal(await js(visible(rb("choice-detail"))), false);
       await reveal(rb("decision"));
       return observation;
@@ -571,10 +598,32 @@ async function main() {
     await sample("RB12");
     const end = 51541458944;
     const rb12 = await run("RB12", [end, end, end, end]);
+    if (!real) {
+      const settledTime = await heading(rb("view-time"), /^本批结算.*全程步 51,541,458,944$/);
+      const settledBatch = await read("batch-heading");
+      const settledService = await read("service-total");
+      const settledTotals = await js("[" + completeTotals + "]");
+
+      await fill("global-step", end - 9);
+      await clickId("jump-global-step", "start the deep RB12 observation");
+      await wait(enabled(rb("cancel-observation")), "RB12 observation can be cancelled");
+      await key("Escape");
+      evidence.actions.push("cancel the pending RB12 observation with Escape");
+      await heading(rb("observation-status"), /观察已取消/);
+      assert.equal(await js(visible(rb("cancel-observation"))), false);
+
+      assert.equal(await read("view-time"), settledTime);
+      assert.equal(await read("batch-heading"), settledBatch);
+      assert.equal(await read("service-total"), settledService);
+      assert.deepEqual(await js("[" + completeTotals + "]"), settledTotals);
+      assert.equal(await js(visible(rb("observation"))), false);
+      rb12.cancelledObservation = { settledTime, settledBatch, settledService, settledTotals };
+    }
     await inWindows("rb12-long-clock", async () => {
       await jump("global-step", 2 ** 32);
       assert.match(await read("batch-heading"), /^第 1 批/);
-      await jump("global-step", end - 9);
+      const deepTime = await jump("global-step", end - 9);
+      if (rb12.cancelledObservation) rb12.cancelledObservation.retryTime ??= deepTime;
       assert.match(await read("batch-heading"), /^第 4 批/);
       await openDetails("matrix-details");
       const packet = await heading(rb("packets"), /3,145,727 \/ 3,145,728/);
@@ -583,7 +632,7 @@ async function main() {
       const lastTime = await read("view-time");
       await shot("rb12-last-packet-" + win.getSize().join("-") + "-" + wc.getZoomFactor());
       await clickId("next-event", "advance to completion of the final packet");
-      assert.match(await read("view-time"), /全程步 51,541,458,936/);
+      await heading(rb("view-time"), /全程步 51,541,458,936$/);
       rb12.cutoff = { lastTime, packet: packet.slice(0, 2000) };
       return rb12.cutoff;
     });
