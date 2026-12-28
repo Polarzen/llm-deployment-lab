@@ -555,6 +555,7 @@ async function main() {
     });
     if (!real) {
       await clickId("step", "start cancellable maximum-table comparison");
+      await heading(rb("status"), /已暂停。已结算 1 \/ 32 批/);
       const cancelAt = performance.now();
       await clickId("stop", "cancel maximum-table comparison once");
       await wait("(" + rb("status") + ")?.innerText.includes('比较已取消')&&!" + visible(rb("overview")), "cancelled maximum comparison was cleared");
