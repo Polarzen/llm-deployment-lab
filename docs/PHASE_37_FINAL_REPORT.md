@@ -1,6 +1,6 @@
 # Phase 37 · MoE 动态重平衡交付摘要
 
-**PARTIAL · 四项修复通过本地自动验收，待人工复验及远端交付。** [草稿 PR #48](https://github.com/Polarzen/llm-deployment-lab/pull/48) 使用分支 `codex/phase-37-expert-rebalancing`，起点 `2f5dd2d`，修复版受测提交 `9abd561ee663fef3fc23391b2e43385f7edbcd54`。
+**PASS · 30 项验收均通过。** [PR #48](https://github.com/Polarzen/llm-deployment-lab/pull/48) 从 `2f5dd2d` 开发，修复提交 `9abd561`，最终受测提交 `a4b4391`，已合并至 `main` 的 `7667b39`。
 
 ## 如何体验
 
@@ -19,6 +19,6 @@
 
 [逐项验收记录](PHASE_37_TEST_REPORT.md)收录 30 项核对依据及复现步骤。625 项测试和 37 个参考工程通过。四种窗口组合共 32 个截面均无根页横向溢出。本机最大表执行 5453 ms，取消比较请求至确认 68 ms，慢链路和快链路各为 5209 ms、5437 ms。
 
-P37-29 的[旧版人工记录](evidence/phase37/manual-c26426d/manual.json)仅对应 `c26426d`。修复版须重新完成真实 Windows 125% 与微软拼音「热度实验」两项验收。
+P37-29 已通过[最终版人工复验](evidence/phase37/manual-a4b4391/manual.json)。真实 Windows 125% 下四个观察点均无根页横向溢出。微软拼音组合期间无误提交，第二进程重开后「热度实验」名称准确，两条记录均复算一致。
 
-[四项修复与复测](PHASE_37_TEST_REPORT.md#修复复测)均已通过。长观察支持取消与重试，取消重跑会恢复上次完整结果。两份物理矛盾归档均在打开阶段被拒绝。[CI #224](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52117735467) 仅覆盖旧提交 `c26426d`。P37-30 待 GitHub 正式批准后推送修复及证据，再核对最终头的三项 CI 和两份 Windows 工件。
+[四项修复与复测](PHASE_37_TEST_REPORT.md#修复复测)均已通过。长观察支持取消与重试，取消重跑会恢复上次完整结果。两份物理矛盾归档均在打开阶段被拒绝。P37-30 的 [CI #227](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52221480128) 三项成功，两份 Windows 工件均已核验。
