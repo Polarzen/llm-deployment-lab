@@ -278,6 +278,9 @@ async function main() {
         assert.match(preview, matches);
         assert.match(preview, /滚动窗口为空/);
         await clickId(mode === "primary" ? "cancel" : "confirm");
+        // The dialog restores its trigger on the next frame, after the native close.
+        await js("new Promise(resolve => requestAnimationFrame(() => resolve(true)))");
+        await wait("document.activeElement===(" + rb("from-current") + ")", "source preview returned focus");
       }
       assert.equal(await js(dirty), false);
 
