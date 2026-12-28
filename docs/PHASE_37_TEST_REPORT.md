@@ -1,6 +1,6 @@
 # Phase 37 · MoE 在线热度与重平衡验收记录
 
-**PARTIAL** · 修复版受测提交 `9abd561ee663fef3fc23391b2e43385f7edbcd54`。P37-22、24、26、27 的四项问题均已修复并通过本地复测。P37-29 待在修复版上重验真实系统缩放和微软拼音，P37-30 待正式审批、推送及最终 CI。
+**PASS** · P37-01 至 P37-30 全部通过。修复提交 `9abd561`，最终受测提交 `a4b4391a2cec3b99590e9eb87c1c7bb23a48dabc`。[PR #48](https://github.com/Polarzen/llm-deployment-lab/pull/48) 已合并至 `main`，合并提交 `7667b39759877f23829893ec4d581b1b4a987644` 与人工受测提交的文件树一致。
 
 [任务书及门槛](roadmap/PHASE_37_GOAL.zh-CN.md) · [操作与手算](PHASE_37_EXPERIMENTS.md) · [架构](architecture/EXPERT_REBALANCING.md) · [交付摘要](PHASE_37_FINAL_REPORT.md)
 
@@ -46,8 +46,15 @@
 |P37-26|UTF‑8 总量与深度边界、错链、非法记录、方向忙时 6→5 拒绝。取消另存与失败不覆盖原文件。见修复复测|通过|
 |P37-27|RB01 合法并列观察保存 4、复算 3，定位到静态列 worstBatch。两条记录去除配置后仍可复算。见修复复测|通过|
 |P37-28|RB11 原生另存取消、成功、重开未复核、旧 LB/EP 与两条新记录复算、慢网重跑及降版原件一致|通过|
-|P37-29|修复版四组自动窗口、32 个截面和键盘路径通过。旧版两项人工曾通过，修复版待重验|部分完成|
-|P37-30|[草稿 PR #48](https://github.com/Polarzen/llm-deployment-lab/pull/48) 的 `c26426d` 三项 CI 通过，工件见下。修复版待正式批准后推送并核对最终 CI|部分完成|
+|P37-29|四组自动窗口与 32 个截面通过。最终版真实 Windows 125% 缩放及微软拼音「热度实验」均通过，详见人工复验|通过|
+|P37-30|[PR #48](https://github.com/Polarzen/llm-deployment-lab/pull/48) 已合并。[CI #227](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52221480128) 三项成功，两份 Windows 工件可追溯|通过|
+
+## 最终版人工复验（a4b4391）
+
+2026-12-28 在干净工作树重新构建并运行两个正式入口。[脱敏记录](evidence/phase37/manual-a4b4391/manual.json)包含受测版本、原始记录摘要、关键可信事件、窗口指标与截图摘要。未收录拼写过程、无关按键或本机路径。
+
+- **真实 Windows 125%。** 系统比例与 DPR 均为 1.25，页面缩放 100%，未强制倍率。四个观察点的目标窗口为 1040×760 DIP，实测 1042×762 DIP，像素尺寸 1303×953，每轴误差均在 ±2 DIP 内，根页无横向溢出。[RB04 事后差额](evidence/phase37/manual-a4b4391/p37-real-rb04-after-1040-760-1.png)为 −640 步，可追踪至第 2 批的批准依据，再[返回损失位置并恢复焦点](evidence/phase37/manual-a4b4391/p37-real-rb04-return.png)。RB12 可查看[第 32 批 G7](evidence/phase37/manual-a4b4391/p37-real-rb12-batches-1040-760-1.png)、[末项选择 R8/1/256/4](evidence/phase37/manual-a4b4391/p37-real-rb12-grid-last-choice-1042-762-1.png)及[还差 1 B 的末包](evidence/phase37/manual-a4b4391/p37-real-rb12-last-packet-1042-762-1.png)。
+- **微软拼音。** 进程 51052 捕获可信组合开始、组合中按 Enter、再次组合、中文输入及 Tab 移焦。组合期间没有触发操作，明确收录前仍为一条记录。随后手动收录和确认各一次。[保存前](evidence/phase37/manual-a4b4391/p37-ime-before.png)两条记录分别为「RB01 reference」和「热度实验」。原生另存 398,674 B 后，[进程 9432 重开](evidence/phase37/manual-a4b4391/p37-ime-reopened.png)仍只有这两条记录，均从未复核变为复算一致。降版后字节数和 SHA-256 与原件一致。
 
 ## 旧版人工验收（c26426d）
 
@@ -59,6 +66,10 @@
 - **微软拼音。** 进程 15696 记录到可信组合开始、组合中的 Enter、再次组合、中文输入与 Tab 移焦。组合期间没有触发收录或确认，随后手动收录、确认各一次。另存 398,674 B，[进程 49624 重开](evidence/phase37/manual-c26426d/p37-ime-reopened.png)后仅有「RB01 reference」和「热度实验」。两条均由未复核变为复算一致。
 
 ## 远端检查
+
+[CI #227](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52221480128) 对应最终头 `a4b4391`，Ubuntu、Windows 全量、Windows 调度专项均成功。已核对 [windows-desktop-evidence](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52221480128/artifacts/18019829238) 和 [windows-scheduling-evidence](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52221480128/artifacts/18020941451) 的 SHA-256 与 ZIP 完整性。调度专项受测的 GitHub 临时合并提交 `8897331`、最终头与实际合并提交的文件树一致。
+
+[CI #225](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52218564740) 在 RB12 取消按钮移位时停止，[CI #226](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52220001763) 在来源预览关闭后出现焦点竞争。测试脚本分别增加了首批暂停和焦点返回检查。两次修正均未修改应用代码。以下为旧版检查记录。
 
 [CI #224](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52117735467) 对应 `c26426d`。Ubuntu、Windows 全量和 Windows 调度专项均成功。工件为 [windows-desktop-evidence](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52117735467/artifacts/17980257029) 和 [windows-scheduling-evidence](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52117735467/artifacts/17979412768)。该运行不覆盖本地修复与复测提交。
 
