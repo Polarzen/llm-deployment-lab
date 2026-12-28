@@ -1,6 +1,6 @@
 # Phase 37 · MoE 在线热度与重平衡验收记录
 
-**PARTIAL** · 自动验收应用 `68c4b669be9c186f543e841f7e674af4d73e090e`，人工验收提交 `c26426dc353d1be39791319aba893ac8b01b36e1`，两者的应用代码一致。P37-29 通过。复核发现 P37-22、24、26、27 仍有缺口，P37-30 待证据提交的最终 CI。
+**PARTIAL** · 修复版受测提交 `9abd561ee663fef3fc23391b2e43385f7edbcd54`。P37-22、24、26、27 的四项问题均已修复并通过本地复测。P37-29 待在修复版上重验真实系统缩放和微软拼音，P37-30 待正式审批、推送及最终 CI。
 
 [任务书及门槛](roadmap/PHASE_37_GOAL.zh-CN.md) · [操作与手算](PHASE_37_EXPERIMENTS.md) · [架构](architecture/EXPERT_REBALANCING.md) · [交付摘要](PHASE_37_FINAL_REPORT.md)
 
@@ -8,9 +8,9 @@
 
 - [基线 2f5dd2d](https://github.com/Polarzen/llm-deployment-lab/commit/2f5dd2d6911a5e02f7dec23dc3390717530e05bf) 含 #45、#46、#47，[CI #223](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52049163399) 三项通过。独立工作树，教学分支保持不变。
 - Windows 11 10.0.26300，Node 24.16.0，npm 11.13.0，Electron 45.7.0。[锁文件和原件摘要](evidence/phase37/baseline.json)记录了基线 576 项通过及 107 个生成工程。
-- 提交前在同一代码树运行 `npm.cmd run check`，类型检查与 Biome 通过，620/620 测试通过，无跳过。Biome 仍有非阻断提示。旧示例 32 个入口成功，Phase 28–36 的 107 个工程逐字节摘要与基线一致。重跑旧 Phase 35、36 实窗和 Phase 36 原生往返通过。
-- `npm.cmd run example:phase37` 对照 [37 个参考工程](../examples/phase37-reference/) 完成独立断言、重新生成、读取和复算。可用 `node examples/phase37.ts --reference` 在专用工作树重新生成参考件。[样本摘要](evidence/phase37/examples.json)含各例字节、SHA-256、耗时、四列总步和切换次数。逐批证据由该入口输出到 `dist/phase37/`。
-- 在干净应用提交上设置 `P37_SHA` 后重新构建并运行两个实窗入口。[自动窗口](evidence/phase37/windows.json)与[原生重启](evidence/phase37/native.json)分别保留真实点击、窗口、键盘、两进程、原件和复算证据。`desktop:smoke:rebalance-restart` 与 production 共用同一入口。人工入口没有纳入无人值守 CI。
+- 在修复提交上运行 [`npm.cmd run check`](evidence/phase37/retest-9abd561/check.txt)，类型检查与 Biome 通过，625/625 测试通过，无跳过。Biome 报告 33 条警告。旧示例 32 个入口成功，Phase 28–36 的 107 个工程逐字节摘要与基线一致。Phase 35、36 实窗及 Phase 36 原生往返通过。
+- `npm.cmd run example:phase37` 对照 [37 个参考工程](../examples/phase37-reference/) 完成独立断言、重新生成、读取和复算。可用 `node examples/phase37.ts --reference` 在专用工作树重新生成参考件。[样本摘要](evidence/phase37/retest-9abd561/examples.json)含各例字节、SHA-256、耗时、四列总步和切换次数。逐批证据由该入口输出到 `dist/phase37/`。
+- 在干净应用提交上设置 `P37_SHA` 后重新构建并运行两个实窗入口。[自动窗口](evidence/phase37/retest-9abd561/windows.json)与[原生重启](evidence/phase37/retest-9abd561/native.json)分别保留真实点击、窗口、键盘、两进程、原件和复算证据。`desktop:smoke:rebalance-restart` 与 production 共用同一入口。人工入口没有纳入无人值守 CI。
 
 ## P0 对照
 
@@ -39,17 +39,19 @@
 |P37-19|RB10 两种后缀的四批前缀一致。缺方向变体仅阈值列次批受阻，无总排名|通过|
 |P37-20|工作量、表差、窗口、方向、资源和累计耗时守恒。回测和事后结果均不增加实际时间|通过|
 |P37-21|RB12 慢快四批 51,541,458,944 与 14,434,304 步。跨 2³² 可跳转，末包差 1 B，最大窗口 262,144|通过|
-|P37-22|最大表八批满窗每位专家 1024。参考工程慢/快/最大表为 50,803 / 46,438 / 477,368 B。取消后重跑及独立复算通过。另见下方复核缺口|部分完成|
+|P37-22|最大表八批满窗每位专家 1024。参考工程慢/快/最大表为 50,803 / 46,438 / 477,368 B。取消后重跑及独立复算通过。见修复复测|通过|
 |P37-23|RB01 选择到回送、RB02 出窗到贡献、RB04 负收益到批准均可追踪并返回|通过|
-|P37-24|暂停、继续、回退、停止、重新运行与取消复核，不发布半份比较或重复提交。动作序列见窗口证据。另见下方复核缺口|部分完成|
+|P37-24|暂停、继续、回退、停止、重新运行与取消复核，不发布半份比较或重复提交。动作序列见窗口证据。见修复复测|通过|
 |P37-25|旧版工程 v1–v16 升降、配置与记录独立、旧绑定约束、报告 v5 和摘要 v3 回归通过|通过|
-|P37-26|UTF‑8 总量与深度边界、错链、非法记录、方向忙时 6→5 拒绝。取消另存与失败不覆盖原文件。另见下方复核缺口|部分完成|
-|P37-27|RB01 合法并列观察保存 4、复算 3，定位到静态列 worstBatch。两条记录去除配置后仍可复算。另见下方复核缺口|部分完成|
+|P37-26|UTF‑8 总量与深度边界、错链、非法记录、方向忙时 6→5 拒绝。取消另存与失败不覆盖原文件。见修复复测|通过|
+|P37-27|RB01 合法并列观察保存 4、复算 3，定位到静态列 worstBatch。两条记录去除配置后仍可复算。见修复复测|通过|
 |P37-28|RB11 原生另存取消、成功、重开未复核、旧 LB/EP 与两条新记录复算、慢网重跑及降版原件一致|通过|
-|P37-29|自动四组窗口、32 个视图截面和键盘路径通过。真实 Windows 125% 与微软拼音「热度实验」通过，第二进程打开后两条记录均可复算|通过|
-|P37-30|[草稿 PR #48](https://github.com/Polarzen/llm-deployment-lab/pull/48) 的 `c26426d` 三项 CI 通过，工件见下。新增证据提交须另查最终 CI|部分完成|
+|P37-29|修复版四组自动窗口、32 个截面和键盘路径通过。旧版两项人工曾通过，修复版待重验|部分完成|
+|P37-30|[草稿 PR #48](https://github.com/Polarzen/llm-deployment-lab/pull/48) 的 `c26426d` 三项 CI 通过，工件见下。修复版待正式批准后推送并核对最终 CI|部分完成|
 
-## P37-29 人工验收
+## 旧版人工验收（c26426d）
+
+以下记录仅对应旧提交，保留供追溯。
 
 [脱敏记录与截图摘要](evidence/phase37/manual-c26426d/manual.json)保留原始记录的 SHA-256、窗口指标、关键可信事件及其顺序，省略输入法拼写、无关按键和本机路径。
 
@@ -58,9 +60,22 @@
 
 ## 远端检查
 
-[CI #224](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52117735467) 对应 `c26426d`。Ubuntu、Windows 全量和 Windows 调度专项均成功。工件为 [windows-desktop-evidence](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52117735467/artifacts/17980257029) 和 [windows-scheduling-evidence](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52117735467/artifacts/17979412768)。该运行不覆盖后续证据提交。
+[CI #224](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52117735467) 对应 `c26426d`。Ubuntu、Windows 全量和 Windows 调度专项均成功。工件为 [windows-desktop-evidence](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52117735467/artifacts/17980257029) 和 [windows-scheduling-evidence](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52117735467/artifacts/17979412768)。该运行不覆盖本地修复与复测提交。
 
-## 本地复核缺口
+## 修复复测
+
+受测版本 `9abd561`。本节的时间均为本机实测，模拟步数按案例规则计算。
+
+|项目|修复和验收结果|
+|---|---|
+|P37-22 长观察|坐标定位和步级观察复用事件调度器，分段让出界面线程。点击「取消观察」或按 Esc 可取消。RB12 实窗在跳往全程步 51,541,458,935 时按 Esc，仍显示第 4 批结算和 51,541,458,944 步，四列总量保持不变。重试可读到 3,145,727 / 3,145,728 B，下一事件到达 51,541,458,936。异步定位与观察取消后，重跑与同步结果逐项一致。|
+|P37-24 取消重跑|RB01 已完成后执行下一批，首批暂停时四列均显示前缀 896 步，收录禁用。点击取消后恢复 7936 / 6656 / 6016 / 6656 步，可再次收录，历史条数未变。RB12 最大表首次取消仍清空未完成前缀。|
+|P37-26 物理方向|按请求归属、专家实际持有卡及可达链路约束本地与远端向量数量，区分已交付和中断贡献。RB01 成对反转两条方向时，记录读取和主进程校验函数均拒绝。|
+|P37-27 显存峰值|在每个接纳时刻检查常驻量及同时在卡的请求占用，同步结束的请求先释放。只报常驻量或漏报一条并发请求均遭拒绝，同步释放再接纳的合法工程可打开。合法并列观察仍能打开并由复算定位差异。|
+
+[新增自动测试结果](evidence/phase37/retest-9abd561/check.txt) · [实窗取消、重试与窗口矩阵](evidence/phase37/retest-9abd561/windows.json) · [原生另存与复算](evidence/phase37/retest-9abd561/native.json) · [复算差异](evidence/phase37/retest-9abd561/p37-native-legal-difference.png)
+
+## 旧版问题与复现条件
 
 以下结论针对 `c26426d`，与 GitHub 正式审批分开记录。
 

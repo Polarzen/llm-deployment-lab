@@ -1,0 +1,16 @@
+npm.cmd run check
+9abd561ee663fef3fc23391b2e43385f7edbcd54
+
+Found 33 warnings.
+✔ RB12 observation and location can be cancelled during replay and repeated (2258.5602ms)
+✔ async observation preserves timeline boundaries and absent locations (96.2607ms)
+✔ main-process validation rejects paired reverse lanes and a resident-only RB01 peak (64.0123ms)
+✔ v17 rejects reverse paths without matching owners and peaks below admitted KV (196.9249ms)
+✔ v17 admits a replacement at the same step that a request releases its KV (55.0863ms)
+ℹ tests 625
+ℹ pass 625
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 25297.3081
