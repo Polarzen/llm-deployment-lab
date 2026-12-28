@@ -1,4 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { RebalanceArchive } from "../src/expert-rebalance-record.ts";
+import { RebalancePanel } from "./rebalance-panel.tsx";
 import { BalancePanel } from "./balance-panel.tsx";
 import type { BalanceArchive } from "../src/expert-balance-record.ts";
 import { exportNodeSetup, importNodeSetup, newClusterNode, openClusterSetup } from "../src/cluster-setup.ts";
@@ -33,6 +35,7 @@ type Props = {
   includeTrace: boolean;
   update: (archive: ExpertArchive | undefined) => void;
   updateBalance: (archive: BalanceArchive | undefined) => void;
+  updateRebalance: (archive: RebalanceArchive | undefined) => void;
   onClose: () => void;
 };
 type Tab = "editor" | "results" | "history";
@@ -610,13 +613,18 @@ function ExpertPlacementPanel(p: Props & { onBalance: (draft: ExpertDraft) => vo
 }
 
 export function ExpertPanel(p: Props) {
-  const [mode,setMode]=useState<"placement"|"balance">("placement");
+  const [mode,setMode]=useState<"placement"|"balance"|"rebalance">("placement");
+  const [balanceSeed,setBalanceSeed]=useState<React.ComponentProps<typeof RebalancePanel>["seed"]>();
   const [visited,setVisited]=useState(false);
   const [seed,setSeed]=useState<ExpertDraft|null>(null);
   return <>
     <ExpertPlacementPanel {...p} visible={p.visible&&mode==="placement"} onBalance={draft=>{setSeed(draft);setVisited(true);setMode("balance");}}/>
     {visited&&<BalancePanel visible={p.visible&&mode==="balance"} scene={p.scene} session={p.session}
       project={p.project} draftPending={p.draftPending} includeTrace={p.includeTrace} seed={seed}
-      update={p.updateBalance} onExpert={()=>setMode("placement")} onClose={p.onClose}/>}
+      update={p.updateBalance} onExpert={()=>setMode("placement")} onClose={p.onClose}
+      onRebalance={value=>{setBalanceSeed(value);setMode("rebalance");}}/>}
+    {balanceSeed!==undefined&&<RebalancePanel visible={p.visible&&mode==="rebalance"} scene={p.scene} session={p.session}
+      project={p.project} draftPending={p.draftPending} includeTrace={p.includeTrace} seed={balanceSeed}
+      update={p.updateRebalance} onBalance={()=>setMode("balance")} onClose={p.onClose}/>}
   </>;
 }

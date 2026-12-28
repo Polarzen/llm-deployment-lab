@@ -31,7 +31,7 @@ async function duringDialog(callback) {
   try { return await callback(); } finally { dialogPending = false; }
 }
 
-function attachProjectHandlers() {
+function attachProjectHandlers(validateExperiment) {
   ipcMain.handle("project:open", async (event) => {
     checkSender(event);
     return duringDialog(async () => {
@@ -42,6 +42,7 @@ function attachProjectHandlers() {
       if (!stat.isFile() || stat.isSymbolicLink()) throw new Error("Choose a regular .llmlab file.");
       if (stat.size > limit) throw new Error("Project exceeds 1 MiB");
       const handle = await fs.open(filename, "r").catch(() => { throw new Error("Cannot open the selected project."); });
+      let content;
       try {
         const buffer = Buffer.alloc(limit + 1);
         let length = 0;
@@ -52,11 +53,13 @@ function attachProjectHandlers() {
           length += read.bytesRead;
         }
         if (length > limit) throw new Error("Project exceeds 1 MiB");
-        try { return new TextDecoder("utf-8", {fatal: true}).decode(buffer.subarray(0, length)); }
+        try { content = new TextDecoder("utf-8", {fatal: true}).decode(buffer.subarray(0, length)); }
         catch { throw new Error("Project is not valid UTF-8."); }
       } finally {
         await handle.close().catch(() => { throw new Error("Cannot finish reading the selected project."); });
       }
+      validateExperiment(content);
+      return content;
     });
   });
   ipcMain.handle("project:save", async (event, content) => {
@@ -66,6 +69,7 @@ function attachProjectHandlers() {
       const choice = await dialog.showSaveDialog(window, { filters, defaultPath:"experiment.llmlab" });
       if (choice.canceled) return null;
       const filename = localFile(choice.filePath);
+      validateExperiment(content);
       const temp = path.join(path.dirname(filename), `.llmlab-${randomUUID()}.tmp`);
       let created = false;
       try {
@@ -145,9 +149,9 @@ async function start({offline=false}={}) {
   window.webContents.setWindowOpenHandler(() => ({action:"deny"}));
   window.webContents.on("will-navigate",(event)=>event.preventDefault());
   window.webContents.on("will-attach-webview",(event)=>event.preventDefault());
-  attachProjectHandlers();
-  const { attachSweepHandlers } = require("./sweep-files.cjs");
   const validation = require("../dist/desktop-main/validation.cjs");
+  attachProjectHandlers(validation.validateExperiment);
+  const { attachSweepHandlers } = require("./sweep-files.cjs");
   const reviewGuards = require("./report-review-files.cjs").attachReviewHandlers({ window, ipcMain, dialog, checkSender, duringDialog, validation });
   attachSweepHandlers({ window, ipcMain, dialog, checkSender, duringDialog, validation, reviewGuards });
   await window.loadFile(renderer);

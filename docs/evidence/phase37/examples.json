@@ -1,0 +1,838 @@
+{
+  "node": "v24.16.0",
+  "platform": "win32",
+  "arch": "x64",
+  "originals": [
+    {
+      "path": "examples/phase36-reference/LB11.llmlab",
+      "bytes": 336301,
+      "sha256": "876dcf29b7bdf7f9e724db55b4755371639bf0463079b9264b193d9f3de4b21f"
+    },
+    {
+      "path": "examples/phase35-reference/EP11.llmlab",
+      "bytes": 246347,
+      "sha256": "43be63dcdee0957730545bb5e631293ef1a6cbdab6a9d12b671ea0144c475825"
+    }
+  ],
+  "summary": [
+    {
+      "kind": "RB01",
+      "bytes": 35746,
+      "sha256": "cc28b914dbc51eb25adf42a1701bff719763b22560ab002e0bbefed100903720",
+      "durationMs": 66.44549999999992,
+      "replayMs": 62.35019999999997,
+      "firstPointMs": 0.11629999999991014,
+      "lastPointMs": 0.5705000000000382,
+      "totals": [
+        7936,
+        6656,
+        6016,
+        6656
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB02",
+      "bytes": 35739,
+      "sha256": "07bcd20b566694788fa70544d0bb68cc6fbecdc1a9f196733b6d6ce133f9eb17",
+      "durationMs": 45.737300000000005,
+      "replayMs": 49.73960000000011,
+      "firstPointMs": 0.130800000000022,
+      "lastPointMs": 0.9075000000000273,
+      "totals": [
+        7936,
+        6656,
+        6656,
+        6656
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB03",
+      "bytes": 75928,
+      "sha256": "d9738b971c271e1e10952a7d2cfcca183a7521dcfb9a5d087a8f5f36f9b0a44f",
+      "durationMs": 134.73169999999993,
+      "replayMs": 148.27819999999997,
+      "firstPointMs": 0.39580000000000837,
+      "lastPointMs": 1.039299999999912,
+      "totals": [
+        27520,
+        20480,
+        19840,
+        21760
+      ],
+      "switches": [
+        0,
+        3,
+        3,
+        3
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB04",
+      "bytes": 41115,
+      "sha256": "6a00088b0e8036ecb3b6585bca55bb7a50dda127b2fa6f28a2b1caac0b2d45b2",
+      "durationMs": 56.03979999999979,
+      "replayMs": 56.853399999999965,
+      "firstPointMs": 0.15449999999987085,
+      "lastPointMs": 0.6392000000000735,
+      "totals": [
+        9728,
+        9728,
+        11648,
+        9728
+      ],
+      "switches": [
+        0,
+        1,
+        6,
+        0
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB05",
+      "bytes": 36293,
+      "sha256": "cf94d1c0827f9bea768c2ba0fa7c4ed55386a863362fb31b2f471a1d1a23a948",
+      "durationMs": 48.178100000000086,
+      "replayMs": 54.27580000000012,
+      "firstPointMs": 0.09280000000012478,
+      "lastPointMs": 0.8574999999998454,
+      "totals": [
+        6656,
+        7936,
+        6656,
+        8576
+      ],
+      "switches": [
+        0,
+        2,
+        2,
+        2
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB06",
+      "bytes": 27558,
+      "sha256": "ce643e58238d9e6a32ca4cf5323b8c627ec9e9fcff625719f52166f7481f57ad",
+      "durationMs": 30.96939999999995,
+      "replayMs": 31.75579999999991,
+      "firstPointMs": 0.10239999999998872,
+      "lastPointMs": 0.6482999999998356,
+      "totals": [
+        4608,
+        4992,
+        5184,
+        4608
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        0
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB07",
+      "bytes": 25522,
+      "sha256": "5791a2ed1709a8aedb5916af86af0bffa3034fd3659d45ad192a6f44975d5f3c",
+      "durationMs": 17.875500000000102,
+      "replayMs": 26.116899999999987,
+      "firstPointMs": 0.09950000000003456,
+      "lastPointMs": 0.7078000000001339,
+      "totals": [
+        4608,
+        4608,
+        4608,
+        4608
+      ],
+      "switches": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB08",
+      "bytes": 30855,
+      "sha256": "399b64e8756b2fc25480e51347d85c6ed2ada1854ba58a187212f08c586c1a35",
+      "durationMs": 20.739599999999882,
+      "replayMs": 15.587199999999939,
+      "firstPointMs": 0.07429999999999382,
+      "lastPointMs": 0.5011999999999261,
+      "totals": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "switches": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB09",
+      "bytes": 22139,
+      "sha256": "3adc59e185453cd5da5f31a35e62aa05b9af9064bae7380fce044b0cab8f5cf1",
+      "durationMs": 9.09069999999997,
+      "replayMs": 14.859199999999873,
+      "firstPointMs": 0.07690000000002328,
+      "lastPointMs": 0.7551999999998316,
+      "totals": [
+        2560,
+        2560,
+        2560,
+        2560
+      ],
+      "switches": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB10",
+      "bytes": 35864,
+      "sha256": "cd639d3d5f45bd952b34e4a7e6b59ffae3aa2bb1740fcbaf1eeaf5da86d1a662",
+      "durationMs": 33.86790000000019,
+      "replayMs": 45.30439999999999,
+      "firstPointMs": 0.12619999999992615,
+      "lastPointMs": 1.1842000000001462,
+      "totals": [
+        6656,
+        7936,
+        6656,
+        7936
+      ],
+      "switches": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB11",
+      "bytes": 398451,
+      "sha256": "5cdbfd4eec9017b5b666f33b0950ae9b6b05b1f9b8b6efc42f5acfa1a53962a2",
+      "durationMs": 37.876199999999926,
+      "replayMs": 157.08140000000003,
+      "firstPointMs": 0.259900000000016,
+      "lastPointMs": 2.0895000000000437,
+      "totals": [
+        7936,
+        6656,
+        6016,
+        6656
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "independent": {
+        "replayMs": 157.08140000000003,
+        "oldBalance": "LB11",
+        "oldExpert": "EP03",
+        "downgraded": 16
+      }
+    },
+    {
+      "kind": "RB12",
+      "bytes": 50803,
+      "sha256": "7fb30faaa29153aa74d4fbb9e5a1bba50c5c317b04047252c7c5f228114b4b2e",
+      "durationMs": 2506.2392,
+      "replayMs": 2340.1356000000005,
+      "firstPointMs": 0.1125000000010914,
+      "lastPointMs": 88.89409999999953,
+      "totals": [
+        51541458944,
+        51541458944,
+        51541458944,
+        51541458944
+      ],
+      "switches": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB02-short",
+      "bytes": 25893,
+      "sha256": "0a70e62782da699c7a5db37129369a11479439b921fb5bce15c026d60c7aa939",
+      "durationMs": 11.423399999999674,
+      "replayMs": 23.105999999999767,
+      "firstPointMs": 0.0944999999992433,
+      "lastPointMs": 0.9259000000001834,
+      "totals": [
+        3456,
+        2816,
+        2816,
+        3456
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        0
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB02-override",
+      "bytes": 26104,
+      "sha256": "540097f2ee741fd40cfcf79ad4b3ecf822932ff5424a244c1802c092c5061869",
+      "durationMs": 14.885299999999916,
+      "replayMs": 16.93279999999868,
+      "firstPointMs": 0.06929999999920256,
+      "lastPointMs": 0.49729999999908614,
+      "totals": [
+        3456,
+        2816,
+        2816,
+        3456
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        0
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB02-tie",
+      "bytes": 29435,
+      "sha256": "9c1c5c040d0918d4d81dc6ce9540a14f40426fd791cfa9c2f0c7f3926cc5bfd7",
+      "durationMs": 15.867100000001301,
+      "replayMs": 33.96169999999984,
+      "firstPointMs": 0.07670000000143773,
+      "lastPointMs": 0.4896000000007916,
+      "totals": [
+        5504,
+        5504,
+        6144,
+        5504
+      ],
+      "switches": [
+        0,
+        0,
+        2,
+        0
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB05-edge",
+      "bytes": 26613,
+      "sha256": "d4a183b2b29e33b3e5f86e6e27900328a4b43882a5d4eba13bfe201f58fb5cef",
+      "durationMs": 19.920500000000175,
+      "replayMs": 25.660600000001068,
+      "firstPointMs": 0.09289999999964493,
+      "lastPointMs": 0.7001000000000204,
+      "totals": [
+        4608,
+        3968,
+        3328,
+        3328
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB06-fast",
+      "bytes": 28160,
+      "sha256": "449bf3f12ceed8443e658bf5b2b8eec70481f19e60484ec01651b5d11a7a605b",
+      "durationMs": 24.899999999999636,
+      "replayMs": 29.095400000000154,
+      "firstPointMs": 0.10540000000037253,
+      "lastPointMs": 0.5772999999990134,
+      "totals": [
+        4608,
+        4096,
+        3840,
+        4096
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB06-zero",
+      "bytes": 27543,
+      "sha256": "4c8b68e0362cfb622ac11c45e9d3e1c539ba8403359762aa9ddbf5de6e2dd9a2",
+      "durationMs": 22.80580000000009,
+      "replayMs": 27.332800000000134,
+      "firstPointMs": 0.09749999999985448,
+      "lastPointMs": 0.5796000000009371,
+      "totals": [
+        4608,
+        4608,
+        4608,
+        4608
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        0
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB07-plus",
+      "bytes": 26953,
+      "sha256": "50ed1ac878f76a09cd983c0d8a9ff3d094e99de901db21e8decc66bc83afc317",
+      "durationMs": 21.402400000000853,
+      "replayMs": 24.314000000000306,
+      "firstPointMs": 0.07200000000011642,
+      "lastPointMs": 0.3966000000000349,
+      "totals": [
+        4608,
+        4256,
+        3904,
+        4256
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB07-resident",
+      "bytes": 26944,
+      "sha256": "8524479737f5542b73536f0383e3f76120dd2f5520c141f3d1cd43512f0e2edd",
+      "durationMs": 11.885099999999511,
+      "replayMs": 24.946900000000824,
+      "firstPointMs": 0.11429999999927531,
+      "lastPointMs": 0.6741999999994732,
+      "totals": [
+        4608,
+        4064,
+        3520,
+        4064
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB08-at13",
+      "bytes": 30802,
+      "sha256": "7ca0c337bcf931a9f68d1902d3dfd07d9d7096e6a620a888e44e2727853b529b",
+      "durationMs": 16.063399999999092,
+      "replayMs": 21.8734000000004,
+      "firstPointMs": 0.10409999999865249,
+      "lastPointMs": 1.8505000000004657,
+      "totals": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "switches": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB08-at14",
+      "bytes": 30802,
+      "sha256": "39cc1d271bfad8f87a6ba91406ed17d0ec45d46df6acbfed16da3374de007bf6",
+      "durationMs": 16.14429999999993,
+      "replayMs": 22.921700000000783,
+      "firstPointMs": 0.11390000000028522,
+      "lastPointMs": 0.699400000001333,
+      "totals": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "switches": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB08-at1535",
+      "bytes": 31072,
+      "sha256": "0f9211be744fcf0c20b7cd13fe8b7b6c338fb6a9f57161540958886850e69537",
+      "durationMs": 14.239799999999377,
+      "replayMs": 26.46099999999933,
+      "firstPointMs": 0.057199999999284046,
+      "lastPointMs": 0.5327999999990425,
+      "totals": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "switches": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB08-at1536",
+      "bytes": 31438,
+      "sha256": "bf78de95aceb719711e267e00197bbe5ef72fd4e4bdd976b985917e0262a53ed",
+      "durationMs": 21.30069999999978,
+      "replayMs": 28.152900000000955,
+      "firstPointMs": 0.08719999999993888,
+      "lastPointMs": 0.6370000000006257,
+      "totals": [
+        5504,
+        5504,
+        4864,
+        4864
+      ],
+      "switches": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB08-holes",
+      "bytes": 30263,
+      "sha256": "5310aebc04434afaccd42d6de318ffea9f50d8315a5052ab7dbdb3ace51fe5b5",
+      "durationMs": 11.435600000000704,
+      "replayMs": 15.614999999999782,
+      "firstPointMs": 0.09599999999954889,
+      "lastPointMs": 0.6656999999995605,
+      "totals": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "switches": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB08-partial",
+      "bytes": 29096,
+      "sha256": "8786f43ea3fb9f28030b6928c558c616da3b64f09c3d19e4ea0a45901edca5c0",
+      "durationMs": 16.04189999999835,
+      "replayMs": 18.485099999999875,
+      "firstPointMs": 0.11329999999907159,
+      "lastPointMs": 0.7762000000002445,
+      "totals": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "switches": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB09-above",
+      "bytes": 22153,
+      "sha256": "b081bd3fe31af02067cbf20fc2340e4641d8f32240533d544e6de6837a0b23d4",
+      "durationMs": 10.511000000000422,
+      "replayMs": 9.181899999999587,
+      "firstPointMs": 0.09259999999994761,
+      "lastPointMs": 0.6982000000007247,
+      "totals": [
+        2560,
+        2560,
+        2560,
+        2560
+      ],
+      "switches": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB09-lb",
+      "bytes": 21726,
+      "sha256": "602073ac5a316d2ad59db34d23be2a4889cafa0d99ee8ddbe04020f72203fcaf",
+      "durationMs": 8.687200000000303,
+      "replayMs": 9.353299999998853,
+      "firstPointMs": 0.16660000000047148,
+      "lastPointMs": 1.5982999999996537,
+      "totals": [
+        1152,
+        1152,
+        1152,
+        1152
+      ],
+      "switches": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB09-table",
+      "bytes": 21733,
+      "sha256": "8ed798ffc2869f82b2c48d711d44a2b975103c7690a4dbade1eb0cf729384783",
+      "durationMs": 9.035799999999654,
+      "replayMs": 9.566899999999805,
+      "firstPointMs": 0.1499999999996362,
+      "lastPointMs": 1.3261999999995169,
+      "totals": [
+        1152,
+        1152,
+        1152,
+        1152
+      ],
+      "switches": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB10-tail",
+      "bytes": 37848,
+      "sha256": "1a9cbb8c554779d4afd24a64f2b223a89695be29d7d55716d299af15167fd59a",
+      "durationMs": 33.09439999999995,
+      "replayMs": 34.12250000000131,
+      "firstPointMs": 0.07569999999941501,
+      "lastPointMs": 0.37809999999990396,
+      "totals": [
+        7936,
+        7936,
+        7296,
+        7936
+      ],
+      "switches": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB10-link",
+      "bytes": 22429,
+      "sha256": "09bae865b1ecfb8ba4cf9e31fcdbf9bbb175caab46d6f42029ccb36198114841",
+      "durationMs": 7.8202000000001135,
+      "replayMs": 11.151400000000649,
+      "firstPointMs": 0.10839999999916472,
+      "lastPointMs": 0.5663999999997031,
+      "totals": [
+        2304,
+        2304,
+        null,
+        2304
+      ],
+      "switches": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB11-slow",
+      "bytes": 35931,
+      "sha256": "4688d12033b9e07ab7f06885463e292d4d57a737d8c0849e7faebc88fa3e880a",
+      "durationMs": 34.90270000000055,
+      "replayMs": 35.85989999999947,
+      "firstPointMs": 0.09770000000025902,
+      "lastPointMs": 0.6773000000011962,
+      "totals": [
+        10496,
+        8704,
+        7808,
+        8704
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB12-fast",
+      "bytes": 46438,
+      "sha256": "1d167e68e7b9451726d1f7e5df1e69302a918e6fb2d239d3810701881a7f1169",
+      "durationMs": 2220.2175000000007,
+      "replayMs": 2165.4313999999995,
+      "firstPointMs": 0.12190000000009604,
+      "lastPointMs": 89.97839999999997,
+      "totals": [
+        14434304,
+        14434304,
+        14434304,
+        14434304
+      ],
+      "switches": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB12-primary",
+      "bytes": 50963,
+      "sha256": "f6dfe7f436fed471ad83736859360d38e1e8435b95ed432fdde3fe7050d6fadb",
+      "durationMs": 2241.4193000000014,
+      "replayMs": 1921.8674000000028,
+      "firstPointMs": 0.1823000000003958,
+      "lastPointMs": 62.53659999999945,
+      "totals": [
+        68721524736,
+        68721524736,
+        68721524736,
+        68721524736
+      ],
+      "switches": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB12-grid",
+      "bytes": 477368,
+      "sha256": "ba6f955e56caaa7325e1b3ee3ab2706cd3d8ec9e4f1d75e1c53883af5ec2289f",
+      "durationMs": 4129.083599999998,
+      "replayMs": 4312.075100000002,
+      "firstPointMs": 2.125,
+      "lastPointMs": 28.20720000000074,
+      "totals": [
+        344064,
+        321024,
+        344064,
+        344064
+      ],
+      "switches": [
+        0,
+        4,
+        0,
+        0
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB12-rows",
+      "bytes": 222048,
+      "sha256": "59a01308133e669c07eebb13632ad4df478d0cb974bd82a2cea04bea863725e9",
+      "durationMs": 993.8947000000007,
+      "replayMs": 1037.7863999999972,
+      "firstPointMs": 1.7144000000007509,
+      "lastPointMs": 241.90419999999722,
+      "totals": [
+        86016,
+        86016,
+        86016,
+        86016
+      ],
+      "switches": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "independent": null
+    },
+    {
+      "kind": "RB12-candidates",
+      "bytes": 34272,
+      "sha256": "d0f63d0cdd9795bdbe00e0a46e91d2fcf708e8bc0b4d264dbe763d135ad7c45b",
+      "durationMs": 37.16370000000097,
+      "replayMs": 51.00669999999809,
+      "firstPointMs": 1.5809000000008382,
+      "lastPointMs": 11.983000000000175,
+      "totals": [
+        4608,
+        4608,
+        4608,
+        4608
+      ],
+      "switches": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "independent": null
+    }
+  ]
+}

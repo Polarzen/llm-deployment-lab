@@ -126,7 +126,13 @@
     "desktop:smoke:balance-real-scale": "electron desktop/balance-smoke.cjs --real-scale",
     "desktop:smoke:balance-production": "node desktop/balance-production.cjs",
     "desktop:smoke:balance-restart": "npm run desktop:smoke:balance-production",
-    "desktop:smoke:balance-ime": "node desktop/balance-production.cjs --ime"
+    "desktop:smoke:balance-ime": "node desktop/balance-production.cjs --ime",
+    "example:phase37": "node examples/phase37.ts",
+    "desktop:smoke:rebalance": "electron desktop/rebalance-smoke.cjs --force-device-scale-factor=1",
+    "desktop:smoke:rebalance-real-scale": "electron desktop/rebalance-smoke.cjs --real-scale",
+    "desktop:smoke:rebalance-production": "node desktop/rebalance-production.cjs",
+    "desktop:smoke:rebalance-restart": "npm run desktop:smoke:rebalance-production",
+    "desktop:smoke:rebalance-ime": "node desktop/rebalance-production.cjs --ime"
   },
   "devDependencies": {
     "@biomejs/biome": "2.3.11",

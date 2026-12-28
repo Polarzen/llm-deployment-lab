@@ -1,0 +1,397 @@
+{
+  "sha": "68c4b669be9c186f543e841f7e674af4d73e090e",
+  "entry": "npm.cmd run desktop",
+  "environment": {
+    "platform": "win32",
+    "os": "10.0.26300",
+    "driverNode": "v24.16.0"
+  },
+  "firstPid": 4768,
+  "nativeDialogs": true,
+  "osImeTested": false,
+  "keyboard": [
+    {
+      "label": "experiment tools",
+      "tabs": 3,
+      "activation": "Enter"
+    },
+    {
+      "label": "expert tool",
+      "tabs": 9,
+      "activation": "Space"
+    },
+    {
+      "label": "balance mode",
+      "tabs": 7,
+      "activation": "Enter"
+    },
+    {
+      "label": "rebalance mode",
+      "tabs": 2,
+      "activation": "Enter"
+    },
+    {
+      "label": "editor",
+      "tabs": 3,
+      "activation": "Space"
+    },
+    {
+      "label": "fixture",
+      "tabs": 5,
+      "activation": null
+    },
+    {
+      "label": "open RB01",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "confirm open RB01",
+      "tabs": 1,
+      "activation": null
+    },
+    {
+      "label": "retain RB01 configuration",
+      "tabs": 10,
+      "activation": "Enter"
+    },
+    {
+      "label": "confirm retain RB01 configuration",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "run four policies",
+      "tabs": 75,
+      "activation": "Enter"
+    },
+    {
+      "label": "comparison name",
+      "tabs": 2,
+      "activation": null
+    },
+    {
+      "label": "capture full comparison",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "confirm capture full comparison",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "editor",
+      "tabs": 22,
+      "activation": "Space"
+    },
+    {
+      "label": "fixture",
+      "tabs": 2,
+      "activation": null
+    },
+    {
+      "label": "open RB04",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "confirm open RB04",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "run four policies",
+      "tabs": 97,
+      "activation": "Enter"
+    },
+    {
+      "label": "comparison name",
+      "tabs": 2,
+      "activation": null
+    },
+    {
+      "label": "capture full comparison",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "confirm capture full comparison",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "history",
+      "tabs": 0,
+      "activation": "Space"
+    },
+    {
+      "label": "experiment tools",
+      "tabs": 3,
+      "activation": "Enter"
+    },
+    {
+      "label": "expert tool",
+      "tabs": 9,
+      "activation": "Space"
+    },
+    {
+      "label": "balance mode",
+      "tabs": 7,
+      "activation": "Enter"
+    },
+    {
+      "label": "rebalance mode",
+      "tabs": 2,
+      "activation": "Enter"
+    },
+    {
+      "label": "history",
+      "tabs": 5,
+      "activation": "Space"
+    },
+    {
+      "label": "recompute frozen comparison 1",
+      "tabs": 5,
+      "activation": "Enter"
+    },
+    {
+      "label": "recompute frozen comparison 2",
+      "tabs": 4,
+      "activation": "Enter"
+    },
+    {
+      "label": "return to old LB history",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "LB history",
+      "tabs": 20,
+      "activation": "Enter"
+    },
+    {
+      "label": "recompute old LB comparison",
+      "tabs": 4,
+      "activation": "Enter"
+    },
+    {
+      "label": "return to old EP",
+      "tabs": 21,
+      "activation": "Enter"
+    },
+    {
+      "label": "EP history",
+      "tabs": 18,
+      "activation": "Enter"
+    },
+    {
+      "label": "recompute old EP",
+      "tabs": 3,
+      "activation": "Enter"
+    },
+    {
+      "label": "LB again",
+      "tabs": 19,
+      "activation": "Enter"
+    },
+    {
+      "label": "dynamic workbench again",
+      "tabs": 2,
+      "activation": "Enter"
+    },
+    {
+      "label": "history",
+      "tabs": 5,
+      "activation": "Space"
+    },
+    {
+      "label": "restore retained RB01 configuration",
+      "tabs": 3,
+      "activation": "Enter"
+    },
+    {
+      "label": "confirm restore retained RB01 configuration",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "editor",
+      "tabs": 0,
+      "activation": "Space"
+    },
+    {
+      "label": "shared hardware and directions",
+      "tabs": 74,
+      "activation": "Enter"
+    },
+    {
+      "label": "slow direction 0",
+      "tabs": 63,
+      "activation": null
+    },
+    {
+      "label": "slow direction 1",
+      "tabs": 4,
+      "activation": null
+    },
+    {
+      "label": "history",
+      "tabs": 19,
+      "activation": "Space"
+    },
+    {
+      "label": "preview frozen flow",
+      "tabs": 3,
+      "activation": "Enter"
+    },
+    {
+      "label": "load only frozen flow",
+      "tabs": 0,
+      "activation": "Enter"
+    },
+    {
+      "label": "confirm load only frozen flow",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "run four policies",
+      "tabs": 3,
+      "activation": "Enter"
+    },
+    {
+      "label": "third comparison guard",
+      "tabs": 3,
+      "activation": "Enter"
+    },
+    {
+      "label": "history",
+      "tabs": 54,
+      "activation": "Space"
+    },
+    {
+      "label": "delete current retained configuration",
+      "tabs": 26,
+      "activation": "Enter"
+    },
+    {
+      "label": "confirm delete current retained configuration",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "recompute frozen comparison 1",
+      "tabs": 3,
+      "activation": "Enter"
+    },
+    {
+      "label": "recompute frozen comparison 2",
+      "tabs": 4,
+      "activation": "Enter"
+    },
+    {
+      "label": "remove first comparison explicitly",
+      "tabs": 24,
+      "activation": "Enter"
+    },
+    {
+      "label": "confirm remove first comparison explicitly",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "remove final comparison explicitly",
+      "tabs": 5,
+      "activation": "Enter"
+    },
+    {
+      "label": "confirm remove final comparison explicitly",
+      "tabs": 1,
+      "activation": "Enter"
+    },
+    {
+      "label": "experiment tools",
+      "tabs": 3,
+      "activation": "Enter"
+    },
+    {
+      "label": "expert tool",
+      "tabs": 9,
+      "activation": "Space"
+    },
+    {
+      "label": "balance mode",
+      "tabs": 7,
+      "activation": "Enter"
+    },
+    {
+      "label": "rebalance mode",
+      "tabs": 2,
+      "activation": "Enter"
+    },
+    {
+      "label": "history",
+      "tabs": 5,
+      "activation": "Space"
+    },
+    {
+      "label": "recompute legal tied-reference variant",
+      "tabs": 5,
+      "activation": "Enter"
+    }
+  ],
+  "checks": [
+    "Old LB v16 and EP v15 records independently recomputed",
+    "RB11 native cancel, exact v16 inner project, clean reopen, two frozen recomputations, flow-only load, and record quota"
+  ],
+  "original": {
+    "bytes": 336301,
+    "sha256": "876dcf29b7bdf7f9e724db55b4755371639bf0463079b9264b193d9f3de4b21f"
+  },
+  "shiftTab": [
+    "rb-confirm",
+    "rb-cancel",
+    "rb-confirm"
+  ],
+  "rb01": [
+    7936,
+    6656,
+    6016,
+    6656
+  ],
+  "rb04": [
+    9728,
+    9728,
+    11648,
+    9728
+  ],
+  "saved": {
+    "bytes": 398675,
+    "sha256": "29ec827cb603fa0a1af93a4343c6c4234b4c453646b66f940fd02281c797cb83"
+  },
+  "secondPid": 54776,
+  "reopen": {
+    "summaryVisible": false,
+    "reviews": [
+      "未复核",
+      "未复核"
+    ]
+  },
+  "reviews": [
+    "复算一致",
+    "复算一致"
+  ],
+  "slow": [
+    10496,
+    8704,
+    7808,
+    8704
+  ],
+  "demoted": {
+    "bytes": 336301,
+    "sha256": "876dcf29b7bdf7f9e724db55b4755371639bf0463079b9264b193d9f3de4b21f"
+  },
+  "legalDifference": "存在差异（1 项）。首差 {\"path\":\"82b200e2-0184-42c9-81e7-4b63d555064c.expected[static].summary.worstBatch\",\"expected\":4,\"actual\":3,\"column\":\"static\",\"batch\":3,\"template\":\"Y\"}",
+  "pass": true
+}

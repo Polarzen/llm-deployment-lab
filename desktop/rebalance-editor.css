@@ -1,0 +1,95 @@
+.rb-editor, .rb-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+.rb-controls {
+  align-items: start;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.rb-heading {
+  padding: 0 0 6px;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 650;
+}
+.rb-section {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  background: var(--panel);
+}
+.rb-section > summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 650;
+}
+.rb-section[open] > summary { margin-bottom: 10px; }
+.rb-section > p { margin: 8px 0; }
+.rb-section > .rb-line + .rb-line, .rb-section > .rb-fields + button { margin-top: 10px; }
+.rb-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  min-width: 0;
+}
+.rb-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 188px), 1fr));
+  gap: 10px 14px;
+}
+.rb-field {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  color: var(--muted);
+}
+.rb-field :is(input, select) {
+  box-sizing: border-box;
+  width: 100%;
+}
+.rb-line > .rb-field { flex: 0 1 200px; }
+.rb-field [aria-invalid="true"] { border-color: var(--error); }
+.rb-field small { min-height: 1.2em; }
+.rb-error {
+  padding: 6px 8px;
+  border: 1px solid var(--warning);
+  border-radius: 4px;
+  color: var(--warning);
+  overflow-wrap: anywhere;
+}
+.rb-scroll {
+  max-width: 100%;
+  max-height: min(42vh, 360px);
+  margin-top: 10px;
+  overflow: auto;
+}
+.rb-scroll table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.rb-scroll :is(th, td) {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.rb-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--wash);
+  color: var(--accent);
+}
+.rb-scroll td:nth-child(2) { min-width: 128px; }
+.rb-scroll td:nth-child(3) { min-width: 210px; }
+.rb-dialog {
+  overflow: auto;
+  max-height: 80vh;
+  max-width: min(580px, 86vw);
+  color: var(--ink);
+  background: var(--panel);
+}
+.rb-dialog::backdrop { background: #102b4070; }

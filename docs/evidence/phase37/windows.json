@@ -1,0 +1,1282 @@
+{
+  "sha": "68c4b669be9c186f543e841f7e674af4d73e090e",
+  "mode": "unattended",
+  "environment": {
+    "pid": 16616,
+    "os": "10.0.26300",
+    "platform": "win32",
+    "versions": {
+      "node": "24.23.0",
+      "acorn": "8.19.0",
+      "ada": "4.0.0",
+      "amaro": "1.1.11",
+      "ares": "1.34.9",
+      "brotli": "1.2.0",
+      "cldr": "48.0",
+      "icu": "78.2",
+      "llhttp": "9.4.4",
+      "merve": "1.2.2",
+      "modules": "150",
+      "napi": "10",
+      "nbytes": "0.1.4",
+      "ncrypto": "0.0.1",
+      "nghttp2": "1.71.0",
+      "nghttp3": "",
+      "ngtcp2": "",
+      "openssl": "0.0.0",
+      "simdjson": "5.1.1",
+      "simdutf": "7.7.0",
+      "sqlite": "3.54.1",
+      "tz": "2026e",
+      "undici": "7.30.2",
+      "unicode": "17.0",
+      "uv": "1.52.1",
+      "uvwasi": "0.0.23",
+      "v8": "15.6.75.95-electron.18c05e8c3054c304",
+      "zlib": "1.3.2.1-motley",
+      "zstd": "1.6.0",
+      "electron": "45.7.0",
+      "chrome": "156.0.8078.129"
+    }
+  },
+  "windows": [
+    {
+      "targetDip": [
+        1380,
+        900
+      ],
+      "actualDip": [
+        1380,
+        900
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 1380,
+        "height": 900
+      },
+      "displayScale": 1,
+      "pageZoom": 1,
+      "dpr": 1,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb01-choice-return",
+      "check": "C/1/1/2 · E3 · 权重 4000 · 归属 R1 · 主份 R0 · 胜者 R0\n\n分发至 R0，回送至 R1\n\n持有卡\t前缀 u\t预计计算\t排序键\t可达性 / 胜者\nR0 · 主份\t2\t9\t9 / 2 / 0 / 0\t双向可达 · 胜出\nR1 · 额外\t3\t12\t12 / 0 / 1 / 1\t双向可达\n\n对应包：#2 分发 R1→R0、#3 回送 R0→R1\n\n定位分发\n定位回送\n定位归位"
+    },
+    {
+      "targetDip": [
+        1040,
+        760
+      ],
+      "actualDip": [
+        1040,
+        760
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 1040,
+        "height": 760
+      },
+      "displayScale": 1,
+      "pageZoom": 1,
+      "dpr": 1,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb01-choice-return",
+      "check": "C/1/1/2 · E3 · 权重 4000 · 归属 R1 · 主份 R0 · 胜者 R0\n\n分发至 R0，回送至 R1\n\n持有卡\t前缀 u\t预计计算\t排序键\t可达性 / 胜者\nR0 · 主份\t2\t9\t9 / 2 / 0 / 0\t双向可达 · 胜出\nR1 · 额外\t3\t12\t12 / 0 / 1 / 1\t双向可达\n\n对应包：#2 分发 R1→R0、#3 回送 R0→R1\n\n定位分发\n定位回送\n定位归位"
+    },
+    {
+      "targetDip": [
+        1040,
+        760
+      ],
+      "actualDip": [
+        1040,
+        760
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 1040,
+        "height": 760
+      },
+      "displayScale": 1,
+      "pageZoom": 1.25,
+      "dpr": 1.25,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb01-choice-return",
+      "check": "C/1/1/2 · E3 · 权重 4000 · 归属 R1 · 主份 R0 · 胜者 R0\n\n分发至 R0，回送至 R1\n\n持有卡\t前缀 u\t预计计算\t排序键\t可达性 / 胜者\nR0 · 主份\t2\t9\t9 / 2 / 0 / 0\t双向可达 · 胜出\nR1 · 额外\t3\t12\t12 / 0 / 1 / 1\t双向可达\n\n对应包：#2 分发 R1→R0、#3 回送 R0→R1\n\n定位分发\n定位回送\n定位归位"
+    },
+    {
+      "targetDip": [
+        960,
+        680
+      ],
+      "actualDip": [
+        960,
+        680
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 960,
+        "height": 680
+      },
+      "displayScale": 1,
+      "pageZoom": 1,
+      "dpr": 1,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb01-choice-return",
+      "check": "C/1/1/2 · E3 · 权重 4000 · 归属 R1 · 主份 R0 · 胜者 R0\n\n分发至 R0，回送至 R1\n\n持有卡\t前缀 u\t预计计算\t排序键\t可达性 / 胜者\nR0 · 主份\t2\t9\t9 / 2 / 0 / 0\t双向可达 · 胜出\nR1 · 额外\t3\t12\t12 / 0 / 1 / 1\t双向可达\n\n对应包：#2 分发 R1→R0、#3 回送 R0→R1\n\n定位分发\n定位回送\n定位归位"
+    },
+    {
+      "targetDip": [
+        1380,
+        900
+      ],
+      "actualDip": [
+        1380,
+        900
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 1380,
+        "height": 900
+      },
+      "displayScale": 1,
+      "pageZoom": 1,
+      "dpr": 1,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb02-window-origin",
+      "check": "入窗第 4 批 256 份 · 出窗 第 1 批 256 份"
+    },
+    {
+      "targetDip": [
+        1040,
+        760
+      ],
+      "actualDip": [
+        1040,
+        760
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 1040,
+        "height": 760
+      },
+      "displayScale": 1,
+      "pageZoom": 1,
+      "dpr": 1,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb02-window-origin",
+      "check": "入窗第 4 批 256 份 · 出窗 第 1 批 256 份"
+    },
+    {
+      "targetDip": [
+        1040,
+        760
+      ],
+      "actualDip": [
+        1040,
+        760
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 1040,
+        "height": 760
+      },
+      "displayScale": 1,
+      "pageZoom": 1.25,
+      "dpr": 1.25,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb02-window-origin",
+      "check": "入窗第 4 批 256 份 · 出窗 第 1 批 256 份"
+    },
+    {
+      "targetDip": [
+        960,
+        680
+      ],
+      "actualDip": [
+        960,
+        680
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 960,
+        "height": 680
+      },
+      "displayScale": 1,
+      "pageZoom": 1,
+      "dpr": 1,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb02-window-origin",
+      "check": "入窗第 4 批 256 份 · 出窗 第 1 批 256 份"
+    },
+    {
+      "targetDip": [
+        1380,
+        900
+      ],
+      "actualDip": [
+        1380,
+        900
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 1380,
+        "height": 900
+      },
+      "displayScale": 1,
+      "pageZoom": 1,
+      "dpr": 1,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb04-after",
+      "check": "第 2 批批准的调整 · 第 3 批事后节省 −640 步\n\n实际 1,536 步 · 沿用旧表 896 步\n\n事后阶段与通信差额\n追踪决定依据"
+    },
+    {
+      "targetDip": [
+        1040,
+        760
+      ],
+      "actualDip": [
+        1040,
+        760
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 1040,
+        "height": 760
+      },
+      "displayScale": 1,
+      "pageZoom": 1,
+      "dpr": 1,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb04-after",
+      "check": "第 2 批批准的调整 · 第 3 批事后节省 −640 步\n\n实际 1,536 步 · 沿用旧表 896 步\n\n事后阶段与通信差额\n追踪决定依据"
+    },
+    {
+      "targetDip": [
+        1040,
+        760
+      ],
+      "actualDip": [
+        1040,
+        760
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 1040,
+        "height": 760
+      },
+      "displayScale": 1,
+      "pageZoom": 1.25,
+      "dpr": 1.25,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb04-after",
+      "check": "第 2 批批准的调整 · 第 3 批事后节省 −640 步\n\n实际 1,536 步 · 沿用旧表 896 步\n\n事后阶段与通信差额\n追踪决定依据"
+    },
+    {
+      "targetDip": [
+        960,
+        680
+      ],
+      "actualDip": [
+        960,
+        680
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 960,
+        "height": 680
+      },
+      "displayScale": 1,
+      "pageZoom": 1,
+      "dpr": 1,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb04-after",
+      "check": "第 2 批批准的调整 · 第 3 批事后节省 −640 步\n\n实际 1,536 步 · 沿用旧表 896 步\n\n事后阶段与通信差额\n追踪决定依据"
+    },
+    {
+      "targetDip": [
+        1380,
+        900
+      ],
+      "actualDip": [
+        1380,
+        900
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 1380,
+        "height": 900
+      },
+      "displayScale": 1,
+      "pageZoom": 1,
+      "dpr": 1,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb12-rows",
+      "check": {
+        "requests": 16,
+        "coverage": 256,
+        "last": "R16 · Rank 7 · N3/gpu-1 · 输出 4"
+      }
+    },
+    {
+      "targetDip": [
+        1040,
+        760
+      ],
+      "actualDip": [
+        1040,
+        760
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 1040,
+        "height": 760
+      },
+      "displayScale": 1,
+      "pageZoom": 1,
+      "dpr": 1,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb12-rows",
+      "check": {
+        "requests": 16,
+        "coverage": 256,
+        "last": "R16 · Rank 7 · N3/gpu-1 · 输出 4"
+      }
+    },
+    {
+      "targetDip": [
+        1040,
+        760
+      ],
+      "actualDip": [
+        1040,
+        760
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 1040,
+        "height": 760
+      },
+      "displayScale": 1,
+      "pageZoom": 1.25,
+      "dpr": 1.25,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb12-rows",
+      "check": {
+        "requests": 16,
+        "coverage": 256,
+        "last": "R16 · Rank 7 · N3/gpu-1 · 输出 4"
+      }
+    },
+    {
+      "targetDip": [
+        960,
+        680
+      ],
+      "actualDip": [
+        960,
+        680
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 960,
+        "height": 680
+      },
+      "displayScale": 1,
+      "pageZoom": 1,
+      "dpr": 1,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb12-rows",
+      "check": {
+        "requests": 16,
+        "coverage": 256,
+        "last": "R16 · Rank 7 · N3/gpu-1 · 输出 4"
+      }
+    },
+    {
+      "targetDip": [
+        1380,
+        900
+      ],
+      "actualDip": [
+        1380,
+        900
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 1380,
+        "height": 900
+      },
+      "displayScale": 1,
+      "pageZoom": 1,
+      "dpr": 1,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb12-candidates",
+      "check": {
+        "candidates": 8,
+        "last": "R7 · 额外\t0\t3\t3 / 2 / 1 / 7\t双向可达"
+      }
+    },
+    {
+      "targetDip": [
+        1040,
+        760
+      ],
+      "actualDip": [
+        1040,
+        760
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 1040,
+        "height": 760
+      },
+      "displayScale": 1,
+      "pageZoom": 1,
+      "dpr": 1,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb12-candidates",
+      "check": {
+        "candidates": 8,
+        "last": "R7 · 额外\t0\t3\t3 / 2 / 1 / 7\t双向可达"
+      }
+    },
+    {
+      "targetDip": [
+        1040,
+        760
+      ],
+      "actualDip": [
+        1040,
+        760
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 1040,
+        "height": 760
+      },
+      "displayScale": 1,
+      "pageZoom": 1.25,
+      "dpr": 1.25,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb12-candidates",
+      "check": {
+        "candidates": 8,
+        "last": "R7 · 额外\t0\t3\t3 / 2 / 1 / 7\t双向可达"
+      }
+    },
+    {
+      "targetDip": [
+        960,
+        680
+      ],
+      "actualDip": [
+        960,
+        680
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 960,
+        "height": 680
+      },
+      "displayScale": 1,
+      "pageZoom": 1,
+      "dpr": 1,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb12-candidates",
+      "check": {
+        "candidates": 8,
+        "last": "R7 · 额外\t0\t3\t3 / 2 / 1 / 7\t双向可达"
+      }
+    },
+    {
+      "targetDip": [
+        1380,
+        900
+      ],
+      "actualDip": [
+        1380,
+        900
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 1380,
+        "height": 900
+      },
+      "displayScale": 1,
+      "pageZoom": 1,
+      "dpr": 1,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb12-batches",
+      "check": {
+        "metrics": "已用模板 8 · 模板库 8/8 · 批次 32/32 · 展开输出 256/256 · 模板覆盖 256/256",
+        "lastBatch": "G7"
+      }
+    },
+    {
+      "targetDip": [
+        1040,
+        760
+      ],
+      "actualDip": [
+        1040,
+        760
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 1040,
+        "height": 760
+      },
+      "displayScale": 1,
+      "pageZoom": 1,
+      "dpr": 1,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb12-batches",
+      "check": {
+        "metrics": "已用模板 8 · 模板库 8/8 · 批次 32/32 · 展开输出 256/256 · 模板覆盖 256/256",
+        "lastBatch": "G7"
+      }
+    },
+    {
+      "targetDip": [
+        1040,
+        760
+      ],
+      "actualDip": [
+        1040,
+        760
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 1040,
+        "height": 760
+      },
+      "displayScale": 1,
+      "pageZoom": 1.25,
+      "dpr": 1.25,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb12-batches",
+      "check": {
+        "metrics": "已用模板 8 · 模板库 8/8 · 批次 32/32 · 展开输出 256/256 · 模板覆盖 256/256",
+        "lastBatch": "G7"
+      }
+    },
+    {
+      "targetDip": [
+        960,
+        680
+      ],
+      "actualDip": [
+        960,
+        680
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 960,
+        "height": 680
+      },
+      "displayScale": 1,
+      "pageZoom": 1,
+      "dpr": 1,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb12-batches",
+      "check": {
+        "metrics": "已用模板 8 · 模板库 8/8 · 批次 32/32 · 展开输出 256/256 · 模板覆盖 256/256",
+        "lastBatch": "G7"
+      }
+    },
+    {
+      "targetDip": [
+        1380,
+        900
+      ],
+      "actualDip": [
+        1380,
+        900
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 1380,
+        "height": 900
+      },
+      "displayScale": 1,
+      "pageZoom": 1,
+      "dpr": 1,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb12-grid",
+      "check": {
+        "lastChoice": "R8/1/256/4 · E59 · 权重 2500 · 归属 R7 · 主份 R3 · 胜者 R4\n\n分发至 R4，回送至 R7\n\n持有卡\t前缀 u\t预计计算\t排序键\t可达性 / 胜者\nR3 · 主份\t4\t15\t15 / 2 / 0 / 3\t双向可达\nR4 · 额外\t3\t12\t12 / 2 / 1 / 4\t双向可达 · 胜出\n\n对应包：#32 分发 R7→R4\n\n定位分发\n定位回送\n定位归位",
+        "heat": 1024,
+        "cardMatrix": [
+          8,
+          8
+        ],
+        "locateMs": 178
+      }
+    },
+    {
+      "targetDip": [
+        1040,
+        760
+      ],
+      "actualDip": [
+        1040,
+        760
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 1040,
+        "height": 760
+      },
+      "displayScale": 1,
+      "pageZoom": 1,
+      "dpr": 1,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb12-grid",
+      "check": {
+        "lastChoice": "R8/1/256/4 · E59 · 权重 2500 · 归属 R7 · 主份 R3 · 胜者 R4\n\n分发至 R4，回送至 R7\n\n持有卡\t前缀 u\t预计计算\t排序键\t可达性 / 胜者\nR3 · 主份\t4\t15\t15 / 2 / 0 / 3\t双向可达\nR4 · 额外\t3\t12\t12 / 2 / 1 / 4\t双向可达 · 胜出\n\n对应包：#32 分发 R7→R4\n\n定位分发\n定位回送\n定位归位",
+        "heat": 1024,
+        "cardMatrix": [
+          8,
+          8
+        ],
+        "locateMs": 145
+      }
+    },
+    {
+      "targetDip": [
+        1040,
+        760
+      ],
+      "actualDip": [
+        1040,
+        760
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 1040,
+        "height": 760
+      },
+      "displayScale": 1,
+      "pageZoom": 1.25,
+      "dpr": 1.25,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb12-grid",
+      "check": {
+        "lastChoice": "R8/1/256/4 · E59 · 权重 2500 · 归属 R7 · 主份 R3 · 胜者 R4\n\n分发至 R4，回送至 R7\n\n持有卡\t前缀 u\t预计计算\t排序键\t可达性 / 胜者\nR3 · 主份\t4\t15\t15 / 2 / 0 / 3\t双向可达\nR4 · 额外\t3\t12\t12 / 2 / 1 / 4\t双向可达 · 胜出\n\n对应包：#32 分发 R7→R4\n\n定位分发\n定位回送\n定位归位",
+        "heat": 1024,
+        "cardMatrix": [
+          8,
+          8
+        ],
+        "locateMs": 151
+      }
+    },
+    {
+      "targetDip": [
+        960,
+        680
+      ],
+      "actualDip": [
+        960,
+        680
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 960,
+        "height": 680
+      },
+      "displayScale": 1,
+      "pageZoom": 1,
+      "dpr": 1,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb12-grid",
+      "check": {
+        "lastChoice": "R8/1/256/4 · E59 · 权重 2500 · 归属 R7 · 主份 R3 · 胜者 R4\n\n分发至 R4，回送至 R7\n\n持有卡\t前缀 u\t预计计算\t排序键\t可达性 / 胜者\nR3 · 主份\t4\t15\t15 / 2 / 0 / 3\t双向可达\nR4 · 额外\t3\t12\t12 / 2 / 1 / 4\t双向可达 · 胜出\n\n对应包：#32 分发 R7→R4\n\n定位分发\n定位回送\n定位归位",
+        "heat": 1024,
+        "cardMatrix": [
+          8,
+          8
+        ],
+        "locateMs": 144
+      }
+    },
+    {
+      "targetDip": [
+        1380,
+        900
+      ],
+      "actualDip": [
+        1380,
+        900
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 1380,
+        "height": 900
+      },
+      "displayScale": 1,
+      "pageZoom": 1,
+      "dpr": 1,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb12-long-clock",
+      "check": {
+        "lastTime": "执行中 · 局部步 12,885,364,727 · 全程步 51,541,458,935",
+        "packet": "包 / 阶段\t方向\t就绪 / 开始 / 结束\t实发 / 计划 B\t前驱与逻辑条目\n#1 · 分发\tR1→R0\n[\"N1\",null,\"N0\",null]\t12,879,073,072 / 12,879,073,072 / 12,882,218,864 · 等待 0 步 · 完整\t3,145,728 / 3,145,728\t前驱 无 ·\nR1/8/256/2\nR1/8/256/3\nR1/8/256/4\nR2/8/256/2\nR2/8/256/3\nR2/8/256/4\nR3/8/256/2\nR3/8/256/3\nR3/8/256/4\nR4/8/256/2\nR4/8/256/3\nR4/8/256/4\nR5/8/256/2\nR5/8/256/3\nR5/8/256/4\nR6/8/256/2\nR6/8/256/3\nR6/8/256/4\nR7/8/256/2\nR7/8/256/3\nR7/8/256/4\nR8/8/256/2\nR8/8/256/3\nR8/8/256/4\n\n#2 · 回送\tR0→R1\n[\"N0\",null,\"N1\",null]\t12,882,218,936 / 12,882,218,936 / — · 等待 0 步 · 未完整\t3,145,727 / 3,145,728\t前驱 无 ·\nR1/8/256/2\nR1/8/256/3\nR1/8/256/4\nR2/8/256/2\nR2/8/256/3\nR2/8/256/4\nR3/8/256/2\nR3/8/256/3\nR3/8/256/4\nR4/8/256/2\nR4/8/256/3\nR4/8/256/4\nR5/8/256/2\nR5/8/256/3\nR5/8/256/4\nR6/8/256/2\nR6/8/256/3\nR6/8/256/4\nR7/8/256/2\nR7/8/256/3\nR7/8/256/4\nR8/8/256/2\nR8/8/256/3\nR8/8/256/4"
+      }
+    },
+    {
+      "targetDip": [
+        1040,
+        760
+      ],
+      "actualDip": [
+        1040,
+        760
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 1040,
+        "height": 760
+      },
+      "displayScale": 1,
+      "pageZoom": 1,
+      "dpr": 1,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb12-long-clock",
+      "check": {
+        "lastTime": "执行中 · 局部步 12,885,364,727 · 全程步 51,541,458,935",
+        "packet": "包 / 阶段\t方向\t就绪 / 开始 / 结束\t实发 / 计划 B\t前驱与逻辑条目\n#1 · 分发\tR1→R0\n[\"N1\",null,\"N0\",null]\t12,879,073,072 / 12,879,073,072 / 12,882,218,864 · 等待 0 步 · 完整\t3,145,728 / 3,145,728\t前驱 无 ·\nR1/8/256/2\nR1/8/256/3\nR1/8/256/4\nR2/8/256/2\nR2/8/256/3\nR2/8/256/4\nR3/8/256/2\nR3/8/256/3\nR3/8/256/4\nR4/8/256/2\nR4/8/256/3\nR4/8/256/4\nR5/8/256/2\nR5/8/256/3\nR5/8/256/4\nR6/8/256/2\nR6/8/256/3\nR6/8/256/4\nR7/8/256/2\nR7/8/256/3\nR7/8/256/4\nR8/8/256/2\nR8/8/256/3\nR8/8/256/4\n\n#2 · 回送\tR0→R1\n[\"N0\",null,\"N1\",null]\t12,882,218,936 / 12,882,218,936 / — · 等待 0 步 · 未完整\t3,145,727 / 3,145,728\t前驱 无 ·\nR1/8/256/2\nR1/8/256/3\nR1/8/256/4\nR2/8/256/2\nR2/8/256/3\nR2/8/256/4\nR3/8/256/2\nR3/8/256/3\nR3/8/256/4\nR4/8/256/2\nR4/8/256/3\nR4/8/256/4\nR5/8/256/2\nR5/8/256/3\nR5/8/256/4\nR6/8/256/2\nR6/8/256/3\nR6/8/256/4\nR7/8/256/2\nR7/8/256/3\nR7/8/256/4\nR8/8/256/2\nR8/8/256/3\nR8/8/256/4"
+      }
+    },
+    {
+      "targetDip": [
+        1040,
+        760
+      ],
+      "actualDip": [
+        1040,
+        760
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 1040,
+        "height": 760
+      },
+      "displayScale": 1,
+      "pageZoom": 1.25,
+      "dpr": 1.25,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb12-long-clock",
+      "check": {
+        "lastTime": "执行中 · 局部步 12,885,364,727 · 全程步 51,541,458,935",
+        "packet": "包 / 阶段\t方向\t就绪 / 开始 / 结束\t实发 / 计划 B\t前驱与逻辑条目\n#1 · 分发\tR1→R0\n[\"N1\",null,\"N0\",null]\t12,879,073,072 / 12,879,073,072 / 12,882,218,864 · 等待 0 步 · 完整\t3,145,728 / 3,145,728\t前驱 无 ·\nR1/8/256/2\nR1/8/256/3\nR1/8/256/4\nR2/8/256/2\nR2/8/256/3\nR2/8/256/4\nR3/8/256/2\nR3/8/256/3\nR3/8/256/4\nR4/8/256/2\nR4/8/256/3\nR4/8/256/4\nR5/8/256/2\nR5/8/256/3\nR5/8/256/4\nR6/8/256/2\nR6/8/256/3\nR6/8/256/4\nR7/8/256/2\nR7/8/256/3\nR7/8/256/4\nR8/8/256/2\nR8/8/256/3\nR8/8/256/4\n\n#2 · 回送\tR0→R1\n[\"N0\",null,\"N1\",null]\t12,882,218,936 / 12,882,218,936 / — · 等待 0 步 · 未完整\t3,145,727 / 3,145,728\t前驱 无 ·\nR1/8/256/2\nR1/8/256/3\nR1/8/256/4\nR2/8/256/2\nR2/8/256/3\nR2/8/256/4\nR3/8/256/2\nR3/8/256/3\nR3/8/256/4\nR4/8/256/2\nR4/8/256/3\nR4/8/256/4\nR5/8/256/2\nR5/8/256/3\nR5/8/256/4\nR6/8/256/2\nR6/8/256/3\nR6/8/256/4\nR7/8/256/2\nR7/8/256/3\nR7/8/256/4\nR8/8/256/2\nR8/8/256/3\nR8/8/256/4"
+      }
+    },
+    {
+      "targetDip": [
+        960,
+        680
+      ],
+      "actualDip": [
+        960,
+        680
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 960,
+        "height": 680
+      },
+      "displayScale": 1,
+      "pageZoom": 1,
+      "dpr": 1,
+      "forced": true,
+      "rootOverflow": false,
+      "view": "rb12-long-clock",
+      "check": {
+        "lastTime": "执行中 · 局部步 12,885,364,727 · 全程步 51,541,458,935",
+        "packet": "包 / 阶段\t方向\t就绪 / 开始 / 结束\t实发 / 计划 B\t前驱与逻辑条目\n#1 · 分发\tR1→R0\n[\"N1\",null,\"N0\",null]\t12,879,073,072 / 12,879,073,072 / 12,882,218,864 · 等待 0 步 · 完整\t3,145,728 / 3,145,728\t前驱 无 ·\nR1/8/256/2\nR1/8/256/3\nR1/8/256/4\nR2/8/256/2\nR2/8/256/3\nR2/8/256/4\nR3/8/256/2\nR3/8/256/3\nR3/8/256/4\nR4/8/256/2\nR4/8/256/3\nR4/8/256/4\nR5/8/256/2\nR5/8/256/3\nR5/8/256/4\nR6/8/256/2\nR6/8/256/3\nR6/8/256/4\nR7/8/256/2\nR7/8/256/3\nR7/8/256/4\nR8/8/256/2\nR8/8/256/3\nR8/8/256/4\n\n#2 · 回送\tR0→R1\n[\"N0\",null,\"N1\",null]\t12,882,218,936 / 12,882,218,936 / — · 等待 0 步 · 未完整\t3,145,727 / 3,145,728\t前驱 无 ·\nR1/8/256/2\nR1/8/256/3\nR1/8/256/4\nR2/8/256/2\nR2/8/256/3\nR2/8/256/4\nR3/8/256/2\nR3/8/256/3\nR3/8/256/4\nR4/8/256/2\nR4/8/256/3\nR4/8/256/4\nR5/8/256/2\nR5/8/256/3\nR5/8/256/4\nR6/8/256/2\nR6/8/256/3\nR6/8/256/4\nR7/8/256/2\nR7/8/256/3\nR7/8/256/4\nR8/8/256/2\nR8/8/256/3\nR8/8/256/4"
+      }
+    }
+  ],
+  "observations": {
+    "editor": {
+      "initialModes": [
+        "primary",
+        "manual",
+        "auto"
+      ],
+      "modified": [
+        "sequence",
+        "W",
+        "R",
+        "C",
+        "mu",
+        "budget",
+        "bandwidth",
+        "request id"
+      ]
+    },
+    "RB01": {
+      "totals": [
+        7936,
+        6656,
+        6016,
+        6656
+      ],
+      "firstApplication": "本批开始 · 局部步 0 · 全程步 3,328",
+      "newFirst": "C/1/1/1 · E2 · 权重 6000 · 归属 R1 · 主份 R0 · 胜者 R1\n\n本地计算并归位\n\n持有卡\t前缀 u\t预计计算\t排序键\t可达性 / 胜者\nR0 · 主份\t2\t9\t9 / 2 / 0 / 0\t双向可达\nR1 · 额外\t2\t9\t9 / 0 / 1 / 1\t双向可达 · 胜出",
+      "newSecond": "C/1/1/2 · E3 · 权重 4000 · 归属 R1 · 主份 R0 · 胜者 R0\n\n分发至 R0，回送至 R1\n\n持有卡\t前缀 u\t预计计算\t排序键\t可达性 / 胜者\nR0 · 主份\t2\t9\t9 / 2 / 0 / 0\t双向可达 · 胜出\nR1 · 额外\t3\t12\t12 / 0 / 1 / 1\t双向可达\n\n对应包：#2 分发 R1→R0\n\n定位分发\n定位回送\n定位归位",
+      "return": "C/1/1/2 · E3 · 权重 4000 · 归属 R1 · 主份 R0 · 胜者 R0\n\n分发至 R0，回送至 R1\n\n持有卡\t前缀 u\t预计计算\t排序键\t可达性 / 胜者\nR0 · 主份\t2\t9\t9 / 2 / 0 / 0\t双向可达 · 胜出\nR1 · 额外\t3\t12\t12 / 0 / 1 / 1\t双向可达\n\n对应包：#2 分发 R1→R0、#3 回送 R0→R1\n\n定位分发\n定位回送\n定位归位",
+      "oldFirst": "C/1/1/1 · E2 · 权重 6000 · 归属 R1 · 主份 R0 · 胜者 R0\n\n分发至 R0，回送至 R1\n\n持有卡\t前缀 u\t预计计算\t排序键\t可达性 / 胜者\nR0 · 主份\t4\t15\t15 / 2 / 0 / 0\t双向可达 · 胜出\n\n对应包：#1 分发 R1→R0\n\n定位分发\n定位回送\n定位归位",
+      "oldSecond": "C/1/1/2 · E3 · 权重 4000 · 归属 R1 · 主份 R0 · 胜者 R0\n\n分发至 R0，回送至 R1\n\n持有卡\t前缀 u\t预计计算\t排序键\t可达性 / 胜者\nR0 · 主份\t5\t18\t18 / 2 / 0 / 0\t双向可达 · 胜出\n\n对应包：#1 分发 R1→R0\n\n定位分发\n定位回送\n定位归位"
+    },
+    "RB02": {
+      "totals": [
+        7936,
+        6656,
+        6656,
+        6656
+      ],
+      "movement": "入窗第 4 批 256 份 · 出窗 第 1 批 256 份"
+    },
+    "RB03": {
+      "totals": [
+        27520,
+        20480,
+        19840,
+        21760
+      ]
+    },
+    "RB08": {
+      "totals": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "sample": "无有效样本 · A · 中断 · expert-offline；B · 中断 · expert-offline；C · 中断 · expert-offline；D · 中断 · expert-offline",
+      "actual": "实际交付、阶段及方向汇总\n\n最后交付 — · 服务停止 16 · 全部终结 16 · 实发 32,768 B · 跨机 32,768 B\n\n空闲\t共享\t分发\t专家\t回送\t合并\n0\t4\t9\t3\t0\t0\n请求\t到达 / 获准 / 终结\t交付位置\t终态\nA\t0 / 0 / 16\t无\t中断 expert-offline\nB\t0 / 0 / 16\t无\t中断 expert-offline\nC\t0 / 0 / 16\t无\t中断 expert-offline\nD\t0 / 0 / 16\t无\t中断 expert-offline\n阶段\t方向\t实发 B\t忙 / 排队步\t启动 / 完整包\n分发\t[\"N1\",null,\"N0\",null]\t32,768\t9 / 0\t1 / 1"
+    },
+    "RB04": {
+      "totals": [
+        9728,
+        9728,
+        11648,
+        9728
+      ],
+      "trial": "同批回测 · 旧表 1,536 步 · 候选 896 步 · 节省 +640 步（41.6667%）",
+      "after": "第 2 批批准的调整 · 第 3 批事后节省 −640 步\n\n实际 1,536 步 · 沿用旧表 896 步\n\n事后阶段与通信差额\n追踪决定依据"
+    },
+    "RB06": {
+      "totals": [
+        4608,
+        4992,
+        5184,
+        4608
+      ],
+      "trial": "同批回测 · 旧表 1,152 步 · 候选 1,344 步 · 节省 −192 步（-16.6667%）"
+    },
+    "RB05": {
+      "totals": [
+        6656,
+        7936,
+        6656,
+        8576
+      ]
+    },
+    "RB07": {
+      "totals": [
+        4608,
+        4608,
+        4608,
+        4608
+      ]
+    },
+    "RB07-plus": {
+      "totals": [
+        4608,
+        4256,
+        3904,
+        4256
+      ]
+    },
+    "RB09": {
+      "totals": [
+        2560,
+        2560,
+        2560,
+        2560
+      ]
+    },
+    "RB10-link": {
+      "totals": [
+        2304,
+        2304,
+        null,
+        2304
+      ]
+    },
+    "RB12-candidates": {
+      "totals": [
+        4608,
+        4608,
+        4608,
+        4608
+      ]
+    },
+    "RB12-grid": {
+      "totals": [
+        344064,
+        321024,
+        344064,
+        344064
+      ]
+    },
+    "RB12": {
+      "totals": [
+        51541458944,
+        51541458944,
+        51541458944,
+        51541458944
+      ],
+      "cutoff": {
+        "lastTime": "执行中 · 局部步 12,885,364,727 · 全程步 51,541,458,935",
+        "packet": "包 / 阶段\t方向\t就绪 / 开始 / 结束\t实发 / 计划 B\t前驱与逻辑条目\n#1 · 分发\tR1→R0\n[\"N1\",null,\"N0\",null]\t12,879,073,072 / 12,879,073,072 / 12,882,218,864 · 等待 0 步 · 完整\t3,145,728 / 3,145,728\t前驱 无 ·\nR1/8/256/2\nR1/8/256/3\nR1/8/256/4\nR2/8/256/2\nR2/8/256/3\nR2/8/256/4\nR3/8/256/2\nR3/8/256/3\nR3/8/256/4\nR4/8/256/2\nR4/8/256/3\nR4/8/256/4\nR5/8/256/2\nR5/8/256/3\nR5/8/256/4\nR6/8/256/2\nR6/8/256/3\nR6/8/256/4\nR7/8/256/2\nR7/8/256/3\nR7/8/256/4\nR8/8/256/2\nR8/8/256/3\nR8/8/256/4\n\n#2 · 回送\tR0→R1\n[\"N0\",null,\"N1\",null]\t12,882,218,936 / 12,882,218,936 / — · 等待 0 步 · 未完整\t3,145,727 / 3,145,728\t前驱 无 ·\nR1/8/256/2\nR1/8/256/3\nR1/8/256/4\nR2/8/256/2\nR2/8/256/3\nR2/8/256/4\nR3/8/256/2\nR3/8/256/3\nR3/8/256/4\nR4/8/256/2\nR4/8/256/3\nR4/8/256/4\nR5/8/256/2\nR5/8/256/3\nR5/8/256/4\nR6/8/256/2\nR6/8/256/3\nR6/8/256/4\nR7/8/256/2\nR7/8/256/3\nR7/8/256/4\nR8/8/256/2\nR8/8/256/3\nR8/8/256/4"
+      }
+    },
+    "RB12-fast": {
+      "totals": [
+        14434304,
+        14434304,
+        14434304,
+        14434304
+      ],
+      "archivePreview": "收录完整比较「动态重平衡比较」？\n预计 33,770 / 1,048,576 UTF-8 B · v17"
+    }
+  },
+  "timingMs": {
+    "RB01": 324,
+    "RB02": 109,
+    "RB03": 287,
+    "RB08": 112,
+    "RB04": 111,
+    "RB06": 97,
+    "RB05": 105,
+    "RB07": 47,
+    "RB07-plus": 58,
+    "RB09": 45,
+    "RB10-link": 45,
+    "RB12-candidates": 98,
+    "cancelGrid": 49,
+    "RB12-grid": 4386,
+    "RB12": 4951,
+    "RB12-fast": 5352,
+    "archiveFast": 356,
+    "verifyFast": 5415
+  },
+  "screenshots": [
+    "p37-windows-rb01-choice-return-1380-900-1.png",
+    "p37-windows-rb01-choice-return-1040-760-1.png",
+    "p37-windows-rb01-choice-return-1040-760-1.25.png",
+    "p37-windows-rb01-choice-return-960-680-1.png",
+    "p37-windows-rb02-window-origin-1380-900-1.png",
+    "p37-windows-rb02-window-origin-1040-760-1.png",
+    "p37-windows-rb02-window-origin-1040-760-1.25.png",
+    "p37-windows-rb02-window-origin-960-680-1.png",
+    "p37-windows-rb04-after-1380-900-1.png",
+    "p37-windows-rb04-after-1040-760-1.png",
+    "p37-windows-rb04-after-1040-760-1.25.png",
+    "p37-windows-rb04-after-960-680-1.png",
+    "p37-windows-rb04-return.png",
+    "p37-windows-rb06-stage-difference.png",
+    "p37-windows-rb12-rows-1380-900-1.png",
+    "p37-windows-rb12-rows-1040-760-1.png",
+    "p37-windows-rb12-rows-1040-760-1.25.png",
+    "p37-windows-rb12-rows-960-680-1.png",
+    "p37-windows-rb12-candidates-1380-900-1.png",
+    "p37-windows-rb12-candidates-1040-760-1.png",
+    "p37-windows-rb12-candidates-1040-760-1.25.png",
+    "p37-windows-rb12-candidates-960-680-1.png",
+    "p37-windows-rb12-batches-1380-900-1.png",
+    "p37-windows-rb12-batches-1040-760-1.png",
+    "p37-windows-rb12-batches-1040-760-1.25.png",
+    "p37-windows-rb12-batches-960-680-1.png",
+    "p37-windows-rb12-grid-last-choice-1380-900-1.png",
+    "p37-windows-rb12-grid-1380-900-1.png",
+    "p37-windows-rb12-grid-last-choice-1040-760-1.png",
+    "p37-windows-rb12-grid-1040-760-1.png",
+    "p37-windows-rb12-grid-last-choice-1040-760-1.25.png",
+    "p37-windows-rb12-grid-1040-760-1.25.png",
+    "p37-windows-rb12-grid-last-choice-960-680-1.png",
+    "p37-windows-rb12-grid-960-680-1.png",
+    "p37-windows-rb12-last-packet-1380-900-1.png",
+    "p37-windows-rb12-long-clock-1380-900-1.png",
+    "p37-windows-rb12-last-packet-1040-760-1.png",
+    "p37-windows-rb12-long-clock-1040-760-1.png",
+    "p37-windows-rb12-last-packet-1040-760-1.25.png",
+    "p37-windows-rb12-long-clock-1040-760-1.25.png",
+    "p37-windows-rb12-last-packet-960-680-1.png",
+    "p37-windows-rb12-long-clock-960-680-1.png",
+    "p37-windows-rb12-fast-recomputed.png"
+  ],
+  "actions": [
+    "experiment tools",
+    "expert placement",
+    "replication and balance",
+    "dynamic rebalance",
+    "rb-editor",
+    "preview blank draft",
+    "preview workspace source",
+    "rb-cancel",
+    "rb-balance-mode",
+    "preview LB02 source",
+    "load LB02 source",
+    "open rebalance with LB02",
+    "rb-editor",
+    "preview source with primary",
+    "rb-cancel",
+    "preview source with manual",
+    "rb-confirm",
+    "preview source with auto",
+    "rb-confirm",
+    "rb-editor",
+    "preview RB01",
+    "confirm RB01",
+    "one-click copy and replace batch 3",
+    "focus template-id",
+    "move independent batch once",
+    "rb-batch-edit-1",
+    "focus batch-repeat",
+    "append two references once",
+    "remove one reference",
+    "focus window",
+    "revert invalid W",
+    "focus window",
+    "focus consecutive",
+    "focus cooldown",
+    "focus min-gain",
+    "focus budget",
+    "expand expert-config",
+    "focus N0→N1 bandwidth",
+    "focus first X request",
+    "rb-policy-reset",
+    "rb-editor",
+    "preview RB01",
+    "confirm RB01",
+    "settle only batch 1",
+    "settle only batch 2",
+    "settle only batch 3",
+    "select threshold",
+    "select periodic",
+    "select guarded",
+    "select threshold",
+    "resume exactly once after the third batch",
+    "follow RB01 approval to the first applying batch",
+    "expand layout",
+    "trace C/1/1/1",
+    "trace C/1/1/2",
+    "follow C/1/1/2 dispatch",
+    "follow C/1/1/2 return",
+    "trace C/1/1/1",
+    "trace C/1/1/2",
+    "rb-editor",
+    "preview RB02",
+    "confirm RB02",
+    "run RB02",
+    "trace E0's evicted sample",
+    "expand contribution-details",
+    "trace first raw layer contribution",
+    "return from the layer to the originating batch",
+    "return to E0 at the fourth boundary",
+    "rb-editor",
+    "preview RB03",
+    "confirm RB03",
+    "run RB03",
+    "expand adaptation",
+    "rb-editor",
+    "preview RB08",
+    "confirm RB08",
+    "run RB08",
+    "select static",
+    "expand actual",
+    "focus local-step",
+    "jump to 14 using local-step",
+    "focus local-step",
+    "jump to 16 using local-step",
+    "rb-editor",
+    "preview RB04",
+    "confirm RB04",
+    "run RB04",
+    "select threshold",
+    "follow RB04 approval into batch 3",
+    "show the completed next batch",
+    "select static",
+    "select threshold",
+    "return from loss to approval conditions",
+    "return to loss and restore focus",
+    "rb-editor",
+    "preview RB06",
+    "confirm RB06",
+    "run RB06",
+    "select guarded",
+    "expand RB06 phase and direction costs",
+    "rb-editor",
+    "preview RB05",
+    "confirm RB05",
+    "run RB05",
+    "select guarded",
+    "rb-editor",
+    "preview RB07",
+    "confirm RB07",
+    "run RB07",
+    "select threshold",
+    "rb-editor",
+    "preview RB07-plus",
+    "confirm RB07-plus",
+    "run RB07-plus",
+    "rb-editor",
+    "preview RB09",
+    "confirm RB09",
+    "run RB09",
+    "select threshold",
+    "rb-editor",
+    "preview RB10-link",
+    "confirm RB10-link",
+    "run RB10-link",
+    "select threshold",
+    "rb-editor",
+    "preview RB12-rows",
+    "confirm RB12-rows",
+    "expand expert-config",
+    "rb-editor",
+    "preview RB12-candidates",
+    "confirm RB12-candidates",
+    "run RB12-candidates",
+    "locate the first choice with eight candidates",
+    "rb-editor",
+    "preview RB12-grid",
+    "confirm RB12-grid",
+    "start cancellable maximum-table comparison",
+    "cancel maximum-table comparison once",
+    "run RB12-grid",
+    "select threshold",
+    "jump to final grid batch",
+    "select the last logical expert E63",
+    "trace R8/1/256/4",
+    "expand matrix-details",
+    "return to the opening batch",
+    "jump to final grid batch",
+    "select the last logical expert E63",
+    "trace R8/1/256/4",
+    "expand matrix-details",
+    "return to the opening batch",
+    "jump to final grid batch",
+    "select the last logical expert E63",
+    "trace R8/1/256/4",
+    "expand matrix-details",
+    "return to the opening batch",
+    "jump to final grid batch",
+    "select the last logical expert E63",
+    "trace R8/1/256/4",
+    "expand matrix-details",
+    "return to the opening batch",
+    "rb-editor",
+    "preview RB12",
+    "confirm RB12",
+    "run RB12",
+    "focus global-step",
+    "jump to 4294967296 using global-step",
+    "focus global-step",
+    "jump to 51541458935 using global-step",
+    "expand matrix-details",
+    "advance to completion of the final packet",
+    "focus global-step",
+    "jump to 4294967296 using global-step",
+    "focus global-step",
+    "jump to 51541458935 using global-step",
+    "advance to completion of the final packet",
+    "focus global-step",
+    "jump to 4294967296 using global-step",
+    "focus global-step",
+    "jump to 51541458935 using global-step",
+    "advance to completion of the final packet",
+    "focus global-step",
+    "jump to 4294967296 using global-step",
+    "focus global-step",
+    "jump to 51541458935 using global-step",
+    "advance to completion of the final packet",
+    "rb-editor",
+    "preview RB12-fast",
+    "confirm RB12-fast",
+    "run RB12-fast",
+    "preview exact project bytes for RB12 fast",
+    "capture valid long-clock comparison",
+    "start independent recomputation",
+    "cancel the recomputation once",
+    "retry independently after cancellation"
+  ],
+  "pass": true
+}

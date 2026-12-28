@@ -25,6 +25,7 @@ type Props = {
   draftPending:boolean; seed:ExpertDraft|null;
   update:(archive:BalanceArchive|undefined)=>void;
   onExpert:()=>void; onClose:()=>void;
+  onRebalance:(seed:{nodes:ExpertDraft["nodes"];source:BalanceSource}|null)=>void;
 };
 type Config={draft:ExpertDraft;budget:string;copies:ExpertCopy[];heat:ExpertHeat|null};
 type Confirm={text:string;apply:()=>void;trigger:HTMLElement|null};
@@ -320,6 +321,10 @@ export function BalancePanel(p:Props){
       <div className="tp-line tp-head">
         <h2>复制与均衡 · Simulation</h2><span>场景 {p.scene} · 来源 {origin} · 修订 {workspaceRevision}/{revision.current}</span>
         <button type="button" data-testid="balance-expert-mode" onClick={p.onExpert}>专家放置</button>
+        <button type="button" data-testid="balance-rebalance-mode" disabled={pending} onClick={()=>{
+          const source=editing||Object.keys(heatDraft).length ? null : preview.data?.source;
+          p.onRebalance(source ? {nodes:cloneDraft(config.draft).nodes,source} : null);
+        }}>动态重平衡</button>
         <label>参考样例<select data-testid="balance-example" value={fixture} onChange={e=>setFixture(e.target.value as BalanceExample)}>{balanceExamples.map(id=><option key={id}>{id}</option>)}</select></label>
         <button type="button" data-testid="balance-example-preview" onClick={()=>attempt(()=>previewSource(fromCapture(balanceExample(fixture)),fixture))}>预览样例</button>
         <button type="button" data-testid="balance-run" className="tp-action" disabled={pending||editing||Object.keys(heatDraft).length>0} onClick={run}>运行四列</button>
