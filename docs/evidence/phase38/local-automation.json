@@ -1,6 +1,6 @@
 {
   "base": "bbc28826efac5a1ef8191a629f476001330042d0",
-  "scope": "Local pre-commit automated verification; Windows system scaling and IME require separate manual records.",
+  "scope": "Local automated verification. Desktop commands include pre-fix regressions; the Phase 25 workbench and Phase 38 evidence reflect the corrected menu. Windows system scaling and IME require separate manual records.",
   "toolchain": {
     "electron": "45.7.0",
     "chrome": "156.0.8078.129"
@@ -1496,5 +1496,182 @@
       "independent": null
     }
   ],
-  "generatorMaxRssKiB": 396376
+  "generatorMaxRssKiB": 396376,
+  "desktopCommands": {
+    "desktop:smoke:expert-migration": {
+      "exit": 0,
+      "seconds": 12.5
+    },
+    "desktop:smoke:expert": {
+      "exit": 0,
+      "seconds": 19.0
+    },
+    "desktop:smoke:expert-production": {
+      "exit": 0,
+      "seconds": 17.3
+    },
+    "desktop:smoke:balance": {
+      "exit": 0,
+      "seconds": 9.6
+    },
+    "desktop:smoke:balance-production": {
+      "exit": 0,
+      "seconds": 17.3
+    },
+    "desktop:smoke:rebalance": {
+      "exit": 0,
+      "seconds": 40.4
+    },
+    "desktop:smoke:rebalance-production": {
+      "exit": 0,
+      "seconds": 22.5
+    },
+    "desktop:smoke": {
+      "exit": 0,
+      "seconds": 66.9
+    },
+    "desktop:smoke:restart": {
+      "exit": 0,
+      "seconds": 2.2
+    },
+    "desktop:smoke:review": {
+      "exit": 0,
+      "seconds": 6.4
+    },
+    "desktop:smoke:review-restart": {
+      "exit": 0,
+      "seconds": 2.1
+    },
+    "desktop:smoke:scheduling": {
+      "exit": 0,
+      "seconds": 21.8
+    },
+    "desktop:smoke:scheduling-restart": {
+      "exit": 0,
+      "seconds": 23.2
+    },
+    "desktop:smoke:scheduling-production": {
+      "exit": 0,
+      "seconds": 17.5
+    },
+    "desktop:smoke:repair-options": {
+      "exit": 0,
+      "seconds": 39.9
+    },
+    "desktop:smoke:repair-options-restart": {
+      "exit": 0,
+      "seconds": 40.0
+    },
+    "desktop:smoke:repair-options-production": {
+      "exit": 0,
+      "seconds": 14.7
+    },
+    "desktop:smoke:workbench": {
+      "exit": 0,
+      "seconds": 109.9
+    },
+    "desktop:build": {
+      "exit": 0,
+      "seconds": 0.8
+    },
+    "desktop:smoke:expert-migration-production": {
+      "exit": 0,
+      "seconds": 19.7
+    },
+    "desktop:smoke:workbench-blank": {
+      "exit": 0,
+      "seconds": 5.9
+    },
+    "desktop:smoke:workbench-restart": {
+      "exit": 0,
+      "seconds": 95.5
+    },
+    "desktop:smoke:workbench-production": {
+      "exit": 0,
+      "seconds": 22.7
+    },
+    "desktop:smoke:reproduction": {
+      "exit": 0,
+      "seconds": 10.7,
+      "flags": [
+        "--force-device-scale-factor=1"
+      ]
+    },
+    "desktop:smoke:reproduction-production": {
+      "exit": 0,
+      "seconds": 47.0
+    },
+    "desktop:smoke:gpu-sharding-layout": {
+      "exit": 0,
+      "seconds": 2.1,
+      "flags": [
+        "--force-device-scale-factor=1"
+      ]
+    },
+    "desktop:smoke:gpu-sharding-production": {
+      "exit": 0,
+      "seconds": 86.3
+    },
+    "desktop:smoke:admission": {
+      "exit": 0,
+      "seconds": 5.4
+    },
+    "desktop:smoke:multi-gpu-scheduling": {
+      "exit": 0,
+      "seconds": 12.0
+    },
+    "desktop:smoke:multi-gpu-scheduling-production": {
+      "exit": 0,
+      "seconds": 24.1
+    },
+    "desktop:smoke:multi-gpu-sweep": {
+      "exit": 0,
+      "seconds": 12.9
+    },
+    "desktop:smoke:multi-gpu-sweep-production": {
+      "exit": 0,
+      "seconds": 38.1
+    },
+    "desktop:smoke:routing": {
+      "exit": 0,
+      "seconds": 18.0
+    },
+    "desktop:smoke:routing-production": {
+      "exit": 0,
+      "seconds": 17.3
+    },
+    "desktop:smoke:cluster": {
+      "exit": 0,
+      "seconds": 9.1
+    },
+    "desktop:smoke:cluster-production": {
+      "exit": 0,
+      "seconds": 14.8
+    },
+    "desktop:smoke:pipeline": {
+      "exit": 0,
+      "seconds": 17.2
+    },
+    "desktop:smoke:pipeline-production": {
+      "exit": 0,
+      "seconds": 19.8
+    },
+    "desktop:smoke:tensor": {
+      "exit": 0,
+      "seconds": 5.1
+    },
+    "desktop:smoke:tensor-production": {
+      "exit": 0,
+      "seconds": 15.5
+    },
+    "desktop:smoke:hybrid": {
+      "exit": 0,
+      "seconds": 18.9
+    },
+    "desktop:smoke:hybrid-production": {
+      "exit": 0,
+      "seconds": 15.5
+    }
+  },
+  "desktopTestedCommit": "f1b6784e4e149eed2c07e1d938223c5c7c314f58"
 }

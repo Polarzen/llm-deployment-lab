@@ -38,6 +38,10 @@
 - [工程测试](../tests/expert-migration-project.test.ts) 与[归档测试](../tests/expert-migration-record.test.ts) 覆盖严格读取、文件层级、旧历史、合法首差与不可能时钟。两入口均拒绝把 32 层服务压成 1 步的伪造记录。
 - [自动窗口](../desktop/migration-smoke.cjs) 和[生产重启](../desktop/migration-production.cjs) 走可见控件，原生文件操作使用 Windows 系统对话框。运行摘要见[本地自动证据](evidence/phase38/local-automation.json)。该文件按提交前构建摘要标识，正式 CI 的受测提交见 PR 检查页。
 
+本次还通过 Phase 35 专家并行、Phase 36 复制均衡及 Phase 37 动态重平衡的六项 Windows 实窗与生产重启检查。对应的 restart 脚本均直接调用同一生产流程。
+
+本地桌面复核覆盖 41 个独立自动入口和一次构建，重复指向同一生产流程的 restart 别名合并计数。修复后应用提交为 `f1b6784e4e149eed2c07e1d938223c5c7c314f58`。Phase 26 旧布局脚本在系统 125% 下报 1381×901 与指定 1380×900 不符。对 Phase 26、27 旧布局入口追加 `--force-device-scale-factor=1`，在不改变系统配置和断言的条件下通过。两条生产重启仍用原始入口。
+
 ## 逐项结果
 
 本地 `npm.cmd run check` 完成类型检查、Biome 和 666 项测试，失败 0，跳过 0。Biome 报告 33 条警告与 201 条提示。`npm.cmd run example:phase38` 生成 49 份文件，均与[参考工程](../examples/phase38-reference/)逐字节相同并独立复算。生成进程峰值 RSS 为 396376 KiB。WM12-grid 含配置和一条比较共 608113 B，本机比较约 4082 ms，复算约 4068 ms，耗时仅供复核环境参考。
@@ -87,5 +91,3 @@
 
 1. 把应用所在显示器的 Windows 系统缩放调至 125%，页面缩放保持 100%。运行 `npm.cmd run desktop:smoke:expert-migration-real-scale`。核对 1040×760 DIP（每轴 ±2）、比例与 DPR 1.25，逐项检查 WM03 缺 1 B、WM08 恢复、WM12 尾包和返回后的焦点。按终端提示确认实际可见效果。
 2. 运行 `npm.cmd run desktop:smoke:expert-migration-ime`。等待名称输入框获得焦点后，使用微软拼音先在组合中按 Esc，再次组合时按 Enter。若上屏的是拼音，按 Ctrl+A 重输。用候选词确认“迁移实验”，最后按 Tab。候选确认期间不能触发比较、保存或导航。按程序提示显式收录与确认，等待自动保存、独立重启和复算。检查名称只出现一次且重开后原样保留。
-
-本次还通过 Phase 35 专家并行、Phase 36 复制均衡及 Phase 37 动态重平衡的六项 Windows 实窗与生产重启检查。对应的 restart 脚本均直接调用同一生产流程。
