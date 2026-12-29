@@ -1,0 +1,183 @@
+.te-editor {
+  display: grid;
+  gap: 12px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.te-editor .te-section,
+.te-editor .te-card {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.te-editor .te-card {
+  background: var(--field);
+}
+
+.te-editor summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.te-editor details[open] > summary {
+  margin-block-end: 10px;
+}
+
+.te-editor .te-stack,
+.te-editor .te-grid,
+.te-editor .te-choice-grid,
+.te-editor .te-choice {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+
+.te-editor .te-grid,
+.te-editor .te-choice-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+}
+
+.te-editor .te-choice {
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.te-editor .te-actions,
+.te-confirm .te-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+.te-editor .te-field {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.te-editor :is(input:not([type="checkbox"]), select, button),
+.te-confirm button {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 30px;
+}
+
+.te-editor .te-field :is(input, select) {
+  width: 100%;
+  max-width: 22rem;
+  box-sizing: border-box;
+}
+
+.te-editor :is(.te-toggle, .te-actions label) {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.te-editor button {
+  white-space: normal;
+}
+
+.te-editor :is(button, input, select, summary):focus-visible,
+.te-confirm button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.te-editor :is(input, select)[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.te-editor :is(.te-error, .te-issue) {
+  color: var(--error);
+}
+
+.te-editor small {
+  color: var(--muted);
+}
+
+.te-editor .te-error {
+  color: var(--error);
+}
+
+.te-editor .te-editor-row {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding-block: 6px;
+  border-block-end: 1px solid var(--border);
+}
+
+.te-editor .te-editor-scroll {
+  min-width: 0;
+  max-width: 100%;
+  overflow: auto;
+}
+
+.te-editor .te-editor-anchors {
+  max-block-size: 24rem;
+}
+
+.te-editor table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.te-editor :is(th, td) {
+  padding: 5px 8px;
+  border-block-end: 1px solid var(--border);
+  text-align: start;
+}
+
+.te-editor .te-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.te-editor .te-stats > div {
+  min-width: 0;
+  padding: 7px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.te-editor .te-stats dd {
+  margin: 0;
+  font-weight: 650;
+}
+
+.te-confirm {
+  box-sizing: border-box;
+  width: min(calc(100vw - 2rem), 38rem);
+  max-height: calc(100vh - 2rem);
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+
+.te-confirm > ul {
+  max-block-size: 50vh;
+  overflow-y: auto;
+}
+
+.te-confirm::backdrop {
+  background: rgb(0 0 0 / 65%);
+}

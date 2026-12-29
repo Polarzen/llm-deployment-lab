@@ -43,6 +43,7 @@ import {
 } from "./scheduling-record.ts";
 import { sharedPrefixRule } from "./shared-prefix.ts";
 import { readTeachingManifest } from "./teaching-manifest.ts";
+import { readTensorExpertArchive, type TensorExpertArchive } from "./tensor-expert-record.ts";
 import { readTensorArchive, type TensorArchive } from "./tensor-record.ts";
 import type { Workspace } from "./workspace.ts";
 
@@ -59,7 +60,26 @@ export type Experiment = {
   createdAt: string;
   active: ScenarioId;
   sourceSchema?: 1 | 2 | 3 | 4 | 5 | 6;
-  fileSchema?: 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18;
+  fileSchema?: 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19;
+  preTensorExpertSchemaVersion?:
+    | 2
+    | 3
+    | 4
+    | 5
+    | 6
+    | 7
+    | 8
+    | 9
+    | 10
+    | 11
+    | 12
+    | 13
+    | 14
+    | 15
+    | 16
+    | 17
+    | 18;
+  tensorExpert?: TensorExpertArchive;
   preMigrationSchemaVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17;
   migration?: MigrationArchive;
   preRebalanceSchemaVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16;
@@ -237,14 +257,14 @@ function restoreScenario(
   }
   return { ...restored, ...exercise, importedTrace };
 }
-function validateMigrationJson(value: unknown): void {
+function validateExtendedProjectJson(value: unknown): void {
   if (typeof value === "string" && !value.isWellFormed()) throw Error("Project is not valid UTF-8");
   if (!value || typeof value !== "object") return;
   for (const [key, child] of Object.entries(value)) {
     if (key === "__proto__" || key === "prototype" || key === "constructor")
       throw Error(`Dangerous JSON key: ${key}`);
     if (!key.isWellFormed()) throw Error("Project is not valid UTF-8");
-    validateMigrationJson(child);
+    validateExtendedProjectJson(child);
   }
 }
 export function decodeExperiment(text: string): Experiment {
@@ -252,8 +272,29 @@ export function decodeExperiment(text: string): Experiment {
   const parsed = readStrictJson(text, projectLimit, 20);
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
     throw new Error("Invalid experiment");
+  if ((parsed as Dict).schemaVersion === 19) {
+    validateExtendedProjectJson(parsed);
+    const { tensorExpert, preTensorExpertSchemaVersion, ...base } = parsed as Dict;
+    if (
+      typeof preTensorExpertSchemaVersion !== "number" ||
+      !Number.isInteger(preTensorExpertSchemaVersion) ||
+      preTensorExpertSchemaVersion < 2 ||
+      preTensorExpertSchemaVersion > 18
+    )
+      throw new Error("Invalid preTensorExpertSchemaVersion");
+    const old = decodeExperiment(
+      JSON.stringify({ ...base, schemaVersion: preTensorExpertSchemaVersion }),
+    );
+    return {
+      ...old,
+      fileSchema: 19,
+      preTensorExpertSchemaVersion:
+        preTensorExpertSchemaVersion as Experiment["preTensorExpertSchemaVersion"],
+      tensorExpert: readTensorExpertArchive(tensorExpert, Boolean(old.b)),
+    };
+  }
   if ((parsed as Dict).schemaVersion === 18) {
-    validateMigrationJson(parsed);
+    validateExtendedProjectJson(parsed);
     const { migration, preMigrationSchemaVersion, ...base } = parsed as Dict;
     if (
       typeof preMigrationSchemaVersion !== "number" ||
@@ -610,6 +651,11 @@ export function experimentEnvelope(
   project: Experiment,
   includeTrace?: boolean,
 ): Experiment["fileSchema"] {
+  if (
+    project.tensorExpert &&
+    (project.tensorExpert.setups.length || project.tensorExpert.records.length)
+  )
+    return 19;
   if (project.migration && (project.migration.setups.length || project.migration.records.length))
     return 18;
   if (project.rebalance && (project.rebalance.setups.length || project.rebalance.records.length))
@@ -635,7 +681,26 @@ function encodeExperimentText(
   includeTrace: boolean | undefined,
   compact: boolean,
 ): string {
-  const { migration, rebalance } = project;
+  const { tensorExpert, migration, rebalance } = project;
+  if (tensorExpert && (tensorExpert.setups.length || tensorExpert.records.length)) {
+    const old = JSON.parse(
+      encodeExperimentText({ ...project, tensorExpert: undefined }, includeTrace, true),
+    ) as Dict;
+    const text = JSON.stringify({
+      ...old,
+      schemaVersion: 19,
+      preTensorExpertSchemaVersion: old.schemaVersion,
+      tensorExpert,
+    });
+    const size = new TextEncoder().encode(text).length;
+    if (size > projectLimit)
+      throw new Error(
+        `Experiment exceeds 1 MiB: ${size} / ${projectLimit} UTF-8 B (${size - projectLimit} B over). ` +
+          `You can remove from ${tensorExpert.setups.length} tensor-expert setups and ${tensorExpert.records.length} tensor-expert records.`,
+      );
+    decodeExperiment(text);
+    return text;
+  }
   if (migration && (migration.setups.length || migration.records.length)) {
     const old = JSON.parse(
       encodeExperimentText({ ...project, migration: undefined }, includeTrace, true),

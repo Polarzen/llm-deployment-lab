@@ -56,6 +56,7 @@ jobs:
       - run: npm run example:phase36
       - run: npm run example:phase37
       - run: npm run example:phase38
+      - run: npm run example:phase39
 
       - name: Install checksum-verified desktop runtime
         if: runner.os == 'Windows'
@@ -175,6 +176,7 @@ jobs:
             dist/phase36/
             dist/phase37/
             dist/phase38/
+            dist/phase39/
             dist/desktop-smoke/*.png
             dist/desktop-smoke/phase7-results.json
             dist/desktop-smoke/phase7-restart.json
@@ -393,6 +395,25 @@ jobs:
       - name: Verify Phase 38 desktop evidence
         if: ${{ !cancelled() && steps.phase38-workbench.outcome == 'success' && steps.phase38-native.outcome == 'success' }}
         run: node desktop/migration-evidence.cjs
+      - name: Generate Phase 39 TP+EP examples
+        id: phase39-examples
+        if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
+        run: npm run example:phase39
+      - name: Verify Phase 39 TP+EP workbench and window matrix
+        id: phase39-workbench
+        if: ${{ !cancelled() && steps.phase39-examples.outcome == 'success' }}
+        env:
+          P39_SHA: ${{ github.sha }}
+        run: npm run desktop:smoke:tensor-expert
+      - name: Verify Phase 39 native save and independent reopen
+        id: phase39-native
+        if: ${{ !cancelled() && steps.phase39-examples.outcome == 'success' }}
+        env:
+          P39_SHA: ${{ github.sha }}
+        run: npm run desktop:smoke:tensor-expert-restart
+      - name: Verify Phase 39 desktop evidence
+        if: ${{ !cancelled() && steps.phase39-workbench.outcome == 'success' && steps.phase39-native.outcome == 'success' }}
+        run: node desktop/tensor-expert-evidence.cjs
       - name: Preserve scheduling desktop evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -416,11 +437,16 @@ jobs:
             dist/desktop-smoke/p36-*
             dist/desktop-smoke/p37-*
             dist/desktop-smoke/p38-*
+            dist/desktop-smoke/p39-*
+            dist/desktop/
+            dist/desktop-main/validation.cjs
             docs/PHASE_38_TEST_REPORT.md
+            docs/PHASE_39_TEST_REPORT.md
             docs/PHASE_37_TEST_REPORT.md
             dist/phase36/
             dist/phase37/
             dist/phase38/
+            dist/phase39/
             docs/PHASE_36_TEST_REPORT.md
             dist/phase33/
             docs/PHASE_33_TEST_REPORT.md

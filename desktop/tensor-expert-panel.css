@@ -1,0 +1,57 @@
+.te-panel .tp-body {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+.te-panel .te-controls {
+  margin-bottom: 12px;
+}
+.te-panel .te-controls small {
+  color: var(--muted);
+  margin-left: auto;
+}
+.te-panel .te-source-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  align-items: center;
+  padding: 12px;
+  margin-bottom: 14px;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+}
+.te-panel .te-source-bar > button {
+  margin-left: auto;
+}
+.te-panel .te-controls label,
+.te-panel .te-source-bar label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+.te-panel .tp-entry[aria-current="true"] {
+  border-left: 3px solid var(--accent);
+  padding-left: 12px;
+}
+.te-panel .tp-entry pre {
+  white-space: pre-wrap;
+  max-height: 20rem;
+  overflow: auto;
+}
+.te-panel dialog {
+  box-sizing: border-box;
+  width: min(42rem, 92vw);
+  max-height: 85vh;
+}
+.te-panel dialog p {
+  white-space: pre-wrap;
+}
+@media (max-width: 1050px), (max-height: 760px) {
+  .te-panel .tp-shell {
+    position: static;
+  }
+  .te-panel {
+    scroll-padding-top: 12px;
+  }
+}

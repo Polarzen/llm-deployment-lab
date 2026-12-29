@@ -1,4 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { TensorExpertPanel } from "./tensor-expert-panel.tsx";
+import type { TensorExpertArchive } from "../src/tensor-expert-record.ts";
 import type { RebalanceArchive } from "../src/expert-rebalance-record.ts";
 import { RebalancePanel } from "./rebalance-panel.tsx";
 import type { MigrationArchive } from "../src/expert-migration-record.ts";
@@ -38,6 +40,8 @@ type Props = {
   update: (archive: ExpertArchive | undefined) => void;
   updateBalance: (archive: BalanceArchive | undefined) => void;
   updateRebalance: (archive: RebalanceArchive | undefined) => void;
+  updateTensorExpert: (archive: TensorExpertArchive | undefined) => void;
+  onTensorExpertDirty: (dirty: boolean) => void;
   updateMigration: (archive: MigrationArchive | undefined) => void;
   onMigrationDraftDirty: (dirty: boolean) => void;
   onClose: () => void;
@@ -88,7 +92,7 @@ function RecordEvidence({ record }: { record: ExpertRecord }) {
   );
 }
 
-function ExpertPlacementPanel(p: Props & { onBalance: (draft: ExpertDraft) => void; onMigration: () => void }) {
+function ExpertPlacementPanel(p: Props & { onBalance: (draft: ExpertDraft) => void; onMigration: () => void; onTensorExpert: (draft: ExpertDraft) => void }) {
   const archive: ExpertArchive = p.project.expert ?? { version: 1, setups: [], records: [] };
   const setup = archive.setups.find((s) => s.scene === p.scene);
   const cluster = p.project.cluster?.setups.find((s) => s.scene === p.scene);
@@ -463,6 +467,10 @@ function ExpertPlacementPanel(p: Props & { onBalance: (draft: ExpertDraft) => vo
       <div className="tp-shell">
         <div className="tp-line tp-head">
           <h2>专家并行</h2>
+          <button type="button" data-testid="expert-tensor-expert-mode" onClick={() => {
+            clearRun();
+            p.onTensorExpert(draft);
+          }}>TP+EP 混合推理</button>
           <button type="button" data-testid="expert-migration-mode" onClick={p.onMigration}>专家权重迁移</button>
           <button type="button" data-testid="expert-balance-mode" onClick={()=>{clearRun();p.onBalance({nodes:draft.nodes.map(node=>importNodeSetup(exportNodeSetup(node))),settings:structuredClone(draft.settings)});}}>复制与均衡</button>
           <span className="tp-scene">
@@ -618,7 +626,8 @@ function ExpertPlacementPanel(p: Props & { onBalance: (draft: ExpertDraft) => vo
 }
 
 export function ExpertPanel(p: Props) {
-  const [mode,setMode]=useState<"placement"|"balance"|"rebalance"|"migration">("placement");
+  const [mode,setMode]=useState<"placement"|"balance"|"rebalance"|"migration"|"tensorExpert">("placement");
+  const [tensorExpertSeed,setTensorExpertSeed]=useState<ExpertDraft>();
   const [migrationVisited,setMigrationVisited]=useState(false);
   const [migrationBack,setMigrationBack]=useState<"placement"|"rebalance">("placement");
   const [migrationSeed,setMigrationSeed]=useState<MigrationSeed>();
@@ -641,7 +650,14 @@ export function ExpertPanel(p: Props) {
   const [seed,setSeed]=useState<ExpertDraft|null>(null);
   return <>
     <ExpertPlacementPanel {...p} visible={p.visible&&mode==="placement"} onBalance={draft=>{setSeed(draft);setVisited(true);setMode("balance");}}
-      onMigration={()=>startMigration("placement")}/>
+      onMigration={()=>startMigration("placement")}
+      onTensorExpert={current=>{setTensorExpertSeed(current);setMode("tensorExpert");}}/>
+    {tensorExpertSeed&&<TensorExpertPanel visible={p.visible&&mode==="tensorExpert"} project={p.project}
+      seed={tensorExpertSeed} update={p.updateTensorExpert} includeTrace={p.includeTrace}
+      onDraftDirty={p.onTensorExpertDirty} onClose={p.onClose} onBack={()=>{
+        setMode("placement");
+        requestAnimationFrame(()=>document.querySelector<HTMLElement>('[data-testid="expert-tensor-expert-mode"]')?.focus());
+      }}/> }
     {visited&&<BalancePanel visible={p.visible&&mode==="balance"} scene={p.scene} session={p.session}
       project={p.project} draftPending={p.draftPending} includeTrace={p.includeTrace} seed={seed}
       update={p.updateBalance} onExpert={()=>setMode("placement")} onClose={p.onClose}
