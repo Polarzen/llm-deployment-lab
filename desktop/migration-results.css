@@ -1,0 +1,57 @@
+.wm-results {
+  display: grid;
+  min-width: 0;
+  max-width: 100%;
+  gap: .65rem;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.wm-results *, .wm-results *::before, .wm-results *::after { box-sizing: border-box; }
+.wm-results :is(h3, h4, p, dl, dd) { margin: 0; }
+.wm-results h3 { font-size: 1rem; }
+.wm-results h4 { font-size: .91rem; }
+.wm-results .wm-box, .wm-results .wm-inset { min-width: 0; border: 1px solid var(--rule); border-radius: 7px; padding: .65rem; }
+.wm-results .wm-box { background: var(--panel); }
+.wm-results .wm-inset { display: grid; gap: .45rem; align-content: start; background: var(--field); }
+.wm-results .wm-heading { display: flex; align-items: center; justify-content: space-between; gap: .45rem .75rem; flex-wrap: wrap; }
+.wm-results .wm-overview { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; margin-top: .55rem; }
+.wm-results .wm-column { display: grid; align-content: start; min-width: 0; gap: .4rem; padding: .55rem; background: var(--field); border: 1px solid var(--rule); border-radius: 6px; }
+.wm-results .wm-column[data-active="true"] { border-color: var(--accent); }
+.wm-results .wm-column > button, .wm-results .wm-stack > button { justify-self: start; }
+.wm-results .wm-total { color: var(--accent); font-size: 1.21rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.wm-results .wm-emphasis { color: var(--accent); font-weight: 650; }
+.wm-results .wm-warning, .wm-results [role="alert"] { color: var(--warning); }
+.wm-results .wm-muted { color: var(--muted); font-size: .83rem; }
+.wm-results .wm-stack { display: grid; gap: .5rem; min-width: 0; align-content: start; }
+.wm-results .wm-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 0 .65rem; min-width: 0; }
+.wm-results .wm-column .wm-facts { grid-template-columns: minmax(0, 1fr); }
+.wm-results .wm-facts > div { border-top: 1px solid var(--rule); min-width: 0; padding-block: .27rem; }
+.wm-results dt { color: var(--muted); font-size: .79rem; }
+.wm-results dd { font-size: .87rem; font-variant-numeric: tabular-nums; }
+.wm-results .wm-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .4rem; min-width: 0; }
+.wm-results label { display: grid; gap: .17rem; color: var(--muted); font-size: .8rem; min-width: 0; max-width: 100%; }
+.wm-results :is(button, input, select) { min-height: 30px; min-width: 0; max-width: 100%; padding: .22rem .5rem; border-radius: 5px; font: inherit; }
+.wm-results button { cursor: pointer; white-space: normal; text-align: start; }
+.wm-results button:disabled { cursor: default; }
+.wm-results input { width: 17ch; font-variant-numeric: tabular-nums; }
+.wm-results input[type="number"] { width: 8ch; }
+.wm-results summary { cursor: pointer; font-weight: 650; }
+.wm-results details[open] > summary { margin-bottom: .4rem; }
+.wm-results .wm-scroll { min-width: 0; max-width: 100%; max-height: 20rem; overflow: auto; border: 1px solid var(--rule); border-radius: 4px; }
+.wm-results table { width: 100%; min-width: max-content; border-spacing: 0; font-size: .82rem; font-variant-numeric: tabular-nums; }
+.wm-results :is(th, td) { max-width: min(25rem, 46cqi); padding: .38rem .55rem; text-align: start; vertical-align: top; border-bottom: 1px solid var(--rule); }
+.wm-results thead th { position: sticky; top: 0; z-index: 1; background: var(--panel); }
+.wm-results tbody tr[data-active="true"] > * { background: var(--selected); }
+.wm-results tbody tr:last-child > * { border-bottom: 0; }
+.wm-results .wm-number { display: inline; }
+.wm-results data { font-variant-numeric: tabular-nums; }
+.wm-results .wm-copy { min-height: 21px; font-size: .72rem; padding: 0 .25rem; margin-inline-start: .2rem; }
+.wm-results .wm-copy-status { color: var(--accent); font-size: .73rem; }
+.wm-results .wm-copy-status:not(:empty) { margin-inline-start: .2rem; }
+.wm-results :is(button, input, select, summary, .wm-scroll, h3):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@container (max-width: 700px) {
+  .wm-results .wm-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (max-width: 320px) {
+  .wm-results .wm-overview { grid-template-columns: minmax(0, 1fr); }
+}

@@ -105,6 +105,10 @@ Phase 34 已由 PR #41 合入 main（`ce3b39b`）。交付范围包括二维布�
 
 Phase 36 已由 PR #45 合入主线 `dbd781f`。专家工作台点击回归由 PR #47 修复并合入 `2f5dd2d`，为 Phase 37 开发基线。[PR #45](https://github.com/Polarzen/llm-deployment-lab/pull/45) · [PR #47](https://github.com/Polarzen/llm-deployment-lab/pull/47) · [点击回归说明](../EXPERT_POINTER_REGRESSION.zh-CN.md) · [任务书](PHASE_36_GOAL.zh-CN.md) · [架构](../architecture/EXPERT_LOAD_BALANCING.md) · [实验](../PHASE_36_EXPERIMENTS.md) · [验收](../PHASE_36_TEST_REPORT.md)
 
-### Phase 37 · MoE 在线专家热度与动态重平衡（开发中）
+### Phase 37 · MoE 在线专家热度与动态重平衡（已交付）
 
-同源批次流、四列策略、交付热度滚动窗口、专家工作量阈值、同批回测与批间换表。工作台支持从已结算的批次追踪候选、下一批胜者与事后评价。v17 增加独立配置与冻结历史。批间采用零成本替换假设。Phase 38 研究实际搬运、临时双份驻留及失败回滚。教学分支独立维护。[任务书](PHASE_37_GOAL.zh-CN.md) · [架构](../architecture/EXPERT_REBALANCING.md) · [实验](../PHASE_37_EXPERIMENTS.md)
+同源批次流比较四种策略，按实际交付更新热度，使用同批回测评估批间零成本换表，v17 保存独立配置与冻结历史。PR #48 交付功能，PR #49 补齐最终验收与人工记录。主线 `bbc2882` 的 CI #230 三项通过，最终报告记录 30/30 项验收。[实验](../PHASE_37_EXPERIMENTS.md) · [架构](../architecture/EXPERT_REBALANCING.md) · [任务书](PHASE_37_GOAL.zh-CN.md) · [交付](../PHASE_37_FINAL_REPORT.md) · [PR #48](https://github.com/Polarzen/llm-deployment-lab/pull/48) · [PR #49](https://github.com/Polarzen/llm-deployment-lab/pull/49) · [CI #230](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52263594365)
+
+### Phase 38 · MoE 专家权重迁移与重平衡成本（开发中）
+
+从 Phase 37 已验收的基线开发。专家工作台新增权重迁移模式，目标包括同源四列、有向队列与压缩分包、逐卡瞬时容量、停机和成本门槛、原子提交或恢复，以及 v18 冻结输入与独立复算。WM01–WM12 用合成输入验收。教学分支独立维护。[任务书](PHASE_38_GOAL.zh-CN.md) · [架构](../architecture/EXPERT_MIGRATION.md) · [实验](../PHASE_38_EXPERIMENTS.md)

@@ -76,14 +76,120 @@ export function rebalanceGainPasses(saving: number, elapsed: number, minGain: nu
   return saving > 0 && 10000n * BigInt(saving) >= BigInt(minGain) * BigInt(elapsed);
 }
 
-function* compareSteps(
-  source: RebalanceSource,
-): Generator<
-  Execution | { kind: "batch"; prefix: RebalanceComparison },
-  RebalanceComparison,
-  BalanceRun
-> {
+// Both experiments decide from the last published table. Approval alone
+// publishes immediately only in the zero-cost comparison.
+export function* prepareRebalanceBatch(source: RebalanceSource, offset: number) {
   const { policy } = source;
+  const template = source.sequence[offset];
+  const index = offset + 1;
+  const staticSource = batchSource(source, template, source.base.copies);
+  const planned = plannedHeat(staticSource.source).counts;
+  const tracking = trackBalanceChoices(staticSource.source);
+
+  // A reference is needed even when replaying only a dynamic column.
+  const reference: BalanceRun = yield {
+    kind: "simulate" as const,
+    source: staticSource,
+    observe: tracking.observeReference,
+  };
+  return function* evaluate(
+    column: RebalanceColumn,
+    batches: readonly RebalanceBatch[],
+    committed: boolean,
+    lastGuardedApproval: number | null,
+  ): Generator<Execution, RebalanceBatch, BalanceRun> {
+    const previous = batches[offset - 1];
+    const applied = committed ? previous.candidate : null;
+    const currentTable = applied?.copies ?? previous?.run.layout.copies ?? source.base.copies;
+    const batchInput =
+      column === "static" ? staticSource : batchSource(source, template, currentTable);
+    const differ = tracking.comparison();
+    const run: BalanceRun =
+      column === "static"
+        ? reference
+        : yield {
+            kind: "simulate",
+            source: batchInput,
+            observe: differ.observe,
+          };
+    const actualEnd = completeBalanceEnd(run);
+    const measured = measureBatchHeat(batchInput.source, run, planned);
+    const window = updateHeatWindow(
+      previous ?? { counts: planned.map(() => 0), validSamples: 0 },
+      measured,
+      batches[offset - policy.window],
+    );
+    const high = reachesImbalance(measured.valid, measured.work, policy.threshold);
+    const priorStreak = column === "guarded" && applied ? 0 : (previous?.streak ?? 0);
+    const facts = {
+      index,
+      valid: measured.valid,
+      high,
+      streak: high ? priorStreak + 1 : 0,
+      remaining:
+        column === "guarded" ? rebalanceRemaining(index, policy.cooldown, lastGuardedApproval) : 0,
+    };
+    let reason = rebalanceTrigger(column, policy, facts, index === source.sequence.length);
+    let candidate: RebalanceBatch["candidate"] = null;
+    let added: ExpertCopy[] = [];
+    let removed: ExpertCopy[] = [];
+    let trial: BalanceRun | null = null;
+    let saving: number | null = null;
+    if (reason === null) {
+      candidate = planWindowReplication(batchInput.source, batchInput.budget, window.counts);
+      ({ added, removed } = rebalanceTableDifference(currentTable, candidate.copies));
+      if (added.length + removed.length === 0) {
+        reason = "same";
+      } else {
+        trial = yield {
+          kind: "simulate",
+          source: batchSource(source, template, candidate.copies),
+        };
+        const candidateEnd = completeBalanceEnd(trial);
+        if (actualEnd === null) throw Error("Invalid rebalance trial boundary");
+        if (candidateEnd === null) {
+          reason = "incomplete";
+        } else {
+          saving = actualEnd - candidateEnd;
+          reason =
+            column === "guarded" && !rebalanceGainPasses(saving, actualEnd, policy.minGain)
+              ? "gain"
+              : "approved";
+        }
+      }
+    }
+    let retained: BalanceRun | null = null;
+    let realized: number | null = null;
+    if (applied) {
+      retained = yield {
+        kind: "simulate",
+        source: batchSource(source, template, previous.run.layout.copies),
+      };
+      const retainedEnd = completeBalanceEnd(retained);
+      if (retainedEnd !== null && actualEnd !== null) realized = retainedEnd - actualEnd;
+    }
+    return {
+      ...facts,
+      ...window,
+      template,
+      source: batchInput,
+      run,
+      heat: measured.heat,
+      work: measured.work,
+      reason,
+      candidate,
+      added,
+      removed,
+      trial,
+      saving,
+      retained,
+      realized,
+      difference: differ.result()?.balanced ?? null,
+    };
+  };
+}
+
+function* compareSteps(source: RebalanceSource): ComparisonSteps<RebalanceComparison> {
   const weight = replicaWeight(source.base.source);
   const runs = rebalanceColumns.map(
     (column): RebalanceRun => ({
@@ -96,110 +202,29 @@ function* compareSteps(
     }),
   );
   let lastGuardedApproval: number | null = null;
-  for (const [offset, template] of source.sequence.entries()) {
-    const index = offset + 1;
-    const staticSource = batchSource(source, template, source.base.copies);
-    const planned = plannedHeat(staticSource.source).counts;
-    const tracking = trackBalanceChoices(staticSource.source);
+  for (const offset of source.sequence.keys()) {
+    const evaluate = yield* prepareRebalanceBatch(source, offset);
     for (const result of runs) {
       const { column, batches } = result;
-      const previous = batches[offset - 1];
-      const applied = previous?.reason === "approved" ? previous.candidate : null;
-      const currentTable = applied?.copies ?? previous?.run.layout.copies ?? source.base.copies;
-      const batchInput =
-        column === "static" ? staticSource : batchSource(source, template, currentTable);
-      const differ = tracking.comparison();
-      const run: BalanceRun = yield {
-        kind: "simulate",
-        source: batchInput,
-        observe: column === "static" ? tracking.observeReference : differ.observe,
-      };
-      const actualEnd = completeBalanceEnd(run);
-      const measured = measureBatchHeat(batchInput.source, run, planned);
-      const window = updateHeatWindow(
-        previous ?? { counts: planned.map(() => 0), validSamples: 0 },
-        measured,
-        batches[offset - policy.window],
+      const batch: RebalanceBatch = yield* evaluate(
+        column,
+        batches,
+        batches.at(-1)?.reason === "approved",
+        lastGuardedApproval,
       );
-      const high = reachesImbalance(measured.valid, measured.work, policy.threshold);
-      const priorStreak = column === "guarded" && applied ? 0 : (previous?.streak ?? 0);
-      const facts = {
-        index,
-        valid: measured.valid,
-        high,
-        streak: high ? priorStreak + 1 : 0,
-        remaining:
-          column === "guarded"
-            ? rebalanceRemaining(index, policy.cooldown, lastGuardedApproval)
-            : 0,
-      };
-      let reason = rebalanceTrigger(column, policy, facts, index === source.sequence.length);
-      let candidate: RebalanceBatch["candidate"] = null;
-      let added: ExpertCopy[] = [];
-      let removed: ExpertCopy[] = [];
-      let trial: BalanceRun | null = null;
-      let saving: number | null = null;
-      if (reason === null) {
-        candidate = planWindowReplication(batchInput.source, batchInput.budget, window.counts);
-        ({ added, removed } = rebalanceTableDifference(currentTable, candidate.copies));
-        if (added.length + removed.length === 0) {
-          reason = "same";
-        } else {
-          trial = yield {
-            kind: "simulate",
-            source: batchSource(source, template, candidate.copies),
-          };
-          const candidateEnd = completeBalanceEnd(trial);
-          if (actualEnd === null) throw Error("Invalid rebalance trial boundary");
-          if (candidateEnd === null) {
-            reason = "incomplete";
-          } else {
-            saving = actualEnd - candidateEnd;
-            reason =
-              column === "guarded" && !rebalanceGainPasses(saving, actualEnd, policy.minGain)
-                ? "gain"
-                : "approved";
-          }
-        }
-      }
+      const { reason, index, added, removed } = batch;
+      const actualEnd = completeBalanceEnd(batch.run);
       if (reason === "approved") {
         if (column === "guarded") lastGuardedApproval = index;
         result.switches++;
         result.addedBytes = String(BigInt(result.addedBytes) + weight * BigInt(added.length));
         result.removedBytes = String(BigInt(result.removedBytes) + weight * BigInt(removed.length));
       }
-      let retained: BalanceRun | null = null;
-      let realized: number | null = null;
-      if (applied) {
-        retained = yield {
-          kind: "simulate",
-          source: batchSource(source, template, previous.run.layout.copies),
-        };
-        const retainedEnd = completeBalanceEnd(retained);
-        if (retainedEnd !== null && actualEnd !== null) realized = retainedEnd - actualEnd;
-      }
       result.total =
         result.total === null || actualEnd === null
           ? null
           : routingSafe(BigInt(result.total) + BigInt(actualEnd), "rebalance total");
-      batches.push({
-        ...facts,
-        ...window,
-        template,
-        source: batchInput,
-        run,
-        heat: measured.heat,
-        work: measured.work,
-        reason,
-        candidate,
-        added,
-        removed,
-        trial,
-        saving,
-        retained,
-        realized,
-        difference: differ.result()?.balanced ?? null,
-      });
+      batches.push(batch);
     }
     yield {
       kind: "batch",
@@ -209,8 +234,8 @@ function* compareSteps(
   return { source, runs };
 }
 
-export function compareRebalance(raw: RebalanceSource): RebalanceComparison {
-  const steps = compareSteps(readRebalanceSource(raw));
+export type ComparisonSteps<T> = Generator<Execution | { kind: "batch"; prefix: T }, T, BalanceRun>;
+export function executeComparison<T>(steps: ComparisonSteps<T>): T {
   let step = steps.next();
   while (!step.done) {
     const operation = step.value;
@@ -222,13 +247,12 @@ export function compareRebalance(raw: RebalanceSource): RebalanceComparison {
   return step.value;
 }
 
-export async function compareRebalanceAsync(
-  raw: RebalanceSource,
+export async function executeComparisonAsync<T>(
+  steps: ComparisonSteps<T>,
   cancelled: () => boolean,
-  onBatch?: (prefix: RebalanceComparison) => void | Promise<void>,
-): Promise<RebalanceComparison | null> {
+  onBatch?: (prefix: T) => void | Promise<void>,
+): Promise<T | null> {
   if (cancelled()) return null;
-  const steps = compareSteps(readRebalanceSource(raw));
   let step = steps.next();
   while (!step.done) {
     if (cancelled()) return null;
@@ -246,6 +270,19 @@ export async function compareRebalanceAsync(
     }
   }
   return step.value;
+}
+
+export function compareRebalance(raw: RebalanceSource) {
+  return executeComparison(compareSteps(readRebalanceSource(raw)));
+}
+
+export async function compareRebalanceAsync(
+  raw: RebalanceSource,
+  cancelled: () => boolean,
+  onBatch?: (prefix: RebalanceComparison) => void | Promise<void>,
+) {
+  if (cancelled()) return null;
+  return executeComparisonAsync(compareSteps(readRebalanceSource(raw)), cancelled, onBatch);
 }
 
 export function observeRebalance(batch: RebalanceBatch, step: number) {

@@ -1,8 +1,12 @@
 # llm-deployment-lab
 
-## Phase 37 · MoE 在线热度与动态重平衡（开发中）
+## Phase 38 · MoE 专家权重迁移（开发中）
 
-从「实验工具 → 专家并行 → 复制与均衡」进入动态重平衡。用同一批次流比较静态、周期、阈值和保护四列，查看窗口如何累计真实交付，候选如何回测，以及批准何时在下一批生效。首个练习从 RB01 第 3 批开始。实验采用合成数据和批间零成本替换假设。[实验手册](docs/PHASE_37_EXPERIMENTS.md) · [架构](docs/architecture/EXPERT_REBALANCING.md) · [任务书](docs/roadmap/PHASE_37_GOAL.zh-CN.md)
+从「实验工具 → 专家并行 → 复制与均衡 → 动态重平衡 → 专家权重迁移」进入四列对照。用 WM01 看理想换表节省的 1152 步如何被 1536 步停机抵消，再由边界 3 追到有向队列、E3 的最后一包和 R1 的瞬时显存。WM01–WM12 的数字是合成算例的手算预期。[实验手册](docs/PHASE_38_EXPERIMENTS.md) · [架构](docs/architecture/EXPERT_MIGRATION.md) · [任务书](docs/roadmap/PHASE_38_GOAL.zh-CN.md)
+
+## Phase 37 · MoE 在线热度与动态重平衡（已交付）
+
+从「实验工具 → 专家并行 → 复制与均衡」进入动态重平衡。用同一批次流比较静态、周期、阈值和保护四列，查看窗口如何累计真实交付，候选如何回测，以及批准何时在下一批生效。首个练习从 RB01 第 3 批开始。实验采用合成数据和批间零成本替换假设。PR #48 与 #49 已合入，主线 `bbc2882` 的 CI #230 三项通过。[实验手册](docs/PHASE_37_EXPERIMENTS.md) · [架构](docs/architecture/EXPERT_REBALANCING.md) · [任务书](docs/roadmap/PHASE_37_GOAL.zh-CN.md) · [交付](docs/PHASE_37_FINAL_REPORT.md) · [PR #48](https://github.com/Polarzen/llm-deployment-lab/pull/48) · [PR #49](https://github.com/Polarzen/llm-deployment-lab/pull/49) · [CI #230](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52263594365)
 
 ## Phase 36 · MoE 热门专家复制与负载均衡
 

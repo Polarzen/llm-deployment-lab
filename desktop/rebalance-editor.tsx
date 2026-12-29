@@ -104,7 +104,7 @@ function parseDecimal(raw: string, min: number, max: number) {
   return /^\d+$/.test(raw) && Number.isSafeInteger(value) && value >= min && value <= max;
 }
 
-function DraftInput({ id, label, value, check, save, mark, numeric, children }: {
+export function DraftInput({ id, label, value, check, save, mark, numeric, children }: {
   id: string;
   label: string;
   value: string;
@@ -164,7 +164,7 @@ function DraftInput({ id, label, value, check, save, mark, numeric, children }: 
   </label>;
 }
 
-function IntegerInput({ value, save, min, max, ...field }: {
+export function IntegerInput({ value, save, min, max, ...field }: {
   id: string;
   label: string;
   value: number;
@@ -223,11 +223,14 @@ function issueTarget(message: string) {
   return "rb-expert-toggle";
 }
 
-export function RebalanceEditor({ value, onChange, onEditing, disabled }: {
+export function RebalanceEditor({
+  value, onChange, onEditing, disabled, sequenceImpacts,
+}: {
   value: EditorValue;
   onChange: (next: EditorValue) => void;
   onEditing: (blocked: boolean) => void;
   disabled: boolean;
+  sequenceImpacts?: (next: string[]) => string[];
 }) {
   const { nodes, source } = value;
   const { base, templates, sequence, policy } = source;
@@ -354,17 +357,26 @@ export function RebalanceEditor({ value, onChange, onEditing, disabled }: {
     });
   }
 
+  function changeSequence(updated: string[], apply: () => void, prompt?: Omit<Confirmation, "apply">) {
+    const impacts = sequenceImpacts?.(updated) ?? [];
+    if (prompt || impacts.length) setConfirmation({
+      title: prompt?.title ?? "确认批次顺序及中断脚本影响",
+      items: [...(prompt?.items ?? []), ...impacts],
+      apply,
+    });
+    else apply();
+  }
+
   function copyTemplate(template: BatchTemplate, batch?: number) {
     if (templates.length >= 8 || coverage + template.overrides.length > 256) return;
     let number = 1;
     while (byId.has(`T${number}`)) number++;
     const id = `T${number}`;
-    setSelectedId(id);
-    nextFocus.current = "rb-template-id";
-    publish({
-      ...source,
-      templates: [...templates, { ...structuredClone(template), id }],
-      sequence: batch === undefined ? sequence : sequence.map((entry, index) => index === batch ? id : entry),
+    const updated = batch === undefined ? sequence : sequence.map((entry, index) => index === batch ? id : entry);
+    changeSequence(updated, () => {
+      setSelectedId(id);
+      nextFocus.current = "rb-template-id";
+      publish({ ...source, templates: [...templates, { ...structuredClone(template), id }], sequence: updated });
     });
   }
 
@@ -375,33 +387,36 @@ export function RebalanceEditor({ value, onChange, onEditing, disabled }: {
     const items = [`删除 ${template.requests.length} 条请求、${template.overrides.length} 处覆盖、${template.offline.length} 个离线事件。`];
     if (sequence.includes(template.id)) items.push(`同时删除 ${referenceLabel(sequence, template.id)} 的引用。`);
     if (!nextSequence.length) items.push("请添加至少一个批次后再运行。");
-    setConfirmation({
-      title: `删除模板 ${template.id}？`,
-      items,
-      apply: () => {
-        setSelectedId(remaining[0].id);
-        publish({ ...source, templates: remaining, sequence: nextSequence });
-      },
-    });
+    changeSequence(nextSequence, () => {
+      setSelectedId(remaining[0].id);
+      publish({ ...source, templates: remaining, sequence: nextSequence });
+    }, { title: `删除模板 ${template.id}？`, items });
   }
 
   function move(index: number, target: number) {
     const updated = [...sequence];
     [updated[index], updated[target]] = [updated[target], updated[index]];
-    nextFocus.current = `rb-batch-edit-${target + 1}`;
-    publish({ ...source, sequence: updated });
+    changeSequence(updated, () => {
+      nextFocus.current = `rb-batch-edit-${target + 1}`;
+      publish({ ...source, sequence: updated });
+    });
   }
 
   function replace(index: number, id: string) {
     if (!byId.has(id)) return;
-    setSelectedId(id);
-    publish({ ...source, sequence: sequence.map((entry, i) => index === i ? id : entry) });
+    const updated = sequence.map((entry, i) => index === i ? id : entry);
+    changeSequence(updated, () => {
+      setSelectedId(id);
+      publish({ ...source, sequence: updated });
+    });
   }
 
   function remove(index: number) {
     const updated = sequence.filter((_, i) => index !== i);
-    nextFocus.current = updated.length ? `rb-batch-edit-${Math.min(index + 1, updated.length)}` : "rb-batch-append";
-    publish({ ...source, sequence: updated });
+    changeSequence(updated, () => {
+      nextFocus.current = updated.length ? `rb-batch-edit-${Math.min(index + 1, updated.length)}` : "rb-batch-append";
+      publish({ ...source, sequence: updated });
+    });
   }
 
   function setCopies(copies: ExpertCopy[], initial: RebalanceSource["initial"] = "manual") {
@@ -441,7 +456,7 @@ export function RebalanceEditor({ value, onChange, onEditing, disabled }: {
       }
     }}>
     <fieldset disabled={disabled} className="rb-controls">
-      <legend className="rb-heading">动态重平衡配置</legend>
+      <legend className="rb-heading">{sequenceImpacts ? "公共拓扑、布局与批次" : "动态重平衡配置"}</legend>
       {pending && <div className="rb-line">
         <span role="status">请完成当前字段编辑。</span>
         <button type="button" data-testid="rb-fields-revert" onClick={() => {
@@ -569,7 +584,11 @@ export function RebalanceEditor({ value, onChange, onEditing, disabled }: {
           <IntegerInput key={reset} id="rb-batch-repeat" label="追加批次数" value={repeat}
             min={1} max={32} mark={mark} save={setRepeat} />
           <button type="button" data-testid="rb-batch-append" disabled={pending || !canAppend}
-            onClick={() => selected && publish({ ...source, sequence: [...sequence, ...Array<string>(repeat).fill(selected.id)] })}>
+            onClick={() => {
+              if (!selected) return;
+              const updated = [...sequence, ...Array<string>(repeat).fill(selected.id)];
+              changeSequence(updated, () => publish({ ...source, sequence: updated }));
+            }}>
             追加所选模板
           </button>
         </div>

@@ -9,6 +9,7 @@ import { simulateDeployment, workspaceContextCapacity } from "./deployment.ts";
 import { resolveDeployment } from "./deployment-binding.ts";
 import { engineVersions } from "./engine-versions.ts";
 import { type BalanceArchive, readBalanceArchive } from "./expert-balance-record.ts";
+import { type MigrationArchive, readMigrationArchive } from "./expert-migration-record.ts";
 import { type RebalanceArchive, readRebalanceArchive } from "./expert-rebalance-record.ts";
 import { type ExpertArchive, readExpertArchive } from "./expert-record.ts";
 import { type Fault, faultLimit, faultRule } from "./faults.ts";
@@ -58,7 +59,9 @@ export type Experiment = {
   createdAt: string;
   active: ScenarioId;
   sourceSchema?: 1 | 2 | 3 | 4 | 5 | 6;
-  fileSchema?: 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17;
+  fileSchema?: 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18;
+  preMigrationSchemaVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17;
+  migration?: MigrationArchive;
   preRebalanceSchemaVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16;
   rebalance?: RebalanceArchive;
   preBalanceSchemaVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
@@ -234,11 +237,42 @@ function restoreScenario(
   }
   return { ...restored, ...exercise, importedTrace };
 }
+function validateMigrationJson(value: unknown): void {
+  if (typeof value === "string" && !value.isWellFormed()) throw Error("Project is not valid UTF-8");
+  if (!value || typeof value !== "object") return;
+  for (const [key, child] of Object.entries(value)) {
+    if (key === "__proto__" || key === "prototype" || key === "constructor")
+      throw Error(`Dangerous JSON key: ${key}`);
+    if (!key.isWellFormed()) throw Error("Project is not valid UTF-8");
+    validateMigrationJson(child);
+  }
+}
 export function decodeExperiment(text: string): Experiment {
   if (!text.isWellFormed()) throw new Error("Project is not valid UTF-8");
   const parsed = readStrictJson(text, projectLimit, 20);
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
     throw new Error("Invalid experiment");
+  if ((parsed as Dict).schemaVersion === 18) {
+    validateMigrationJson(parsed);
+    const { migration, preMigrationSchemaVersion, ...base } = parsed as Dict;
+    if (
+      typeof preMigrationSchemaVersion !== "number" ||
+      !Number.isInteger(preMigrationSchemaVersion) ||
+      preMigrationSchemaVersion < 2 ||
+      preMigrationSchemaVersion > 17
+    )
+      throw new Error("Invalid preMigrationSchemaVersion");
+    const old = decodeExperiment(
+      JSON.stringify({ ...base, schemaVersion: preMigrationSchemaVersion }),
+    );
+    return {
+      ...old,
+      fileSchema: 18,
+      preMigrationSchemaVersion:
+        preMigrationSchemaVersion as Experiment["preMigrationSchemaVersion"],
+      migration: readMigrationArchive(migration, Boolean(old.b)),
+    };
+  }
   if ((parsed as Dict).schemaVersion === 17) {
     const { rebalance, preRebalanceSchemaVersion, ...base } = parsed as Dict;
     if (
@@ -576,6 +610,8 @@ export function experimentEnvelope(
   project: Experiment,
   includeTrace?: boolean,
 ): Experiment["fileSchema"] {
+  if (project.migration && (project.migration.setups.length || project.migration.records.length))
+    return 18;
   if (project.rebalance && (project.rebalance.setups.length || project.rebalance.records.length))
     return 17;
   if (project.balance && (project.balance.setups.length || project.balance.records.length))
@@ -599,7 +635,26 @@ function encodeExperimentText(
   includeTrace: boolean | undefined,
   compact: boolean,
 ): string {
-  const { rebalance } = project;
+  const { migration, rebalance } = project;
+  if (migration && (migration.setups.length || migration.records.length)) {
+    const old = JSON.parse(
+      encodeExperimentText({ ...project, migration: undefined }, includeTrace, true),
+    ) as Dict;
+    const text = JSON.stringify({
+      ...old,
+      schemaVersion: 18,
+      preMigrationSchemaVersion: old.schemaVersion,
+      migration,
+    });
+    const size = new TextEncoder().encode(text).length;
+    if (size > projectLimit)
+      throw new Error(
+        `Experiment exceeds 1 MiB: ${size} / ${projectLimit} UTF-8 B (${size - projectLimit} B over). ` +
+          `You can remove from ${migration.setups.length} migration setups and ${migration.records.length} migration records.`,
+      );
+    decodeExperiment(text);
+    return text;
+  }
   if (rebalance && (rebalance.setups.length || rebalance.records.length)) {
     const old = JSON.parse(
       encodeExperimentText({ ...project, rebalance: undefined }, includeTrace, true),
