@@ -39,7 +39,6 @@ type Props = {
   updateBalance: (archive: BalanceArchive | undefined) => void;
   updateRebalance: (archive: RebalanceArchive | undefined) => void;
   updateMigration: (archive: MigrationArchive | undefined) => void;
-  migrationLaunch: number;
   onMigrationDraftDirty: (dirty: boolean) => void;
   onClose: () => void;
 };
@@ -619,17 +618,10 @@ function ExpertPlacementPanel(p: Props & { onBalance: (draft: ExpertDraft) => vo
 }
 
 export function ExpertPanel(p: Props) {
-  const [mode,setMode]=useState<"placement"|"balance"|"rebalance"|"migration">(
-    p.migrationLaunch ? "migration" : "placement",
-  );
-  const [migrationVisited,setMigrationVisited]=useState(Boolean(p.migrationLaunch));
+  const [mode,setMode]=useState<"placement"|"balance"|"rebalance"|"migration">("placement");
+  const [migrationVisited,setMigrationVisited]=useState(false);
   const [migrationBack,setMigrationBack]=useState<"placement"|"rebalance">("placement");
   const [migrationSeed,setMigrationSeed]=useState<MigrationSeed>();
-  useLayoutEffect(() => {
-    if (!p.migrationLaunch) return;
-    setMode("migration");
-    setMigrationVisited(true);
-  }, [p.migrationLaunch]);
 
   function startMigration(back: typeof migrationBack, source?: MigrationSeed) {
     setMigrationBack(back);

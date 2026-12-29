@@ -224,7 +224,6 @@ function App(){
   const [tensorOpen,setTensorOpen]=useState(false);const [tensorVisited,setTensorVisited]=useState(false);
   const [hybridOpen,setHybridOpen]=useState(false);const [hybridVisited,setHybridVisited]=useState(false);
   const [expertOpen,setExpertOpen]=useState(false);const [expertVisited,setExpertVisited]=useState(false);
-  const [migrationLaunch,setMigrationLaunch]=useState(0);
   const [pipelineOpen,setPipelineOpen]=useState(false);const [pipelineVisited,setPipelineVisited]=useState(false);const [pipelineSeed,setPipelineSeed]=useState<ClusterSetup>();
   const [section,setSection]=useState<"device"|"deploy"|"diagnosis"|"resources">("deploy");
   const [toolsOpen,setToolsOpen]=useState(false);
@@ -401,7 +400,7 @@ function App(){
   },[workspace,deployment?.status,revision]);
   function replace(next:typeof project,preserveSchedulingEdits=false){
     if(!preserveSchedulingEdits)setSavedScheduling(experimentHistorySignature(next));
-    setRoutingOpen(false);setRoutingVisited(false);setClusterOpen(false);setClusterVisited(false);setPipelineOpen(false);setPipelineVisited(false);setPipelineSeed(undefined);setTensorOpen(false);setTensorVisited(false);setHybridOpen(false);setHybridVisited(false);setExpertOpen(false);setExpertVisited(false);setMigrationLaunch(0);setMigrationDraftDirty(false);
+    setRoutingOpen(false);setRoutingVisited(false);setClusterOpen(false);setClusterVisited(false);setPipelineOpen(false);setPipelineVisited(false);setPipelineSeed(undefined);setTensorOpen(false);setTensorVisited(false);setHybridOpen(false);setHybridVisited(false);setExpertOpen(false);setExpertVisited(false);setMigrationDraftDirty(false);
     ++fileTicket.current;
     ++navigationTicket.current;
     sectionScroll.current.clear();
@@ -685,8 +684,6 @@ function App(){
       <button type="button" data-testid="toggle-tensor" aria-expanded={tensorOpen} disabled={routingOpen||clusterOpen||pipelineOpen||sweepOpen||hybridOpen||expertOpen||busy} onClick={()=>{setTensorVisited(true);setTensorOpen(v=>!v);}}>{tensorOpen?"返回工作区":"张量并行 · Simulation"}</button>
       <button type="button" data-testid="toggle-hybrid" aria-expanded={hybridOpen} disabled={routingOpen||clusterOpen||pipelineOpen||sweepOpen||tensorOpen||expertOpen||busy} onClick={()=>{setHybridVisited(true);setHybridOpen(v=>!v);}}>{hybridOpen?"返回工作区":"混合并行 · Simulation"}</button>
       <button type="button" data-testid="toggle-expert" aria-expanded={expertOpen} disabled={routingOpen||clusterOpen||pipelineOpen||sweepOpen||tensorOpen||hybridOpen||busy} onClick={()=>{setExpertVisited(true);setExpertOpen(v=>!v);}}>{expertOpen?"返回工作区":"专家并行 · Simulation"}</button>
-      <button type="button" data-testid="toggle-migration" disabled={routingOpen||clusterOpen||pipelineOpen||sweepOpen||tensorOpen||hybridOpen||busy}
-        onClick={()=>{setExpertVisited(true);setExpertOpen(true);setMigrationLaunch(value=>value+1);}}>专家权重迁移 · Simulation</button>
       <button data-testid="toggle-sweep" disabled={routingOpen||clusterOpen||pipelineOpen||tensorOpen||hybridOpen||expertOpen} aria-describedby="tool-sweep-hint" aria-expanded={sweepOpen} onClick={()=>setSweepOpen(v=>!v)} title="以当前场景构建离线单变量对照">{sweepOpen?"返回工作区":"批量实验 · Simulation"}</button>
       <button type="button" data-testid="open-saved-experiments" disabled={sweepOpen||routingOpen||clusterOpen||pipelineOpen||tensorOpen||hybridOpen||expertOpen} onClick={()=>showSavedExperiments(n=>n+1)}>已保存实验</button>
       <small id="tool-sweep-hint">{sweepOpen?"返回时取消尚未完成的批量实验。":"读取当前工程场景，构建离线单变量对照。"}</small>
@@ -711,7 +708,7 @@ function App(){
     {clusterVisited&&<ClusterPanel visible={clusterOpen} key={"cluster-"+configSession+":"+project.active} workspace={workspace} scene={project.active} session={configSession} draftPending={draftPending} archive={project.cluster} update={updateCluster} onPipeline={setup=>{setPipelineSeed(setup);setClusterOpen(false);setPipelineVisited(true);setPipelineOpen(true);}} onClose={()=>{setClusterOpen(false);toolsEntry.current?.focus();}}/>}
     {tensorVisited&&<TensorPanel key={"tensor-"+configSession+":"+project.active} visible={tensorOpen} scene={project.active} session={configSession} project={project} draftPending={draftPending} includeTrace={includeTrace} update={updateTensor} onClose={()=>{setTensorOpen(false);toolsEntry.current?.focus();}}/>}
     {hybridVisited&&<HybridPanel key={"hybrid-"+configSession+":"+project.active} visible={hybridOpen} scene={project.active} session={configSession} project={project} draftPending={draftPending} includeTrace={includeTrace} update={updateHybrid} onClose={()=>{setHybridOpen(false);toolsEntry.current?.focus();}}/>}
-    {expertVisited&&<ExpertPanel key={"expert-"+configSession+":"+project.active} visible={expertOpen} scene={project.active} session={configSession} project={project} draftPending={draftPending} includeTrace={includeTrace} update={updateExpert} updateBalance={updateBalance} updateRebalance={updateRebalance} updateMigration={updateMigration} migrationLaunch={migrationLaunch} onMigrationDraftDirty={setMigrationDraftDirty} onClose={()=>{setExpertOpen(false);toolsEntry.current?.focus();}}/>}
+    {expertVisited&&<ExpertPanel key={"expert-"+configSession+":"+project.active} visible={expertOpen} scene={project.active} session={configSession} project={project} draftPending={draftPending} includeTrace={includeTrace} update={updateExpert} updateBalance={updateBalance} updateRebalance={updateRebalance} updateMigration={updateMigration} onMigrationDraftDirty={setMigrationDraftDirty} onClose={()=>{setExpertOpen(false);toolsEntry.current?.focus();}}/>}
     {pipelineVisited&&<PipelinePanel visible={pipelineOpen} key={"pipeline-"+configSession+":"+project.active} scene={project.active} session={configSession} draftPending={draftPending} archive={project.pipeline} cluster={project.cluster?.setups.find(s=>s.scene===project.active)} seed={pipelineSeed?.scene===project.active?pipelineSeed:undefined} update={updatePipeline} onClose={()=>{setPipelineOpen(false);toolsEntry.current?.focus();}}/>}
     {routingVisited&&<RoutingPanel visible={routingOpen} key={"routing-"+configSession+":"+project.active} snapshot={snapshot} scene={project.active} session={configSession} projectId={project.projectId} draftPending={draftPending} records={project.routingRecords??[]} update={updateRouting} onClose={()=>{setRoutingOpen(false);toolsEntry.current?.focus();}} locateCard={(id,origin)=>{setRoutingOpen(false);requestAnimationFrame(()=>chooseShard(id,origin));}}/>}
     <div className="layout" hidden={sweepOpen||routingOpen||clusterOpen||pipelineOpen||tensorOpen||hybridOpen||expertOpen}>
