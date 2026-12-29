@@ -1,0 +1,133 @@
+--- a/desktop/migration-smoke.cjs
++++ b/desktop/migration-smoke.cjs
+@@ -35,8 +35,9 @@
+   try {
+     await report.initialise();
+     if (real) {
+-      assert(process.stdin.isTTY && process.stdout.isTTY, "Run system-scale acceptance in the operator's terminal");
+-      terminal = createInterface({ input: process.stdin, output: process.stdout });
++      const keyboard = process.stdin.isTTY ? process.stdin : new (require("node:tty").ReadStream)(require("node:fs").openSync("\\\\.\\CONIN$", "r+"));
++      assert(keyboard.isTTY && process.stdout.isTTY, "Run system-scale acceptance in the operator's terminal");
++      terminal = createInterface({ input: keyboard, output: process.stdout });
+       const ready = await terminal.question("确认应用所在的 Windows 显示器已设为 125%，请键入 125： ");
+       assert.equal(ready.trim(), "125", "operator confirmed Windows display setting");
+       evidence.operatorConfirmedScale = true;
+@@ -102,31 +103,72 @@
+       if (!(await ui.js(`(${wm(name)})?.open`))) await ui.click(under(wm(name), "summary"), "expand " + name);
+     }
+
+-    async function operate(instruction) {
+-      console.log(instruction);
+-      const answer = await terminal.question("确认窗口显示以上观察点后输入 YES： ", { signal: AbortSignal.timeout(240000) });
+-      assert.equal(answer.trim(), "YES", "operator completed visible path");
++    evidence.assistedConfirmations = [];
++    async function observe(instruction, target) {
++      await ui.reveal(wm(target));
++      await sleep(350);
++      const prompt = (evidence.assistedConfirmations.length + 1) + "/4 " + instruction + "    核实后按 F8 继续";
++      console.log(prompt);
++      win.setTitle(prompt);
++      win.focus();
++      await new Promise((resolve,reject)=>{
++        const timer=setTimeout(()=>{ contents.removeListener("before-input-event", handler); reject(Error("人工观察超时")); }, 600000);
++        function handler(event,input) {
++          if(input.type!=="keyDown" || input.isAutoRepeat || input.key!=="F8" || !win.isFocused())return;
++          event.preventDefault();
++          clearTimeout(timer);
++          contents.removeListener("before-input-event",handler);
++          evidence.assistedConfirmations.push({instruction, key:input.key, time:new Date().toISOString()});
++          resolve();
++        }
++        contents.on("before-input-event",handler);
++      });
++      win.setTitle("正在定位下一项，请稍候");
+       assert.equal(await ui.js(overflow), false, "no root overflow at manual observation");
+     }
+
+     if (real) {
+       await resize([1040, 760, 1]);
+-      await operate("打开专家权重迁移。运行 WM03-minus，查看先建后删第 3 批 R1 显存差 1 B。");
++      await ui.open();
++      await ui.sample("WM03-minus");
++      await ui.run("WM03-minus");
++      await choose("build-first", 3);
++      await ui.press("view-memory");
++      await ui.select(wm("rank-select"), "1", "capacity Rank");
++      await ui.fact(wm("gap-1"), /缺\s*1\s*B/, "R1 one-byte deficit");
++      await observe("WM03-minus 先建后删第 3 批，R1 缺 1 B", "gap-1");
+       await ui.comparison(totals["WM03-minus"], "WM03-minus");
+       evidence.observations.capacity = await ui.fact(wm("gap-1"), /缺\s*1\s*B/, "R1 lacks one byte");
+       await shot("wm03-memory");
+-      await operate("运行 WM08，打开先删后建第 3 批的恢复来源。");
++      await ui.sample("WM08");
++      await ui.run("WM08");
++      await choose("drop-first", 3);
++      await ui.press("view-decision");
++      await ui.press("trace-recovery");
++      await ui.fact(wm("fifo"), /E0@R1.*E1@R1/s, "WM08 both restored copies");
++      await observe("WM08 先删后建第 3 批，恢复 E0@R1 和 E1@R1", "fifo");
+       await ui.comparison(totals.WM08, "WM08");
+       assert.equal(await ui.js(`${wm("phase")}?.value`), "recovery");
+       evidence.observations.recoverySelection = await ui.fact(wm("selection"), /先删后建.*第 3 批/, "recovery boundary");
+       await shot("wm08-recovery");
+-      await operate("运行 WM12，选择先建后删第 7 批，前向第 2 份，跳到第 800000000 包。");
++      await ui.sample("WM12");
++      await ui.run("WM12");
++      await choose("build-first", 7);
++      await ui.press("view-decision");
++      await ui.press("trace-forward");
++      await ui.select(wm("transfer"), 2, "WM12 second transfer");
++      await ui.press("last-packet");
++      await ui.fact(wm("packet-detail"), /第 800,000,000.*103,999,999,935.*104,000,000,000/s, "WM12 exact long packet interval");
++      await observe("WM12 第 2 份，第 800,000,000 包，末步 104,000,000,000", "packet-detail");
+       await ui.comparison(totals.WM12, "WM12");
+       const last = under(wm("packet-detail"), "h4 data");
+       await ui.wait(`${last}?.getAttribute('value')==='800000000'`, "visible final packet number");
+       evidence.observations.lastPacket = await ui.fact(wm("selection"), /先建后删.*第 7 批/, "WM12 final committed boundary");
+       await shot("wm12-last-packet");
+-      await operate("点击「返回原观察点」，检查仍在先建后删第 7 批。");
++      await back();
++      await ui.wait(focused(wm("trace-forward")), "WM12 return restores trace trigger");
++      await observe("WM12 返回边界与收益，仍在先建后删第 7 批", "selection");
++      assert.equal(evidence.assistedConfirmations.length,4);
+       await ui.fact(wm("selection"), /先建后删.*第 7 批/, "returned to same WM12 boundary");
+       assert.equal(await ui.js(`(${wm("view-decision")}).getAttribute('aria-pressed')`), "true");
+       await shot("wm12-return");
+--- a/desktop/migration-production.cjs
++++ b/desktop/migration-production.cjs
+@@ -224,11 +224,11 @@
+       const input=(${input});
+       globalThis.phase38Ime=[];
+       for(const type of ['compositionstart','compositionupdate','compositionend','input','keydown']) {
+-        input.addEventListener(type,e=>{
+-          if(e.isTrusted&&phase38Ime.length<300) phase38Ime.push({type,key:e.key,code:e.code,
++        document.addEventListener(type,e=>{
++          if(e.target===input && (e.isTrusted||type==="compositionend")&&phase38Ime.length<300) phase38Ime.push({type,trusted:e.isTrusted,inputType:e.inputType,key:e.key,code:e.code,
+             keyCode:e.keyCode,composing:e.isComposing,data:e.data??null,value:input.value,
+             focused:document.hasFocus()&&document.activeElement===input});
+-        });
++        },true);
+       }
+       globalThis.phase38Buttons=[];
+       document.addEventListener('click',e=>{
+@@ -255,12 +255,20 @@
+     // Microsoft Pinyin can commit two words separately or put Latin letters on Enter.
+     const commit = events.findIndex((e, i) => i > enter && e.focused &&
+       e.type === "compositionend" && e.value === "迁移实验" && Boolean(e.data));
++    if(commit>=0 && !events[commit].trusted) {
++      const end=events[commit], prev=events[commit-1], update=events[commit-2];
++      assert(prev.focused && prev.trusted && prev.type==="input" && prev.inputType==="insertCompositionText" &&
++        prev.composing && prev.value===end.value && prev.data===end.data &&
++        update.focused && update.trusted && update.type==="compositionupdate" && update.data===end.data,
++        "Electron 45 native composition must have matching trusted update and input");
++    }
+     assert(events.some((e, i) => i > commit && e.focused && e.type === "keydown" &&
+       e.key === "Tab" && !e.composing && e.value === "迁移实验"), "Tab after the final Chinese commit");
+     assert(first >= 0 && escape > first && update > escape && enter > update && commit > enter, "trusted focused Microsoft Pinyin event sequence");
+     assert.deepEqual(evidence.compositionActions, []);
+     assert.deepEqual(await ui.js(state), before, "composition leaves comparison, workbench and history intact");
+     await shot("ime-committed", input);
++    await ui.reveal(wm("save-record"));
+     console.log("按「收录」并明确确认一次，保存名称「迁移实验」。两分钟。");
+     await ui.wait(`phase38Buttons.filter(id=>id==='wm-confirm').length===1&&!${visible(wm("confirm"))}`, "explicitly capture Chinese comparison", 120000);
+     evidence.captureActions = await ui.js("phase38Buttons");

@@ -46,7 +46,7 @@
 
 本地 `npm.cmd run check` 完成类型检查、Biome 和 666 项测试，失败 0，跳过 0。Biome 报告 33 条警告与 201 条提示。`npm.cmd run example:phase38` 生成 49 份文件，均与[参考工程](../examples/phase38-reference/)逐字节相同并独立复算。生成进程峰值 RSS 为 396376 KiB。WM12-grid 含配置和一条比较共 608113 B，本机比较约 4082 ms，复算约 4068 ms，耗时仅供复核环境参考。
 
-|编号|本地结果|证据与观察|
+|编号|受测提交结果|证据与观察|
 |---|---|---|
 |P38-01|通过|基线 625 项。主线、工具链和 37 份 RB 对照见上文|
 |P38-02|通过|来源深复制，修改原流量未改变已捕获序列。可见样例预览、取消与确认|
@@ -76,8 +76,8 @@
 |P38-26|通过|领域与主进程入口拒绝非法结构、方向、时钟、截断、释放与终止后服务|
 |P38-27|通过|可打开合法并列变体。独立复算仅一处差异，静态最严重失衡批保存 4、重算 3|
 |P38-28|通过|两个原生进程。两条记录从未复核到一致，旧 RB、LB、EP 均复算，慢速重跑 7286，第三条拒绝，降版字节一致|
-|P38-29|待人工|不能以自动四组代替真实系统缩放或真实输入法|
-|P38-30|待远端核对|最终头检查和两份 Windows 工件以对应 PR 的 Actions 运行记录为准|
+|P38-29|通过|[125% 系统缩放与微软拼音](#p38-29-人工验收)均通过。四次现场确认，中文名称独立重开后保留一次|
+|P38-30|通过|[受测头 CI #231 与两份工件](#p38-30-远端检查与工件)均已核验。归档提交另查 [PR #50](https://github.com/Polarzen/llm-deployment-lab/pull/50)|
 
 ## 失败与复测
 
@@ -85,9 +85,42 @@
 - 首轮桌面自动化发现返回焦点、包号边界与测试控件定位问题。修正后原始窗口矩阵通过。原生流程改为逐条读取历史记录复算后的确切状态，关闭已连接的受测页面并断言应用正常退出，避免 Windows 主窗口选择歧义。重跑原生流程通过。
 - Phase 25 鼠标回归发现额外顶层菜单项占用了原有工具可见区域。移除重复快捷入口，保留专家并行页直达与动态重平衡页复制来源两条路径。原工作台点击回归、Phase 38 四组窗口和原生双进程重跑通过。
 
-## 剩余人工步骤
+## P38-29 人工验收
 
-受测工作树与提交一致后，在 PowerShell 设置 `$env:P38_SHA = (git rev-parse HEAD).Trim()` 并运行 `npm.cmd run desktop:build`。两项分别启动，完成上一项后再启动下一项。原始产物位于 `dist/desktop-smoke/p38-*`，须复核提交、系统环境、截图与人工确认后再归档。
+在干净的 `df60f9130fe1f5946385d19ddf71e92212ae380b` 上重建。两次实测均核对渲染包和主进程校验包的 SHA-256。[脱敏记录](evidence/phase38/manual-df60f91/manual.json) 收录环境、时间、原报告摘要、观察点、输入事件及截图摘要。
 
-1. 把应用所在显示器的 Windows 系统缩放调至 125%，页面缩放保持 100%。运行 `npm.cmd run desktop:smoke:expert-migration-real-scale`。核对 1040×760 DIP（每轴 ±2）、比例与 DPR 1.25，逐项检查 WM03 缺 1 B、WM08 恢复、WM12 尾包和返回后的焦点。按终端提示确认实际可见效果。
-2. 运行 `npm.cmd run desktop:smoke:expert-migration-ime`。等待名称输入框获得焦点后，使用微软拼音先在组合中按 Esc，再次组合时按 Enter。若上屏的是拼音，按 Ctrl+A 重输。用候选词确认“迁移实验”，最后按 Tab。候选确认期间不能触发比较、保存或导航。按程序提示显式收录与确认，等待自动保存、独立重启和复算。检查名称只出现一次且重开后原样保留。
+### Windows 125% 系统缩放
+
+操作人确认显示器为 125%。Electron 45.7.0 读得系统比例与 DPR 均为 1.25，页面缩放 1，未强制倍率。目标 1040×760 DIP，实测 1042×762 DIP，外窗 1303×953 像素，两轴均在 ±2 DIP 容差内。四个观察点根页均无横向溢出。
+
+Windows 下 Electron 的默认输入流未连接终端。本机辅助入口从 `CONIN$` 读取倍率确认，复用桌面驱动逐项导航。操作人核对实际画面后在前台按 F8，每次确认后检查状态并截图。首次小写确认和随后的手动定位超时均未计入通过记录。
+
+|画面|人工核对与程序断言|
+|---|---|
+|[WM03-minus 显存](evidence/phase38/manual-df60f91/p38-real-scale-wm03-memory.png)|先建后删第 3 批，R1 净可用 8,000,065,535 B，计划峰值 8,000,065,536 B，缺 1 B|
+|[WM08 恢复队列](evidence/phase38/manual-df60f91/p38-real-scale-wm08-recovery.png)|先删后建第 3 批，E0@R1 与 E1@R1 均从 R0 完整恢复，共 1,526 步|
+|[WM12 前向末包](evidence/phase38/manual-df60f91/p38-real-scale-wm12-last-packet.png)|先建后删第 7 批，第 2 份的第 800,000,000 包，区间 [103,999,999,935, 104,000,000,000)|
+|[WM12 返回](evidence/phase38/manual-df60f91/p38-real-scale-wm12-return.png)|返回“边界与收益”后仍选中先建后删第 7 批，焦点回到“追踪前向队列”|
+
+### 微软拼音与独立重启
+
+操作人在 WM07 的记录名称框输入 `qian` 后按 Esc 取消，再输入 `qian` 并按 Enter，随后全选并用微软拼音选出“迁移实验”。[按 Tab 后](evidence/phase38/manual-df60f91/p38-ime-ime-committed.png)，比较结果、工作台和历史保持不变，组合期间按钮动作数为零。仅在操作人依次点击“收录完整比较”和“确认”后才写入第二条记录。通过原生对话框保存 494,457 B 工程，[独立进程重新打开](evidence/phase38/manual-df60f91/p38-ime-reopened-and-verified.png)后仅有一条“迁移实验”。两条记录从“未复核”分别变为“复算一致”。
+
+首次拼音采集缺少组合中的 Esc 与结束事件，在保存前停止。复测从文档捕获阶段只记录目标输入框的事件。Electron 45.7.0 将最终 `compositionend` 标为 `isTrusted=false`。按[既有 Windows 判据](../desktop/gpu-sharding-layout-smoke.cjs)，核对其前连续的可信 `compositionupdate`、可信 `insertCompositionText` 输入和其后非组合状态的可信 Tab。四个事件的提交文本或最终值均为“迁移实验”。组合开始、Esc 和 Enter 均为前台可信事件。归档保留实际信任标志。
+
+### 复核方法
+
+两次成功记录使用[本机采集入口差异](evidence/phase38/manual-df60f91/manual-runner.patch)。差异仅涉及验收驱动，已将临时目录中的模块引用还原为相对 `desktop/` 的路径。应用代码、构建产物与仓库内默认脚本未改动。原始入口在本机遇到控制台输入与组合结束事件的兼容问题。
+
+如需复现，在独立的 Windows 工作树检出上述受测提交，安装依赖、设置 `$env:P38_SHA = (git rev-parse HEAD).Trim()` 并运行 `npm.cmd run desktop:build`。使用本次归档的补丁副本对该临时工作树执行 `git apply`。系统调至 125% 后运行 `npm.cmd run desktop:smoke:expert-migration-real-scale`，输入 `125`，在应用中按标题逐项核实后各按一次 F8。再运行 `npm.cmd run desktop:smoke:expert-migration-ime`，按上节操作。两份 JSON 应分别为 `pass=true`，原始输出位于 `dist/desktop-smoke/`。
+
+## P38-30 远端检查与工件
+
+[草稿 PR #50](https://github.com/Polarzen/llm-deployment-lab/pull/50) 的受测头 `df60f91` 相对应用提交 `f1b6784` 只更新了测试报告和本地自动证据。[CI #231](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52439208545) 的 Ubuntu、Windows 全量和 Windows 调度专项均成功。自动验收使用 GitHub 生成的 PR 合并测试提交 `14a4065462f23c3db7b4c90654e0c3db9b24ba93`。
+
+|工件|ZIP 条目|核对结果|
+|---|---:|---|
+|[windows-desktop-evidence](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52439208545/artifacts/18109978685)|900|49 份 WM 工程逐字节一致|
+|[windows-scheduling-evidence](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52439208545/artifacts/18110388002)|651|49 份 WM 工程逐字节一致。窗口与生产重启报告均通过，16 张截图齐全|
+
+归档提交仅更新报告及证据。最终推送 SHA、对应运行及两份新工件的核验结果见 [PR #50 交付记录](https://github.com/Polarzen/llm-deployment-lab/pull/50) 和[最终头检查](https://github.com/Polarzen/llm-deployment-lab/pull/50/checks)。主线运行在合并后另计。

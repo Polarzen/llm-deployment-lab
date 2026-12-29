@@ -1,6 +1,6 @@
 # Phase 38 · 专家权重迁移与重平衡成本模拟
 
-**提交前结论为 PARTIAL。** 本地已完成 P38-01 至 P38-28 的自动验证。P38-29 还需要操作人完成真实 Windows 125% 系统缩放和微软拼音输入。P38-30 的远端结论以交付分支最终提交的三项 CI 和两个 Windows 工件为准。
+**受测提交 `df60f91` 验收通过，30/30。** P38-01 至 P38-28 已完成本地验证。P38-29 的四个真实缩放观察点与微软拼音输入均已核对。P38-30 的 [CI #231](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52439208545) 三项通过，两份 Windows 工件均已核验。报告归档后的最终提交与 CI 结果单列在[草稿 PR #50](https://github.com/Polarzen/llm-deployment-lab/pull/50)。
 
 [任务书](roadmap/PHASE_38_GOAL.zh-CN.md) · [架构与约束](architecture/EXPERT_MIGRATION.md) · [实验操作](PHASE_38_EXPERIMENTS.md) · [逐项验收](PHASE_38_TEST_REPORT.md) · [本地自动证据](evidence/phase38/local-automation.json)
 
@@ -23,4 +23,9 @@
 
 仅模拟批间暂停、固定主份和直达方向，使用 FP16 全专家层副本。模拟步与真实设备时间没有换算关系。没有使用真实 GPU 通信，也没有引入后台重叠迁移。
 
-远端运行见[本分支的 Actions 记录](https://github.com/Polarzen/llm-deployment-lab/actions/workflows/ci.yml?query=branch%3Acodex%2Fphase-38-expert-migration)。检查 Ubuntu、Windows 全量和 Windows 调度专项，核对 `windows-desktop-evidence` 与 `windows-scheduling-evidence`。人工证据须绑定实际受测提交，单独归档。草稿 PR 不自动合并。
+## 人工验收与远端交付
+
+- 系统缩放 125%，页面 100%，实测 1042×762 DIP、1303×953 像素，DPR 1.25。程序自动定位，操作人逐项按 F8 确认 WM03-minus 的 1 B 缺口、WM08 的两份恢复、WM12 的第 800,000,000 包和返回第 7 批。
+- 操作人在微软拼音组合期间分别按 Esc 和 Enter，选出“迁移实验”后按 Tab。显式收录一次，原生保存并独立重开后名称完整，两条比较均复算一致。
+- [人工记录与六张截图](evidence/phase38/manual-df60f91/manual.json)对应 `df60f9130fe1f5946385d19ddf71e92212ae380b`。本机使用辅助采集入口处理 Windows 终端与 Electron 组合事件差异，具体判据和复现步骤见[逐项报告](PHASE_38_TEST_REPORT.md#p38-29-人工验收)。归档不修改应用及默认脚本。
+- [受测版本的两份 Windows 工件](PHASE_38_TEST_REPORT.md#p38-30-远端检查与工件)各含 49 份与仓库逐字节一致的 WM 工程。归档提交以 [PR #50 最终检查](https://github.com/Polarzen/llm-deployment-lab/pull/50/checks)及 PR 正文中的工件核对结果为准。保留草稿，未合并。
