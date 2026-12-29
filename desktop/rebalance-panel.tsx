@@ -39,6 +39,7 @@ type Props = {
   seed: { nodes: EditableNode[]; source: BalanceSource } | null;
   update: (archive: RebalanceArchive | undefined) => void;
   onBalance: () => void;
+  onMigration: (value: Config) => void;
   onClose: () => void;
 };
 type View = "editor" | "results" | "history";
@@ -628,6 +629,8 @@ export function RebalancePanel(p: Props) {
           <h2>动态重平衡 · Simulation</h2>
           <span>场景 {p.scene} · {draft.origin}</span>
           <button type="button" data-testid="rb-balance-mode" onClick={p.onBalance}>返回复制与均衡</button>
+          <button type="button" data-testid="rebalance-migration-mode" disabled={busy || blocked}
+            onClick={() => attempt(() => p.onMigration({ nodes: draft.value.nodes, source: capture() }))}>专家权重迁移</button>
           <button type="button" data-testid="rb-close" onClick={p.onClose}>返回工作区</button>
         </div>
         <div className="tp-line tp-nav">

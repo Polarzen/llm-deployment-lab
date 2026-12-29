@@ -1,6 +1,8 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { RebalanceArchive } from "../src/expert-rebalance-record.ts";
 import { RebalancePanel } from "./rebalance-panel.tsx";
+import type { MigrationArchive } from "../src/expert-migration-record.ts";
+import { MigrationPanel, type MigrationSeed } from "./migration-panel.tsx";
 import { BalancePanel } from "./balance-panel.tsx";
 import type { BalanceArchive } from "../src/expert-balance-record.ts";
 import { exportNodeSetup, importNodeSetup, newClusterNode, openClusterSetup } from "../src/cluster-setup.ts";
@@ -36,6 +38,8 @@ type Props = {
   update: (archive: ExpertArchive | undefined) => void;
   updateBalance: (archive: BalanceArchive | undefined) => void;
   updateRebalance: (archive: RebalanceArchive | undefined) => void;
+  updateMigration: (archive: MigrationArchive | undefined) => void;
+  onMigrationDraftDirty: (dirty: boolean) => void;
   onClose: () => void;
 };
 type Tab = "editor" | "results" | "history";
@@ -84,7 +88,7 @@ function RecordEvidence({ record }: { record: ExpertRecord }) {
   );
 }
 
-function ExpertPlacementPanel(p: Props & { onBalance: (draft: ExpertDraft) => void }) {
+function ExpertPlacementPanel(p: Props & { onBalance: (draft: ExpertDraft) => void; onMigration: () => void }) {
   const archive: ExpertArchive = p.project.expert ?? { version: 1, setups: [], records: [] };
   const setup = archive.setups.find((s) => s.scene === p.scene);
   const cluster = p.project.cluster?.setups.find((s) => s.scene === p.scene);
@@ -459,6 +463,7 @@ function ExpertPlacementPanel(p: Props & { onBalance: (draft: ExpertDraft) => vo
       <div className="tp-shell">
         <div className="tp-line tp-head">
           <h2>专家并行</h2>
+          <button type="button" data-testid="expert-migration-mode" onClick={p.onMigration}>专家权重迁移</button>
           <button type="button" data-testid="expert-balance-mode" onClick={()=>{clearRun();p.onBalance({nodes:draft.nodes.map(node=>importNodeSetup(exportNodeSetup(node))),settings:structuredClone(draft.settings)});}}>复制与均衡</button>
           <span className="tp-scene">
             场景 {p.scene} · Simulation · {point && tab === "results" ? columns[point.column] : "四列对照"} · 修订 {workspaceRevision}/{revision.current}
@@ -613,18 +618,41 @@ function ExpertPlacementPanel(p: Props & { onBalance: (draft: ExpertDraft) => vo
 }
 
 export function ExpertPanel(p: Props) {
-  const [mode,setMode]=useState<"placement"|"balance"|"rebalance">("placement");
+  const [mode,setMode]=useState<"placement"|"balance"|"rebalance"|"migration">("placement");
+  const [migrationVisited,setMigrationVisited]=useState(false);
+  const [migrationBack,setMigrationBack]=useState<"placement"|"rebalance">("placement");
+  const [migrationSeed,setMigrationSeed]=useState<MigrationSeed>();
+
+  function startMigration(back: typeof migrationBack, source?: MigrationSeed) {
+    setMigrationBack(back);
+    setMigrationSeed(source);
+    setMigrationVisited(true);
+    setMode("migration");
+  }
+
+  function leaveMigration() {
+    setMode(migrationBack);
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(
+      `[data-testid="${migrationBack === "rebalance" ? "rebalance" : "expert"}-migration-mode"]`,
+    )?.focus());
+  }
   const [balanceSeed,setBalanceSeed]=useState<React.ComponentProps<typeof RebalancePanel>["seed"]>();
   const [visited,setVisited]=useState(false);
   const [seed,setSeed]=useState<ExpertDraft|null>(null);
   return <>
-    <ExpertPlacementPanel {...p} visible={p.visible&&mode==="placement"} onBalance={draft=>{setSeed(draft);setVisited(true);setMode("balance");}}/>
+    <ExpertPlacementPanel {...p} visible={p.visible&&mode==="placement"} onBalance={draft=>{setSeed(draft);setVisited(true);setMode("balance");}}
+      onMigration={()=>startMigration("placement")}/>
     {visited&&<BalancePanel visible={p.visible&&mode==="balance"} scene={p.scene} session={p.session}
       project={p.project} draftPending={p.draftPending} includeTrace={p.includeTrace} seed={seed}
       update={p.updateBalance} onExpert={()=>setMode("placement")} onClose={p.onClose}
       onRebalance={value=>{setBalanceSeed(value);setMode("rebalance");}}/>}
     {balanceSeed!==undefined&&<RebalancePanel visible={p.visible&&mode==="rebalance"} scene={p.scene} session={p.session}
       project={p.project} draftPending={p.draftPending} includeTrace={p.includeTrace} seed={balanceSeed}
-      update={p.updateRebalance} onBalance={()=>setMode("balance")} onClose={p.onClose}/>}
+      update={p.updateRebalance} onBalance={()=>setMode("balance")}
+      onMigration={source=>startMigration("rebalance",source)} onClose={p.onClose}/>}
+    {migrationVisited&&<MigrationPanel visible={p.visible&&mode==="migration"} project={p.project}
+      includeTrace={p.includeTrace} update={p.updateMigration} seed={migrationSeed}
+      onDraftDirty={p.onMigrationDraftDirty} onBack={leaveMigration} onClose={p.onClose}
+      backLabel={migrationBack==="rebalance"?"返回动态重平衡":"返回专家并行"}/>}
   </>;
 }

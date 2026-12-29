@@ -1,0 +1,1677 @@
+{
+  "base": "bbc28826efac5a1ef8191a629f476001330042d0",
+  "scope": "Local automated verification. Desktop commands include pre-fix regressions; the Phase 25 workbench and Phase 38 evidence reflect the corrected menu. Windows system scaling and IME require separate manual records.",
+  "toolchain": {
+    "electron": "45.7.0",
+    "chrome": "156.0.8078.129"
+  },
+  "node": "v24.16.0",
+  "build": {
+    "desktop/renderer.js": {
+      "bytes": 4731477,
+      "sha256": "aff9fe801930aed60e4199bcc73865db0bf87fecb8e892ddab430bde4f8174a6"
+    },
+    "desktop-main/validation.cjs": {
+      "bytes": 669719,
+      "sha256": "02808f9117c1d4f54be42e7eb3eb11090322d79777b9cf65402901c9c2eb1e92"
+    }
+  },
+  "tests": {
+    "passed": 666,
+    "failed": 0,
+    "skipped": 0
+  },
+  "rebalanceByteMatches": 37,
+  "windows": {
+    "elapsedMs": 11547,
+    "observations": {
+      "WM01": {
+        "totals": [
+          "5376",
+          "4224",
+          "5760",
+          "5760"
+        ],
+        "elapsedMs": 174,
+        "net": "全程收益分解\n理想相对静态节省\n+1,152\n额外服务开销\n0\n扣除迁移停机\n−1,536\n净节省\n−384",
+        "boundary": "策略批准 · 原子提交\n\n本批 / 边界起点（全程步）\n1,280 / 2,304\n本批服务步\n1,024\nI · θ\n2 × 768 / 768 · 15,000 基点 · 命中\n连续计数 / 冷却余位\n0 → 1 / 0\n当前表\nE0@R1、E1@R1\n候选表\nE2@R1、E3@R1\n保留 / 新增 / 移除\n无 / E2@R1、E3@R1 / E0@R1、E1@R1\n边界后额外表\nE2@R1、E3@R1\n实际停机 / 边界结束（全程步）\n1,536 / 3,840\n传完 / 提交等待\n全程 3,830 步 / 10 步\n核对各卡布局与显存\n追踪前向队列\n成本门槛\n原表 / 候选回测步\n1,024 / 640\n回测节省 S / 预计批数 h\n+384 / 0\nh × S / 计划停机步\n0 / 1,536\n预计净收益步\n−1,536\n回本 / 严格获益所需批数\n4 / 5\n\nh 为 0，成本门槛关闭。\n\n第 4 批结算后回放旧表 · 沿用旧表减实际 +384 步 · 扣本次停机后 −1,152 步\n\n追踪第 4 批路由\n滚动热度 Q · 1 个有效样本",
+        "tail": "E3@R1 · 第 191 / 191 包\n本包区间（局部步）\n[1,523, 1,526)\n延迟结束 / 有效发送步\n1,523 / 3\n单包大小 / 实发 B\n3,082,240 / 3,082,240 · 短尾\n带宽 / 每包延迟\n1,048,576 B/步 / 0 步\n此份累计实发 B / 完整包数\n800,000,000 / 191\n上一包\n下一包\n末包\n包号\n跳转\n观察包开始\n观察包末步\nR1 显存\n追踪下一批路由"
+      },
+      "WM03-minus": {
+        "totals": [
+          "5376",
+          "4224",
+          "5376",
+          "5760"
+        ],
+        "elapsedMs": 149,
+        "memory": "各卡显存（B）\n查看卡\nR0\nR1\nRank / 物理卡\t净可用\t当前驻留\t候选驻留\t计划峰值\t缺口\t实际边界峰值\t请求服务峰值\nR0 · N0/gpu-0\t8,589,934,592复制\t4,800,065,536复制\t4,800,065,536复制\t4,800,065,536复制\t余 3,789,869,056复制 B\t4,800,065,536复制\t4,801,163,264复制\nR1 · N1/gpu-0\t8,000,065,535复制\t6,400,065,536复制\t6,400,065,536复制\t8,000,065,536复制\t缺 1 B\t6,400,065,536复制\t6,401,163,264复制\nR1 逐卡账目\n固定主份\nE4、E5、E6、E7\n期初额外份\nE0@R1、E1@R1\n驻留权重 + 交换区 B\n6,400,000,000复制 + 65,536\n保留额外份\n无\n新增 / 移除\nE2@R1、E3@R1 / E0@R1、E1@R1\n单份 B\n800,000,000\n计划预留 / 释放 B\n1,600,000,000复制 / 1,600,000,000复制\n实际前向预留 B\n0\n实际释放旧份 B\n0\n前向写入后作废 B\n0\n恢复预留 B\n0\n边界后驻留 B\n6,400,065,536复制\n\n请求首峰 6,401,163,264复制 B · 活跃请求 C、D · 观察局部步 0\n\n前向 E2@R1\n前向 E3@R1"
+      },
+      "WM05": {
+        "totals": [
+          "1344",
+          "1088",
+          "1861",
+          "2624"
+        ],
+        "elapsedMs": 54,
+        "build-first": "E6@R1 · R0 胜出 · 预计完成最早\n\n排序依次比较预计完成步、同机、主份和 Rank。优先项记 0。\n\n来源\t有向队列\t入队前尾步\t四元组\t可用性\nE6@R0 · 额外份\tN0/gpu-0→N0/gpu-1\t0\t(763, 0, 1, 0)\t胜出 · 先建阶段仍可读的待移除份\nE6@R3 · 主份\tN1→N0\t763\t(1,526, 1, 0, 3)\t可读",
+        "drop-first": "E6@R1 · R3 胜出 · 唯一可用来源\n\n排序依次比较预计完成步、同机、主份和 Rank。优先项记 0。\n\n来源\t有向队列\t入队前尾步\t四元组\t可用性\nE6@R3 · 主份\tN1→N0\t763\t(1,526, 1, 0, 3)\t胜出\nE6@R0\tN0/gpu-0→N0/gpu-1\t—\t—\t待移除份在此阶段不可读"
+      },
+      "WM06-h4": {
+        "totals": [
+          "18560",
+          "13952",
+          "18560",
+          "18560"
+        ],
+        "elapsedMs": 330,
+        "cost": "成本门槛\n原表 / 候选回测步\n1,024 / 640\n回测节省 S / 预计批数 h\n+384 / 4\nh × S / 计划停机步\n1,536 / 1,536\n预计净收益步\n0\n回本 / 严格获益所需批数\n4 / 5\n\nS 必须为正，且 h × S 必须严格大于计划停机。 本次收益未达到门槛。"
+      },
+      "WM08": {
+        "totals": [
+          "5376",
+          "4224",
+          "6912",
+          "8438"
+        ],
+        "elapsedMs": 140,
+        "failure": "中断及恢复\n\n前向脚本 764 步 · 命中，全部新增作废\n\n前向 764 步 + 恢复 1,526 步 + 收尾 4 步\n\n追踪下一批与边界 4",
+        "recovery": "目标份\t来源卡\t等待 / 开始 / 计划完成\t实发 B / 完整包\t状态\nE0@R1\tR0\t0 / 0 / 763\t800,000,000 / 191\t完整写入\nE1@R1\tR0\t763 / 763 / 1,526\t800,000,000 / 191\t完整写入"
+      },
+      "WM09": {
+        "totals": [
+          "5376",
+          "4224",
+          "6912",
+          "3069"
+        ],
+        "elapsedMs": 138,
+        "failure": "中断及恢复\n\n前向脚本 764 步 · 命中，全部新增作废\n\n恢复脚本 1 步 · 命中，恢复预留作废\n\n终止于全程 3,069 步 · 缺失 E0@R1、E1@R1\n\n前向 764 步 + 恢复 1 步 + 收尾 0 步"
+      },
+      "WM12": {
+        "totals": [
+          "12621824",
+          "15768704",
+          "624015768764",
+          "624015768764"
+        ],
+        "elapsedMs": 150,
+        "lastPacket": "E1@R1 · 第 800,000,000 / 800,000,000 包\n本包区间（局部步）\n[103,999,999,935复制, 104,000,000,000复制)\n延迟结束 / 有效发送步\n103,999,999,999复制 / 1\n单包大小 / 实发 B\n1 / 1 · 整包\n带宽 / 每包延迟\n1 B/步 / 64 步\n此份累计实发 B / 完整包数\n800,000,000 / 800,000,000\n上一包\n下一包\n末包\n包号\n跳转\n观察包开始\n观察包末步\nR1 显存\n追踪下一批路由"
+      },
+      "gridSource": "已用模板 8 · 模板库 8/8 · 批次 32/32 · 展开输出 256/256 · 模板覆盖 256/256",
+      "cancellationMs": 43,
+      "lastRequest": "R16"
+    },
+    "matrix": [
+      {
+        "targetDip": [
+          1380,
+          900
+        ],
+        "actualDip": [
+          1380,
+          900
+        ],
+        "displayScale": 1,
+        "pageZoom": 1,
+        "dpr": 1,
+        "forced": true,
+        "rootOverflow": false,
+        "lastExpert": "E63",
+        "lastDirection": "本卡",
+        "lastBatch": 32
+      },
+      {
+        "targetDip": [
+          1040,
+          760
+        ],
+        "actualDip": [
+          1040,
+          760
+        ],
+        "displayScale": 1,
+        "pageZoom": 1,
+        "dpr": 1,
+        "forced": true,
+        "rootOverflow": false,
+        "lastExpert": "E63",
+        "lastDirection": "本卡",
+        "lastBatch": 32
+      },
+      {
+        "targetDip": [
+          1040,
+          760
+        ],
+        "actualDip": [
+          1040,
+          760
+        ],
+        "displayScale": 1,
+        "pageZoom": 1.25,
+        "dpr": 1.25,
+        "forced": true,
+        "rootOverflow": false,
+        "lastExpert": "E63",
+        "lastDirection": "本卡",
+        "lastBatch": 32
+      },
+      {
+        "targetDip": [
+          960,
+          680
+        ],
+        "actualDip": [
+          960,
+          680
+        ],
+        "displayScale": 1,
+        "pageZoom": 1,
+        "dpr": 1,
+        "forced": true,
+        "rootOverflow": false,
+        "lastExpert": "E63",
+        "lastDirection": "本卡",
+        "lastBatch": 32
+      }
+    ]
+  },
+  "native": {
+    "elapsedMs": 19135,
+    "original": {
+      "bytes": 398451,
+      "sha256": "5cdbfd4eec9017b5b666f33b0950ae9b6b05b1f9b8b6efc42f5acfa1a53962a2"
+    },
+    "saved": {
+      "bytes": 494459,
+      "sha256": "881e1423ce9b454cd5d30093da47a32f313fac338c2dc3edcb8bd82591bbb2d6"
+    },
+    "demoted": {
+      "bytes": 398451,
+      "sha256": "5cdbfd4eec9017b5b666f33b0950ae9b6b05b1f9b8b6efc42f5acfa1a53962a2"
+    },
+    "verified": [
+      "复算一致",
+      "复算一致"
+    ],
+    "reopened": {
+      "names": [
+        "WM01 reference",
+        "WM07 threshold"
+      ],
+      "checks": [
+        "未复核",
+        "未复核"
+      ]
+    },
+    "legacyReplays": [
+      "RB",
+      "LB",
+      "EP"
+    ],
+    "legalDifference": "存在差异（1 项）。首差 {\"path\":\"c04f6b64-675b-4e0f-9635-d0ce437deb44.expected[static].summary.worstBatch\",\"expected\":4,\"actual\":3,\"column\":\"static\",\"batch\":3,\"template\":\"Y\"}"
+  },
+  "distinctProcesses": true,
+  "examples": [
+    {
+      "kind": "WM01",
+      "bytes": 47765,
+      "sha256": "c2c08fd04ddb945da141bde14b75f4436e16e7281a984403fc0e890bca47893f",
+      "totals": [
+        "5376",
+        "4224",
+        "5760",
+        "5760"
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 123.16460000000006,
+      "replayMs": 93.93139999999994,
+      "independent": null
+    },
+    {
+      "kind": "WM02",
+      "bytes": 47961,
+      "sha256": "fcec5e3489c6dcecbab2539a3d34f04ecc41901e18a836a59362958954937a48",
+      "totals": [
+        "7936",
+        "6016",
+        "397034",
+        "397034"
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 68.55690000000004,
+      "replayMs": 77.65890000000013,
+      "independent": null
+    },
+    {
+      "kind": "WM03",
+      "bytes": 47908,
+      "sha256": "0132a99257ed0589eccd6ff57daa9963d170f128783c03726ece20de4f38eab7",
+      "totals": [
+        "5376",
+        "4224",
+        "5760",
+        "5760"
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 64.09089999999992,
+      "replayMs": 60.037599999999884,
+      "independent": null
+    },
+    {
+      "kind": "WM04",
+      "bytes": 31051,
+      "sha256": "03e4faaacc6a4de2b0512ba193b91c88acbe222ea81d1f870cc56b8975761887",
+      "totals": [
+        "1472",
+        "1152",
+        "2688",
+        "2688"
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 55.83190000000013,
+      "replayMs": 41.85979999999995,
+      "independent": null
+    },
+    {
+      "kind": "WM05",
+      "bytes": 31483,
+      "sha256": "4bda66c11aada2b16353fe5690c0dd71f864f8f5ecf7a1d1d7e001f9c439015e",
+      "totals": [
+        "1344",
+        "1088",
+        "1861",
+        "2624"
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 34.61259999999993,
+      "replayMs": 47.875,
+      "independent": null
+    },
+    {
+      "kind": "WM06",
+      "bytes": 118612,
+      "sha256": "5e8fdd69352f6c9cbfc8e2cc0c7df18143ca45d9644489f710cad9c4fb6bc2b0",
+      "totals": [
+        "18560",
+        "13952",
+        "18560",
+        "18560"
+      ],
+      "switches": [
+        0,
+        3,
+        3,
+        3
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 194.9987000000001,
+      "replayMs": 212.39449999999988,
+      "independent": null
+    },
+    {
+      "kind": "WM07",
+      "bytes": 63260,
+      "sha256": "00efb015d6909b2db532e486e7b10710f982841c2bbb7340135388b205e751a8",
+      "totals": [
+        "6656",
+        "7808",
+        "17024",
+        "17024"
+      ],
+      "switches": [
+        0,
+        6,
+        6,
+        6
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 113.60510000000022,
+      "replayMs": 143.31669999999986,
+      "independent": null
+    },
+    {
+      "kind": "WM08",
+      "bytes": 48696,
+      "sha256": "b21bb2858b8b1b4b1fe2374f03e67a1b377ea636fccac1728012eb4226851628",
+      "totals": [
+        "5376",
+        "4224",
+        "6912",
+        "8438"
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 52.591199999999844,
+      "replayMs": 78.0641999999998,
+      "independent": null
+    },
+    {
+      "kind": "WM09",
+      "bytes": 44746,
+      "sha256": "28b9fbc2d964963b75d667ee7cc610410ed446f0a124ef7c6f33d5edaa3381f9",
+      "totals": [
+        "5376",
+        "4224",
+        "6912",
+        "3069"
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        0
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        false
+      ],
+      "compareMs": 43.731100000000424,
+      "replayMs": 60.14020000000028,
+      "independent": null
+    },
+    {
+      "kind": "WM10",
+      "bytes": 47335,
+      "sha256": "342f06143fee25256ce51e4f7d4c98b109f5088c3a4cd23528f3be4b71256266",
+      "totals": [
+        "4608",
+        "5376",
+        "6912",
+        "6912"
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 41.84619999999995,
+      "replayMs": 46.9957000000004,
+      "independent": null
+    },
+    {
+      "kind": "WM11",
+      "bytes": 494625,
+      "sha256": "398365511813a1734f202ce28f76cf8205353518bf65385115ab4e4719ef890f",
+      "totals": [
+        "5376",
+        "4224",
+        "5760",
+        "5760"
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 44.47490000000016,
+      "replayMs": 3691.561200000001,
+      "independent": {
+        "legacyRecords": [
+          "RB01",
+          "LB11",
+          "EP03"
+        ]
+      }
+    },
+    {
+      "kind": "WM12",
+      "bytes": 68012,
+      "sha256": "e233ed9b4d407abd78f9cac2095e371bfa3892fba4a1497e73e0ab6231fc38ad",
+      "totals": [
+        "12621824",
+        "15768704",
+        "624015768764",
+        "624015768764"
+      ],
+      "switches": [
+        0,
+        6,
+        6,
+        6
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 70.79809999999998,
+      "replayMs": 105.73610000000008,
+      "independent": null
+    },
+    {
+      "kind": "WM01-h5",
+      "bytes": 47554,
+      "sha256": "7bfa716f124ec656eb6368450a584d92a5e31aaa4b96e2fe0f6dd89abebef66e",
+      "totals": [
+        "5376",
+        "4224",
+        "5760",
+        "5760"
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 44.40740000000005,
+      "replayMs": 50.28099999999904,
+      "independent": null
+    },
+    {
+      "kind": "WM02-exact",
+      "bytes": 47755,
+      "sha256": "35944dae4643061a0f0877ec07e82fc1101318c1ffc12bf144dbfdd5ba08c3d9",
+      "totals": [
+        "7936",
+        "6016",
+        "397226",
+        "397226"
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 40.314399999999296,
+      "replayMs": 48.17239999999947,
+      "independent": null
+    },
+    {
+      "kind": "WM03-minus",
+      "bytes": 48346,
+      "sha256": "941891fc2c6c95c5bbe35920ec6c18c95db88f13cd993faa7e83f1b13f37e8c6",
+      "totals": [
+        "5376",
+        "4224",
+        "5376",
+        "5760"
+      ],
+      "switches": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 35.373899999998685,
+      "replayMs": 43.23579999999856,
+      "independent": null
+    },
+    {
+      "kind": "WM04-reverse",
+      "bytes": 31177,
+      "sha256": "de4ab4af9f1e39f343d64b3d999e9d49cd11bfa39f0514502cb5d168d60a48ec",
+      "totals": [
+        "1216",
+        "1120",
+        "1893",
+        "1893"
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 25.164300000000367,
+      "replayMs": 25.919299999999566,
+      "independent": null
+    },
+    {
+      "kind": "WM04-reverse-interrupt",
+      "bytes": 31189,
+      "sha256": "2fb01158d9a30f6983ad1e29ea48bfab9c3691095b8a1e6663f7b0e390a568e8",
+      "totals": [
+        "1216",
+        "1120",
+        "1221",
+        "1221"
+      ],
+      "switches": [
+        0,
+        1,
+        0,
+        0
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 21.31039999999848,
+      "replayMs": 18.756599999998798,
+      "independent": null
+    },
+    {
+      "kind": "WM05-slow-local",
+      "bytes": 31451,
+      "sha256": "0b513377b5c6881aaf43b04fdadcc3c81ff9868b66ff4b68c4d41deb6a752aaf",
+      "totals": [
+        "1344",
+        "1088",
+        "2624",
+        "2624"
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 21.116700000000492,
+      "replayMs": 22.550100000000384,
+      "independent": null
+    },
+    {
+      "kind": "WM05-missing-forward",
+      "bytes": 29797,
+      "sha256": "db8d36653926cd1be54688a9c39d5c4615c70c61cf9b8b13491d4d97a4ae9958",
+      "totals": [
+        "1664",
+        "1664",
+        "2437",
+        "1664"
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        0
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 16.457399999999325,
+      "replayMs": 18.892499999999927,
+      "independent": null
+    },
+    {
+      "kind": "WM05-missing-recovery",
+      "bytes": 29903,
+      "sha256": "5160ed5879a4ed2920d8cf76b8025d88ab6e319a867406cb923f831d71d4b659",
+      "totals": [
+        "1664",
+        "1664",
+        "2437",
+        "1664"
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        0
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 17.60020000000077,
+      "replayMs": 14.68159999999989,
+      "independent": null
+    },
+    {
+      "kind": "WM05-zero-gain",
+      "bytes": 30172,
+      "sha256": "cb37570f4ab41e6293836119add521186337bdb28885af0000da121309458d76",
+      "totals": [
+        "1664",
+        "1664",
+        "3200",
+        "3200"
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 14.422500000000582,
+      "replayMs": 22.519399999999223,
+      "independent": null
+    },
+    {
+      "kind": "WM05-zero-gain-h1",
+      "bytes": 29861,
+      "sha256": "8cad7ae71aecb5deea4d11abafe0535ec5ebabb4c38bf54ecda3c72fe43cbb06",
+      "totals": [
+        "1664",
+        "1664",
+        "1664",
+        "1664"
+      ],
+      "switches": [
+        0,
+        1,
+        0,
+        0
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 14.86449999999968,
+      "replayMs": 15.902399999999034,
+      "independent": null
+    },
+    {
+      "kind": "WM05-delete",
+      "bytes": 28245,
+      "sha256": "b7ec0042f6eada38c4de2588abd3ec1ec54ba166aba3c7fe406f0f7ea2e8b4f1",
+      "totals": [
+        "1280",
+        "1280",
+        "1290",
+        "1290"
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 16.332400000001144,
+      "replayMs": 15.227200000001176,
+      "independent": null
+    },
+    {
+      "kind": "WM05-delete-zero",
+      "bytes": 28244,
+      "sha256": "9b49c929b1d091de7983cf659a2b2368800cb516a240824680211575713e5a74",
+      "totals": [
+        "1280",
+        "1280",
+        "1280",
+        "1280"
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 17.118999999998778,
+      "replayMs": 11.461600000000544,
+      "independent": null
+    },
+    {
+      "kind": "WM06-commit9",
+      "bytes": 118634,
+      "sha256": "933f40f7ff037b1864ead80199ba6aef60fe11d11d78b1a3920ed4073efe1b8a",
+      "totals": [
+        "18560",
+        "13952",
+        "18557",
+        "18557"
+      ],
+      "switches": [
+        0,
+        3,
+        3,
+        3
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 98.69310000000041,
+      "replayMs": 125.69690000000082,
+      "independent": null
+    },
+    {
+      "kind": "WM06-commit11",
+      "bytes": 118641,
+      "sha256": "c854f579a0e9005c3d391f084d001612ee98995e8885cd000be4a1e38d62ef5d",
+      "totals": [
+        "18560",
+        "13952",
+        "18563",
+        "18563"
+      ],
+      "switches": [
+        0,
+        3,
+        3,
+        3
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 111.75610000000052,
+      "replayMs": 135.7549999999992,
+      "independent": null
+    },
+    {
+      "kind": "WM06-h4",
+      "bytes": 126607,
+      "sha256": "5876a12ebb1d2f13958e85d7fef3fb3ef9739266542928dea8b7985e02e1f546",
+      "totals": [
+        "18560",
+        "13952",
+        "18560",
+        "18560"
+      ],
+      "switches": [
+        0,
+        3,
+        0,
+        0
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 119.02130000000034,
+      "replayMs": 158.92180000000008,
+      "independent": null
+    },
+    {
+      "kind": "WM06-h5",
+      "bytes": 118621,
+      "sha256": "51194eeec6ed6cf3c92ed13d9116b73dbf9298b4d21158231a333e6838d6bd27",
+      "totals": [
+        "18560",
+        "13952",
+        "18560",
+        "18560"
+      ],
+      "switches": [
+        0,
+        3,
+        3,
+        3
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 106.10350000000108,
+      "replayMs": 133.70799999999872,
+      "independent": null
+    },
+    {
+      "kind": "WM07-periodic",
+      "bytes": 56698,
+      "sha256": "e34d039a0883e828f55ccc47960a4ed2524fa6c7343d6f4d9836ecfe33c16641",
+      "totals": [
+        "6656",
+        "6656",
+        "8192",
+        "8192"
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 42.60700000000179,
+      "replayMs": 50.13160000000062,
+      "independent": null
+    },
+    {
+      "kind": "WM07-guarded",
+      "bytes": 55277,
+      "sha256": "4bbb5ecb7a69841ce3a0871708be324e4449351c80980df26cd6b506eca5e29e",
+      "totals": [
+        "6656",
+        "6656",
+        "6656",
+        "6656"
+      ],
+      "switches": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 39.00989999999911,
+      "replayMs": 40.7507999999998,
+      "independent": null
+    },
+    {
+      "kind": "WM07-retry",
+      "bytes": 66530,
+      "sha256": "63cd72578d3a1944eccc2ca2877d148db03021f57f7e8509a18b2b19d5f3bcbe",
+      "totals": [
+        "8448",
+        "7296",
+        "11140",
+        "12666"
+      ],
+      "switches": [
+        0,
+        2,
+        2,
+        2
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 51.743899999999485,
+      "replayMs": 58.48619999999937,
+      "independent": null
+    },
+    {
+      "kind": "WM09-at0",
+      "bytes": 48645,
+      "sha256": "ac37c467573562c46945cbf59661a80684573cb0cd9859cb14c20091f6a4021f",
+      "totals": [
+        "5376",
+        "4224",
+        "6148",
+        "7674"
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 30.78100000000086,
+      "replayMs": 41.567699999999604,
+      "independent": null
+    },
+    {
+      "kind": "WM09-at763",
+      "bytes": 48702,
+      "sha256": "a8d5bcc79efcc44a744c0b404f8db9f7d9698da0911267ef09029f07f2f342d0",
+      "totals": [
+        "5376",
+        "4224",
+        "6911",
+        "8437"
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 36.222600000000966,
+      "replayMs": 34.81290000000081,
+      "independent": null
+    },
+    {
+      "kind": "WM09-at1525",
+      "bytes": 48727,
+      "sha256": "215454f9622a4f7b6cf0697ee7df672d82e3b0a6bc2b8b34443fd60c1f79eab8",
+      "totals": [
+        "5376",
+        "4224",
+        "7673",
+        "9199"
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 24.28189999999995,
+      "replayMs": 37.487999999999374,
+      "independent": null
+    },
+    {
+      "kind": "WM09-at1526",
+      "bytes": 47628,
+      "sha256": "3c120e45f26df93c4aa5a8d31d8c4a30401a818ac3d8527cd0e21663f9c6cf46",
+      "totals": [
+        "5376",
+        "4224",
+        "5760",
+        "5760"
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 26,
+      "replayMs": 36.74039999999877,
+      "independent": null
+    },
+    {
+      "kind": "WM09-recovery-end",
+      "bytes": 48771,
+      "sha256": "46118b3e3e6a600119640fa8f86591eda70cdcf5f8cd4d1ca653deed70df1b7a",
+      "totals": [
+        "5376",
+        "4224",
+        "6912",
+        "8438"
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 28.16190000000097,
+      "replayMs": 46.94449999999961,
+      "independent": null
+    },
+    {
+      "kind": "WM10-tail",
+      "bytes": 50075,
+      "sha256": "99b5d9ee8b52caf5d42ce3ef84598ae5a36de4e48540b401e3bd90d3ec53e516",
+      "totals": [
+        "5376",
+        "5376",
+        "6912",
+        "6912"
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 29.909100000000763,
+      "replayMs": 36.757799999999406,
+      "independent": null
+    },
+    {
+      "kind": "WM10-fault",
+      "bytes": 39717,
+      "sha256": "0c3effe2011f510988c79bf907e668a3a161271a8da71158acfd995f2e6c4434",
+      "totals": [
+        "3984",
+        "3344",
+        "394362",
+        "394362"
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "comparable": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "compareMs": 22.16229999999996,
+      "replayMs": 23.13299999999981,
+      "independent": null
+    },
+    {
+      "kind": "WM10-link",
+      "bytes": 28229,
+      "sha256": "b9344028843bfdd452b740819fd4bbc29e344cd055a231169215ab2e3ac6b895",
+      "totals": [
+        "2304",
+        "1152",
+        "392170",
+        "392170"
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "comparable": [
+        true,
+        false,
+        false,
+        false
+      ],
+      "compareMs": 12.225800000000163,
+      "replayMs": 14.783699999999953,
+      "independent": null
+    },
+    {
+      "kind": "WM10-link-h1",
+      "bytes": 28014,
+      "sha256": "5a093dd97b0aacbf54907a9918f822895fe018163e7b45418496a796cc14233e",
+      "totals": [
+        "2304",
+        "1152",
+        "2304",
+        "2304"
+      ],
+      "switches": [
+        0,
+        1,
+        0,
+        0
+      ],
+      "comparable": [
+        true,
+        false,
+        true,
+        true
+      ],
+      "compareMs": 11.225400000001173,
+      "replayMs": 14.353700000001481,
+      "independent": null
+    },
+    {
+      "kind": "WM10-single",
+      "bytes": 22846,
+      "sha256": "1adfd397becc3c87b8beb970981795233a08d98f9def708b11219f8cca88604f",
+      "totals": [
+        "640",
+        "640",
+        "640",
+        "640"
+      ],
+      "switches": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 4.840399999999136,
+      "replayMs": 6.893399999999019,
+      "independent": null
+    },
+    {
+      "kind": "WM10-primary",
+      "bytes": 45451,
+      "sha256": "784e953481e00e97943f40a2655ca39f0c01a78eb3c94cf3d63e785733592b5c",
+      "totals": [
+        "6144",
+        "6144",
+        "6144",
+        "6144"
+      ],
+      "switches": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 27.35110000000168,
+      "replayMs": 33.09109999999964,
+      "independent": null
+    },
+    {
+      "kind": "WM10-same",
+      "bytes": 27554,
+      "sha256": "9d9c3f8435abb7ea4ba396593e114d18ddae7feb66581eed86b261cb3b5e6f2b",
+      "totals": [
+        "1280",
+        "1280",
+        "1280",
+        "1280"
+      ],
+      "switches": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 9.779500000000553,
+      "replayMs": 9.41610000000037,
+      "independent": null
+    },
+    {
+      "kind": "WM11-slow",
+      "bytes": 47558,
+      "sha256": "79165991989596303fa3e3457fd6deb4e51ff5f4b95ef31ae65c483106b4b2b1",
+      "totals": [
+        "5376",
+        "4224",
+        "7286",
+        "7286"
+      ],
+      "switches": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 32.634100000001126,
+      "replayMs": 33.418799999999464,
+      "independent": null
+    },
+    {
+      "kind": "WM12-service",
+      "bytes": 58841,
+      "sha256": "3bfd77c4449fcda9bc55894a8bb770bd432eaa7e815933d1e5b05ad057e7ffec",
+      "totals": [
+        "51541458944",
+        "51541458944",
+        "51541458944",
+        "51541458944"
+      ],
+      "switches": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 2544.9655999999995,
+      "replayMs": 2313.025099999999,
+      "independent": null
+    },
+    {
+      "kind": "WM12-service-fast",
+      "bytes": 54316,
+      "sha256": "c7e1370f52d4409bd85fbb10944202c59377aeea036c754011b559b817434a66",
+      "totals": [
+        "14434304",
+        "14434304",
+        "14434304",
+        "14434304"
+      ],
+      "switches": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 2229.8727,
+      "replayMs": 2178.1129,
+      "independent": null
+    },
+    {
+      "kind": "WM12-grid",
+      "bytes": 608113,
+      "sha256": "7c77380c85349b304218d0d9a01f83ef6809add34eea5b881bbae2b73bd2420e",
+      "totals": [
+        "344064",
+        "344064",
+        "344064",
+        "344064"
+      ],
+      "switches": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 4081.9858999999997,
+      "replayMs": 4068.495200000001,
+      "independent": null
+    },
+    {
+      "kind": "WM12-rows",
+      "bytes": 225108,
+      "sha256": "3493e7fd144ef46f5377093e60ef8aa95261147bf7cfd6f5cafb3a86bf0248bb",
+      "totals": [
+        "86016",
+        "86016",
+        "86016",
+        "86016"
+      ],
+      "switches": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 971.257999999998,
+      "replayMs": 1171.8433000000005,
+      "independent": null
+    },
+    {
+      "kind": "WM12-candidates",
+      "bytes": 37816,
+      "sha256": "6e8b03b0e62c8c0fe943e2e4c70e2ffee0265d84076f83132cf0e735cb4ec3ea",
+      "totals": [
+        "4608",
+        "4608",
+        "4608",
+        "4608"
+      ],
+      "switches": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "comparable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "compareMs": 26.455900000000838,
+      "replayMs": 34.925200000005134,
+      "independent": null
+    }
+  ],
+  "generatorMaxRssKiB": 396376,
+  "desktopCommands": {
+    "desktop:smoke:expert-migration": {
+      "exit": 0,
+      "seconds": 12.5
+    },
+    "desktop:smoke:expert": {
+      "exit": 0,
+      "seconds": 19.0
+    },
+    "desktop:smoke:expert-production": {
+      "exit": 0,
+      "seconds": 17.3
+    },
+    "desktop:smoke:balance": {
+      "exit": 0,
+      "seconds": 9.6
+    },
+    "desktop:smoke:balance-production": {
+      "exit": 0,
+      "seconds": 17.3
+    },
+    "desktop:smoke:rebalance": {
+      "exit": 0,
+      "seconds": 40.4
+    },
+    "desktop:smoke:rebalance-production": {
+      "exit": 0,
+      "seconds": 22.5
+    },
+    "desktop:smoke": {
+      "exit": 0,
+      "seconds": 66.9
+    },
+    "desktop:smoke:restart": {
+      "exit": 0,
+      "seconds": 2.2
+    },
+    "desktop:smoke:review": {
+      "exit": 0,
+      "seconds": 6.4
+    },
+    "desktop:smoke:review-restart": {
+      "exit": 0,
+      "seconds": 2.1
+    },
+    "desktop:smoke:scheduling": {
+      "exit": 0,
+      "seconds": 21.8
+    },
+    "desktop:smoke:scheduling-restart": {
+      "exit": 0,
+      "seconds": 23.2
+    },
+    "desktop:smoke:scheduling-production": {
+      "exit": 0,
+      "seconds": 17.5
+    },
+    "desktop:smoke:repair-options": {
+      "exit": 0,
+      "seconds": 39.9
+    },
+    "desktop:smoke:repair-options-restart": {
+      "exit": 0,
+      "seconds": 40.0
+    },
+    "desktop:smoke:repair-options-production": {
+      "exit": 0,
+      "seconds": 14.7
+    },
+    "desktop:smoke:workbench": {
+      "exit": 0,
+      "seconds": 109.9
+    },
+    "desktop:build": {
+      "exit": 0,
+      "seconds": 0.8
+    },
+    "desktop:smoke:expert-migration-production": {
+      "exit": 0,
+      "seconds": 19.7
+    },
+    "desktop:smoke:workbench-blank": {
+      "exit": 0,
+      "seconds": 5.9
+    },
+    "desktop:smoke:workbench-restart": {
+      "exit": 0,
+      "seconds": 95.5
+    },
+    "desktop:smoke:workbench-production": {
+      "exit": 0,
+      "seconds": 22.7
+    },
+    "desktop:smoke:reproduction": {
+      "exit": 0,
+      "seconds": 10.7,
+      "flags": [
+        "--force-device-scale-factor=1"
+      ]
+    },
+    "desktop:smoke:reproduction-production": {
+      "exit": 0,
+      "seconds": 47.0
+    },
+    "desktop:smoke:gpu-sharding-layout": {
+      "exit": 0,
+      "seconds": 2.1,
+      "flags": [
+        "--force-device-scale-factor=1"
+      ]
+    },
+    "desktop:smoke:gpu-sharding-production": {
+      "exit": 0,
+      "seconds": 86.3
+    },
+    "desktop:smoke:admission": {
+      "exit": 0,
+      "seconds": 5.4
+    },
+    "desktop:smoke:multi-gpu-scheduling": {
+      "exit": 0,
+      "seconds": 12.0
+    },
+    "desktop:smoke:multi-gpu-scheduling-production": {
+      "exit": 0,
+      "seconds": 24.1
+    },
+    "desktop:smoke:multi-gpu-sweep": {
+      "exit": 0,
+      "seconds": 12.9
+    },
+    "desktop:smoke:multi-gpu-sweep-production": {
+      "exit": 0,
+      "seconds": 38.1
+    },
+    "desktop:smoke:routing": {
+      "exit": 0,
+      "seconds": 18.0
+    },
+    "desktop:smoke:routing-production": {
+      "exit": 0,
+      "seconds": 17.3
+    },
+    "desktop:smoke:cluster": {
+      "exit": 0,
+      "seconds": 9.1
+    },
+    "desktop:smoke:cluster-production": {
+      "exit": 0,
+      "seconds": 14.8
+    },
+    "desktop:smoke:pipeline": {
+      "exit": 0,
+      "seconds": 17.2
+    },
+    "desktop:smoke:pipeline-production": {
+      "exit": 0,
+      "seconds": 19.8
+    },
+    "desktop:smoke:tensor": {
+      "exit": 0,
+      "seconds": 5.1
+    },
+    "desktop:smoke:tensor-production": {
+      "exit": 0,
+      "seconds": 15.5
+    },
+    "desktop:smoke:hybrid": {
+      "exit": 0,
+      "seconds": 18.9
+    },
+    "desktop:smoke:hybrid-production": {
+      "exit": 0,
+      "seconds": 15.5
+    }
+  },
+  "desktopTestedCommit": "f1b6784e4e149eed2c07e1d938223c5c7c314f58"
+}

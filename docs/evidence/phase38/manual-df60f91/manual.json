@@ -1,0 +1,254 @@
+{
+  "sha": "df60f9130fe1f5946385d19ddf71e92212ae380b",
+  "build": {
+    "desktop/renderer.js": {
+      "bytes": 4731477,
+      "sha256": "aff9fe801930aed60e4199bcc73865db0bf87fecb8e892ddab430bde4f8174a6"
+    },
+    "desktop-main/validation.cjs": {
+      "bytes": 669719,
+      "sha256": "02808f9117c1d4f54be42e7eb3eb11090322d79777b9cf65402901c9c2eb1e92"
+    }
+  },
+  "realScale": {
+    "rawSha256": "80b06b4b63b57ff9f95d0437ff2f0b380b157fb1ca41e80cc80160774c4f2b98",
+    "manualStartedAt": "2026-12-29T03:41:04.098Z",
+    "elapsedMs": 87572,
+    "environment": {
+      "platform": "win32",
+      "os": "10.0.26300",
+      "versions": {
+        "node": "24.23.0",
+        "electron": "45.7.0",
+        "chrome": "156.0.8078.129"
+      }
+    },
+    "pass": true,
+    "mode": "real-system-scale",
+    "manualCompletedAt": "2026-12-29T03:42:31.523Z",
+    "operatorConfirmedScale": true,
+    "navigation": "Automated navigation to visible controls, operator confirmation in the focused application",
+    "assistedConfirmations": [
+      {
+        "instruction": "WM03-minus 先建后删第 3 批，R1 缺 1 B",
+        "key": "F8",
+        "time": "2026-12-29T03:42:17.512Z"
+      },
+      {
+        "instruction": "WM08 先删后建第 3 批，恢复 E0@R1 和 E1@R1",
+        "key": "F8",
+        "time": "2026-12-29T03:42:24.351Z"
+      },
+      {
+        "instruction": "WM12 第 2 份，第 800,000,000 包，末步 104,000,000,000",
+        "key": "F8",
+        "time": "2026-12-29T03:42:30.271Z"
+      },
+      {
+        "instruction": "WM12 返回边界与收益，仍在先建后删第 7 批",
+        "key": "F8",
+        "time": "2026-12-29T03:42:31.491Z"
+      }
+    ],
+    "windows": [
+      {
+        "targetDip": [
+          1040,
+          760
+        ],
+        "actualDip": [
+          1042,
+          762
+        ],
+        "displayScale": 1.25,
+        "pageZoom": 1,
+        "dpr": 1.25,
+        "forced": false,
+        "rootOverflow": false,
+        "pixelBounds": {
+          "width": 1303,
+          "height": 953
+        }
+      }
+    ],
+    "observations": {
+      "capacity": {
+        "example": "WM03-minus",
+        "rank": "R1",
+        "missingBytes": 1
+      },
+      "recovery": {
+        "example": "WM08",
+        "selection": "先删后建 · 第 3 批",
+        "phase": "recovery",
+        "copies": [
+          "E0@R1",
+          "E1@R1"
+        ],
+        "steps": 1526
+      },
+      "lastPacket": {
+        "example": "WM12",
+        "selection": "先建后删 · 第 7 批",
+        "packet": 800000000,
+        "localSteps": [
+          103999999935,
+          104000000000
+        ]
+      },
+      "return": {
+        "example": "WM12",
+        "selection": "先建后删 · 第 7 批",
+        "view": "decision"
+      }
+    }
+  },
+  "ime": {
+    "rawSha256": "1e8c2f32537ae42ccb8d261ca62420224bfe1e4d15118a202e5dae84d82ba35a",
+    "manualStartedAt": "2026-12-29T08:36:51.202Z",
+    "elapsedMs": 36096,
+    "environment": {
+      "platform": "win32",
+      "os": "10.0.26300",
+      "versions": {
+        "node": "24.16.0"
+      }
+    },
+    "pass": true,
+    "mode": "ime",
+    "runtime": {
+      "windowsNt": "10.0",
+      "chrome": "156.0.8078.129",
+      "electron": "45.7.0"
+    },
+    "eventCount": 85,
+    "selectedEvents": [
+      {
+        "index": 1,
+        "type": "compositionstart",
+        "trusted": true,
+        "focused": true
+      },
+      {
+        "index": 13,
+        "type": "keydown",
+        "trusted": true,
+        "focused": true,
+        "keyAction": "Escape",
+        "composing": true,
+        "key": "Process",
+        "code": "Escape",
+        "keyCode": 229,
+        "value": "qian"
+      },
+      {
+        "index": 19,
+        "type": "compositionupdate",
+        "trusted": true,
+        "focused": true,
+        "hasData": true
+      },
+      {
+        "index": 30,
+        "type": "keydown",
+        "trusted": true,
+        "focused": true,
+        "keyAction": "Enter",
+        "composing": true,
+        "key": "Process",
+        "code": "Enter",
+        "keyCode": 229,
+        "value": "qian"
+      },
+      {
+        "type": "compositionstart",
+        "trusted": true,
+        "focused": true,
+        "index": 44
+      },
+      {
+        "index": 81,
+        "type": "compositionupdate",
+        "focused": true,
+        "trusted": true,
+        "data": "迁移实验",
+        "value": "qian'yi'shi'yan"
+      },
+      {
+        "index": 82,
+        "type": "input",
+        "focused": true,
+        "trusted": true,
+        "data": "迁移实验",
+        "inputType": "insertCompositionText",
+        "value": "迁移实验",
+        "composing": true
+      },
+      {
+        "index": 83,
+        "type": "compositionend",
+        "trusted": false,
+        "focused": true,
+        "hasData": true,
+        "value": "迁移实验",
+        "data": "迁移实验"
+      },
+      {
+        "index": 84,
+        "type": "keydown",
+        "trusted": true,
+        "focused": true,
+        "keyAction": "Tab",
+        "composing": false,
+        "key": "Tab",
+        "code": "Tab",
+        "keyCode": 9,
+        "value": "迁移实验"
+      }
+    ],
+    "osImeTested": true,
+    "nativeDialogs": true,
+    "distinctProcesses": true,
+    "compositionActions": [],
+    "captureActions": [
+      "wm-save-record",
+      "wm-confirm"
+    ],
+    "savedNames": [
+      "WM01 reference",
+      "迁移实验"
+    ],
+    "original": {
+      "bytes": 398451,
+      "sha256": "5cdbfd4eec9017b5b666f33b0950ae9b6b05b1f9b8b6efc42f5acfa1a53962a2"
+    },
+    "saved": {
+      "bytes": 494457,
+      "sha256": "56652df57b2b9264ff8028efabc2ddaa5e6682c1e31634a5296206a8873fbc85"
+    },
+    "reopened": {
+      "names": [
+        "WM01 reference",
+        "迁移实验"
+      ],
+      "checks": [
+        "未复核",
+        "未复核"
+      ]
+    },
+    "reviews": [
+      "复算一致",
+      "复算一致"
+    ]
+  },
+  "screenshotSha256": {
+    "p38-real-scale-wm03-memory.png": "09ec49897e2b9b1915a59aebb569a74f77296e96b14b143217d1cd69d8a010d1",
+    "p38-real-scale-wm08-recovery.png": "875de5d3dbc29daaf1bf6c48e7ba8bd35d2d2a23442dea826eb8399d3a00bc15",
+    "p38-real-scale-wm12-last-packet.png": "50cafa29e44eeaba2d63dd2009aa74938b8271b1eaf7741e5a081d02c8f007a7",
+    "p38-real-scale-wm12-return.png": "8927ccbea0a4b4c332a6feae40106fa7207db93c23e7ae6a6069d1915d3a92c0",
+    "p38-ime-ime-committed.png": "fb821cbc855ea26278fc51fceb2e98044d850c7eb6cfdee331fc991b8c120154",
+    "p38-ime-reopened-and-verified.png": "89150a9d9307881ad6924ec2d5c012dbf697eff3c34143cb1f8403019fa5194b"
+  },
+  "runnerPatch": "manual-runner.patch",
+  "tree": "ad0351528d76355a7e81a0ded3db57fa3ed62d17"
+}

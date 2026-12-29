@@ -1,0 +1,41 @@
+.migration-panel .tp-body {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+.migration-panel .wm-controls {
+  margin: 10px 0;
+}
+
+.migration-panel .wm-result-actions input {
+  box-sizing: border-box;
+  width: min(18rem, 70vw);
+}
+
+.migration-panel .wm-faults > .wm-fault {
+  align-items: center;
+  border-top: 1px solid var(--rule);
+  margin-top: 8px;
+  padding-top: 8px;
+}
+
+.migration-panel dialog {
+  box-sizing: border-box;
+  width: min(46rem, 92vw);
+  max-width: 92vw;
+  max-height: 85vh;
+}
+
+.migration-panel dialog p {
+  white-space: pre-wrap;
+}
+
+@media (max-width: 1050px), (max-height: 760px) {
+  .migration-panel .tp-shell {
+    position: static;
+  }
+
+  .migration-panel {
+    scroll-padding-top: 12px;
+  }
+}
