@@ -1,0 +1,317 @@
+{
+  "sha": "0e41e82c07d954bcab89aebf6c4234214663319b",
+  "mode": "real-scale",
+  "pass": true,
+  "environment": {
+    "platform": "win32",
+    "os": "10.0.26300",
+    "versions": {
+      "node": "24.23.0",
+      "electron": "45.7.0",
+      "chrome": "156.0.8078.129"
+    }
+  },
+  "build": {
+    "desktop/renderer.js": {
+      "bytes": 5123594,
+      "sha256": "7d0c923c59f6e10339bd3dd5f1e109f579bfe9ebc4e2768cb4aca07eb6779d4c"
+    },
+    "desktop-main/validation.cjs": {
+      "bytes": 725520,
+      "sha256": "9672df58590fb80796f5a2b6ff5250b38b1cf103f87836fa1503db5b009c5636"
+    }
+  },
+  "actions": [
+    "experiment tools",
+    "expert placement",
+    "hybrid inference",
+    "tr-editor",
+    "sample = TR05",
+    "preview TR05",
+    "confirm TR05",
+    "tr-run",
+    "tr-column-pipeline",
+    "tr-editor",
+    "sample = TR01",
+    "preview TR01",
+    "confirm TR01",
+    "run TR01",
+    "tr-column-pipeline",
+    "tr-show-handoff",
+    "tr-column-shared",
+    "tr-show-conflict",
+    "tr-editor",
+    "sample = TR12",
+    "preview TR12",
+    "confirm TR12",
+    "tr-run",
+    "tr-column-pipeline",
+    "tr-show-last"
+  ],
+  "screenshots": [
+    "p40-real-scale-26036-capacity.png",
+    "p40-real-scale-26036-handoff.png",
+    "p40-real-scale-26036-conflict.png",
+    "p40-real-scale-26036-last.png"
+  ],
+  "consoleExceptions": [],
+  "observations": {
+    "TR01": {
+      "totals": [
+        "136",
+        "99",
+        "99"
+      ],
+      "elapsedMs": 41
+    }
+  },
+  "manualDriver": "Local P40 driver: focus contents, observe F8 down and up without cancelling the default",
+  "windows": [
+    {
+      "time": "2026-12-30T15:51:26.273Z",
+      "targetDip": [
+        1040,
+        760
+      ],
+      "actualDip": [
+        1042,
+        762
+      ],
+      "pixelBounds": {
+        "x": 448,
+        "y": 238,
+        "width": 1303,
+        "height": 953
+      },
+      "displayScale": 1.25,
+      "pageZoom": 1,
+      "dpr": 1.25,
+      "forced": false,
+      "rootOverflow": false
+    }
+  ],
+  "assistedConfirmations": [
+    {
+      "position": 1,
+      "instruction": "TR05 R1 仅余 975 B，所需 976 B，缺 1 B",
+      "key": "F8",
+      "code": "F8",
+      "time": "2026-12-30T15:51:31.430Z",
+      "foreground": true,
+      "autoRepeat": false,
+      "releasedAt": "2026-12-30T15:51:31.432Z",
+      "values": "R1 · S0\nN0 / gpu-1\n\tG0 / J1\t975 B\t816 B\t159 B\t976 B\t1 B\t0 B\t0 B",
+      "measurement": {
+        "time": "2026-12-30T15:51:31.433Z",
+        "targetDip": [
+          1040,
+          760
+        ],
+        "actualDip": [
+          1041,
+          762
+        ],
+        "pixelBounds": {
+          "x": 704,
+          "y": 548,
+          "width": 1302,
+          "height": 953
+        },
+        "displayScale": 1.25,
+        "pageZoom": 1,
+        "dpr": 1.25,
+        "forced": false,
+        "rootOverflow": false
+      },
+      "focus": {
+        "document": true,
+        "testId": "tr-column-pipeline",
+        "label": "独立流水\n4 主机 · 两段并行",
+        "tag": "BUTTON"
+      },
+      "screenshot": "p40-real-scale-26036-capacity.png"
+    },
+    {
+      "position": 2,
+      "instruction": "TR01 独立流水，A 的交接从第 31 步到第 37 步，首包 16 B",
+      "key": "F8",
+      "code": "F8",
+      "time": "2026-12-30T15:51:32.635Z",
+      "foreground": true,
+      "autoRepeat": false,
+      "releasedAt": "2026-12-30T15:51:32.747Z",
+      "values": {
+        "event": {
+          "testid": "tr-detail",
+          "event": "10",
+          "phase": "handoff",
+          "stage": "0",
+          "row": "A",
+          "token": "1",
+          "start": "31",
+          "end": "37",
+          "committed": "false"
+        },
+        "packet": {
+          "testid": "tr-packet",
+          "packet": "16",
+          "ready": "31",
+          "start": "31",
+          "end": "34",
+          "bytes": "16",
+          "sent": "16",
+          "finalSent": "16",
+          "direction": "[\"N0\",null,\"N2\",null]",
+          "from": "0",
+          "to": "4"
+        }
+      },
+      "measurement": {
+        "time": "2026-12-30T15:51:32.748Z",
+        "targetDip": [
+          1040,
+          760
+        ],
+        "actualDip": [
+          1041,
+          762
+        ],
+        "pixelBounds": {
+          "x": 704,
+          "y": 548,
+          "width": 1302,
+          "height": 953
+        },
+        "displayScale": 1.25,
+        "pageZoom": 1,
+        "dpr": 1.25,
+        "forced": false,
+        "rootOverflow": false
+      },
+      "focus": {
+        "document": true,
+        "testId": "tr-detail",
+        "label": "观察详情",
+        "tag": "SECTION"
+      },
+      "screenshot": "p40-real-scale-26036-handoff.png"
+    },
+    {
+      "position": 3,
+      "instruction": "TR01 共享主机，A 在 S1 分发，就绪 42 步、开始 45 步，等待 3 步",
+      "key": "F8",
+      "code": "F8",
+      "time": "2026-12-30T15:51:33.355Z",
+      "foreground": true,
+      "autoRepeat": false,
+      "releasedAt": "2026-12-30T15:51:33.451Z",
+      "values": {
+        "testid": "tr-packet",
+        "packet": "28",
+        "ready": "42",
+        "start": "45",
+        "end": "48",
+        "bytes": "16",
+        "sent": "16",
+        "finalSent": "16",
+        "direction": "[\"N0\",null,\"N1\",null]",
+        "from": "4",
+        "to": "6",
+        "previous": "25"
+      },
+      "measurement": {
+        "time": "2026-12-30T15:51:33.452Z",
+        "targetDip": [
+          1040,
+          760
+        ],
+        "actualDip": [
+          1041,
+          762
+        ],
+        "pixelBounds": {
+          "x": 704,
+          "y": 548,
+          "width": 1302,
+          "height": 953
+        },
+        "displayScale": 1.25,
+        "pageZoom": 1,
+        "dpr": 1.25,
+        "forced": false,
+        "rootOverflow": false
+      },
+      "focus": {
+        "document": true,
+        "testId": "tr-detail",
+        "label": "观察详情",
+        "tag": "SECTION"
+      },
+      "screenshot": "p40-real-scale-26036-conflict.png"
+    },
+    {
+      "position": 4,
+      "instruction": "TR12 独立流水，H 第 8 位置、第 16 层，末步 17,904",
+      "key": "F8",
+      "code": "F8",
+      "time": "2026-12-30T15:51:34.423Z",
+      "foreground": true,
+      "autoRepeat": false,
+      "releasedAt": "2026-12-30T15:51:34.507Z",
+      "values": {
+        "testid": "tr-detail",
+        "event": "9279",
+        "phase": "merge",
+        "stage": "1",
+        "row": "H",
+        "token": "8",
+        "start": "17903",
+        "end": "17904",
+        "committed": "true"
+      },
+      "measurement": {
+        "time": "2026-12-30T15:51:34.508Z",
+        "targetDip": [
+          1040,
+          760
+        ],
+        "actualDip": [
+          1041,
+          762
+        ],
+        "pixelBounds": {
+          "x": 704,
+          "y": 548,
+          "width": 1302,
+          "height": 953
+        },
+        "displayScale": 1.25,
+        "pageZoom": 1,
+        "dpr": 1.25,
+        "forced": false,
+        "rootOverflow": false
+      },
+      "focus": {
+        "document": true,
+        "testId": "tr-detail",
+        "label": "观察详情",
+        "tag": "SECTION"
+      },
+      "screenshot": "p40-real-scale-26036-last.png"
+    }
+  ],
+  "manualStartedAt": "2026-12-30T15:51:25.607Z",
+  "manualCompletedAt": "2026-12-30T15:51:34.555Z",
+  "elapsedMs": 9084,
+  "sourceReport": {
+    "file": "p40-real-scale-26036.json",
+    "sha256": "7a8f1d74042fa729533ad7c48320ca4e6b79f7a7edbb00364dc910b5c111502b",
+    "exitCode": 0
+  },
+  "screenshotSha256": {
+    "p40-real-scale-26036-capacity.png": "1ab1510d4baaa45d771d71671bd027a422b863b1d858f6ae31190c64a64a0a2a",
+    "p40-real-scale-26036-handoff.png": "7d62bef0dc54a7b9e3da9330a24721ebe4de261dafb2280f4620fa8cb58f2e8c",
+    "p40-real-scale-26036-conflict.png": "d25b0554b024a771828d48ef6d489f6d6a61d0d00def3170beab1663700be021",
+    "p40-real-scale-26036-last.png": "b8ebe83346f505481f89368577332c8551655dd688ac8e48742d9782c4a92077"
+  }
+}
