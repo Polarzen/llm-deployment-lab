@@ -1,0 +1,81 @@
+import type { TEPhase } from "./tensor-expert-types.ts";
+
+export type TripleRow = {
+  id: string;
+  home: number;
+  input: number;
+  output: number;
+  first: number;
+  second: number;
+  weight: number;
+};
+export type TripleSource = {
+  rule: "triple-v1";
+  layers: number;
+  cut: number;
+  window: number;
+  bandwidth: number;
+  latency: number;
+  ppBandwidth: number;
+  ppLatency: number;
+  handoff: boolean;
+  capacities: number[];
+  multipliers: number[];
+  rows: TripleRow[];
+  fault: number | null;
+};
+export const tripleColumns = ["serial", "pipeline", "shared"] as const;
+export type TripleColumn = (typeof tripleColumns)[number];
+export type TripleCard = {
+  rank: number;
+  stage: number;
+  group: number;
+  lane: number;
+  node: string;
+  gpu: string;
+  resident: number;
+  available: number;
+  peak: number;
+  released: number;
+};
+export type TriplePacket = {
+  from: number;
+  to: number;
+  direction: string;
+  ready: number;
+  start: number;
+  end: number;
+  bytes: number;
+  sent: number;
+  previous: number | null;
+  block: number | null;
+  sources: number[];
+  tickets: number[];
+};
+export type TripleEvent = {
+  stage: number;
+  layer: number;
+  row: string;
+  token: number;
+  phase: TEPhase | "handoff";
+  start: number;
+  end: number;
+  committed: boolean;
+  packets: number[];
+};
+export type TripleRun = {
+  column: TripleColumn;
+  status: "completed" | "blocked" | "interrupted";
+  blockers: string[];
+  end: number | null;
+  cards: TripleCard[];
+  events: TripleEvent[];
+  packets: TriplePacket[];
+  deliveries: { row: string; token: number; step: number }[];
+  tpBytes: number;
+  epBytes: number;
+  ppBytes: number;
+  queued: number;
+  busy: number[];
+};
+export type TripleComparison = { source: TripleSource; runs: TripleRun[] };

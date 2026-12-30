@@ -1,3 +1,5 @@
+import type { TripleArchive } from "../src/triple-record.ts";
+import { TriplePanel } from "./triple-panel.tsx";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { TensorExpertPanel } from "./tensor-expert-panel.tsx";
 import type { TensorExpertArchive } from "../src/tensor-expert-record.ts";
@@ -40,6 +42,8 @@ type Props = {
   update: (archive: ExpertArchive | undefined) => void;
   updateBalance: (archive: BalanceArchive | undefined) => void;
   updateRebalance: (archive: RebalanceArchive | undefined) => void;
+  updateTriple: (archive: TripleArchive | undefined) => void;
+  onTripleDirty: (dirty: boolean) => void;
   updateTensorExpert: (archive: TensorExpertArchive | undefined) => void;
   onTensorExpertDirty: (dirty: boolean) => void;
   updateMigration: (archive: MigrationArchive | undefined) => void;
@@ -92,7 +96,7 @@ function RecordEvidence({ record }: { record: ExpertRecord }) {
   );
 }
 
-function ExpertPlacementPanel(p: Props & { onBalance: (draft: ExpertDraft) => void; onMigration: () => void; onTensorExpert: (draft: ExpertDraft) => void }) {
+function ExpertPlacementPanel(p: Props & { onBalance: (draft: ExpertDraft) => void; onMigration: () => void; onTriple: () => void; onTensorExpert: (draft: ExpertDraft) => void }) {
   const archive: ExpertArchive = p.project.expert ?? { version: 1, setups: [], records: [] };
   const setup = archive.setups.find((s) => s.scene === p.scene);
   const cluster = p.project.cluster?.setups.find((s) => s.scene === p.scene);
@@ -471,6 +475,10 @@ function ExpertPlacementPanel(p: Props & { onBalance: (draft: ExpertDraft) => vo
             clearRun();
             p.onTensorExpert(draft);
           }}>TP+EP 混合推理</button>
+          <button type="button" data-testid="expert-triple-mode" onClick={() => {
+            clearRun();
+            p.onTriple();
+          }}>TP+PP+EP 混合推理</button>
           <button type="button" data-testid="expert-migration-mode" onClick={p.onMigration}>专家权重迁移</button>
           <button type="button" data-testid="expert-balance-mode" onClick={()=>{clearRun();p.onBalance({nodes:draft.nodes.map(node=>importNodeSetup(exportNodeSetup(node))),settings:structuredClone(draft.settings)});}}>复制与均衡</button>
           <span className="tp-scene">
@@ -626,7 +634,8 @@ function ExpertPlacementPanel(p: Props & { onBalance: (draft: ExpertDraft) => vo
 }
 
 export function ExpertPanel(p: Props) {
-  const [mode,setMode]=useState<"placement"|"balance"|"rebalance"|"migration"|"tensorExpert">("placement");
+  const [mode,setMode]=useState<"placement"|"balance"|"rebalance"|"migration"|"tensorExpert"|"triple">("placement");
+  const [tripleVisited,setTripleVisited]=useState(false);
   const [tensorExpertSeed,setTensorExpertSeed]=useState<ExpertDraft>();
   const [migrationVisited,setMigrationVisited]=useState(false);
   const [migrationBack,setMigrationBack]=useState<"placement"|"rebalance">("placement");
@@ -651,7 +660,14 @@ export function ExpertPanel(p: Props) {
   return <>
     <ExpertPlacementPanel {...p} visible={p.visible&&mode==="placement"} onBalance={draft=>{setSeed(draft);setVisited(true);setMode("balance");}}
       onMigration={()=>startMigration("placement")}
+      onTriple={()=>{setTripleVisited(true);setMode("triple");}}
       onTensorExpert={current=>{setTensorExpertSeed(current);setMode("tensorExpert");}}/>
+    {tripleVisited&&<TriplePanel visible={p.visible&&mode==="triple"} project={p.project}
+      update={p.updateTriple} includeTrace={p.includeTrace} onDraftDirty={p.onTripleDirty}
+      onClose={p.onClose} onBack={()=>{
+        setMode("placement");
+        requestAnimationFrame(()=>document.querySelector<HTMLElement>('[data-testid="expert-triple-mode"]')?.focus());
+      }}/>}
     {tensorExpertSeed&&<TensorExpertPanel visible={p.visible&&mode==="tensorExpert"} project={p.project}
       seed={tensorExpertSeed} update={p.updateTensorExpert} includeTrace={p.includeTrace}
       onDraftDirty={p.onTensorExpertDirty} onClose={p.onClose} onBack={()=>{

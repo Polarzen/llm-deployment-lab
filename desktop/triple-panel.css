@@ -1,0 +1,74 @@
+.tr-panel .tr-setup-actions {
+  margin-left: auto;
+}
+
+.tr-panel .tr-fields {
+  min-width: 0;
+  margin: 0 0 14px;
+  padding: 12px;
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  background: var(--panel);
+}
+
+.tr-panel .tr-fields legend {
+  padding: 0 6px;
+  font-weight: 600;
+}
+
+.tr-panel .tr-source-fields,
+.tr-panel .tr-card-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  align-items: end;
+  gap: 12px;
+}
+
+.tr-panel .tr-source-fields label,
+.tr-panel .tr-card-field label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tr-panel .tr-fields input:not([type="checkbox"]) {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.tr-panel .tr-source-fields .tr-toggle {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  gap: 6px;
+}
+
+.tr-panel .tr-card-field {
+  display: grid;
+  gap: 8px;
+  padding: 9px;
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+}
+
+.tr-panel .tr-hint {
+  color: var(--muted);
+  margin: 0 0 4px;
+}
+
+.tr-panel .tr-row-table {
+  overflow: auto;
+  margin-bottom: 10px;
+}
+
+.tr-panel .tr-row-table .tp-grid {
+  min-width: 630px;
+}
+
+.tr-panel input[aria-invalid="true"] {
+  border-color: var(--warning);
+}
+
+.tr-panel .tp-entry [role="status"] {
+  overflow-wrap: anywhere;
+}
