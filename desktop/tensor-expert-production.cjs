@@ -316,7 +316,7 @@ async function main() {
     evidence.imePromptedAt = new Date().toISOString();
     console.log("请在前台名称框使用微软拼音中文模式。输入 fen，候选打开时按 Esc；再输入 fen，候选打开时按 Enter。必要时全选清除拼音，再输入 fenpianshiyan，在候选中选择「分片实验」，最后按 Tab。请在三分钟内完成。");
     try {
-      await ui.wait(`document.hasFocus()&&!${focused(input)}&&${input}?.value===${JSON.stringify(imeName)}&&
+      await ui.wait(`document.hasFocus()&&!(${focused(input)})&&${input}?.value===${JSON.stringify(imeName)}&&
         phase39ImeObservation.events.some(e=>e.type==='keydown'&&e.key==='Tab'&&e.trusted&&!e.composing)`,
       "Microsoft Pinyin commit and Tab", 180000);
     } finally {

@@ -97,7 +97,7 @@ async function main() {
     }
     await sample("TR05");
     const gap = under(tr("cards"), '[data-rank="1"] [data-gap]');
-    await checkpoint("capacity", "TR05 R1 仅余 975 B，所需 976 B，缺 1 B", gap, async () => {
+    await checkpoint("capacity", "TR05 R1 容量 975 B，所需峰值 976 B，缺 1 B", gap, async () => {
       const row = await ui.fact(`(${gap}).closest("tr")`, /R1.*975 B.*976 B.*1 B/s, "R1 one-byte gap");
       assert.equal((await data(gap)).gap, "1");
       return row;

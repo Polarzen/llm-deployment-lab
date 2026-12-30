@@ -23,9 +23,9 @@ function confirmWithF8(win, signal) {
       else resolve(confirmation);
     }
 
-    function input(event, key) {
+    function input(_event, key) {
       if (key.key !== "F8" || !win.isFocused() || !contents.isFocused()) return;
-      event.preventDefault();
+      // Cancelling keyDown can suppress the matching keyUp on Windows.
       if (key.type === "keyDown") {
         if (key.isAutoRepeat || key.control || key.alt || key.shift || key.meta) {
           blur();
@@ -122,6 +122,7 @@ function windowChecks({ win, ui, real, manual, report }) {
     console.log(prompt);
     win.setTitle(prompt);
     win.focus();
+    contents.focus();
     const confirmation = await confirmWithF8(win, manual.signal);
     assert(win.isFocused() && contents.isFocused(), "manual observation remains in the foreground");
     assert.equal(await ui.js(inViewport(control)), true, "manual observation remains visible");

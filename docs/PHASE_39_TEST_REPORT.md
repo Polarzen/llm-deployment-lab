@@ -29,7 +29,7 @@
 
 ## 逐项结果
 
-**PARTIAL**。P39-01 至 P39-28 已通过本地自动检查。P39-29 待人工，P39-30 待独立 PR 的 CI 与工件。下表以测试代码、再生清单和本地运行记录为依据。
+**受测提交 `c03f583` 通过 30/30。** P39-01 至 P39-28 已通过本地自动检查。P39-29 两项人工记录已核验，P39-30 受测头 CI 与两份工件均已核对。归档头单独验证，结果见 [PR #51](https://github.com/Polarzen/llm-deployment-lab/pull/51)。下表以测试代码、再生清单和本地运行记录为依据。
 
 - Windows 10.0.26300，系统缩放 125%，Electron 45.7.0。类型、静态检查与 701 项测试通过，零失败、跳过或取消。完整检查用时 39.88 秒。
 - 41 个旧桌面入口通过。Phase 26 和 27 的精确布局检查单独固定设备倍率 1。重启别名及实际命令见本地证据的 `aliases` 与 `commands`。
@@ -68,19 +68,57 @@
 |P39-26|工程与归档测试包含领域和 Electron 共同负例，覆盖结构、边界及无法交付来源。|通过。双入口运行结果、原工程无污染证据。|
 |P39-27|52 条冻结比较复算一致。合法并列见证测试期望首差 `tie.expected[1].worst.round`，存 2、重算 1。|通过。受测测试日志与重开时「未复核」的实窗记录。|
 |P39-28|TE11 文件级复算与原字节对照已做。生产流程覆盖原生另存与重启。|通过。取消另存、不同 PID、两条一致、第三条拒绝及旧历史复算的生产报告。|
-|P39-29|验收步骤已整理。|两项真人记录均待执行。|
-|P39-30|任务、手册、参考工程及报告已建立索引。|本地证据已归档。待 PR 最终头三项 CI 与两份 Windows 工件对照。|
+|P39-29|真实 Windows 125% 下四次前台 F8 确认。微软拼音输入「分片实验」，原生重开后两条复算一致。|通过。[两份记录和七张截图](#p39-29-人工验收)。|
+|P39-30|[受测头 CI #234 与两份 Windows 工件](#p39-30-远端检查与工件)均已核验。|受测头通过。归档头的三项检查与工件见 [PR #51](https://github.com/Polarzen/llm-deployment-lab/pull/51)。|
 
 ## 失败与复测
 
 - 首次联调构建时结果组件和编辑器样式尚未生成，文件齐备后构建通过。临时 Biome 配置触发嵌套根配置错误，移除后全量检查通过。
 - 旧诊断重启用例等待 `#compare-repair` 键盘焦点超时。当时另有窗口在执行，具体原因未确定。未修改旧脚本，单独重跑 40.83 秒通过。
 - 窗口脚本首次寻找旧标识 `te-tab-routing`，与实际 `te-view-routing` 不符。修正后又发现编辑器成本字段与合并结果共享 `te-merge`，隐藏字段会截获定位。将成本字段改为独立的 `te-cost-*` 后，重建并通过全部四组窗口及原生重启。两份最终报告的渲染器和主进程校验包摘要一致。
+- 人工缩放首轮停在第一个观察点。诊断日志中前台 F8 只有按下事件，未收到释放事件。取消拦截默认按键行为后，四次均收到完整的按下与释放。仍要求窗口和页面在前台，拒绝修饰键和长按重复，失焦清空未完成按键。
+- 首轮拼音等待 Tab 超时。原表达式先对活动元素取反，再与输入框比较，无法判定焦点离开。改为对整个相等判断取反。旧记录不计入通过次数。复测选定中文后直接按 Tab，收到核对提示后再收录。
 
 ## P39-29 人工验收
 
-两项均待执行，按同一受测应用绑定提交、构建摘要和环境。系统缩放检查在 Windows 系统 125%、页面 100% 下，依次核对 TE05 单行缺 1 B、TE04 两组共享方向、TE12 末包及返回原观察点。操作人在每个画面用 F8 确认。微软拼音检查由操作人在组合时分别按 Esc、Enter，选出「分片实验」后按 Tab，再收录、原生保存并退出后重开。保存名称出现一次，两条历史各自复算。待归档原生进程报告、截图及脱敏输入序列。[任务书人工判据](roadmap/PHASE_39_GOAL.zh-CN.md#112-windows-实窗与两项人工验收)
+2026-12-30 在干净的 `c03f5839652c9d4e8a87bcaf630493849e616fd0` 上重建，环境为 Windows 10.0.26300、Electron 45.7.0。两项实测与 CI #234 的渲染包和主进程校验包 SHA-256 一致。两份脱敏记录分别保留原报告摘要、环境、时间、构建摘要、事件和截图摘要。未上传调试连接日志或本机工程副本。
+
+### 系统缩放
+
+[缩放记录](evidence/phase39/manual-c03f583/real-scale.json) · [正式窗口脚本](../desktop/tensor-expert-smoke.cjs)
+
+系统比例与 DPR 均为 1.25，页面倍率 1，未强制设备倍率。目标 1040×760 DIP，四次实测均为 1042×762 DIP，在 ±2 DIP 范围内。像素边界为 (448, 238, 1303, 953)，根页均无横向溢出。四次前台 F8 按下并释放后均复核画面，耗时 374,442 ms，退出码 0。
+
+|观察点与现场截图|独立预期|按键后实测|
+|---|---|---|
+|[TE05 容量](evidence/phase39/manual-c03f583/p39-real-scale-25012-te05-capacity.png)|800 + 80 − 879 = 1 B|T=2，R1 常驻 800 B，行增量 80 B，净可用 879 B，单行缺 1 B|
+|[TE04 同向排队](evidence/phase39/manual-c03f583/p39-real-scale-25012-te04-ring.png)|两组各 2 步，共用方向需 4 步，整列 29 步|N0 → N1 依次占用 17–19、19–21，轮长 4 步，整列 29 步|
+|[TE12 末包](evidence/phase39/manual-c03f583/p39-real-scale-25012-te12-tail.png)|完成前一步剩 1 B|步 84,828,323,831，实发 4,194,303 / 4,194,304 B，整列 84,828,323,840 步|
+|[TE12 返回](evidence/phase39/manual-c03f583/p39-real-scale-25012-te12-return.png)|原请求、选择和触发控件恢复|第 8 轮、第 256 层、A16、位置 4、选择 4、E35，焦点回到「追踪原序合并」|
+
+TE04 整列步数和 TE12 返回的轮层位置见记录中相应的 `values.total` 与 `values.position`，截图仅覆盖当时可见区域。
+
+### 微软拼音
+
+[拼音记录](evidence/phase39/manual-c03f583/ime.json) · [中文上屏](evidence/phase39/manual-c03f583/p39-ime-48276-ime-committed.png) · [保存前](evidence/phase39/manual-c03f583/p39-ime-48276-before-save.png) · [重开复算](evidence/phase39/manual-c03f583/p39-ime-48276-reopened-and-verified.png) · [正式生产脚本](../desktop/tensor-expert-production.cjs)
+
+名称框记录了 118 个事件，包括两次 `fen` 候选中的 Esc 和 Enter、中文提交及紧随其后的非组合 Tab。Electron 将末次 `compositionend` 标为不可信。按[任务书 §11.2](roadmap/PHASE_39_GOAL.zh-CN.md#112-windows-实窗与两项人工验收)保留原标志，并核对相邻的可信候选更新、可信组合态 `insertCompositionText` 及可信 Tab。提交片段与最终值均为「分片实验」。组合期间无按钮点击，比较和历史保持原状。
+
+操作人分别点击「收录完整比较」和「确认」各一次。进程 36508 原生保存 v19 工程（520,659 B），进程 19944 独立重开。`TE01 reference` 和「分片实验」各出现一次，两条均从「未复核」变为「复算一致」。两进程与驱动退出码均为 0，驱动耗时 86,433 ms。
+
+### 受测脚本与复现
+
+现场成功入口为 `electron dist/p39-checks/capture-f8.cjs --real-scale` 和 `node dist/p39-checks/ime-focus.cjs --ime`。临时外层观察器在每个新标题出现时聚焦并记录 F8，未合成输入。归档提交将两处修正写回正式脚本。已逐行核对现场驱动与归档逻辑，排除引用路径、诊断标记、注释和未使用参数名后相同。产品代码未改动。归档前 `npm.cmd run check` 耗时 31.54 秒，701 项通过，退出码 0。使用归档事件复核通过，缺少 Esc、缺少 Tab 或末次组合输入不可信时均被拒绝。
+
+在归档版本的干净工作树按[任务书 §13](roadmap/PHASE_39_GOAL.zh-CN.md)设置 `$env:P39_SHA = (git rev-parse HEAD).Trim()`，执行 `npm.cmd run desktop:build`。系统设为 125%，依次运行 `npm.cmd run desktop:smoke:tensor-expert-real-scale` 和 `npm.cmd run desktop:smoke:tensor-expert-ime`。结果写入 `dist/desktop-smoke/`。本次人工实测绑定上述受测提交，归档头未重复采集真人操作。
 
 ## P39-30 远端检查与工件
 
-已获草稿 PR 授权，待核对 PR、最终头 Ubuntu、Windows 全量、Windows 调度专项检查和两份 Windows 工件。核对参考工程字节、受测构建摘要、截图引用及原生重启报告。
+[草稿 PR #51](https://github.com/Polarzen/llm-deployment-lab/pull/51) 从 `codex/phase-39-tensor-expert` 指向 `main`。人工受测头 `c03f583` 的 [CI #234](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52584138081) 在 GitHub 测试合并引用 `e26b9bf705bdfa56233baec0a032029ac03e0234` 上通过 Ubuntu、Windows 全量和 Windows 调度专项。两份 ZIP 的摘要与 CRC 均已核对。
+
+|受测头工件|ZIP 条目|核对结果|
+|---|---:|---|
+|[windows-desktop-evidence #18172583362](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52584138081/artifacts/18172583362)|950|49 份 TE 工程及清单与参考件逐字节一致|
+|[windows-scheduling-evidence #18172802731](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52584138081/artifacts/18172802731)|725|同一套 49 份工程与清单，两份自动报告、构建、14 张截图和 v19 保存摘要一致。独立进程 4808 与 1112 重开并复算通过|
+
+上述运行对应人工受测头。脚本和证据归档后的最终 SHA、测试合并引用、三项 CI 和新 ZIP 核验结果单列在 [PR #51 交付记录](https://github.com/Polarzen/llm-deployment-lab/pull/51) 与[最终头检查](https://github.com/Polarzen/llm-deployment-lab/pull/51/checks)。主线运行在合并后另计。
