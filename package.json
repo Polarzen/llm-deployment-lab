@@ -134,11 +134,17 @@
     "desktop:smoke:rebalance-restart": "npm run desktop:smoke:rebalance-production",
     "desktop:smoke:rebalance-ime": "node desktop/rebalance-production.cjs --ime",
     "example:phase38": "node examples/phase38.ts",
+    "example:phase39": "node examples/phase39.ts",
     "desktop:smoke:expert-migration": "electron desktop/migration-smoke.cjs --force-device-scale-factor=1",
     "desktop:smoke:expert-migration-production": "node desktop/migration-production.cjs",
     "desktop:smoke:expert-migration-restart": "npm run desktop:smoke:expert-migration-production",
     "desktop:smoke:expert-migration-real-scale": "electron desktop/migration-smoke.cjs --real-scale",
-    "desktop:smoke:expert-migration-ime": "node desktop/migration-production.cjs --ime"
+    "desktop:smoke:expert-migration-ime": "node desktop/migration-production.cjs --ime",
+    "desktop:smoke:tensor-expert": "electron desktop/tensor-expert-smoke.cjs --force-device-scale-factor=1",
+    "desktop:smoke:tensor-expert-production": "node desktop/tensor-expert-production.cjs",
+    "desktop:smoke:tensor-expert-restart": "npm run desktop:smoke:tensor-expert-production",
+    "desktop:smoke:tensor-expert-real-scale": "electron desktop/tensor-expert-smoke.cjs --real-scale",
+    "desktop:smoke:tensor-expert-ime": "node desktop/tensor-expert-production.cjs --ime"
   },
   "devDependencies": {
     "@biomejs/biome": "2.3.11",

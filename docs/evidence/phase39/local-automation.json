@@ -1,0 +1,915 @@
+{
+  "base": "744e90a5b750f9d55d3157cde0bd245c8ea2e65d",
+  "scope": "Local pre-commit validation. CI independently binds the tested revision.",
+  "environment": {
+    "os": "Windows 10.0.26300",
+    "systemScale": 1.25,
+    "node": "24.16.0",
+    "npm": "11.13.0",
+    "electron": "45.7.0",
+    "packageLock": {
+      "bytes": 36726,
+      "sha256": "f85571f298770e6af6e593983c047272cafe43bdb04cdfbb2e4a56ee9a173b18"
+    }
+  },
+  "baseline": {
+    "command": "npm.cmd run check",
+    "passed": 666,
+    "exit": 0,
+    "testDurationMs": 23531.0563
+  },
+  "tests": {
+    "passed": 701,
+    "failed": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "testDurationMs": 29070.0897
+  },
+  "examples": {
+    "legacyCommands": 24,
+    "RB": 37,
+    "WM": 49,
+    "TE": 49,
+    "frozenTEComparisons": 52,
+    "manifest": {
+      "bytes": 33170,
+      "sha256": "bd8ed2d6644e54755e894c3d48db0a42fb166e4d203af12b09cab68a66abd71e"
+    }
+  },
+  "commands": [
+    {
+      "command": "npm.cmd run example",
+      "exit": 0,
+      "seconds": 0.57
+    },
+    {
+      "command": "npm.cmd run example:phase4",
+      "exit": 0,
+      "seconds": 0.88
+    },
+    {
+      "command": "npm.cmd run example:phase5",
+      "exit": 0,
+      "seconds": 0.7
+    },
+    {
+      "command": "npm.cmd run example:phase16",
+      "exit": 0,
+      "seconds": 0.61
+    },
+    {
+      "command": "npm.cmd run example:phase17",
+      "exit": 0,
+      "seconds": 0.6
+    },
+    {
+      "command": "npm.cmd run example:phase18",
+      "exit": 0,
+      "seconds": 0.69
+    },
+    {
+      "command": "npm.cmd run example:phase19",
+      "exit": 0,
+      "seconds": 0.59
+    },
+    {
+      "command": "npm.cmd run example:phase20",
+      "exit": 0,
+      "seconds": 0.55
+    },
+    {
+      "command": "npm.cmd run example:phase21",
+      "exit": 0,
+      "seconds": 0.58
+    },
+    {
+      "command": "npm.cmd run example:phase22",
+      "exit": 0,
+      "seconds": 0.59
+    },
+    {
+      "command": "npm.cmd run example:phase24",
+      "exit": 0,
+      "seconds": 0.59
+    },
+    {
+      "command": "npm.cmd run example:phase26",
+      "exit": 0,
+      "seconds": 0.68
+    },
+    {
+      "command": "npm.cmd run example:phase27",
+      "exit": 0,
+      "seconds": 0.71
+    },
+    {
+      "command": "npm.cmd run example:phase28",
+      "exit": 0,
+      "seconds": 0.82
+    },
+    {
+      "command": "npm.cmd run example:phase29",
+      "exit": 0,
+      "seconds": 1.08
+    },
+    {
+      "command": "npm.cmd run example:phase30",
+      "exit": 0,
+      "seconds": 0.71
+    },
+    {
+      "command": "npm.cmd run example:phase31",
+      "exit": 0,
+      "seconds": 1.01
+    },
+    {
+      "command": "npm.cmd run example:phase32",
+      "exit": 0,
+      "seconds": 2.86
+    },
+    {
+      "command": "npm.cmd run example:phase33",
+      "exit": 0,
+      "seconds": 0.98
+    },
+    {
+      "command": "npm.cmd run example:phase34",
+      "exit": 0,
+      "seconds": 11.6
+    },
+    {
+      "command": "npm.cmd run example:phase35",
+      "exit": 0,
+      "seconds": 5.68
+    },
+    {
+      "command": "npm.cmd run example:phase36",
+      "exit": 0,
+      "seconds": 7.11
+    },
+    {
+      "command": "npm.cmd run example:phase37",
+      "exit": 0,
+      "seconds": 22.88
+    },
+    {
+      "command": "npm.cmd run example:phase38",
+      "exit": 0,
+      "seconds": 21.0
+    },
+    {
+      "command": "npm.cmd run desktop:smoke",
+      "exit": 0,
+      "seconds": 67.41
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:restart",
+      "exit": 0,
+      "seconds": 2.0
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:review",
+      "exit": 0,
+      "seconds": 5.96
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:review-restart",
+      "exit": 0,
+      "seconds": 1.99
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:scheduling",
+      "exit": 0,
+      "seconds": 24.37
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:scheduling-restart",
+      "exit": 0,
+      "seconds": 20.92
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:scheduling-production",
+      "exit": 0,
+      "seconds": 19.42
+    },
+    {
+      "command": "npm.cmd run check",
+      "exit": 1,
+      "seconds": 7.25,
+      "diagnosis": "临时格式化配置与根配置冲突。移除临时配置后重跑。"
+    },
+    {
+      "command": "npm.cmd run example:phase39",
+      "exit": 0,
+      "seconds": 15.75
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:repair-options",
+      "exit": 0,
+      "seconds": 40.71
+    },
+    {
+      "command": "npm.cmd run check",
+      "exit": 0,
+      "seconds": 39.88
+    },
+    {
+      "command": "npm.cmd run desktop:build",
+      "exit": 0,
+      "seconds": 0.71
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:repair-options-restart",
+      "exit": 1,
+      "seconds": 48.2,
+      "diagnosis": "旧诊断重启等待 #compare-repair 键盘焦点超时，独立重跑。"
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:tensor-expert",
+      "exit": 1,
+      "seconds": 19.23,
+      "diagnosis": "路由视图标识已改为 te-view-routing，同步窗口驱动。"
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:repair-options-production",
+      "exit": 0,
+      "seconds": 14.47
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:workbench",
+      "exit": 0,
+      "seconds": 109.26
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:workbench-blank",
+      "exit": 0,
+      "seconds": 5.52
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:workbench-restart",
+      "exit": 0,
+      "seconds": 94.75
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:workbench-production",
+      "exit": 0,
+      "seconds": 20.37
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:reproduction -- --force-device-scale-factor=1",
+      "exit": 0,
+      "seconds": 10.53
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:reproduction-production",
+      "exit": 0,
+      "seconds": 42.32
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:gpu-sharding-layout -- --force-device-scale-factor=1",
+      "exit": 0,
+      "seconds": 1.79
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:gpu-sharding-production",
+      "exit": 0,
+      "seconds": 81.45
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:admission",
+      "exit": 0,
+      "seconds": 4.99
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:multi-gpu-scheduling",
+      "exit": 0,
+      "seconds": 11.58
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:multi-gpu-scheduling-production",
+      "exit": 0,
+      "seconds": 21.13
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:multi-gpu-sweep",
+      "exit": 0,
+      "seconds": 12.48
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:multi-gpu-sweep-production",
+      "exit": 0,
+      "seconds": 33.52
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:routing",
+      "exit": 0,
+      "seconds": 17.74
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:routing-production",
+      "exit": 0,
+      "seconds": 15.41
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:cluster",
+      "exit": 0,
+      "seconds": 8.72
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:cluster-production",
+      "exit": 0,
+      "seconds": 13.07
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:pipeline",
+      "exit": 0,
+      "seconds": 16.74
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:pipeline-production",
+      "exit": 0,
+      "seconds": 18.77
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:tensor",
+      "exit": 0,
+      "seconds": 4.78
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:tensor-production",
+      "exit": 0,
+      "seconds": 13.99
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:hybrid",
+      "exit": 0,
+      "seconds": 18.42
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:hybrid-production",
+      "exit": 0,
+      "seconds": 13.78
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:expert",
+      "exit": 0,
+      "seconds": 17.96
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:expert-production",
+      "exit": 0,
+      "seconds": 14.79
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:balance",
+      "exit": 0,
+      "seconds": 9.16
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:balance-production",
+      "exit": 0,
+      "seconds": 15.21
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:rebalance",
+      "exit": 0,
+      "seconds": 39.31
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:rebalance-production",
+      "exit": 0,
+      "seconds": 20.29
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:expert-migration",
+      "exit": 0,
+      "seconds": 12.11
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:expert-migration-production",
+      "exit": 0,
+      "seconds": 19.49
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:repair-options-restart",
+      "exit": 0,
+      "seconds": 40.83
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:tensor-expert-production",
+      "exit": 0,
+      "seconds": 27.39
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:tensor-expert",
+      "exit": 1,
+      "seconds": 19.28,
+      "diagnosis": "编辑器合并成本和结果区使用同一标识，分开后重新构建。"
+    },
+    {
+      "command": "npm.cmd run desktop:build",
+      "exit": 0,
+      "seconds": 0.73
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:tensor-expert",
+      "exit": 0,
+      "seconds": 33.18
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:tensor-expert-restart",
+      "exit": 0,
+      "seconds": 27.53
+    }
+  ],
+  "aliases": {
+    "desktop:smoke:multi-gpu-scheduling-restart": "npm run desktop:smoke:multi-gpu-scheduling-production",
+    "desktop:smoke:multi-gpu-sweep-restart": "npm run desktop:smoke:multi-gpu-sweep-production",
+    "desktop:smoke:routing-restart": "npm run desktop:smoke:routing-production",
+    "desktop:smoke:cluster-restart": "npm run desktop:smoke:cluster-production",
+    "desktop:smoke:pipeline-restart": "npm run desktop:smoke:pipeline-production",
+    "desktop:smoke:tensor-restart": "npm run desktop:smoke:tensor-production",
+    "desktop:smoke:hybrid-restart": "npm run desktop:smoke:hybrid-production",
+    "desktop:smoke:expert-restart": "npm run desktop:smoke:expert-production",
+    "desktop:smoke:balance-restart": "npm run desktop:smoke:balance-production",
+    "desktop:smoke:rebalance-restart": "npm run desktop:smoke:rebalance-production",
+    "desktop:smoke:expert-migration-restart": "npm run desktop:smoke:expert-migration-production",
+    "desktop:smoke:tensor-expert-restart": "npm run desktop:smoke:tensor-expert-production"
+  },
+  "build": {
+    "desktop/renderer.js": {
+      "bytes": 5016149,
+      "sha256": "4896b360735404e9447ae2b91f042eed7b9d11ca3bebc2e00f1aa0677c5d64e8"
+    },
+    "desktop-main/validation.cjs": {
+      "bytes": 707847,
+      "sha256": "8a7c65ada9da38f1d52eba91cc5cdcb3a1ab90b1f46d7d41dcb49f1345c6345b"
+    }
+  },
+  "windows": {
+    "mode": "windows",
+    "pass": true,
+    "consoleExceptions": [],
+    "observations": {
+      "legacyPanels": [
+        "TP",
+        "TP+PP",
+        "EP",
+        "LB",
+        "RB",
+        "WM"
+      ],
+      "EP02 copy": {
+        "totals": [
+          "288",
+          "512"
+        ],
+        "elapsedMs": 125
+      },
+      "mlaRejection": "lab:moe-mla-4b: TP+EP requires a GQA MoE model",
+      "TE01": {
+        "totals": [
+          "27",
+          "31",
+          "33"
+        ],
+        "elapsedMs": 31,
+        "trace": {
+          "delta": "相对 TP 1 +4 步 · 专家计算",
+          "ticket": "A · 位置 1 · 选择 2 · E2 · 第 1 层 · 跨组\n\n归属 G0 → 专家 E2 · 执行 G1 → 归位槽 2\n\n专家 完整结果已恢复 · 每个通道收到相同完整结果\n\n专家权重分片与物理归属\n通道\t归属卡\t执行卡\t每层权重参数区间\t交换\nj=0\tR0 · N0/gpu-0\tR2 · N1/gpu-0\t[0, 96)\t跨机\nj=1\tR1 · N0/gpu-1\tR3 · N1/gpu-1\t[96, 192)\t跨机\nEP 分发 · j=0\nEP 分发 · j=1\nEP 回送 · j=0\nEP 回送 · j=1\n专家环来源 · R2\n专家环来源 · R3",
+          "later": "包 2 · R1 · N0/gpu-1 → R3 · N1/gpu-1\n方向 / 带宽 / 延迟\nN0 → N1 / 8 B/步 / 1 步\n计划 / 实发 / 未发\n16 B / 16 B / 0 B\n接收与提交\n已接收并提交\n批量条目\n1 份选择\n前一包 · R0 → R2\n服务开始 · 11\n延迟末 · 12\n完成前一步 · 13\n末字节 · 14\n下一屏障 · 14\n追踪原序合并\nA · 位置 1 · 选择 2 · E2",
+          "previous": "包 1 · R0 · N0/gpu-0 → R2 · N1/gpu-0\n方向 / 带宽 / 延迟\nN0 → N1 / 8 B/步 / 1 步\n计划 / 实发 / 未发\n16 B / 0 B / 16 B\n接收与提交\n固定延迟\n批量条目\n1 份选择\n服务开始 · 8\n延迟末 · 9\n完成前一步 · 10\n末字节 · 11\n下一屏障 · 14\n追踪原序合并\nA · 位置 1 · 选择 2 · E2",
+          "merge": "原序归位与加权合并 · 已提交\n\n执行顺序 E0 → E2 · 归位顺序 E0 → 槽 1、E2 → 槽 2\n\nE0 教学标量\nE2 教学标量\n6000×10 + 4000×30，除以 10000 = 18\n每个归属通道使用同一批已求和结果，各选择只占一个逻辑槽。",
+          "local": "A · 位置 1 · 选择 2 · E2 · 第 1 层 · 逻辑本地\n\n归属 G0 → 专家 E2 · 执行 G0 → 归位槽 2\n\n专家 完整结果已恢复 · 每个通道收到相同完整结果\n\n专家权重分片与物理归属\n通道\t归属卡\t执行卡\t每层权重参数区间\t交换\nj=0\tR0 · N0/gpu-0\tR0 · N0/gpu-0\t[0, 48)\t组内\nj=1\tR1 · N0/gpu-1\tR1 · N0/gpu-1\t[48, 96)\t组内\nj=2\tR2 · N1/gpu-0\tR2 · N1/gpu-0\t[96, 144)\t组内\nj=3\tR3 · N1/gpu-1\tR3 · N1/gpu-1\t[144, 192)\t组内\n专家环来源 · R0\n专家环来源 · R1\n专家环来源 · R2\n专家环来源 · R3"
+        }
+      },
+      "TE02": {
+        "totals": [
+          "23",
+          "19",
+          "21"
+        ],
+        "elapsedMs": 40
+      },
+      "TE04": {
+        "totals": [
+          "27",
+          "29",
+          "57"
+        ],
+        "elapsedMs": 39,
+        "ring": {
+          "rows": [
+            "包 1 · R0 → R1\nG0 · j=0\n\tN0 → N1 · 跨机\t17 / 17 / 19\t2 步 / 0 步\t0 B / 8 B\t固定延迟",
+            "包 3 · R2 → R3\nG1 · j=0\n\tN0 → N1 · 跨机\t17 / 19 / 21\t2 步 / 2 步\t0 B / 8 B\t同向排队"
+          ],
+          "round": "专家环 · 归约散射 1",
+          "duration": "4",
+          "total": "29"
+        }
+      },
+      "TE05": {
+        "card": "R1 · N0/gpu-1 · G0 · j=1\n共享复制参数 R / 组内切分 U\n64 / 192\n每位置激活参数\n640\n常驻 F = W + B + Z\n800 B = 704 B + 64 B + 32 B\n净可用 / 常驻后余量\n879 B / 79 B\n每卡每 KV 槽\n8 B\n全卡权重合计\n2,816 B\n\n权重按登记的参数预算分配。头区间用于切分校验和 KV 账。",
+        "request": "A\nN0/gpu-0\n\t4 / 32 B\t48 B\t80 B\t880 B\t单行缺 1 B",
+        "resident": "800",
+        "available": "879",
+        "rowBytes": "80"
+      },
+      "TE05-fit": {
+        "totals": [
+          "",
+          "31",
+          "33"
+        ],
+        "elapsedMs": 34,
+        "capacity": {
+          "card": "R1 · N0/gpu-1 · G0 · j=1\n共享复制参数 R / 组内切分 U\n64 / 192\n每位置激活参数\n640\n常驻 F = W + B + Z\n800 B = 704 B + 64 B + 32 B\n净可用 / 常驻后余量\n880 B / 80 B\n每卡每 KV 槽\n8 B\n全卡权重合计\n2,816 B\n\n权重按登记的参数预算分配。头区间用于切分校验和 KV 账。",
+          "request": "A\nN0/gpu-0\n\t4 / 32 B\t48 B\t80 B\t880 B\t恰好可放",
+          "resident": "800",
+          "available": "880",
+          "rowBytes": "80"
+        }
+      },
+      "TE03": {
+        "totals": [
+          "39",
+          "39",
+          "48"
+        ],
+        "elapsedMs": 37
+      },
+      "TE03-same": {
+        "totals": [
+          "52",
+          "54",
+          "48"
+        ],
+        "elapsedMs": 36
+      },
+      "TE04-manual": {
+        "totals": [
+          "27",
+          "27",
+          "57"
+        ],
+        "elapsedMs": 41
+      },
+      "TE07": {
+        "totals": [
+          "124",
+          "136",
+          "160"
+        ],
+        "elapsedMs": 116
+      },
+      "TE08": {
+        "totals": [
+          "288",
+          "512"
+        ],
+        "elapsedMs": 110
+      },
+      "TE11": {
+        "totals": [
+          "27",
+          "31",
+          "33"
+        ],
+        "elapsedMs": 35
+      },
+      "TE11-slow-restored": {
+        "totals": [
+          "29",
+          "35",
+          "39"
+        ],
+        "elapsedMs": 36
+      },
+      "TE06": {
+        "totals": [
+          "",
+          "70",
+          "81"
+        ],
+        "elapsedMs": 33,
+        "fifo": {
+          "waiting": "请求与故障\n\n步 0 · 先结算，再离线，再到达与准入\n\n活动请求 A · 当前排队 B → C\n队首 B\nR1 · N0/gpu-1 · 当前差 80 B\n只在轮边界准入 · 后继等待队首\n请求时序与交付前缀\n请求 / 归属\t到达\t准入 / 等待\t当前状态\t最终状态\t交付位置 / 计划\nA\nR0 · N0/gpu-0 · G0\n\t0 步\t0 步 / 0 步\t活动\t已完成 · 31 步\n\t\n0 / 1\n1 · 31\n\nB\nR0 · N0/gpu-0 · G0\n\t0 步\t31 步 / 31 步\tFIFO 等待\t已完成 · 70 步\n\t\n0 / 1\n1 · 70\n\nC\nR2 · N1/gpu-0 · G1\n\t0 步\t31 步 / 31 步\tFIFO 等待\t已完成 · 70 步\n\t\n0 / 1\n1 · 70",
+          "admitted": "请求与故障\n\n步 31 · 先结算，再离线，再到达与准入\n\n活动请求 B、C · 当前排队 无\n请求时序与交付前缀\n请求 / 归属\t到达\t准入 / 等待\t当前状态\t最终状态\t交付位置 / 计划\nA\nR0 · N0/gpu-0 · G0\n\t0 步\t0 步 / 0 步\t已完成\t已完成 · 31 步\n\t\n1 / 1\n1 · 31\n\nB\nR0 · N0/gpu-0 · G0\n\t0 步\t31 步 / 31 步\t活动\t已完成 · 70 步\n\t\n0 / 1\n1 · 70\n\nC\nR2 · N1/gpu-0 · G1\n\t0 步\t31 步 / 31 步\t活动\t已完成 · 70 步\n\t\n0 / 1\n1 · 70"
+        }
+      },
+      "TE06-wide": {
+        "totals": [
+          "79",
+          "85",
+          "81"
+        ],
+        "elapsedMs": 35
+      },
+      "TE10": {
+        "totals": [
+          "27",
+          "",
+          "33"
+        ],
+        "elapsedMs": 33,
+        "blocked": "TP 2 × EP 2\n4 张卡\n—\n预检受阻\n交付位置 · 成功整行\n0 / 1 · 0 条\n首末交付\n— / —\n最高峰值\n—\n最高压力卡\n—\n共享 / 专家 / 合并\n0 / 0 / 0 步\nTP 两类环\n0 / 0 步 · 0 B\nEP 去 / 返\n0 / 0 步 · 0 B\n同机 / 跨机\n0 B / 0 B\n逻辑本地率 / 跨机字节占比\n无数据 / 无数据\n空闲\n0 步\n停止 / 最后终态\n— / —\n\nMissing enabled direction [\"N0\",\"gpu-1\",\"N0\",\"gpu-0\"] (shared-ring, group 0, request A, layer 1, Rank 1 N0/gpu-1 → Rank 0 N0/gpu-0)\n\n观察 TP 2 × EP 2"
+      },
+      "TE10-slow": {
+        "totals": [
+          "27",
+          "37",
+          "42"
+        ],
+        "elapsedMs": 31
+      },
+      "TE09": {
+        "message": "包 2 · R1 · N0/gpu-1 → R3 · N1/gpu-1\n方向 / 带宽 / 延迟\nN0 → N1 / 8 B/步 / 1 步\n计划 / 实发 / 未发\n16 B / 8 B / 8 B\n接收与提交\n已截断 · 未提交\n批量条目\n1 份选择\n前一包 · R0 → R2\n服务开始 · 11\n延迟末 · 12\n完成前一步 · 13\n末字节 · 14\n下一屏障 · 14\n追踪原序合并\nA · 位置 1 · 选择 2 · E2",
+        "sent": "8",
+        "layerSent": "56",
+        "fault": "步 13 · 整列停止\n\n离线目标 N1/gpu-1 · 已交付位置保留\n\n活动请求增量释放\n160 B\n常驻释放\n3,200 B\n失败列末次交付 / 最后拒绝\n— / —\n观察离线步"
+      },
+      "TE12": {
+        "totals": [
+          "17180377088",
+          "45098369024",
+          "84828323840"
+        ],
+        "elapsedMs": 10367,
+        "finalPacket": {
+          "bytes": "4194304",
+          "sent": "4194303",
+          "remaining": "1",
+          "observedStep": "84,828,323,831 / 84,828,323,840 步",
+          "request": "A16 · 位置 4 · 选择 4 · E35",
+          "selectedPacket": "包 4 · R7 · N1/gpu-3 → R3 · N0/gpu-3"
+        },
+        "return": {
+          "position": "第 8 轮 · 第 256 层 · A16 · 位置 4 · 选择 4 · E35",
+          "bytes": "4194304",
+          "sent": "4194303",
+          "remaining": "1",
+          "observedStep": "84,828,323,831 / 84,828,323,840 步",
+          "request": "A16 · 位置 4 · 选择 4 · E35",
+          "selectedPacket": "包 4 · R7 · N1/gpu-3 → R3 · N0/gpu-3"
+        }
+      },
+      "cancelRun": {
+        "first": "已暂停 · 下一段 TP 1 · 第 1 轮 · 第 1 层 · 分发 · 2 步",
+        "next": "已暂停 · 下一段 TP 1 · 第 2 轮 · 第 1 层 · 共享计算 · 268,570,368 步",
+        "elapsedMs": 423
+      },
+      "replay": {
+        "cancelElapsedMs": 116,
+        "outcome": "复算一致"
+      }
+    },
+    "windows": [
+      {
+        "time": "2026-12-29T18:14:59.362Z",
+        "targetDip": [
+          1380,
+          900
+        ],
+        "actualDip": [
+          1380,
+          900
+        ],
+        "pixelBounds": {
+          "x": 626,
+          "y": 350,
+          "width": 1380,
+          "height": 900
+        },
+        "displayScale": 1,
+        "pageZoom": 1,
+        "dpr": 1,
+        "forced": true,
+        "rootOverflow": false,
+        "lastRequest": "A16",
+        "keyboardFocusVisible": true,
+        "longClock": "4294967296",
+        "lastChoice": "第 8 轮 · 第 256 层 · A16 · 位置 4 · 选择 4 · E63"
+      },
+      {
+        "time": "2026-12-29T18:15:00.091Z",
+        "targetDip": [
+          1040,
+          760
+        ],
+        "actualDip": [
+          1040,
+          760
+        ],
+        "pixelBounds": {
+          "x": 626,
+          "y": 350,
+          "width": 1040,
+          "height": 760
+        },
+        "displayScale": 1,
+        "pageZoom": 1,
+        "dpr": 1,
+        "forced": true,
+        "rootOverflow": false,
+        "lastRequest": "A16",
+        "keyboardFocusVisible": true,
+        "longClock": "4294967296",
+        "lastChoice": "第 8 轮 · 第 256 层 · A16 · 位置 4 · 选择 4 · E63"
+      },
+      {
+        "time": "2026-12-29T18:15:00.807Z",
+        "targetDip": [
+          1040,
+          760
+        ],
+        "actualDip": [
+          1040,
+          760
+        ],
+        "pixelBounds": {
+          "x": 626,
+          "y": 350,
+          "width": 1040,
+          "height": 760
+        },
+        "displayScale": 1,
+        "pageZoom": 1.25,
+        "dpr": 1.25,
+        "forced": true,
+        "rootOverflow": false,
+        "lastRequest": "A16",
+        "keyboardFocusVisible": true,
+        "longClock": "4294967296",
+        "lastChoice": "第 8 轮 · 第 256 层 · A16 · 位置 4 · 选择 4 · E63"
+      },
+      {
+        "time": "2026-12-29T18:15:01.569Z",
+        "targetDip": [
+          960,
+          680
+        ],
+        "actualDip": [
+          960,
+          680
+        ],
+        "pixelBounds": {
+          "x": 626,
+          "y": 350,
+          "width": 960,
+          "height": 680
+        },
+        "displayScale": 1,
+        "pageZoom": 1,
+        "dpr": 1,
+        "forced": true,
+        "rootOverflow": false,
+        "lastRequest": "A16",
+        "keyboardFocusVisible": true,
+        "longClock": "4294967296",
+        "lastChoice": "第 8 轮 · 第 256 层 · A16 · 位置 4 · 选择 4 · E63"
+      }
+    ],
+    "elapsedMs": 32329,
+    "report": "p39-windows-19904.json",
+    "screenshotCount": 10
+  },
+  "native": {
+    "mode": "native",
+    "pass": true,
+    "consoleExceptions": [],
+    "observations": {
+      "TE01": {
+        "totals": [
+          "27",
+          "31",
+          "33"
+        ],
+        "elapsedMs": 69
+      },
+      "TE02": {
+        "totals": [
+          "23",
+          "19",
+          "21"
+        ],
+        "elapsedMs": 35
+      },
+      "TE11-slow-before-load": {
+        "totals": [
+          "27",
+          "27"
+        ],
+        "elapsedMs": 60
+      },
+      "TE11-slow-after-load": {
+        "totals": [
+          "29",
+          "35"
+        ],
+        "elapsedMs": 39
+      },
+      "TE01-two": {
+        "totals": [
+          "54",
+          "62",
+          "66"
+        ],
+        "elapsedMs": 34
+      }
+    },
+    "entry": "electron desktop/launch.cjs",
+    "processes": [
+      14396,
+      45880
+    ],
+    "exits": [
+      {
+        "pid": 14396,
+        "code": 0,
+        "signal": null
+      },
+      {
+        "pid": 45880,
+        "code": 0,
+        "signal": null
+      }
+    ],
+    "original": {
+      "bytes": 494625,
+      "sha256": "398365511813a1734f202ce28f76cf8205353518bf65385115ab4e4719ef890f"
+    },
+    "electron": "45.7.0",
+    "frozenTE01Phases": "6 / 6 步 · 64 B",
+    "cancelledSave": true,
+    "saved": {
+      "bytes": 520661,
+      "sha256": "48f69b1a5c91b30b293b62e0255787eb03f7dd37165e735df76e219f6bc303d3"
+    },
+    "reopened": {
+      "names": [
+        "TE01 reference",
+        "TE02 fast link"
+      ],
+      "checks": [
+        "未复核",
+        "未复核"
+      ]
+    },
+    "verified": [
+      "复算一致",
+      "复算一致"
+    ],
+    "legacyReplays": [
+      "WM",
+      "RB",
+      "LB",
+      "EP"
+    ],
+    "slowFlow": {
+      "bandwidth": [
+        4,
+        8
+      ],
+      "before": 27,
+      "after": 35,
+      "phases": "10 / 6 步 · 64 B",
+      "frozen": 31
+    },
+    "thirdRecordRejection": "已达 2 条比较上限。请先删除不再需要的记录。",
+    "rebuiltTE01": [
+      "27",
+      "31",
+      "33"
+    ],
+    "verifiedAfterDeletingSetup": [
+      "复算一致",
+      "复算一致"
+    ],
+    "demoted": {
+      "bytes": 494625,
+      "sha256": "398365511813a1734f202ce28f76cf8205353518bf65385115ab4e4719ef890f"
+    },
+    "legalDifference": "存在差异 · b1c4b874-39ea-414e-8c3d-509e00df225e.expected[1].worst.round {\"expected\":2,\"actual\":1}",
+    "directUpgrade": {
+      "before": {
+        "bytes": 398451,
+        "sha256": "5cdbfd4eec9017b5b666f33b0950ae9b6b05b1f9b8b6efc42f5acfa1a53962a2"
+      },
+      "saved": {
+        "bytes": 410339,
+        "sha256": "d2484ef1127a8087b092af1913712e3f2a1403e339a6f1ac9f7eb84c6fa3b93a"
+      },
+      "demoted": {
+        "bytes": 398451,
+        "sha256": "5cdbfd4eec9017b5b666f33b0950ae9b6b05b1f9b8b6efc42f5acfa1a53962a2"
+      }
+    },
+    "elapsedMs": 26635,
+    "report": "p39-native-25416.json",
+    "screenshotCount": 4
+  },
+  "manual": {
+    "realScale": "pending",
+    "ime": "pending"
+  }
+}

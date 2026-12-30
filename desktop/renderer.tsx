@@ -10,6 +10,7 @@ import type { HybridArchive } from "../src/hybrid-record.ts";
 import type { ExpertArchive } from "../src/expert-record.ts";
 import type { BalanceArchive } from "../src/expert-balance-record.ts";
 import type { RebalanceArchive } from "../src/expert-rebalance-record.ts";
+import type { TensorExpertArchive } from "../src/tensor-expert-record.ts";
 import type { MigrationArchive } from "../src/expert-migration-record.ts";
 import { PipelinePanel } from "./pipeline-panel.tsx";
 import type { PipelineArchive } from "../src/pipeline-record.ts";
@@ -183,14 +184,15 @@ function ConfigEditor({workspace, snapshot, busy}: {
   </details>;
 }
 
-function experimentHistorySignature(project:Experiment){return JSON.stringify([project.schedulingRecords??[],project.routingRecords??[],project.cluster??null,project.pipeline??null,project.tensor??null,project.hybrid??null,project.expert??null,project.balance??null,project.rebalance??null,project.migration??null]);}
+function experimentHistorySignature(project:Experiment){return JSON.stringify([project.schedulingRecords??[],project.routingRecords??[],project.cluster??null,project.pipeline??null,project.tensor??null,project.hybrid??null,project.expert??null,project.balance??null,project.rebalance??null,project.migration??null,project.tensorExpert??null]);}
 function App(){
   const [project,setProject]=useState(()=>initial(true));
   const [savedScheduling,setSavedScheduling]=useState(()=>experimentHistorySignature(project));
   const schedulingSignature=experimentHistorySignature(project);
   const schedulingDirty=schedulingSignature!==savedScheduling;
+  const [tensorExpertDirty,setTensorExpertDirty]=useState(false);
   const [migrationDraftDirty,setMigrationDraftDirty]=useState(false);
-  React.useLayoutEffect(()=>{window.schedulingClose.setDirty(schedulingDirty||migrationDraftDirty);},[schedulingDirty,migrationDraftDirty]);
+  React.useLayoutEffect(()=>{window.schedulingClose.setDirty(schedulingDirty||migrationDraftDirty||tensorExpertDirty);},[schedulingDirty,migrationDraftDirty,tensorExpertDirty]);
 
   const [revision,setRevision]=useState(0);
   const flow=useRef<ReactFlowInstance|null>(null);
@@ -400,7 +402,7 @@ function App(){
   },[workspace,deployment?.status,revision]);
   function replace(next:typeof project,preserveSchedulingEdits=false){
     if(!preserveSchedulingEdits)setSavedScheduling(experimentHistorySignature(next));
-    setRoutingOpen(false);setRoutingVisited(false);setClusterOpen(false);setClusterVisited(false);setPipelineOpen(false);setPipelineVisited(false);setPipelineSeed(undefined);setTensorOpen(false);setTensorVisited(false);setHybridOpen(false);setHybridVisited(false);setExpertOpen(false);setExpertVisited(false);setMigrationDraftDirty(false);
+    setRoutingOpen(false);setRoutingVisited(false);setClusterOpen(false);setClusterVisited(false);setPipelineOpen(false);setPipelineVisited(false);setPipelineSeed(undefined);setTensorOpen(false);setTensorVisited(false);setHybridOpen(false);setHybridVisited(false);setExpertOpen(false);setExpertVisited(false);setMigrationDraftDirty(false);setTensorExpertDirty(false);
     ++fileTicket.current;
     ++navigationTicket.current;
     sectionScroll.current.clear();
@@ -415,6 +417,7 @@ function App(){
     const pending:string[]=[];
     if(candidateDraft&&JSON.stringify(candidateDraft)!==JSON.stringify(draftBaseline.current))pending.push("部署配置");
     if(drafts.size)pending.push("设备属性");
+    if(tensorExpertDirty)pending.push("TP+EP 混合推理草稿");
     if(migrationDraftDirty)pending.push("专家权重迁移草稿");
     const metadata=document.querySelector<HTMLTextAreaElement>("[name=modelJson]");
     if(metadata?.value.trim())pending.push("模型元数据");
@@ -496,6 +499,11 @@ function App(){
   function updateExpert(expert:ExpertArchive|undefined){const next={...project,expert};encodeExperiment(next,includeTrace);setProject(next);}
   function updateBalance(balance:BalanceArchive|undefined){const next={...project,balance};encodeExperiment(next,includeTrace);setProject(next);}
   function updateRebalance(rebalance:RebalanceArchive|undefined){const next={...project,rebalance};encodeExperiment(next,includeTrace);setProject(next);}
+  function updateTensorExpert(tensorExpert:TensorExpertArchive|undefined){
+    const next={...project,tensorExpert};
+    encodeExperiment(next,includeTrace);
+    setProject(next);
+  }
   function updateMigration(migration:MigrationArchive|undefined){const next={...project,migration};encodeExperiment(next,includeTrace);setProject(next);}
   function updatePipeline(pipeline:PipelineArchive|undefined){const next={...project,pipeline};encodeExperiment(next,includeTrace);setProject(next);}
   function updateCluster(cluster:ClusterArchive|undefined){const next={...project,cluster};encodeExperiment(next,includeTrace);setProject(next);}
@@ -516,7 +524,8 @@ function App(){
         const preClusterSchemaVersion=written.preClusterSchemaVersion;
         const preRebalanceSchemaVersion=written.preRebalanceSchemaVersion;
         const preMigrationSchemaVersion=written.preMigrationSchemaVersion;
-        setProject(old=>activeScene(old).workspace===workspace&&experimentHistorySignature(old)===schedulingSignature?{...old,sourceSchema,fileSchema,fileBaseSchema,priorSchemaVersion,preClusterSchemaVersion,prePipelineSchemaVersion,preTensorSchemaVersion,preHybridSchemaVersion,preExpertSchemaVersion,preBalanceSchemaVersion,preRebalanceSchemaVersion,preMigrationSchemaVersion}:old);
+        const preTensorExpertSchemaVersion=written.preTensorExpertSchemaVersion;
+        setProject(old=>activeScene(old).workspace===workspace&&experimentHistorySignature(old)===schedulingSignature?{...old,sourceSchema,fileSchema,fileBaseSchema,priorSchemaVersion,preClusterSchemaVersion,prePipelineSchemaVersion,preTensorSchemaVersion,preHybridSchemaVersion,preExpertSchemaVersion,preBalanceSchemaVersion,preRebalanceSchemaVersion,preMigrationSchemaVersion,preTensorExpertSchemaVersion}:old);
       }
       if(result)setMessage(`已保存 ${result}`);
     } catch(e){if(ticket===fileTicket.current&&liveWorkspace.current===workspace)setMessage(errorText(e));}
@@ -708,7 +717,7 @@ function App(){
     {clusterVisited&&<ClusterPanel visible={clusterOpen} key={"cluster-"+configSession+":"+project.active} workspace={workspace} scene={project.active} session={configSession} draftPending={draftPending} archive={project.cluster} update={updateCluster} onPipeline={setup=>{setPipelineSeed(setup);setClusterOpen(false);setPipelineVisited(true);setPipelineOpen(true);}} onClose={()=>{setClusterOpen(false);toolsEntry.current?.focus();}}/>}
     {tensorVisited&&<TensorPanel key={"tensor-"+configSession+":"+project.active} visible={tensorOpen} scene={project.active} session={configSession} project={project} draftPending={draftPending} includeTrace={includeTrace} update={updateTensor} onClose={()=>{setTensorOpen(false);toolsEntry.current?.focus();}}/>}
     {hybridVisited&&<HybridPanel key={"hybrid-"+configSession+":"+project.active} visible={hybridOpen} scene={project.active} session={configSession} project={project} draftPending={draftPending} includeTrace={includeTrace} update={updateHybrid} onClose={()=>{setHybridOpen(false);toolsEntry.current?.focus();}}/>}
-    {expertVisited&&<ExpertPanel key={"expert-"+configSession+":"+project.active} visible={expertOpen} scene={project.active} session={configSession} project={project} draftPending={draftPending} includeTrace={includeTrace} update={updateExpert} updateBalance={updateBalance} updateRebalance={updateRebalance} updateMigration={updateMigration} onMigrationDraftDirty={setMigrationDraftDirty} onClose={()=>{setExpertOpen(false);toolsEntry.current?.focus();}}/>}
+    {expertVisited&&<ExpertPanel key={"expert-"+configSession+":"+project.active} visible={expertOpen} scene={project.active} session={configSession} project={project} draftPending={draftPending} includeTrace={includeTrace} update={updateExpert} updateBalance={updateBalance} updateRebalance={updateRebalance} updateTensorExpert={updateTensorExpert} onTensorExpertDirty={setTensorExpertDirty} updateMigration={updateMigration} onMigrationDraftDirty={setMigrationDraftDirty} onClose={()=>{setExpertOpen(false);toolsEntry.current?.focus();}}/>}
     {pipelineVisited&&<PipelinePanel visible={pipelineOpen} key={"pipeline-"+configSession+":"+project.active} scene={project.active} session={configSession} draftPending={draftPending} archive={project.pipeline} cluster={project.cluster?.setups.find(s=>s.scene===project.active)} seed={pipelineSeed?.scene===project.active?pipelineSeed:undefined} update={updatePipeline} onClose={()=>{setPipelineOpen(false);toolsEntry.current?.focus();}}/>}
     {routingVisited&&<RoutingPanel visible={routingOpen} key={"routing-"+configSession+":"+project.active} snapshot={snapshot} scene={project.active} session={configSession} projectId={project.projectId} draftPending={draftPending} records={project.routingRecords??[]} update={updateRouting} onClose={()=>{setRoutingOpen(false);toolsEntry.current?.focus();}} locateCard={(id,origin)=>{setRoutingOpen(false);requestAnimationFrame(()=>chooseShard(id,origin));}}/>}
     <div className="layout" hidden={sweepOpen||routingOpen||clusterOpen||pipelineOpen||tensorOpen||hybridOpen||expertOpen}>

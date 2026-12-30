@@ -1,0 +1,314 @@
+{
+  "sha": "c03f5839652c9d4e8a87bcaf630493849e616fd0",
+  "mode": "real-scale",
+  "pass": true,
+  "environment": {
+    "platform": "win32",
+    "os": "10.0.26300",
+    "versions": {
+      "electron": "45.7.0",
+      "chrome": "156.0.8078.129",
+      "node": "24.23.0"
+    }
+  },
+  "build": {
+    "desktop/renderer.js": {
+      "bytes": 5016149,
+      "sha256": "4896b360735404e9447ae2b91f042eed7b9d11ca3bebc2e00f1aa0677c5d64e8"
+    },
+    "desktop-main/validation.cjs": {
+      "bytes": 707847,
+      "sha256": "8a7c65ada9da38f1d52eba91cc5cdcb3a1ab90b1f46d7d41dcb49f1345c6345b"
+    }
+  },
+  "actions": [
+    "experiment tools",
+    "expert placement",
+    "TP+EP hybrid inference",
+    "te-editor",
+    "sample = TE05",
+    "preview TE05",
+    "confirm TE05",
+    "run TE05",
+    "te-column-2",
+    "te-view-memory",
+    "inspect non-home Rank 1",
+    "te-editor",
+    "sample = TE04",
+    "preview TE04",
+    "confirm TE04",
+    "run TE04",
+    "te-column-2",
+    "expert-ring reduce-scatter = 5",
+    "two ring groups on N0 to N1 = [\"N0\",null,\"N1\",null]",
+    "te-editor",
+    "sample = TE12",
+    "preview TE12",
+    "confirm TE12",
+    "run TE12",
+    "te-column-4",
+    "absolute logical step 4294967296",
+    "te-jump",
+    "select the final round and layer",
+    "combine = 15",
+    "select the last EP return packet",
+    "move to the last incomplete step",
+    "from the last return packet to the last layer merge",
+    "te-return"
+  ],
+  "screenshots": [
+    "p39-real-scale-25012-te05-capacity.png",
+    "p39-real-scale-25012-te04-ring.png",
+    "p39-real-scale-25012-te12-tail.png",
+    "p39-real-scale-25012-te12-return.png"
+  ],
+  "consoleExceptions": [],
+  "observations": {
+    "TE04": {
+      "totals": [
+        "27",
+        "29",
+        "57"
+      ],
+      "elapsedMs": 37
+    },
+    "TE12": {
+      "totals": [
+        "17180377088",
+        "45098369024",
+        "84828323840"
+      ],
+      "elapsedMs": 12211
+    }
+  },
+  "manualDriver": "Local input observer: F8 keyDown default not cancelled; requires focused physical keyDown and keyUp",
+  "windows": [
+    {
+      "time": "2026-12-30T06:39:57.791Z",
+      "targetDip": [
+        1040,
+        760
+      ],
+      "actualDip": [
+        1042,
+        762
+      ],
+      "pixelBounds": {
+        "x": 448,
+        "y": 238,
+        "width": 1303,
+        "height": 953
+      },
+      "displayScale": 1.25,
+      "pageZoom": 1,
+      "dpr": 1.25,
+      "forced": false,
+      "rootOverflow": false
+    }
+  ],
+  "assistedConfirmations": [
+    {
+      "position": 1,
+      "instruction": "TE05 TP 2，R1 净可用 879 B、常驻 800 B、行增量 80 B、缺 1 B",
+      "key": "F8",
+      "code": "F8",
+      "time": "2026-12-30T06:41:59.871Z",
+      "foreground": true,
+      "autoRepeat": false,
+      "releasedAt": "2026-12-30T06:41:59.872Z",
+      "values": {
+        "card": "R1 · N0/gpu-1 · G0 · j=1\n共享复制参数 R / 组内切分 U\n64 / 192\n每位置激活参数\n640\n常驻 F = W + B + Z\n800 B = 704 B + 64 B + 32 B\n净可用 / 常驻后余量\n879 B / 79 B\n每卡每 KV 槽\n8 B\n全卡权重合计\n2,816 B\n\n权重按登记的参数预算分配。头区间用于切分校验和 KV 账。",
+        "request": "A\nN0/gpu-0\n\t4 / 32 B\t48 B\t80 B\t880 B\t单行缺 1 B",
+        "resident": "800",
+        "available": "879",
+        "rowBytes": "80"
+      },
+      "measurement": {
+        "time": "2026-12-30T06:41:59.875Z",
+        "targetDip": [
+          1040,
+          760
+        ],
+        "actualDip": [
+          1042,
+          762
+        ],
+        "pixelBounds": {
+          "x": 448,
+          "y": 238,
+          "width": 1303,
+          "height": 953
+        },
+        "displayScale": 1.25,
+        "pageZoom": 1,
+        "dpr": 1.25,
+        "forced": false,
+        "rootOverflow": false
+      },
+      "focus": {
+        "document": true,
+        "testId": null,
+        "label": "本组空闲时的单行试放",
+        "tag": "DIV"
+      },
+      "screenshot": "p39-real-scale-25012-te05-capacity.png"
+    },
+    {
+      "position": 2,
+      "instruction": "TE04 TP 2 专家环首轮，两包各 2 步，轮长 4 步，整列 29 步",
+      "key": "F8",
+      "code": "F8",
+      "time": "2026-12-30T06:45:31.320Z",
+      "foreground": true,
+      "autoRepeat": false,
+      "releasedAt": "2026-12-30T06:45:31.325Z",
+      "values": {
+        "rows": [
+          "包 1 · R0 → R1\nG0 · j=0\n\tN0 → N1 · 跨机\t17 / 17 / 19\t2 步 / 0 步\t0 B / 8 B\t固定延迟",
+          "包 3 · R2 → R3\nG1 · j=0\n\tN0 → N1 · 跨机\t17 / 19 / 21\t2 步 / 2 步\t0 B / 8 B\t同向排队"
+        ],
+        "round": "专家环 · 归约散射 1",
+        "duration": "4",
+        "total": "29"
+      },
+      "measurement": {
+        "time": "2026-12-30T06:45:31.326Z",
+        "targetDip": [
+          1040,
+          760
+        ],
+        "actualDip": [
+          1042,
+          762
+        ],
+        "pixelBounds": {
+          "x": 448,
+          "y": 238,
+          "width": 1303,
+          "height": 953
+        },
+        "displayScale": 1.25,
+        "pageZoom": 1,
+        "dpr": 1.25,
+        "forced": false,
+        "rootOverflow": false
+      },
+      "focus": {
+        "document": true,
+        "testId": "te-direction",
+        "label": "全部方向\nN0 → N1\nN1 → N0",
+        "tag": "SELECT"
+      },
+      "screenshot": "p39-real-scale-25012-te04-ring.png"
+    },
+    {
+      "position": 3,
+      "instruction": "TE12 TP 4 末轮末层最后回送，计划 4,194,304 B，已发 4,194,303 B",
+      "key": "F8",
+      "code": "F8",
+      "time": "2026-12-30T06:46:08.316Z",
+      "foreground": true,
+      "autoRepeat": false,
+      "releasedAt": "2026-12-30T06:46:08.320Z",
+      "values": {
+        "bytes": "4194304",
+        "sent": "4194303",
+        "remaining": "1",
+        "observedStep": "84,828,323,831 / 84,828,323,840 步",
+        "request": "A16 · 位置 4 · 选择 4 · E35",
+        "selectedPacket": "包 4 · R7 · N1/gpu-3 → R3 · N0/gpu-3"
+      },
+      "measurement": {
+        "time": "2026-12-30T06:46:08.325Z",
+        "targetDip": [
+          1040,
+          760
+        ],
+        "actualDip": [
+          1042,
+          762
+        ],
+        "pixelBounds": {
+          "x": 448,
+          "y": 238,
+          "width": 1303,
+          "height": 953
+        },
+        "displayScale": 1.25,
+        "pageZoom": 1,
+        "dpr": 1.25,
+        "forced": false,
+        "rootOverflow": false
+      },
+      "focus": {
+        "document": true,
+        "testId": "te-before-message-end",
+        "label": "完成前一步 · 84,828,323,831",
+        "tag": "BUTTON"
+      },
+      "screenshot": "p39-real-scale-25012-te12-tail.png"
+    },
+    {
+      "position": 4,
+      "instruction": "TE12 回到第 8 轮第 256 层，A16 第 4 位置第 4 选择，焦点恢复",
+      "key": "F8",
+      "code": "F8",
+      "time": "2026-12-30T06:46:11.336Z",
+      "foreground": true,
+      "autoRepeat": false,
+      "releasedAt": "2026-12-30T06:46:11.440Z",
+      "values": {
+        "position": "第 8 轮 · 第 256 层 · A16 · 位置 4 · 选择 4 · E35",
+        "bytes": "4194304",
+        "sent": "4194303",
+        "remaining": "1",
+        "observedStep": "84,828,323,831 / 84,828,323,840 步",
+        "request": "A16 · 位置 4 · 选择 4 · E35",
+        "selectedPacket": "包 4 · R7 · N1/gpu-3 → R3 · N0/gpu-3"
+      },
+      "measurement": {
+        "time": "2026-12-30T06:46:11.445Z",
+        "targetDip": [
+          1040,
+          760
+        ],
+        "actualDip": [
+          1042,
+          762
+        ],
+        "pixelBounds": {
+          "x": 448,
+          "y": 238,
+          "width": 1303,
+          "height": 953
+        },
+        "displayScale": 1.25,
+        "pageZoom": 1,
+        "dpr": 1.25,
+        "forced": false,
+        "rootOverflow": false
+      },
+      "focus": {
+        "document": true,
+        "testId": "te-merge-trace",
+        "label": "追踪原序合并",
+        "tag": "BUTTON"
+      },
+      "screenshot": "p39-real-scale-25012-te12-return.png"
+    }
+  ],
+  "manualStartedAt": "2026-12-30T06:39:57.162Z",
+  "manualCompletedAt": "2026-12-30T06:46:11.473Z",
+  "elapsedMs": 374442,
+  "sourceReport": {
+    "file": "p39-real-scale-25012.json",
+    "sha256": "1443dd883e994584cffaf6b4afbe6d6c32f333825624a865a591d18809e80829",
+    "exitCode": 0
+  },
+  "screenshotSha256": {
+    "p39-real-scale-25012-te05-capacity.png": "448109b43ca9cc5101ac850c19cbeff433ef9823f58883acbafddd3b0986a9f9",
+    "p39-real-scale-25012-te04-ring.png": "e468411ffcee84a6ec21208a9c755cd50bca98246275966add4a69aa2757406d",
+    "p39-real-scale-25012-te12-tail.png": "6aeff1cc41c307715097ccd56c643986ecf91364a1331545496893c31e566c2a",
+    "p39-real-scale-25012-te12-return.png": "81da185aab5a4757e1597a200bdb6b896781fbbd8da717e28495b3c25b5159e5"
+  }
+}

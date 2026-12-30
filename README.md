@@ -1,8 +1,12 @@
 # llm-deployment-lab
 
-## Phase 38 · MoE 专家权重迁移（开发中）
+## Phase 39 · 张量并行与专家并行（TP+EP）混合推理（开发中）
 
-从「实验工具 → 专家并行 → 复制与均衡 → 动态重平衡 → 专家权重迁移」进入四列对照。用 WM01 看理想换表节省的 1152 步如何被 1536 步停机抵消，再由边界 3 追到有向队列、E3 的最后一包和 R1 的瞬时显存。WM01–WM12 的数字是合成算例的手算预期。[实验手册](docs/PHASE_38_EXPERIMENTS.md) · [架构](docs/architecture/EXPERT_MIGRATION.md) · [任务书](docs/roadmap/PHASE_38_GOAL.zh-CN.md)
+从「实验工具 → 专家并行 → TP+EP 混合推理」进入。在「来源与分组」选 TE01 并预览，在「并行比较」查看同一四卡下的三列结果，再从「配置与历史」收录、保存和独立复算。TE01 的手算中，TP 2 × EP 2 把归属卡峰值从 1,072 B 降至 880 B，完成时间却从 27 步增至 31 步。TE02 只改链路，最快列就换成 TP 2 × EP 2。时间以逻辑步计。[实验手册](docs/PHASE_39_EXPERIMENTS.md) · [架构](docs/architecture/TENSOR_EXPERT_PARALLELISM.md) · [任务书](docs/roadmap/PHASE_39_GOAL.zh-CN.md)
+
+## Phase 38 · MoE 专家权重迁移（已交付）
+
+从「实验工具 → 专家并行 → 复制与均衡 → 动态重平衡 → 专家权重迁移」进入四列对照。用 WM01 看理想换表节省的 1152 步如何被 1536 步停机抵消，再由边界 3 追到有向队列、E3 的最后一包和 R1 的瞬时显存。WM01–WM12 使用离线合成输入。Phase 38 已由 PR #50 合入主线，主线 CI #233 三项通过。[PR #50](https://github.com/Polarzen/llm-deployment-lab/pull/50) · [主线 CI #233](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52492663968) · [实验手册](docs/PHASE_38_EXPERIMENTS.md) · [架构](docs/architecture/EXPERT_MIGRATION.md) · [任务书](docs/roadmap/PHASE_38_GOAL.zh-CN.md) · [交付报告](docs/PHASE_38_FINAL_REPORT.md)
 
 ## Phase 37 · MoE 在线热度与动态重平衡（已交付）
 

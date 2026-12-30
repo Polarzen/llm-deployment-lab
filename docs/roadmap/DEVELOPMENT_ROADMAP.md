@@ -109,6 +109,10 @@ Phase 36 已由 PR #45 合入主线 `dbd781f`。专家工作台点击回归由 P
 
 同源批次流比较四种策略，按实际交付更新热度，使用同批回测评估批间零成本换表，v17 保存独立配置与冻结历史。PR #48 交付功能，PR #49 补齐最终验收与人工记录。主线 `bbc2882` 的 CI #230 三项通过，最终报告记录 30/30 项验收。[实验](../PHASE_37_EXPERIMENTS.md) · [架构](../architecture/EXPERT_REBALANCING.md) · [任务书](PHASE_37_GOAL.zh-CN.md) · [交付](../PHASE_37_FINAL_REPORT.md) · [PR #48](https://github.com/Polarzen/llm-deployment-lab/pull/48) · [PR #49](https://github.com/Polarzen/llm-deployment-lab/pull/49) · [CI #230](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52263594365)
 
-### Phase 38 · MoE 专家权重迁移与重平衡成本（开发中）
+### Phase 38 · MoE 专家权重迁移与重平衡成本（已交付）
 
-从 Phase 37 已验收的基线开发。专家工作台新增权重迁移模式，目标包括同源四列、有向队列与压缩分包、逐卡瞬时容量、停机和成本门槛、原子提交或恢复，以及 v18 冻结输入与独立复算。WM01–WM12 用合成输入验收。教学分支独立维护。[任务书](PHASE_38_GOAL.zh-CN.md) · [架构](../architecture/EXPERT_MIGRATION.md) · [实验](../PHASE_38_EXPERIMENTS.md)
+专家工作台交付同源四列、有向队列与压缩分包、逐卡瞬时容量、停机和成本门槛、原子提交或恢复，以及 v18 冻结输入与独立复算。Phase 38 已由 PR #50 合入主线，主线 CI #233 三项通过。[PR #50](https://github.com/Polarzen/llm-deployment-lab/pull/50) · [主线 CI #233](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52492663968) · [逐项验收](../PHASE_38_TEST_REPORT.md) · [交付报告](../PHASE_38_FINAL_REPORT.md) · [任务书](PHASE_38_GOAL.zh-CN.md) · [架构](../architecture/EXPERT_MIGRATION.md) · [实验](../PHASE_38_EXPERIMENTS.md)
+
+### Phase 39 · 张量并行与专家并行（TP+EP）混合推理（开发中）
+
+以 Phase 38 的交付为基线。P0 包括同源二维分组、逐卡容量与整组准入、批量环与逐通道交换、逻辑交付和故障结算，以及 v19 历史的独立复算。以 TE01–TE12 的手算与可编辑工程对照实现，完成条件见任务书的 P39-01 至 P39-30。[任务书](PHASE_39_GOAL.zh-CN.md) · [架构](../architecture/TENSOR_EXPERT_PARALLELISM.md) · [实验手册](../PHASE_39_EXPERIMENTS.md)

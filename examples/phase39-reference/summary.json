@@ -1,0 +1,1410 @@
+{
+  "legacySha256": "398365511813a1734f202ce28f76cf8205353518bf65385115ab4e4719ef890f",
+  "summary": [
+    {
+      "id": "TE01",
+      "name": "TE01.llmlab",
+      "bytes": 17435,
+      "sha256": "02c8d02f674b78167c10432f446776038b4c1c25400081a39fede9ea75d4c1cc",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 27,
+          "lastDelivery": 27,
+          "tpBytes": 0,
+          "epBytes": 32
+        },
+        {
+          "degree": 2,
+          "end": 31,
+          "lastDelivery": 31,
+          "tpBytes": 96,
+          "epBytes": 64
+        },
+        {
+          "degree": 4,
+          "end": 33,
+          "lastDelivery": 33,
+          "tpBytes": 288,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE02",
+      "name": "TE02.llmlab",
+      "bytes": 17437,
+      "sha256": "40e064b05919a8ac0cf499f3eff16864371bddd43d3b00cf27831176b9ab4081",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 23,
+          "lastDelivery": 23,
+          "tpBytes": 0,
+          "epBytes": 32
+        },
+        {
+          "degree": 2,
+          "end": 19,
+          "lastDelivery": 19,
+          "tpBytes": 96,
+          "epBytes": 64
+        },
+        {
+          "degree": 4,
+          "end": 21,
+          "lastDelivery": 21,
+          "tpBytes": 288,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE03",
+      "name": "TE03.llmlab",
+      "bytes": 19072,
+      "sha256": "dbf17bb2bd205cbf25c1072862e50d2b522dc42c8d7eb595a592863698ae9dfd",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 39,
+          "lastDelivery": 39,
+          "tpBytes": 0,
+          "epBytes": 64
+        },
+        {
+          "degree": 2,
+          "end": 39,
+          "lastDelivery": 39,
+          "tpBytes": 192,
+          "epBytes": 128
+        },
+        {
+          "degree": 4,
+          "end": 48,
+          "lastDelivery": 48,
+          "tpBytes": 576,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE04",
+      "name": "TE04.llmlab",
+      "bytes": 16828,
+      "sha256": "0abdce3c413813cab41d34ab2035c50c46579a595c103f2fa7fa2b5933e6d160",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 27,
+          "lastDelivery": 27,
+          "tpBytes": 0,
+          "epBytes": 32
+        },
+        {
+          "degree": 2,
+          "end": 29,
+          "lastDelivery": 29,
+          "tpBytes": 96,
+          "epBytes": 64
+        },
+        {
+          "degree": 4,
+          "end": 57,
+          "lastDelivery": 57,
+          "tpBytes": 288,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE05",
+      "name": "TE05.llmlab",
+      "bytes": 15636,
+      "sha256": "ef5044f977c3b7a0772f50f1b0277878cdfe7b86e48a95052ace893ad4556c59",
+      "columns": [
+        {
+          "degree": 1,
+          "end": null,
+          "lastDelivery": null,
+          "tpBytes": 0,
+          "epBytes": 0,
+          "blockers": "Rank 1 (N0/gpu-1): 81 B resident shortage"
+        },
+        {
+          "degree": 2,
+          "end": 0,
+          "lastDelivery": null,
+          "tpBytes": 0,
+          "epBytes": 0
+        },
+        {
+          "degree": 4,
+          "end": 33,
+          "lastDelivery": 33,
+          "tpBytes": 288,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE06",
+      "name": "TE06.llmlab",
+      "bytes": 18795,
+      "sha256": "1a381ab81d2fb9d5f77c318fd3e7bd805669563808c7a7bf18b031a9b45ca764",
+      "columns": [
+        {
+          "degree": 1,
+          "end": null,
+          "lastDelivery": null,
+          "tpBytes": 0,
+          "epBytes": 0,
+          "blockers": "Rank 1 (N0/gpu-1): 80 B resident shortage"
+        },
+        {
+          "degree": 2,
+          "end": 70,
+          "lastDelivery": 70,
+          "tpBytes": 288,
+          "epBytes": 192
+        },
+        {
+          "degree": 4,
+          "end": 81,
+          "lastDelivery": 81,
+          "tpBytes": 864,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE07",
+      "name": "TE07.llmlab",
+      "bytes": 18089,
+      "sha256": "2a80faa71f3a808398d5b82e6f47a021415bacc1b1cc3c7fb511e93e5f8cc1b3",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 124,
+          "lastDelivery": 124,
+          "tpBytes": 0,
+          "epBytes": 128
+        },
+        {
+          "degree": 2,
+          "end": 136,
+          "lastDelivery": 136,
+          "tpBytes": 448,
+          "epBytes": 192
+        },
+        {
+          "degree": 4,
+          "end": 160,
+          "lastDelivery": 160,
+          "tpBytes": 1344,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE08",
+      "name": "TE08.llmlab",
+      "bytes": 11210,
+      "sha256": "b9d9f330715afea5bfe916eb746f1791dfe12f3d18c488169b9fad959c2b069f",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 288,
+          "lastDelivery": 288,
+          "tpBytes": 0,
+          "epBytes": 0
+        },
+        {
+          "degree": 2,
+          "end": 512,
+          "lastDelivery": 512,
+          "tpBytes": 1572864,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE09",
+      "name": "TE09.llmlab",
+      "bytes": 16008,
+      "sha256": "d7b52572ab01ac6396561d58d2dcf9602fc3b39b47ed438ce68c2f43537e69b7",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 13,
+          "lastDelivery": null,
+          "tpBytes": 0,
+          "epBytes": 16
+        },
+        {
+          "degree": 2,
+          "end": 13,
+          "lastDelivery": null,
+          "tpBytes": 32,
+          "epBytes": 24
+        },
+        {
+          "degree": 4,
+          "end": 13,
+          "lastDelivery": null,
+          "tpBytes": 80,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE10",
+      "name": "TE10.llmlab",
+      "bytes": 15831,
+      "sha256": "1006caedbb180236ebea80426759e14eb9a65aa3b70a36156b086089542f3b2e",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 27,
+          "lastDelivery": 27,
+          "tpBytes": 0,
+          "epBytes": 32
+        },
+        {
+          "degree": 2,
+          "end": null,
+          "lastDelivery": null,
+          "tpBytes": 0,
+          "epBytes": 0,
+          "blockers": "Missing enabled direction [\"N0\",\"gpu-1\",\"N0\",\"gpu-0\"] (shared-ring, group 0, request A, layer 1, Rank 1 N0/gpu-1 → Rank 0 N0/gpu-0)"
+        },
+        {
+          "degree": 4,
+          "end": 33,
+          "lastDelivery": 33,
+          "tpBytes": 288,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE11",
+      "name": "TE11.llmlab",
+      "bytes": 520589,
+      "sha256": "ce95a867931a101066ce5d20c99a9216607093d319be11fa84dd08a0e02a676a",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 27,
+          "lastDelivery": 27,
+          "tpBytes": 0,
+          "epBytes": 32
+        },
+        {
+          "degree": 2,
+          "end": 31,
+          "lastDelivery": 31,
+          "tpBytes": 96,
+          "epBytes": 64
+        },
+        {
+          "degree": 4,
+          "end": 33,
+          "lastDelivery": 33,
+          "tpBytes": 288,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE12",
+      "name": "TE12.llmlab",
+      "bytes": 48368,
+      "sha256": "f6c5569b8c720550a2fed2618a399b6e692a82c8d8626744906627b4ee0740c7",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 17180377088,
+          "lastDelivery": 17180377088,
+          "tpBytes": 0,
+          "epBytes": 17179869184
+        },
+        {
+          "degree": 2,
+          "end": 45098369024,
+          "lastDelivery": 45098369024,
+          "tpBytes": 21474836480,
+          "epBytes": 34359738368
+        },
+        {
+          "degree": 4,
+          "end": 84828323840,
+          "lastDelivery": 84828323840,
+          "tpBytes": 64424509440,
+          "epBytes": 68719476736
+        }
+      ]
+    },
+    {
+      "id": "TE01-two",
+      "name": "TE01-two.llmlab",
+      "bytes": 17501,
+      "sha256": "04c5d61fd4181fdcdcfaea6748ed86f2e18a38cd14e8c56dd2f5bfe8640d7b95",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 54,
+          "lastDelivery": 54,
+          "tpBytes": 0,
+          "epBytes": 64
+        },
+        {
+          "degree": 2,
+          "end": 62,
+          "lastDelivery": 62,
+          "tpBytes": 192,
+          "epBytes": 128
+        },
+        {
+          "degree": 4,
+          "end": 66,
+          "lastDelivery": 66,
+          "tpBytes": 576,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE03-same",
+      "name": "TE03-same.llmlab",
+      "bytes": 18248,
+      "sha256": "f5ec64da5e7cd3ef33e1c47511f2504c73d34e0aa97c1af8f34f1ec6415c21f7",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 52,
+          "lastDelivery": 52,
+          "tpBytes": 0,
+          "epBytes": 64
+        },
+        {
+          "degree": 2,
+          "end": 54,
+          "lastDelivery": 54,
+          "tpBytes": 192,
+          "epBytes": 128
+        },
+        {
+          "degree": 4,
+          "end": 48,
+          "lastDelivery": 48,
+          "tpBytes": 576,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE04-manual",
+      "name": "TE04-manual.llmlab",
+      "bytes": 16242,
+      "sha256": "bfb3618737b5b92522a5b033457fbd1bb85ebe54e7089f6f82ef4524ae6b2b69",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 27,
+          "lastDelivery": 27,
+          "tpBytes": 0,
+          "epBytes": 32
+        },
+        {
+          "degree": 2,
+          "end": 27,
+          "lastDelivery": 27,
+          "tpBytes": 96,
+          "epBytes": 0
+        },
+        {
+          "degree": 4,
+          "end": 57,
+          "lastDelivery": 57,
+          "tpBytes": 288,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE05-resident-minus",
+      "name": "TE05-resident-minus.llmlab",
+      "bytes": 15207,
+      "sha256": "7cdbad451625ff203bd2f72b5a65dde97cad863794e44c9568b50e06e6c4c1d5",
+      "columns": [
+        {
+          "degree": 1,
+          "end": null,
+          "lastDelivery": null,
+          "tpBytes": 0,
+          "epBytes": 0,
+          "blockers": "Rank 1 (N0/gpu-1): 161 B resident shortage"
+        },
+        {
+          "degree": 2,
+          "end": null,
+          "lastDelivery": null,
+          "tpBytes": 0,
+          "epBytes": 0,
+          "blockers": "Rank 1 (N0/gpu-1): 1 B resident shortage"
+        },
+        {
+          "degree": 4,
+          "end": 33,
+          "lastDelivery": 33,
+          "tpBytes": 288,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE05-resident-fit",
+      "name": "TE05-resident-fit.llmlab",
+      "bytes": 15690,
+      "sha256": "738bca9bd9b3abc1372f7af4ea8c8998ba3531ee2e9eb106309628eadd61a65a",
+      "columns": [
+        {
+          "degree": 1,
+          "end": null,
+          "lastDelivery": null,
+          "tpBytes": 0,
+          "epBytes": 0,
+          "blockers": "Rank 1 (N0/gpu-1): 160 B resident shortage"
+        },
+        {
+          "degree": 2,
+          "end": 0,
+          "lastDelivery": null,
+          "tpBytes": 0,
+          "epBytes": 0
+        },
+        {
+          "degree": 4,
+          "end": 33,
+          "lastDelivery": 33,
+          "tpBytes": 288,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE05-fit",
+      "name": "TE05-fit.llmlab",
+      "bytes": 16869,
+      "sha256": "74d7efdf8563633c24cdc62fa7f90462e28e674f2ef74ef2cd02dcbb6c70dd3d",
+      "columns": [
+        {
+          "degree": 1,
+          "end": null,
+          "lastDelivery": null,
+          "tpBytes": 0,
+          "epBytes": 0,
+          "blockers": "Rank 1 (N0/gpu-1): 80 B resident shortage"
+        },
+        {
+          "degree": 2,
+          "end": 31,
+          "lastDelivery": 31,
+          "tpBytes": 96,
+          "epBytes": 64
+        },
+        {
+          "degree": 4,
+          "end": 33,
+          "lastDelivery": 33,
+          "tpBytes": 288,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE05-vllm-minus",
+      "name": "TE05-vllm-minus.llmlab",
+      "bytes": 16474,
+      "sha256": "20c8b07a721b7462b292c9b8568945d3d0711bb21823be919faa92a3579d2ac5",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 27,
+          "lastDelivery": 27,
+          "tpBytes": 0,
+          "epBytes": 32
+        },
+        {
+          "degree": 2,
+          "end": 0,
+          "lastDelivery": null,
+          "tpBytes": 0,
+          "epBytes": 0
+        },
+        {
+          "degree": 4,
+          "end": 33,
+          "lastDelivery": 33,
+          "tpBytes": 288,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE05-vllm-fit",
+      "name": "TE05-vllm-fit.llmlab",
+      "bytes": 17683,
+      "sha256": "479dc71df2356601cb5e11294aec53ea7a26ccfadbd948b13062c065d997d0b1",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 27,
+          "lastDelivery": 27,
+          "tpBytes": 0,
+          "epBytes": 32
+        },
+        {
+          "degree": 2,
+          "end": 31,
+          "lastDelivery": 31,
+          "tpBytes": 96,
+          "epBytes": 64
+        },
+        {
+          "degree": 4,
+          "end": 33,
+          "lastDelivery": 33,
+          "tpBytes": 288,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE05-no-replica",
+      "name": "TE05-no-replica.llmlab",
+      "bytes": 17477,
+      "sha256": "cd69e4ed792407ebb92fcf4474d9e113861cda476da5112167e3364b7d9a7385",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 27,
+          "lastDelivery": 27,
+          "tpBytes": 0,
+          "epBytes": 32
+        },
+        {
+          "degree": 2,
+          "end": 31,
+          "lastDelivery": 31,
+          "tpBytes": 96,
+          "epBytes": 64
+        },
+        {
+          "degree": 4,
+          "end": 33,
+          "lastDelivery": 33,
+          "tpBytes": 288,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE05-uneven-shared",
+      "name": "TE05-uneven-shared.llmlab",
+      "bytes": 14982,
+      "sha256": "279a200d3eade5675aeb06ebd6d68a081f5530ca4c3de6821b3bb984cbc7cdf6",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 27,
+          "lastDelivery": 27,
+          "tpBytes": 0,
+          "epBytes": 32
+        },
+        {
+          "degree": 2,
+          "end": 31,
+          "lastDelivery": 31,
+          "tpBytes": 96,
+          "epBytes": 64
+        },
+        {
+          "degree": 4,
+          "end": null,
+          "lastDelivery": null,
+          "tpBytes": 0,
+          "epBytes": 0,
+          "blockers": "U (shared shardable parameters) 194 / 4 remainder 2"
+        }
+      ]
+    },
+    {
+      "id": "TE05-uneven-kv",
+      "name": "TE05-uneven-kv.llmlab",
+      "bytes": 14940,
+      "sha256": "3ae43e2d6c15532032434608bfc68d399ab28d9ee31c830a1e87c557bba48456",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 27,
+          "lastDelivery": 27,
+          "tpBytes": 0,
+          "epBytes": 32
+        },
+        {
+          "degree": 2,
+          "end": 31,
+          "lastDelivery": 31,
+          "tpBytes": 96,
+          "epBytes": 64
+        },
+        {
+          "degree": 4,
+          "end": null,
+          "lastDelivery": null,
+          "tpBytes": 0,
+          "epBytes": 0,
+          "blockers": "J (KV heads) 2 / 4 remainder 2"
+        }
+      ]
+    },
+    {
+      "id": "TE05-uneven-expert",
+      "name": "TE05-uneven-expert.llmlab",
+      "bytes": 12479,
+      "sha256": "067a1fc30973e63411ef8d0f362a5d08d7fbbe0abec5a14a12e6f8f04a6e0842",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 27,
+          "lastDelivery": 27,
+          "tpBytes": 0,
+          "epBytes": 32
+        },
+        {
+          "degree": 2,
+          "end": null,
+          "lastDelivery": null,
+          "tpBytes": 0,
+          "epBytes": 0,
+          "blockers": "Ne (parameters per expert) 191 / 2 remainder 1"
+        },
+        {
+          "degree": 4,
+          "end": null,
+          "lastDelivery": null,
+          "tpBytes": 0,
+          "epBytes": 0,
+          "blockers": "Ne (parameters per expert) 191 / 4 remainder 3"
+        }
+      ]
+    },
+    {
+      "id": "TE06-wide",
+      "name": "TE06-wide.llmlab",
+      "bytes": 20102,
+      "sha256": "668691df6b208fe2b5a17aeaa3dad2d82bd15f8f5fef920b0c9590fe49791bec",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 79,
+          "lastDelivery": 79,
+          "tpBytes": 0,
+          "epBytes": 96
+        },
+        {
+          "degree": 2,
+          "end": 85,
+          "lastDelivery": 85,
+          "tpBytes": 288,
+          "epBytes": 192
+        },
+        {
+          "degree": 4,
+          "end": 81,
+          "lastDelivery": 81,
+          "tpBytes": 864,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE06-arrival",
+      "name": "TE06-arrival.llmlab",
+      "bytes": 18827,
+      "sha256": "39bd502aa5bd2082f4b642079399589b0d218c9655da460fd5f2bc3093660afc",
+      "columns": [
+        {
+          "degree": 1,
+          "end": null,
+          "lastDelivery": null,
+          "tpBytes": 0,
+          "epBytes": 0,
+          "blockers": "Rank 1 (N0/gpu-1): 80 B resident shortage"
+        },
+        {
+          "degree": 2,
+          "end": 70,
+          "lastDelivery": 70,
+          "tpBytes": 288,
+          "epBytes": 192
+        },
+        {
+          "degree": 4,
+          "end": 81,
+          "lastDelivery": 81,
+          "tpBytes": 864,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE06-context",
+      "name": "TE06-context.llmlab",
+      "bytes": 18807,
+      "sha256": "d5c918674478e227aaa1820fa216af79bd030cc09da7bb017cb6e5bc84d2b1e0",
+      "columns": [
+        {
+          "degree": 1,
+          "end": null,
+          "lastDelivery": null,
+          "tpBytes": 0,
+          "epBytes": 0,
+          "blockers": "Rank 1 (N0/gpu-1): 80 B resident shortage"
+        },
+        {
+          "degree": 2,
+          "end": 39,
+          "lastDelivery": 39,
+          "tpBytes": 192,
+          "epBytes": 128
+        },
+        {
+          "degree": 4,
+          "end": 48,
+          "lastDelivery": 48,
+          "tpBytes": 576,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE07-equal",
+      "name": "TE07-equal.llmlab",
+      "bytes": 18113,
+      "sha256": "83f978574ad2684bdcc231bf02574a1ac16b6c510208977483f3585a02408595",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 124,
+          "lastDelivery": 124,
+          "tpBytes": 0,
+          "epBytes": 128
+        },
+        {
+          "degree": 2,
+          "end": 136,
+          "lastDelivery": 136,
+          "tpBytes": 448,
+          "epBytes": 192
+        },
+        {
+          "degree": 4,
+          "end": 160,
+          "lastDelivery": 160,
+          "tpBytes": 1344,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE08-ep02-round-robin",
+      "name": "TE08-ep02-round-robin.llmlab",
+      "bytes": 11593,
+      "sha256": "a102958dad6e0d7ae1b81cf7eee588416a9b6a7b4b3154ab93e29e7e53d299bd",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 384,
+          "lastDelivery": 384,
+          "tpBytes": 0,
+          "epBytes": 524288
+        },
+        {
+          "degree": 2,
+          "end": 512,
+          "lastDelivery": 512,
+          "tpBytes": 1572864,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE08-ep02-manual",
+      "name": "TE08-ep02-manual.llmlab",
+      "bytes": 11571,
+      "sha256": "0644572868a9949507bc3993dd2376d5994c62c887c47e51f706c2df75bb7dc4",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 608,
+          "lastDelivery": 608,
+          "tpBytes": 0,
+          "epBytes": 1048576
+        },
+        {
+          "degree": 2,
+          "end": 512,
+          "lastDelivery": 512,
+          "tpBytes": 1572864,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE08-ep03",
+      "name": "TE08-ep03.llmlab",
+      "bytes": 13471,
+      "sha256": "a32d960f0f6743d2e5e32ccfdbe319c1e0477798d08d7640c7f79aa23f0776cf",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 1536,
+          "lastDelivery": 1536,
+          "tpBytes": 0,
+          "epBytes": 2097152
+        },
+        {
+          "degree": 2,
+          "end": 1664,
+          "lastDelivery": 1664,
+          "tpBytes": 6291456,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE08-ep03-round-robin",
+      "name": "TE08-ep03-round-robin.llmlab",
+      "bytes": 13805,
+      "sha256": "3d473fc3ef2ec7fe5656c67abfdb379d1aa7ef5d2c4696ddf4a25c270b32ed79",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 896,
+          "lastDelivery": 896,
+          "tpBytes": 0,
+          "epBytes": 2097152
+        },
+        {
+          "degree": 2,
+          "end": 1664,
+          "lastDelivery": 1664,
+          "tpBytes": 6291456,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE09-at0",
+      "name": "TE09-at0.llmlab",
+      "bytes": 14749,
+      "sha256": "e8f609d2a0d11fb2101c58414f9e10d8c6e6e6ce0549c6a80ee378f75afcb46e",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 0,
+          "lastDelivery": null,
+          "tpBytes": 0,
+          "epBytes": 0
+        },
+        {
+          "degree": 2,
+          "end": 0,
+          "lastDelivery": null,
+          "tpBytes": 0,
+          "epBytes": 0
+        },
+        {
+          "degree": 4,
+          "end": 0,
+          "lastDelivery": null,
+          "tpBytes": 0,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE09-at5",
+      "name": "TE09-at5.llmlab",
+      "bytes": 15643,
+      "sha256": "954e3e90928fdef8c5cf9f32adb6b4555fed9b8d726614382dcf4d0829b745f8",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 5,
+          "lastDelivery": null,
+          "tpBytes": 0,
+          "epBytes": 0
+        },
+        {
+          "degree": 2,
+          "end": 5,
+          "lastDelivery": null,
+          "tpBytes": 0,
+          "epBytes": 0
+        },
+        {
+          "degree": 4,
+          "end": 5,
+          "lastDelivery": null,
+          "tpBytes": 16,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE09-at6",
+      "name": "TE09-at6.llmlab",
+      "bytes": 15646,
+      "sha256": "b3c8fa1894eb662d7e3ec9dd1b80dc5cfa7a6b1a589e034ba606df2b9e702acb",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 6,
+          "lastDelivery": null,
+          "tpBytes": 0,
+          "epBytes": 0
+        },
+        {
+          "degree": 2,
+          "end": 6,
+          "lastDelivery": null,
+          "tpBytes": 16,
+          "epBytes": 0
+        },
+        {
+          "degree": 4,
+          "end": 6,
+          "lastDelivery": null,
+          "tpBytes": 32,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE09-at14",
+      "name": "TE09-at14.llmlab",
+      "bytes": 16028,
+      "sha256": "0a5b344e3c5cc68761a875babbeab3427d19f4bf86f1118714550d74b0093bf0",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 14,
+          "lastDelivery": null,
+          "tpBytes": 0,
+          "epBytes": 16
+        },
+        {
+          "degree": 2,
+          "end": 14,
+          "lastDelivery": null,
+          "tpBytes": 32,
+          "epBytes": 32
+        },
+        {
+          "degree": 4,
+          "end": 14,
+          "lastDelivery": null,
+          "tpBytes": 96,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE09-at22",
+      "name": "TE09-at22.llmlab",
+      "bytes": 17255,
+      "sha256": "6af265aef2fcde502c69252ce9300f3c5504fcc106e517128d6d62eeb0dbb4d2",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 22,
+          "lastDelivery": null,
+          "tpBytes": 0,
+          "epBytes": 16
+        },
+        {
+          "degree": 2,
+          "end": 22,
+          "lastDelivery": null,
+          "tpBytes": 64,
+          "epBytes": 32
+        },
+        {
+          "degree": 4,
+          "end": 22,
+          "lastDelivery": null,
+          "tpBytes": 128,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE09-at29",
+      "name": "TE09-at29.llmlab",
+      "bytes": 17534,
+      "sha256": "89c1c4704765d2087a25c9cc1951f7e20e1f039e5e83c741c085cc00dc546175",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 27,
+          "lastDelivery": 27,
+          "tpBytes": 0,
+          "epBytes": 32
+        },
+        {
+          "degree": 2,
+          "end": 29,
+          "lastDelivery": null,
+          "tpBytes": 96,
+          "epBytes": 56
+        },
+        {
+          "degree": 4,
+          "end": 29,
+          "lastDelivery": null,
+          "tpBytes": 224,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE09-at30",
+      "name": "TE09-at30.llmlab",
+      "bytes": 17539,
+      "sha256": "d5730e108e75bf0223274214e8a316731e47b7aec448e23034eac0b8d55e31c8",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 27,
+          "lastDelivery": 27,
+          "tpBytes": 0,
+          "epBytes": 32
+        },
+        {
+          "degree": 2,
+          "end": 30,
+          "lastDelivery": null,
+          "tpBytes": 96,
+          "epBytes": 64
+        },
+        {
+          "degree": 4,
+          "end": 30,
+          "lastDelivery": null,
+          "tpBytes": 256,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE09-at31",
+      "name": "TE09-at31.llmlab",
+      "bytes": 17534,
+      "sha256": "3a3e75caa32abd61592becb374fff1e4ab8070da0057f07db621b769dfe296e9",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 27,
+          "lastDelivery": 27,
+          "tpBytes": 0,
+          "epBytes": 32
+        },
+        {
+          "degree": 2,
+          "end": 31,
+          "lastDelivery": 31,
+          "tpBytes": 96,
+          "epBytes": 64
+        },
+        {
+          "degree": 4,
+          "end": 31,
+          "lastDelivery": null,
+          "tpBytes": 256,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE09-at32",
+      "name": "TE09-at32.llmlab",
+      "bytes": 17554,
+      "sha256": "d079b55800e72f2c08d5b9836a0fe64de29418098b1b1b725fa43d069fefed8d",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 32,
+          "lastDelivery": 27,
+          "tpBytes": 0,
+          "epBytes": 32
+        },
+        {
+          "degree": 2,
+          "end": 32,
+          "lastDelivery": 31,
+          "tpBytes": 96,
+          "epBytes": 64
+        },
+        {
+          "degree": 4,
+          "end": 32,
+          "lastDelivery": null,
+          "tpBytes": 288,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE09-queue",
+      "name": "TE09-queue.llmlab",
+      "bytes": 19857,
+      "sha256": "24fa59c4d74b9bf7901fe6089ed81c488f28178f6e25f84bd7c92a3419267576",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 30,
+          "lastDelivery": 27,
+          "tpBytes": 0,
+          "epBytes": 32
+        },
+        {
+          "degree": 2,
+          "end": 30,
+          "lastDelivery": null,
+          "tpBytes": 96,
+          "epBytes": 56
+        },
+        {
+          "degree": 4,
+          "end": 30,
+          "lastDelivery": null,
+          "tpBytes": 224,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE10-return",
+      "name": "TE10-return.llmlab",
+      "bytes": 13580,
+      "sha256": "74d9a953a7ac9d0a03a24100b55d34371ade7af34e3abf29626c236ce49fb3a8",
+      "columns": [
+        {
+          "degree": 1,
+          "end": null,
+          "lastDelivery": null,
+          "tpBytes": 0,
+          "epBytes": 0,
+          "blockers": "Missing enabled direction [\"N1\",null,\"N0\",null] (combine, group 2, request A, token 1, layer 1, choice 2, expert 2, Rank 2 N1/gpu-0 → Rank 0 N0/gpu-0)"
+        },
+        {
+          "degree": 2,
+          "end": null,
+          "lastDelivery": null,
+          "tpBytes": 0,
+          "epBytes": 0,
+          "blockers": "Missing enabled direction [\"N1\",null,\"N0\",null] (combine, group 1, request A, token 1, layer 1, choice 2, expert 2, Rank 2 N1/gpu-0 → Rank 0 N0/gpu-0)"
+        },
+        {
+          "degree": 4,
+          "end": null,
+          "lastDelivery": null,
+          "tpBytes": 0,
+          "epBytes": 0,
+          "blockers": "Missing enabled direction [\"N1\",null,\"N0\",null] (shared-ring, group 0, request A, layer 1, Rank 3 N1/gpu-1 → Rank 0 N0/gpu-0)"
+        }
+      ]
+    },
+    {
+      "id": "TE10-slow",
+      "name": "TE10-slow.llmlab",
+      "bytes": 17460,
+      "sha256": "b9544f95a7831b282aaecfc902b7942c84d2920034f75002a62ad554e64a5431",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 27,
+          "lastDelivery": 27,
+          "tpBytes": 0,
+          "epBytes": 32
+        },
+        {
+          "degree": 2,
+          "end": 37,
+          "lastDelivery": 37,
+          "tpBytes": 96,
+          "epBytes": 64
+        },
+        {
+          "degree": 4,
+          "end": 42,
+          "lastDelivery": 42,
+          "tpBytes": 288,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE10-empty",
+      "name": "TE10-empty.llmlab",
+      "bytes": 15299,
+      "sha256": "5e9390f0b2cd0063db252026b6b1f5296c5bbcd2dea0c9c2b98b15a9b702c340",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 27,
+          "lastDelivery": 27,
+          "tpBytes": 0,
+          "epBytes": 32
+        },
+        {
+          "degree": 2,
+          "end": 27,
+          "lastDelivery": 27,
+          "tpBytes": 96,
+          "epBytes": 0
+        },
+        {
+          "degree": 4,
+          "end": null,
+          "lastDelivery": null,
+          "tpBytes": 0,
+          "epBytes": 0,
+          "blockers": "Missing enabled direction [\"N1\",\"gpu-0\",\"N1\",\"gpu-1\"] (shared-ring, group 0, request A, layer 1, Rank 2 N1/gpu-0 → Rank 3 N1/gpu-1)"
+        }
+      ]
+    },
+    {
+      "id": "TE10-override",
+      "name": "TE10-override.llmlab",
+      "bytes": 14667,
+      "sha256": "d7623c905aacadb81a84416fe10f9da5c3be96646eb3ebf397059c810665191c",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 27,
+          "lastDelivery": 27,
+          "tpBytes": 0,
+          "epBytes": 32
+        },
+        {
+          "degree": 2,
+          "end": null,
+          "lastDelivery": null,
+          "tpBytes": 0,
+          "epBytes": 0,
+          "blockers": "Missing enabled direction [\"N1\",\"gpu-0\",\"N1\",\"gpu-1\"] (expert-ring, group 1, request A, token 1, layer 1, choice 2, expert 2, Rank 2 N1/gpu-0 → Rank 3 N1/gpu-1)\nMissing enabled direction [\"N1\",\"gpu-1\",\"N1\",\"gpu-0\"] (expert-ring, group 1, request A, token 1, layer 1, choice 2, expert 2, Rank 3 N1/gpu-1 → Rank 2 N1/gpu-0)"
+        },
+        {
+          "degree": 4,
+          "end": null,
+          "lastDelivery": null,
+          "tpBytes": 0,
+          "epBytes": 0,
+          "blockers": "Missing enabled direction [\"N1\",\"gpu-0\",\"N1\",\"gpu-1\"] (shared-ring, group 0, request A, layer 1, Rank 2 N1/gpu-0 → Rank 3 N1/gpu-1)"
+        }
+      ]
+    },
+    {
+      "id": "TE11-slow",
+      "name": "TE11-slow.llmlab",
+      "bytes": 520589,
+      "sha256": "e678d6091f605604f46e214e32942c34ad9f1523287cd5477c5e224ed2b2d65d",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 27,
+          "lastDelivery": 27,
+          "tpBytes": 0,
+          "epBytes": 32
+        },
+        {
+          "degree": 2,
+          "end": 27,
+          "lastDelivery": 27,
+          "tpBytes": 96,
+          "epBytes": 0
+        },
+        {
+          "degree": 4,
+          "end": 39,
+          "lastDelivery": 39,
+          "tpBytes": 288,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE11-slow-restored",
+      "name": "TE11-slow-restored.llmlab",
+      "bytes": 520589,
+      "sha256": "701637d161d4cf9b4f016b68a360b39076413dd05458a007b36834b712c3eb4a",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 29,
+          "lastDelivery": 29,
+          "tpBytes": 0,
+          "epBytes": 32
+        },
+        {
+          "degree": 2,
+          "end": 35,
+          "lastDelivery": 35,
+          "tpBytes": 96,
+          "epBytes": 64
+        },
+        {
+          "degree": 4,
+          "end": 39,
+          "lastDelivery": 39,
+          "tpBytes": 288,
+          "epBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "TE12-grid",
+      "name": "TE12-grid.llmlab",
+      "bytes": 143718,
+      "sha256": "81a505bd11534d72cc2c3ba3eae6924bbd638195bcb661c0fce9b762f0243953",
+      "columns": [
+        {
+          "degree": 1,
+          "end": 2148562947,
+          "lastDelivery": 2148562947,
+          "tpBytes": 0,
+          "epBytes": 17179607040
+        },
+        {
+          "degree": 2,
+          "end": 6980673540,
+          "lastDelivery": 6980673540,
+          "tpBytes": 21474836480,
+          "epBytes": 30063722496
+        },
+        {
+          "degree": 4,
+          "end": 18793414660,
+          "lastDelivery": 18793414660,
+          "tpBytes": 64424509440,
+          "epBytes": 42945478656
+        }
+      ]
+    }
+  ]
+}
