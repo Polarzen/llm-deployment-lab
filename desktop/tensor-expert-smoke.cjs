@@ -36,9 +36,9 @@ function confirmWithF8(win, signal) {
       else resolve(confirmation);
     }
 
-    function input(event, key) {
+    function input(_event, key) {
       if (key.key !== "F8" || !win.isFocused() || !contents.isFocused()) return;
-      event.preventDefault();
+      // Cancelling keyDown can suppress the matching keyUp on Windows.
       if (key.type === "keyDown") {
         if (key.isAutoRepeat || key.control || key.alt || key.shift || key.meta) {
           blur();

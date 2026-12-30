@@ -1,6 +1,8 @@
 # Phase 39 · 张量并行与专家并行（TP+EP）混合推理
 
-**PARTIAL**。本地 701 项测试、25 个示例入口、41 个旧版桌面入口、四组 TP+EP 窗口和原生保存重启通过。P39-29 真人验收及 P39-30 远端验证另列。[任务书](roadmap/PHASE_39_GOAL.zh-CN.md) · [架构](architecture/TENSOR_EXPERT_PARALLELISM.md) · [实验手册](PHASE_39_EXPERIMENTS.md) · [逐项验收](PHASE_39_TEST_REPORT.md) · [本地自动证据](evidence/phase39/local-automation.json)
+**受测提交 `c03f583` 验收通过，30/30。** 本地 701 项测试、25 个示例入口、41 个旧版桌面入口、四组 TP+EP 窗口和原生保存重启通过。两项人工验收、受测头三项 CI 与两份 Windows 工件已核验。归档头单独验证。
+
+[任务书](roadmap/PHASE_39_GOAL.zh-CN.md) · [架构](architecture/TENSOR_EXPERT_PARALLELISM.md) · [实验手册](PHASE_39_EXPERIMENTS.md) · [逐项验收](PHASE_39_TEST_REPORT.md) · [本地自动证据](evidence/phase39/local-automation.json)
 
 ## 操作路径
 
@@ -21,5 +23,6 @@
 
 ## 人工验收与远端交付
 
-- P39-29 待同一受测构建完成 Windows 真实 125% 系统缩放下的四次前台 F8 确认，以及真人微软拼音「分片实验」的组合、收录、保存和独立重开。[人工验收](PHASE_39_TEST_REPORT.md#p39-29-人工验收)
-- P39-30 已获草稿 PR 授权，待核对 PR 最终头、三项 CI 和两份 Windows 工件核验。[远端检查与工件](PHASE_39_TEST_REPORT.md#p39-30-远端检查与工件)
+- P39-29 通过。真实系统 125% 下四次前台 F8 确认通过。微软拼音输入「分片实验」，原生保存并独立重开，两条记录均复算一致。[缩放记录](evidence/phase39/manual-c03f583/real-scale.json) · [拼音记录](evidence/phase39/manual-c03f583/ime.json) · [截图与失败复测](PHASE_39_TEST_REPORT.md#p39-29-人工验收)
+- 人工受测头为 `c03f583`。归档时将现场验证过的 F8 按键处理和 Tab 焦点判断写回正式验收脚本，未改动产品代码。归档前 701 项测试通过。
+- P39-30 受测头 [CI #234](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52584138081) 三项通过，两份 [Windows 工件](PHASE_39_TEST_REPORT.md#p39-30-远端检查与工件)已核对。归档头提交、独立 CI 与工件核验结果见[草稿 PR #51](https://github.com/Polarzen/llm-deployment-lab/pull/51)。
