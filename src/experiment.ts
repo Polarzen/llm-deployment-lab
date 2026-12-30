@@ -45,6 +45,7 @@ import { sharedPrefixRule } from "./shared-prefix.ts";
 import { readTeachingManifest } from "./teaching-manifest.ts";
 import { readTensorExpertArchive, type TensorExpertArchive } from "./tensor-expert-record.ts";
 import { readTensorArchive, type TensorArchive } from "./tensor-record.ts";
+import { readTripleArchive, type TripleArchive } from "./triple-record.ts";
 import type { Workspace } from "./workspace.ts";
 
 export type ScenarioId = "A" | "B";
@@ -60,7 +61,27 @@ export type Experiment = {
   createdAt: string;
   active: ScenarioId;
   sourceSchema?: 1 | 2 | 3 | 4 | 5 | 6;
-  fileSchema?: 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19;
+  fileSchema?: 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20;
+  preTripleSchemaVersion?:
+    | 2
+    | 3
+    | 4
+    | 5
+    | 6
+    | 7
+    | 8
+    | 9
+    | 10
+    | 11
+    | 12
+    | 13
+    | 14
+    | 15
+    | 16
+    | 17
+    | 18
+    | 19;
+  triple?: TripleArchive;
   preTensorExpertSchemaVersion?:
     | 2
     | 3
@@ -272,6 +293,26 @@ export function decodeExperiment(text: string): Experiment {
   const parsed = readStrictJson(text, projectLimit, 20);
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
     throw new Error("Invalid experiment");
+  if ((parsed as Dict).schemaVersion === 20) {
+    validateExtendedProjectJson(parsed);
+    const { triple, preTripleSchemaVersion, ...base } = parsed as Dict;
+    if (
+      typeof preTripleSchemaVersion !== "number" ||
+      !Number.isInteger(preTripleSchemaVersion) ||
+      preTripleSchemaVersion < 2 ||
+      preTripleSchemaVersion > 19
+    )
+      throw new Error("Invalid preTripleSchemaVersion");
+    const old = decodeExperiment(
+      JSON.stringify({ ...base, schemaVersion: preTripleSchemaVersion }),
+    );
+    return {
+      ...old,
+      fileSchema: 20,
+      preTripleSchemaVersion: preTripleSchemaVersion as Experiment["preTripleSchemaVersion"],
+      triple: readTripleArchive(triple, Boolean(old.b)),
+    };
+  }
   if ((parsed as Dict).schemaVersion === 19) {
     validateExtendedProjectJson(parsed);
     const { tensorExpert, preTensorExpertSchemaVersion, ...base } = parsed as Dict;
@@ -651,6 +692,7 @@ export function experimentEnvelope(
   project: Experiment,
   includeTrace?: boolean,
 ): Experiment["fileSchema"] {
+  if (project.triple && (project.triple.setups.length || project.triple.records.length)) return 20;
   if (
     project.tensorExpert &&
     (project.tensorExpert.setups.length || project.tensorExpert.records.length)
@@ -681,7 +723,26 @@ function encodeExperimentText(
   includeTrace: boolean | undefined,
   compact: boolean,
 ): string {
-  const { tensorExpert, migration, rebalance } = project;
+  const { triple, tensorExpert, migration, rebalance } = project;
+  if (triple && (triple.setups.length || triple.records.length)) {
+    const old = JSON.parse(
+      encodeExperimentText({ ...project, triple: undefined }, includeTrace, true),
+    ) as Dict;
+    const text = JSON.stringify({
+      ...old,
+      schemaVersion: 20,
+      preTripleSchemaVersion: old.schemaVersion,
+      triple,
+    });
+    const size = new TextEncoder().encode(text).length;
+    if (size > projectLimit)
+      throw new Error(
+        `Experiment exceeds 1 MiB: ${size} / ${projectLimit} UTF-8 B (${size - projectLimit} B over). ` +
+          `You can remove from ${triple.setups.length} triple setups and ${triple.records.length} triple records.`,
+      );
+    decodeExperiment(text);
+    return text;
+  }
   if (tensorExpert && (tensorExpert.setups.length || tensorExpert.records.length)) {
     const old = JSON.parse(
       encodeExperimentText({ ...project, tensorExpert: undefined }, includeTrace, true),

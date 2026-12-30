@@ -1,0 +1,545 @@
+{
+  "base": "c03f5839652c9d4e8a87bcaf630493849e616fd0",
+  "scope": "Pre-commit local checks. Each window and native report matches this build. CI binds the tested merge revision.",
+  "environment": {
+    "os": "10.0.26300",
+    "node": "v24.16.0",
+    "npm": "11.13.0",
+    "electron": "45.7.0",
+    "packageLock": {
+      "bytes": 36726,
+      "sha256": "f85571f298770e6af6e593983c047272cafe43bdb04cdfbb2e4a56ee9a173b18"
+    }
+  },
+  "baseline": {
+    "passed": 701,
+    "exit": 0,
+    "testDurationMs": 22769.0213
+  },
+  "tests": {
+    "passed": 722,
+    "failed": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "testDurationMs": 30303.1703
+  },
+  "examples": {
+    "TE": 49,
+    "TR": 15,
+    "manifest": {
+      "bytes": 14071,
+      "sha256": "1620504f5da76dcb6fbba7beac4ec3b3ef0d6749fb1c6db9ba42dcffb534f682"
+    }
+  },
+  "commands": [
+    {
+      "command": "npm.cmd run desktop:build",
+      "exit": 0,
+      "seconds": 0.65
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:triple-production",
+      "exit": 1,
+      "seconds": 38.61,
+      "diagnosis": "Initial disabled capture button prevented limit feedback"
+    },
+    {
+      "command": "npm.cmd run check",
+      "exit": 0,
+      "seconds": 41.39
+    },
+    {
+      "command": "npm.cmd run example:phase39",
+      "exit": 0,
+      "seconds": 14.32
+    },
+    {
+      "command": "npm.cmd run example:phase40",
+      "exit": 0,
+      "seconds": 3.85
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:tensor-expert",
+      "exit": 0,
+      "seconds": 33.54
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:tensor-expert-restart",
+      "exit": 0,
+      "seconds": 27.6
+    },
+    {
+      "command": "npm.cmd run desktop:build",
+      "exit": 0,
+      "seconds": 0.65
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:triple",
+      "exit": 1,
+      "seconds": 3.28,
+      "diagnosis": "Missing Electron app import in the extracted window helper"
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:triple-restart",
+      "exit": 0,
+      "seconds": 20.0
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:triple",
+      "exit": 0,
+      "seconds": 4.35
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:tensor-expert",
+      "exit": 0,
+      "seconds": 32.98
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:tensor-expert-restart",
+      "exit": 0,
+      "seconds": 27.49
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:triple",
+      "exit": 0,
+      "seconds": 4.47
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:tensor-expert",
+      "exit": 0,
+      "seconds": 33.09
+    },
+    {
+      "command": "npm.cmd run desktop:build",
+      "exit": 0,
+      "seconds": 0.65
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:triple",
+      "exit": 0,
+      "seconds": 4.73
+    },
+    {
+      "command": "npm.cmd run desktop:build",
+      "exit": 0,
+      "seconds": 0.67
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:triple",
+      "exit": 0,
+      "seconds": 4.82
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:triple-restart",
+      "exit": 0,
+      "seconds": 29.42
+    },
+    {
+      "command": "npm.cmd run check",
+      "exit": 0,
+      "seconds": 40.42
+    },
+    {
+      "command": "npm.cmd run example:phase40",
+      "exit": 0,
+      "seconds": 3.35
+    },
+    {
+      "command": "npm.cmd run desktop:build",
+      "exit": 0,
+      "seconds": 0.76
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:triple",
+      "exit": 0,
+      "seconds": 4.86
+    },
+    {
+      "command": "npm.cmd run desktop:smoke:triple-restart",
+      "exit": 0,
+      "seconds": 20.73
+    }
+  ],
+  "build": {
+    "desktop/renderer.js": {
+      "bytes": 5123594,
+      "sha256": "7d0c923c59f6e10339bd3dd5f1e109f579bfe9ebc4e2768cb4aca07eb6779d4c"
+    },
+    "desktop-main/validation.cjs": {
+      "bytes": 725520,
+      "sha256": "9672df58590fb80796f5a2b6ff5250b38b1cf103f87836fa1503db5b009c5636"
+    }
+  },
+  "windows": {
+    "mode": "windows",
+    "pass": true,
+    "consoleExceptions": [],
+    "observations": {
+      "capacity": "R1 · S0\nN0 / gpu-1\n\tG0 / J1\t975 B\t816 B\t159 B\t976 B\t1 B\t0 B\t0 B",
+      "TR05-fit": {
+        "totals": [
+          "136",
+          "99",
+          "99"
+        ],
+        "elapsedMs": 39
+      },
+      "TR01": {
+        "totals": [
+          "136",
+          "99",
+          "99"
+        ],
+        "elapsedMs": 29
+      },
+      "handoff": {
+        "event": {
+          "testid": "tr-detail",
+          "event": "10",
+          "phase": "handoff",
+          "stage": "0",
+          "row": "A",
+          "token": "1",
+          "start": "31",
+          "end": "37",
+          "committed": "false"
+        },
+        "packet": {
+          "testid": "tr-packet",
+          "packet": "16",
+          "ready": "31",
+          "start": "31",
+          "end": "34",
+          "bytes": "16",
+          "sent": "16",
+          "finalSent": "16",
+          "direction": "[\"N0\",null,\"N2\",null]",
+          "from": "0",
+          "to": "4"
+        }
+      },
+      "conflict": {
+        "testid": "tr-packet",
+        "packet": "28",
+        "ready": "42",
+        "start": "45",
+        "end": "48",
+        "bytes": "16",
+        "sent": "16",
+        "finalSent": "16",
+        "direction": "[\"N0\",null,\"N1\",null]",
+        "from": "4",
+        "to": "6",
+        "previous": "25"
+      },
+      "previous": {
+        "testid": "tr-packet",
+        "packet": "25",
+        "ready": "39",
+        "start": "42",
+        "end": "45",
+        "bytes": "16",
+        "sent": "16",
+        "finalSent": "16",
+        "direction": "[\"N0\",null,\"N1\",null]",
+        "from": "1",
+        "to": "3",
+        "previous": "24"
+      },
+      "TR02": {
+        "totals": [
+          "68",
+          "68",
+          "65"
+        ],
+        "elapsedMs": 24
+      },
+      "TR03": {
+        "totals": [
+          "136",
+          "99",
+          "96"
+        ],
+        "elapsedMs": 28
+      },
+      "TR04": {
+        "totals": [
+          "260",
+          "223",
+          "223"
+        ],
+        "elapsedMs": 30
+      },
+      "TR06": {
+        "totals": [
+          "136",
+          "136",
+          "130"
+        ],
+        "elapsedMs": 29
+      },
+      "TR10": {
+        "totals": [
+          "204",
+          "167",
+          "164"
+        ],
+        "elapsedMs": 29
+      },
+      "TR04-balanced": {
+        "totals": [
+          "260",
+          "192",
+          "192"
+        ],
+        "elapsedMs": 27
+      },
+      "TR07": {
+        "totals": [
+          "33",
+          "33",
+          "33"
+        ],
+        "elapsedMs": 26
+      },
+      "partial": {
+        "testid": "tr-packet",
+        "packet": "16",
+        "ready": "31",
+        "start": "31",
+        "end": "34",
+        "bytes": "16",
+        "sent": "8",
+        "finalSent": "8",
+        "direction": "[\"N0\",null,\"N2\",null]",
+        "from": "0",
+        "to": "4"
+      }
+    },
+    "windows": [
+      {
+        "time": "2026-12-30T05:47:13.054Z",
+        "targetDip": [
+          1380,
+          900
+        ],
+        "actualDip": [
+          1380,
+          900
+        ],
+        "pixelBounds": {
+          "x": 626,
+          "y": 350,
+          "width": 1380,
+          "height": 900
+        },
+        "displayScale": 1,
+        "pageZoom": 1,
+        "dpr": 1,
+        "forced": true,
+        "rootOverflow": false,
+        "last": {
+          "testid": "tr-detail",
+          "event": "9279",
+          "phase": "merge",
+          "stage": "1",
+          "row": "H",
+          "token": "8",
+          "start": "17903",
+          "end": "17904",
+          "committed": "true"
+        },
+        "keyboardFocusVisible": true
+      },
+      {
+        "time": "2026-12-30T05:47:13.427Z",
+        "targetDip": [
+          1040,
+          760
+        ],
+        "actualDip": [
+          1040,
+          760
+        ],
+        "pixelBounds": {
+          "x": 626,
+          "y": 350,
+          "width": 1040,
+          "height": 760
+        },
+        "displayScale": 1,
+        "pageZoom": 1,
+        "dpr": 1,
+        "forced": true,
+        "rootOverflow": false,
+        "last": {
+          "testid": "tr-detail",
+          "event": "9279",
+          "phase": "merge",
+          "stage": "1",
+          "row": "H",
+          "token": "8",
+          "start": "17903",
+          "end": "17904",
+          "committed": "true"
+        },
+        "keyboardFocusVisible": true
+      },
+      {
+        "time": "2026-12-30T05:47:13.782Z",
+        "targetDip": [
+          1040,
+          760
+        ],
+        "actualDip": [
+          1040,
+          760
+        ],
+        "pixelBounds": {
+          "x": 626,
+          "y": 350,
+          "width": 1040,
+          "height": 760
+        },
+        "displayScale": 1,
+        "pageZoom": 1.25,
+        "dpr": 1.25,
+        "forced": true,
+        "rootOverflow": false,
+        "last": {
+          "testid": "tr-detail",
+          "event": "9279",
+          "phase": "merge",
+          "stage": "1",
+          "row": "H",
+          "token": "8",
+          "start": "17903",
+          "end": "17904",
+          "committed": "true"
+        },
+        "keyboardFocusVisible": true
+      },
+      {
+        "time": "2026-12-30T05:47:14.140Z",
+        "targetDip": [
+          960,
+          680
+        ],
+        "actualDip": [
+          960,
+          680
+        ],
+        "pixelBounds": {
+          "x": 626,
+          "y": 350,
+          "width": 960,
+          "height": 680
+        },
+        "displayScale": 1,
+        "pageZoom": 1,
+        "dpr": 1,
+        "forced": true,
+        "rootOverflow": false,
+        "last": {
+          "testid": "tr-detail",
+          "event": "9279",
+          "phase": "merge",
+          "stage": "1",
+          "row": "H",
+          "token": "8",
+          "start": "17903",
+          "end": "17904",
+          "committed": "true"
+        },
+        "keyboardFocusVisible": true
+      }
+    ],
+    "elapsedMs": 3946,
+    "report": "p40-windows-47532.json",
+    "screenshotCount": 8
+  },
+  "native": {
+    "mode": "native",
+    "pass": true,
+    "consoleExceptions": [],
+    "observations": {
+      "TR01": {
+        "totals": [
+          "136",
+          "99",
+          "99"
+        ],
+        "elapsedMs": 58
+      },
+      "TR02": {
+        "totals": [
+          "68",
+          "68",
+          "65"
+        ],
+        "elapsedMs": 29
+      },
+      "TR01-third-attempt": {
+        "totals": [
+          "136",
+          "99",
+          "99"
+        ],
+        "elapsedMs": 55
+      }
+    },
+    "entry": "electron desktop/launch.cjs",
+    "processes": [
+      46256,
+      47292
+    ],
+    "exits": [
+      {
+        "pid": 46256,
+        "code": 0,
+        "signal": null
+      },
+      {
+        "pid": 47292,
+        "code": 0,
+        "signal": null
+      }
+    ],
+    "original": {
+      "bytes": 520589,
+      "sha256": "ce95a867931a101066ce5d20c99a9216607093d319be11fa84dd08a0e02a676a"
+    },
+    "electron": "45.7.0",
+    "cancelledSave": true,
+    "saved": {
+      "bytes": 529785,
+      "sha256": "48ce76fdeb14c82963d863a58df698f3e26d3ad194eeada3a5024d3dc54b403a"
+    },
+    "reopened": {
+      "names": [
+        "TR01 reference",
+        "TR02 placement"
+      ],
+      "checks": [
+        "未复核",
+        "未复核"
+      ]
+    },
+    "verified": [
+      "复算一致",
+      "复算一致"
+    ],
+    "thirdRecordRejection": "已达 2 条比较上限。删除一条后可继续收录。",
+    "demoted": {
+      "bytes": 520589,
+      "sha256": "ce95a867931a101066ce5d20c99a9216607093d319be11fa84dd08a0e02a676a"
+    },
+    "elapsedMs": 19819,
+    "report": "p40-native-8000.json",
+    "screenshotCount": 3
+  },
+  "manual": {
+    "realScale": "pending",
+    "ime": "pending"
+  }
+}
