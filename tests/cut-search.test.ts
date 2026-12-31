@@ -15,7 +15,11 @@ import {
   cutSearchExample,
   cutSearchExamples,
 } from "../src/cut-search-examples.ts";
-import { createCutSearchRecord, verifyCutSearchRecord } from "../src/cut-search-record.ts";
+import {
+  createCutSearchRecord,
+  verifyCutSearchRecord,
+  verifyCutSearchRecordAsync,
+} from "../src/cut-search-record.ts";
 import { decodeExperiment, encodeExperiment } from "../src/experiment.ts";
 import { compareTriple, triplePreflight } from "../src/triple-scheduling.ts";
 import { readTripleSource } from "../src/triple-source.ts";
@@ -566,4 +570,103 @@ test("P41-25/26/27 v21 record, downgrade bytes and first difference", () => {
       .schemaVersion,
     20,
   );
+});
+
+test("P0 async cancel scheduled at final progress is honoured", async () => {
+  const control = { cancelled: false };
+  const result = await searchCutsAsync(cutSearchExample("CS01"), control, (progress) => {
+    if (progress.done === progress.total)
+      setTimeout(() => {
+        control.cancelled = true;
+      }, 0);
+  });
+  assert.equal(result, null, "cancel after last candidate must not report complete");
+});
+
+test("P0 frozen baseline, candidate isolation and interval cross-check", () => {
+  const raw = cutSearchExample("CS04");
+  const result = searchCuts(raw);
+  raw.capacities[1] = 999999;
+  raw.rows[0].input = 120;
+  assert.equal(result.source.capacities[1], 1743, "raw mutation cannot reach frozen source");
+  assert.equal(result.source.rows[0].input, 3);
+  assert.ok(Object.isFrozen(result.source));
+  assert.ok(Object.isFrozen(result.source.rows));
+  assert.ok(Object.isFrozen(result.source.capacities));
+  for (const candidate of result.candidates)
+    assert.equal(
+      candidate.preflight.capacityFeasible,
+      result.capacity.feasible.includes(candidate.cut),
+      `cut ${candidate.cut} interval/preflight agreement is checked in finish`,
+    );
+});
+
+test("P0 evidence exposes CS08 B handoff chain and CS02 queue waits", () => {
+  const cs08 = searchCuts(cutSearchExample("CS08"));
+  const evidence = cutEvidence(detailForCut(cs08, 2).comparison.runs[1]);
+  assert.deepEqual(
+    evidence.handoffs.map((h) => h.row),
+    ["A", "B"],
+  );
+  const b = evidence.handoffs[1];
+  assert.equal(b.ready, 124);
+  assert.deepEqual(
+    b.packets.map((packet) => [packet.ready, packet.start, packet.end]),
+    [
+      [124, 156, 203],
+      [124, 203, 250],
+    ],
+  );
+  assert.ok(b.packets.every((packet) => packet.previousPacket !== null));
+  assert.deepEqual(
+    b.packets.map((packet) => [packet.previousPacket?.start, packet.previousPacket?.end]),
+    [
+      [109, 156],
+      [156, 203],
+    ],
+  );
+  const cs02 = searchCuts(cutSearchExample("CS02"));
+  for (const cut of [2, 3]) {
+    const waits = cutEvidence(detailForCut(cs02, cut).comparison.runs[1]).waits;
+    assert.ok(waits.length > 0, `CS02 cut ${cut} exposes queue waits`);
+    assert.ok(
+      waits.some((wait) => wait.wait === 3),
+      `CS02 cut ${cut} has a 3-step wait: ${JSON.stringify(waits)}`,
+    );
+  }
+});
+
+test("P0 async verify four outcomes and record immutability", async () => {
+  const record = createCutSearchRecord(
+    "CS01",
+    "切点搜索 CS01",
+    "A",
+    searchCuts(cutSearchExample("CS01")),
+  );
+  const before = JSON.stringify(record);
+  const consistent = await verifyCutSearchRecordAsync(record, { cancelled: false });
+  assert.equal(consistent.outcome, "consistent");
+  const tampered = JSON.parse(before);
+  tampered.expected[1].runs[1].queued = 55;
+  const difference = await verifyCutSearchRecordAsync(tampered, { cancelled: false });
+  assert.equal(difference.outcome, "difference");
+  if (difference.outcome === "difference")
+    assert.deepEqual(
+      [difference.difference.path, difference.difference.stored, difference.difference.recomputed],
+      ["expected[1].runs[1].queued", 55, 54],
+    );
+  const control = { cancelled: false };
+  const cancelled = await verifyCutSearchRecordAsync(record, control, (progress) => {
+    if (progress.done === progress.total)
+      setTimeout(() => {
+        control.cancelled = true;
+      }, 0);
+  });
+  assert.equal(cancelled.outcome, "cancelled");
+  const failed = await verifyCutSearchRecordAsync({ ...record, rule: "cut-search-v2" } as never, {
+    cancelled: false,
+  });
+  assert.equal(failed.outcome, "failed");
+  if (failed.outcome === "failed") assert.match(failed.error, /rule/);
+  assert.equal(JSON.stringify(record), before, "verify never mutates the stored record");
 });

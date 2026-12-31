@@ -18,7 +18,7 @@ import {
   type CutSearchArchive,
   type CutSearchRecord,
   createCutSearchRecord,
-  verifyCutSearchRecord,
+  verifyCutSearchRecordAsync,
 } from "../src/cut-search-record.ts";
 import { encodeExperiment, type Experiment } from "../src/experiment.ts";
 import { projectLimit } from "../src/project-file.ts";
@@ -37,6 +37,7 @@ const fmt = (value: number) => value.toLocaleString("en-US");
 
 type Props = {
   scene: "A" | "B";
+  identity: string;
   project: Experiment;
   includeTrace: boolean;
   composing: boolean;
@@ -66,9 +67,18 @@ export function CutSearchPanel(p: Props) {
   const [evidenceKind, setEvidenceKind] = useState<string>("");
   const [traceCut, setTraceCut] = useState<number | null>(null);
   const [checks, setChecks] = useState(new Map<string, string>());
+  const [searchError, setSearchError] = useState("");
+  const [verifying, setVerifying] = useState("");
   const [selectedRecord, setSelectedRecord] = useState("");
   const control = useRef<CutSearchControl>({ cancelled: false });
+  const verifyControl = useRef<CutSearchControl>({ cancelled: false });
   const generation = useRef(0);
+  // Identity of the current project/scene/draft (cut included). A late
+  // search or verify result whose identity no longer matches is discarded
+  // so it can never overwrite the previous complete result or history.
+  const identity = `${p.identity}:${p.draftSignature}`;
+  const latest = useRef({ identity, scene: p.scene, draftSignature: p.draftSignature, result, stale: false, archive });
+  latest.current = { identity, scene: p.scene, draftSignature: p.draftSignature, result, stale: Boolean(result) && resultSignature !== p.draftSignature, archive };
   const tableWrap = useRef<HTMLDivElement>(null);
   const savedView = useRef<{ scrollTop: number; scrollLeft: number; focus: string }>();
 
@@ -79,10 +89,23 @@ export function CutSearchPanel(p: Props) {
   useEffect(
     () => () => {
       control.current.cancelled = true;
+      verifyControl.current.cancelled = true;
       generation.current++;
     },
     [],
   );
+  const seenIdentity = useRef(identity);
+  useEffect(() => {
+    if (seenIdentity.current === identity) return;
+    seenIdentity.current = identity;
+    // Draft, source, scene or project changed: invalidate in-flight work.
+    control.current.cancelled = true;
+    verifyControl.current.cancelled = true;
+    generation.current++;
+    setSearching(false);
+    setProgress(undefined);
+    setVerifying("");
+  }, [identity]);
 
   const draftInterval = useMemo(() => {
     try {
@@ -91,7 +114,7 @@ export function CutSearchPanel(p: Props) {
     } catch {
       return null;
     }
-    // draftSignature changes exactly when the draft (ignoring cut) changes.
+    // draftSignature changes exactly when the draft (cut included) changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.draftSignature]);
 
@@ -134,9 +157,11 @@ export function CutSearchPanel(p: Props) {
     const source = p.readDraft();
     const signature = p.draftSignature;
     const ticket = ++generation.current;
+    const mineIdentity = identity;
     control.current = { cancelled: false };
     const mine = control.current;
     setSearching(true);
+    setSearchError("");
     setProgress({ done: 0, total: source.layers - 1, current: 1 });
     p.setStatus(`切点搜索运行中 · 共 ${source.layers - 1} 个候选。`);
     void searchCutsAsync(source, mine, (next) => {
@@ -146,6 +171,10 @@ export function CutSearchPanel(p: Props) {
         if (generation.current !== ticket) return;
         setSearching(false);
         setProgress(undefined);
+        if (latest.current.identity !== mineIdentity) {
+          p.setStatus("来源已变更，迟到的搜索结果已丢弃，保留上次完整结果。");
+          return;
+        }
         if (!found) {
           p.setStatus("切点搜索已取消，未保留半张表。");
           return;
@@ -169,7 +198,9 @@ export function CutSearchPanel(p: Props) {
         if (generation.current !== ticket) return;
         setSearching(false);
         setProgress(undefined);
-        throw error;
+        const message = error instanceof Error ? error.message : String(error);
+        setSearchError(message);
+        p.setStatus(`切点搜索失败：${message}（保留上次完整结果）`);
       });
   }
 
@@ -218,13 +249,47 @@ export function CutSearchPanel(p: Props) {
       return;
     }
     const layers = result.source.layers;
+    const target = selectedCandidate.cut;
+    const searched = result;
+    const searchedColumn = column;
     p.ask(
       [
         `应用所选切点？仅更新场景 ${p.scene} 草稿的 cut，不改布局、不运行、不保存。`,
         `基准切点 ${result.baseline}（S0 层 1–${result.baseline} · S1 层 ${result.baseline + 1}–${layers}）${baselineRun.end === null ? " · 未完成" : ` · ${columnNames[column]} ${fmt(baselineRun.end)} 步`} · 最大单卡峰值 ${fmt(baselineRun.peak)} B`,
         `目标切点 ${selectedCandidate.cut}（S0 层 1–${selectedCandidate.cut} · S1 层 ${selectedCandidate.cut + 1}–${layers}）· ${columnNames[column]} ${selectedRun.end === null ? "—" : fmt(selectedRun.end)} 步 · 最大单卡峰值 ${fmt(selectedRun.peak)} B`,
       ].join("\n"),
-      () => p.applyCut(selectedCandidate.cut),
+      () => {
+        // Re-check at confirm time: same scene, same search, not stale,
+        // normalised draft identical apart from cut, baseline unchanged,
+        // and the selected run still completed in its column.
+        const now = latest.current;
+        let diffs: string[] = [];
+        let draftCut: number | null = null;
+        try {
+          const draft = p.readDraft();
+          draftCut = draft.cut;
+          diffs = sourceDifferences(searched.source, draft, true);
+        } catch {
+          diffs = ["当前草稿不是合法来源"];
+        }
+        const runNow = searched.candidates
+          .find((candidate) => candidate.cut === target)
+          ?.runs.find((run) => run.column === searchedColumn);
+        if (
+          now.scene !== p.scene ||
+          now.result !== searched ||
+          now.stale ||
+          diffs.length > 0 ||
+          draftCut !== searched.baseline ||
+          runNow?.status !== "completed"
+        ) {
+          p.setStatus(
+            `应用已取消：确认时场景/来源/所选状态已变化${diffs.length ? `（${diffs.join("；")}）` : ""}，草稿未修改。`,
+          );
+          return;
+        }
+        p.applyCut(target);
+      },
     );
   }
 
@@ -255,12 +320,29 @@ export function CutSearchPanel(p: Props) {
   }
 
   function verify(entry: CutSearchRecord) {
-    const { difference } = verifyCutSearchRecord(entry);
-    const check = difference
-      ? `首个差异 · ${difference.path} · 存值 ${JSON.stringify(difference.stored)} · 重算 ${JSON.stringify(difference.recomputed)}（切点 ${difference.cut} · ${columnNames[difference.column]}）`
-      : "复算一致";
-    setChecks((old) => new Map(old).set(entry.id, check));
-    p.setStatus("复算完成 · " + entry.name);
+    const frozen = JSON.stringify(entry);
+    verifyControl.current = { cancelled: false };
+    const mine = verifyControl.current;
+    setVerifying(entry.id);
+    setChecks((old) => new Map(old).set(entry.id, "复算中…"));
+    void verifyCutSearchRecordAsync(entry, mine).then((outcome) => {
+      setVerifying((current) => (current === entry.id ? "" : current));
+      const current = latest.current.archive.records.find((item) => item.id === entry.id);
+      if (!current || JSON.stringify(current) !== frozen) {
+        p.setStatus("历史记录已替换，迟到的复算结果已丢弃，原记录不变。");
+        return;
+      }
+      const check =
+        outcome.outcome === "difference"
+          ? `首个差异 · ${outcome.difference.path} · 存值 ${JSON.stringify(outcome.difference.stored)} · 重算 ${JSON.stringify(outcome.difference.recomputed)}（切点 ${outcome.difference.cut} · ${columnNames[outcome.difference.column]}）`
+          : outcome.outcome === "consistent"
+            ? "复算一致"
+            : outcome.outcome === "cancelled"
+              ? "复算已取消 · 历史值未复核，原记录不变"
+              : `复算失败：${outcome.error}（原记录不变）`;
+      setChecks((old) => new Map(old).set(entry.id, check));
+      p.setStatus(`复算${outcome.outcome === "consistent" ? "完成" : "结束"} · ${entry.name}`);
+    });
   }
 
   const traceDetail = traceCut !== null && result ? detailForCut(result, traceCut) : null;
@@ -361,6 +443,11 @@ export function CutSearchPanel(p: Props) {
               : "当前草稿不合法，修正后可搜索。"}
         </span>
       </div>
+      {searchError && (
+        <p role="alert" data-testid="cs-error">
+          <strong>切点搜索失败：{searchError}</strong>
+        </p>
+      )}
       {stale && (
         <p role="status" data-testid="cs-stale">
           <strong>旧搜索已过期：草稿已修改，不能直接应用或收录，请重新搜索。</strong>
@@ -620,7 +707,9 @@ export function CutSearchPanel(p: Props) {
                   type="button"
                   data-testid="cs-show-previous"
                   disabled={
-                    !selectedEvidence?.firstHandoff?.packets.some((packet) => packet.previous !== null)
+                    !selectedEvidence?.handoffs.some((handoff) =>
+                      handoff.packets.some((packet) => packet.previous !== null),
+                    ) && !(selectedEvidence && selectedEvidence.waits.length > 0)
                   }
                   title="同物理方向前包"
                   onClick={() => setEvidenceKind("previous")}
@@ -658,31 +747,39 @@ export function CutSearchPanel(p: Props) {
                         {card.limitingBatches.join("、")}。
                       </p>
                     ))}
-                  {evidenceKind === "handoff" && selectedEvidence.firstHandoff && (
+                  {evidenceKind === "handoff" &&
+                    selectedEvidence.handoffs.map((handoff) => (
+                      <p key={`${handoff.row}-${handoff.token}`}>
+                        交接 {handoff.row} 位置 {handoff.token}：就绪 {fmt(handoff.ready)} 步，
+                        两包收齐于 {fmt(handoff.end)} 步（区间左闭右开，不把并行区间相加）；
+                        {handoff.packets
+                          .map(
+                            (packet) =>
+                              `包 #${packet.index} R${packet.from}→R${packet.to} 就绪 ${fmt(packet.ready)} 步 [${fmt(packet.start)}, ${fmt(packet.end)}) 实发 ${fmt(packet.sent)} B`,
+                          )
+                          .join("；")}
+                        。
+                      </p>
+                    ))}
+                  {evidenceKind === "previous" && (
                     <p>
-                      首次交接 {selectedEvidence.firstHandoff.row} 位置{" "}
-                      {selectedEvidence.firstHandoff.token}：就绪{" "}
-                      {fmt(selectedEvidence.firstHandoff.ready)} 步，两包收齐于{" "}
-                      {fmt(selectedEvidence.firstHandoff.end)} 步（区间左闭右开，不把并行区间相加）；
-                      {selectedEvidence.firstHandoff.packets
-                        .map(
-                          (packet) =>
-                            `包 #${packet.index} R${packet.from}→R${packet.to} [${fmt(packet.start)}, ${fmt(packet.end)}) 实发 ${fmt(packet.sent)} B`,
+                      {selectedEvidence.handoffs
+                        .flatMap((handoff) =>
+                          handoff.packets.map((packet) =>
+                            packet.previousPacket === null
+                              ? `${handoff.row} 包 #${packet.index} 无同向前包`
+                              : `${handoff.row} 包 #${packet.index} 的同向前包为 #${packet.previousPacket.index} [${fmt(packet.previousPacket.start)}, ${fmt(packet.previousPacket.end)})（${packet.direction}，本包就绪 ${fmt(packet.ready)} 步、开始 ${fmt(packet.start)} 步，等待 ${fmt(packet.start - packet.ready)} 步）`,
+                          ),
                         )
                         .join("；")}
                       。
-                    </p>
-                  )}
-                  {evidenceKind === "previous" && selectedEvidence.firstHandoff && (
-                    <p>
-                      {selectedEvidence.firstHandoff.packets
-                        .map((packet) =>
-                          packet.previous === null
-                            ? `包 #${packet.index} 无同向前包`
-                            : `包 #${packet.index} 的同向前包为 #${packet.previous}（${packet.direction}，就绪 ${fmt(packet.ready)} 步、开始 ${fmt(packet.start)} 步，等待 ${fmt(packet.start - packet.ready)} 步）`,
-                        )
-                        .join("；")}
-                      。
+                      {selectedEvidence.waits.length > 0 &&
+                        `全部排队等待：${selectedEvidence.waits
+                          .map(
+                            (wait) =>
+                              `${wait.row ?? "?"} 位置 ${wait.token ?? "?"} 包 #${wait.index} 就绪 ${fmt(wait.ready)} 步、开始 ${fmt(wait.start)} 步，等待 ${fmt(wait.wait)} 步`,
+                          )
+                          .join("；")}。`}
                     </p>
                   )}
                   {evidenceKind === "last" && selectedEvidence.lastDelivery && (
@@ -775,11 +872,22 @@ export function CutSearchPanel(p: Props) {
               <button
                 type="button"
                 data-testid="cs-verify"
-                disabled={p.composing}
+                disabled={p.composing || verifying === record.id}
                 onClick={() => p.attempt(() => verify(record))}
               >
                 独立复算
               </button>
+              {verifying === record.id && (
+                <button
+                  type="button"
+                  data-testid="cs-verify-cancel"
+                  onClick={() => {
+                    verifyControl.current.cancelled = true;
+                  }}
+                >
+                  取消复算
+                </button>
+              )}
               <button
                 type="button"
                 data-testid="cs-restore-record"

@@ -757,11 +757,12 @@ export function TriplePanel(p: Props) {
         <div hidden={view !== "cutsearch"}>
           <CutSearchPanel
             scene={scene}
+            identity={`${p.project.projectId}:${scene}`}
             project={p.project}
             includeTrace={p.includeTrace}
             composing={composing}
             tripleRecords={archive.records}
-            draftSignature={JSON.stringify({ ...draft, cut: "" })}
+            draftSignature={JSON.stringify(draft)}
             readDraft={() => readDraft(draft)}
             attempt={attempt}
             ask={ask}

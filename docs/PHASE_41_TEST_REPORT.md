@@ -8,7 +8,7 @@
 
 - 开发基线 `1b06d2fdcb7ef4703362b87741e240a4367ba524`。Dot 独立确认：GitHub compare 实时远端 main 与该 SHA 相同（ahead=0、behind=0），主线 CI #240（run 52805276077）三项成功；云端只读 clone 同 SHA，`npm run check` 722/722，49 TE、15 TR 与两份 summary 逐字节一致；旧 `compareTriple` 跑完 20 来源、72 切点、216 列为 146 完成 / 33 受阻 / 37 中断，CS04 区间 [1,1]、CS04-fit [1,2]、CS05 [3,1]。
 - Windows 本机 `git fetch origin main` 失败，退出码 128（schannel SSL/TLS handshake failed），单独记录；未变更网络或证书设置，未重复远端检查。本机 Node v24.16.0、npm 11.13.0、Electron 45.7.0，`package-lock.json` SHA-256 `f85571f298770e6af6e593983c047272cafe43bdb04cdfbb2e4a56ee9a173b18`。
-- 独立工作区实测（Node v24.22.1）：`npm run typecheck` 退出 0；`npm test` 退出 0，732/732 通过（基线 722 + 本期 10），零失败零跳过；初跑 `npm run check` 因 `summary.json` 与测试文件格式退出 1，修正生成清单为紧凑字符串并格式化后 `npm run lint` 退出 0（33 条既有警告）；`npm run example:phase41` 退出 0，20 份 CS 与 summary 与参考件逐字节一致。
+- 独立工作区实测（Node v24.22.1）：`npm run typecheck` 退出 0；`npm test` 退出 0，736/736 通过（基线 722 + 本期 14，含 Dot 独立审查 P0 五项的复现回归），零失败零跳过；初跑 `npm run check` 因 `summary.json` 与测试文件格式退出 1，修正生成清单为紧凑字符串并格式化后 `npm run lint` 退出 0（33 条既有警告）；`npm run example:phase41` 退出 0，20 份 CS 与 summary 与参考件逐字节一致。
 
 ## 逐项核对
 

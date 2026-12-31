@@ -197,16 +197,20 @@ async function main() {
     }
     await ui.click(cs("open-trace"), "open CS12 trace");
     await ui.wait(visible(cs("trace")), "CS12 trace visible");
-    await ui.press("column-pipeline");
-    await ui.press("show-last");
+    // The manual comparison view reuses the tr-* testids; scope every trace
+    // interaction to the read-only trace section.
+    const inTrace = (testId) =>
+      `${cs("trace")}?.querySelector('[data-testid="${testId}"]')`;
+    await ui.click(inTrace("tr-column-pipeline"), "trace pipeline column");
+    await ui.click(inTrace("tr-show-last"), "trace last delivery");
     const last = async () => {
-      const d = await ui.js(`({...(${tr("detail")}).dataset})`);
+      const d = await ui.js(`({...(${inTrace("tr-detail")}).dataset})`);
       assert.deepEqual([d.row, d.token, d.stage, d.end], ["H", "8", "1", "17904"]);
-      await ui.fact(`${tr("detail")}?.querySelector("h4")`, /层 16.*H.*位置 8/, "last layer and position");
+      await ui.fact(`${inTrace("tr-detail")}?.querySelector("h4")`, /层 16.*H.*位置 8/, "last layer and position");
       return d;
     };
     if (real) {
-      await checkpoint("cs12", "CS12 切点 8 独立流水末次交付，H 第 8 位置、第 16 层、17,904 步", tr("detail"), last);
+      await checkpoint("cs12", "CS12 切点 8 独立流水末次交付，H 第 8 位置、第 16 层、17,904 步", inTrace("tr-detail"), last);
       assert.equal(evidence.assistedConfirmations.length, 4);
       evidence.manualCompletedAt = new Date().toISOString();
       await ui.click(cs("trace-back"), "return from CS12 trace");

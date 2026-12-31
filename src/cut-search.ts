@@ -230,16 +230,37 @@ function searchCandidate(source: TripleSource, cut: number, expected: number): C
   };
 }
 
+function freezeSource(source: TripleSource): TripleSource {
+  for (const row of source.rows) Object.freeze(row);
+  Object.freeze(source.rows);
+  Object.freeze(source.capacities);
+  Object.freeze(source.multipliers);
+  return Object.freeze(source);
+}
+
 function finish(source: TripleSource, candidates: CutCandidate[]): CutSearchResult {
+  const capacity = capacityInterval(source);
+  // The analytic interval only explains; every candidate is cross-checked
+  // against the direct per-batch preflight, and a mismatch is an
+  // implementation error, never silently resolved in favour of either side.
+  for (const candidate of candidates) {
+    const analytic = capacity.feasible.includes(candidate.cut);
+    if (analytic !== candidate.preflight.capacityFeasible)
+      throw new Error(
+        `cut ${candidate.cut}: capacity interval [${capacity.lo}, ${capacity.hi}] ` +
+          `${analytic ? "admits" : "rejects"} the cut but per-batch preflight ` +
+          `capacityFeasible=${candidate.preflight.capacityFeasible} (implementation error)`,
+      );
+  }
   const summaries = candidates.flatMap((candidate) => candidate.runs);
   return {
     rule: cutSearchRule,
     complete: true,
-    source,
+    source: freezeSource(source),
     baseline: source.cut,
     candidates,
     columns: tripleColumns.map((column) => rankColumn(column, summaries, source.cut)),
-    capacity: capacityInterval(source),
+    capacity,
   };
 }
 
@@ -277,6 +298,10 @@ export async function searchCutsAsync(
     candidates.push(searchCandidate(source, cut, expected));
     onProgress?.({ done: candidates.length, total, current: cut < total ? cut + 1 : null });
   }
+  // Yield once more after the final candidate so a cancellation scheduled
+  // from the last progress callback (done === total) is observed before the
+  // search can report itself complete.
+  await new Promise((resolve) => setTimeout(resolve, 0));
   if (control.cancelled) return null;
   return finish(source, candidates);
 }
@@ -330,31 +355,101 @@ export type CutEvidence = {
   tpBytes: number;
   epBytes: number;
   ppBytes: number;
-  firstHandoff: {
-    row: string;
-    token: number;
-    ready: number;
-    start: number;
-    end: number;
-    committed: boolean;
-    packets: {
-      index: number;
-      from: number;
-      to: number;
-      direction: string;
-      ready: number;
-      start: number;
-      end: number;
-      sent: number;
-      previous: number | null;
-    }[];
-  } | null;
+  firstHandoff: CutHandoffEvidence | null;
+  /** Every handoff event in order, each with its real packet chain. */
+  handoffs: CutHandoffEvidence[];
+  /** Every packet that waited for a same-direction predecessor. */
+  waits: CutWaitEvidence[];
+};
+
+export type CutPacketEvidence = {
+  index: number;
+  from: number;
+  to: number;
+  direction: string;
+  ready: number;
+  start: number;
+  end: number;
+  sent: number;
+  previous: number | null;
+  previousPacket: { index: number; ready: number; start: number; end: number } | null;
+};
+
+export type CutHandoffEvidence = {
+  row: string;
+  token: number;
+  ready: number;
+  start: number;
+  end: number;
+  committed: boolean;
+  packets: CutPacketEvidence[];
+};
+
+export type CutWaitEvidence = {
+  row: string | null;
+  token: number | null;
+  index: number;
+  from: number;
+  to: number;
+  direction: string;
+  ready: number;
+  start: number;
+  end: number;
+  wait: number;
+  previous: number | null;
+  previousPacket: { index: number; ready: number; start: number; end: number } | null;
 };
 
 /** Event-level evidence for one recomputed run; packets keep [start,end). */
 export function cutEvidence(run: TripleRun): CutEvidence {
   const peak = Math.max(0, ...run.cards.map((card) => card.peak));
-  const handoff = run.events.find((event) => event.phase === "handoff");
+  const packetEvidence = (index: number): CutPacketEvidence => {
+    const packet = run.packets[index];
+    const previous = packet.previous === null ? null : run.packets[packet.previous];
+    return {
+      index,
+      from: packet.from,
+      to: packet.to,
+      direction: packet.direction,
+      ready: packet.ready,
+      start: packet.start,
+      end: packet.end,
+      sent: packet.sent,
+      previous: packet.previous,
+      previousPacket: previous
+        ? {
+            index: packet.previous as number,
+            ready: previous.ready,
+            start: previous.start,
+            end: previous.end,
+          }
+        : null,
+    };
+  };
+  const handoffs: CutHandoffEvidence[] = run.events
+    .filter((event) => event.phase === "handoff")
+    .map((event) => ({
+      row: event.row,
+      token: event.token,
+      ready: Math.min(...event.packets.map((index) => run.packets[index].ready)),
+      start: event.start,
+      end: event.end,
+      committed: event.committed,
+      packets: event.packets.map(packetEvidence),
+    }));
+  const owner = new Map<number, { row: string; token: number }>();
+  for (const event of run.events)
+    for (const index of event.packets)
+      if (!owner.has(index)) owner.set(index, { row: event.row, token: event.token });
+  const waits: CutWaitEvidence[] = run.packets
+    .map((packet, index) => ({ packet, index }))
+    .filter(({ packet }) => packet.start > packet.ready)
+    .map(({ packet, index }) => ({
+      row: owner.get(index)?.row ?? null,
+      token: owner.get(index)?.token ?? null,
+      ...packetEvidence(index),
+      wait: packet.start - packet.ready,
+    }));
   const last = run.deliveries.at(-1) ?? null;
   const lastEvent = last
     ? (run.events
@@ -387,30 +482,9 @@ export function cutEvidence(run: TripleRun): CutEvidence {
     tpBytes: run.tpBytes,
     epBytes: run.epBytes,
     ppBytes: run.ppBytes,
-    firstHandoff: handoff
-      ? {
-          row: handoff.row,
-          token: handoff.token,
-          ready: Math.min(...handoff.packets.map((index) => run.packets[index].ready)),
-          start: handoff.start,
-          end: handoff.end,
-          committed: handoff.committed,
-          packets: handoff.packets.map((index) => {
-            const packet = run.packets[index];
-            return {
-              index,
-              from: packet.from,
-              to: packet.to,
-              direction: packet.direction,
-              ready: packet.ready,
-              start: packet.start,
-              end: packet.end,
-              sent: packet.sent,
-              previous: packet.previous,
-            };
-          }),
-        }
-      : null,
+    firstHandoff: handoffs[0] ?? null,
+    handoffs,
+    waits,
   };
 }
 

@@ -1,5 +1,13 @@
 import { clusterArray, clusterFields } from "./cluster-source.ts";
-import { type CutSearchResult, capacityInterval, cutSearchRule, searchCuts } from "./cut-search.ts";
+import {
+  type CutSearchControl,
+  type CutSearchProgress,
+  type CutSearchResult,
+  capacityInterval,
+  cutSearchRule,
+  searchCuts,
+  searchCutsAsync,
+} from "./cut-search.ts";
 import { routingInteger } from "./instance-routing-source.ts";
 import { triplePreflight } from "./triple-scheduling.ts";
 import { readTripleSource } from "./triple-source.ts";
@@ -245,12 +253,10 @@ export type CutSearchDifference = {
  * Independent recomputation from the frozen source and rule only. Reports the
  * first difference in cut, fixed column, then stored-field order.
  */
-export function verifyCutSearchRecord(record: CutSearchRecord): {
-  result: CutSearchResult;
-  difference: CutSearchDifference | null;
-} {
-  const saved = readRecord(record, record.scene === "B");
-  const result = searchCuts(saved.source);
+function firstDifference(
+  saved: CutSearchRecord,
+  result: CutSearchResult,
+): CutSearchDifference | null {
   const fields = [
     "column",
     "status",
@@ -283,31 +289,66 @@ export function verifyCutSearchRecord(record: CutSearchRecord): {
           for (const stage of [0, 1] as const)
             if (stored.busy[stage] !== recomputed.busy[stage])
               return {
-                result,
-                difference: {
-                  path: `expected[${index}].runs[${columnIndex}].busy[${stage}]`,
-                  stored: stored.busy[stage],
-                  recomputed: recomputed.busy[stage],
-                  cut: candidate.cut,
-                  column: run.column,
-                },
+                path: `expected[${index}].runs[${columnIndex}].busy[${stage}]`,
+                stored: stored.busy[stage],
+                recomputed: recomputed.busy[stage],
+                cut: candidate.cut,
+                column: run.column,
               };
         } else if (stored[field] !== recomputed[field]) {
           return {
-            result,
-            difference: {
-              path: `expected[${index}].runs[${columnIndex}].${field}`,
-              stored: stored[field],
-              recomputed: recomputed[field],
-              cut: candidate.cut,
-              column: run.column,
-            },
+            path: `expected[${index}].runs[${columnIndex}].${field}`,
+            stored: stored[field],
+            recomputed: recomputed[field],
+            cut: candidate.cut,
+            column: run.column,
           };
         }
       }
     }
   }
-  return { result, difference: null };
+  return null;
+}
+
+export function verifyCutSearchRecord(record: CutSearchRecord): {
+  result: CutSearchResult;
+  difference: CutSearchDifference | null;
+} {
+  const saved = readRecord(record, record.scene === "B");
+  const result = searchCuts(saved.source);
+  return { result, difference: firstDifference(saved, result) };
+}
+
+export type CutSearchVerifyOutcome =
+  | { outcome: "consistent"; result: CutSearchResult; difference: null }
+  | { outcome: "difference"; result: CutSearchResult; difference: CutSearchDifference }
+  | { outcome: "cancelled" }
+  | { outcome: "failed"; error: string };
+
+/**
+ * Cancellable independent recomputation with the four GOAL §10.2 outcomes.
+ * Uses only the frozen source and rule; the stored record is never mutated,
+ * and a cancellation or failure leaves the original record untouched.
+ */
+export async function verifyCutSearchRecordAsync(
+  record: CutSearchRecord,
+  control: CutSearchControl,
+  onProgress?: (progress: CutSearchProgress) => void,
+): Promise<CutSearchVerifyOutcome> {
+  try {
+    const saved = readRecord(record, record.scene === "B");
+    const result = await searchCutsAsync(saved.source, control, onProgress);
+    if (!result) return { outcome: "cancelled" };
+    const difference = firstDifference(saved, result);
+    return difference
+      ? { outcome: "difference", result, difference }
+      : { outcome: "consistent", result, difference: null };
+  } catch (error) {
+    return {
+      outcome: "failed",
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
 }
 
 export { capacityInterval };
