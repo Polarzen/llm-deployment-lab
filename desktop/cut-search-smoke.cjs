@@ -75,6 +75,11 @@ async function main() {
     async function search(name) {
       const started = performance.now();
       await ui.click(cs("run"), "search " + name);
+      // The previous summary stays in the DOM while searching; wait for the
+      // run to finish (button re-enabled, stale banner cleared) before reading.
+      await ui.wait(
+        `!${cs("run")}?.disabled && !${cs("stale")} && /完成 \\d+ · 受阻 \\d+ · 中断 \\d+/.test(${textOf(cs("summary"))} ?? "")`,
+        "search finished " + name, 120000);
       const summary = await ui.fact(cs("summary"), /完成 \d+ · 受阻 \d+ · 中断 \d+/, "search summary " + name, 120000);
       evidence.observations[name] = { summary, elapsedMs: Math.round(performance.now() - started) };
       return summary;
