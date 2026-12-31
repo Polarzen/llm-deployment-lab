@@ -121,18 +121,18 @@ function generate(reference: boolean) {
       baseline: result.baseline,
       candidates: result.candidates.length,
       capacity: { lo: result.capacity.lo, hi: result.capacity.hi },
-      columns: result.columns.map(({ column, completed, blocked, interrupted, optimal }) => ({
-        column,
-        completed,
-        blocked,
-        interrupted,
-        optimal,
-      })),
-      runs: result.candidates.map((candidate) => ({
-        cut: candidate.cut,
-        ends: candidate.runs.map((run) => run.end),
-        statuses: candidate.runs.map((run) => run.status),
-      })),
+      // Compact strings keep the generated manifest byte-stable under the
+      // repository formatter, which would otherwise collapse short arrays.
+      columns: result.columns.map(
+        ({ column, completed, blocked, interrupted, optimal }) =>
+          `${column}: completed=${completed} blocked=${blocked} interrupted=${interrupted} optimal=${optimal.join(",") || "-"}`,
+      ),
+      runs: result.candidates
+        .map(
+          (candidate) =>
+            `cut=${candidate.cut} ends=${candidate.runs.map((run) => run.end ?? "-").join("/")} statuses=${candidate.runs.map((run) => run.status).join("/")}`,
+        )
+        .join("; "),
     };
   });
   assert.deepEqual(counts, { completed: 146, blocked: 33, interrupted: 37 });

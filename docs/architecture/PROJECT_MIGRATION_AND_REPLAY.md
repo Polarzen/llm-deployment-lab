@@ -135,3 +135,7 @@ Phase 27 已合入（PR #32）。[有序虚拟 GPU 分片](MULTI_GPU_SHARDING.md
 ## Phase 39 · v19 TP+EP 配置与历史（开发中）
 
 仅显式保留配置或收录比较使用 v19。前置版本字段为 `preTensorExpertSchemaVersion`（2–18），历史位于 `tensorExpert`，删除最后一项 TP+EP 数据后按剩余内容重新选版。打开后历史标为「未复核」，主动复算使用冻结来源。「仅载入流量」则先预览，再按当前配置执行。[文件协议与复算](TENSOR_EXPERT_PARALLELISM.md#文件协议与复算)
+
+## Phase 41 · v21 切点搜索记录
+
+仅显式「收录完整搜索」写 v21：顶层 `preCutSearchSchemaVersion`（2–20）为去掉搜索字段后的实际前置版本，`cutSearch={version:1,records}` 全工程 1–2 条。读取时先验版本与封套，剥离 v21 字段交旧读取器，再校验记录；不自动全搜索。删除最后一条搜索后按剩余内容重算版本，TR11 v20 与 TE11 v19 原字节可恢复。独立复算只取冻结来源，按切点、列序、字段序报告首差。见[流水线自动切点搜索](PIPELINE_CUT_SEARCH.md)。

@@ -18,77 +18,11 @@
         "hi": 3
       },
       "columns": [
-        {
-          "column": "serial",
-          "completed": 3,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            1,
-            2,
-            3
-          ]
-        },
-        {
-          "column": "pipeline",
-          "completed": 3,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            2
-          ]
-        },
-        {
-          "column": "shared",
-          "completed": 3,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            2
-          ]
-        }
+        "serial: completed=3 blocked=0 interrupted=0 optimal=1,2,3",
+        "pipeline: completed=3 blocked=0 interrupted=0 optimal=2",
+        "shared: completed=3 blocked=0 interrupted=0 optimal=2"
       ],
-      "runs": [
-        {
-          "cut": 1,
-          "ends": [
-            260,
-            223,
-            223
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 2,
-          "ends": [
-            260,
-            192,
-            192
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 3,
-          "ends": [
-            260,
-            223,
-            220
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        }
-      ]
+      "runs": "cut=1 ends=260/223/223 statuses=completed/completed/completed; cut=2 ends=260/192/192 statuses=completed/completed/completed; cut=3 ends=260/223/220 statuses=completed/completed/completed"
     },
     {
       "id": "CS02",
@@ -102,92 +36,11 @@
         "hi": 4
       },
       "columns": [
-        {
-          "column": "serial",
-          "completed": 4,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            1,
-            2,
-            3,
-            4
-          ]
-        },
-        {
-          "column": "pipeline",
-          "completed": 4,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            2,
-            3
-          ]
-        },
-        {
-          "column": "shared",
-          "completed": 4,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            3
-          ]
-        }
+        "serial: completed=4 blocked=0 interrupted=0 optimal=1,2,3,4",
+        "pipeline: completed=4 blocked=0 interrupted=0 optimal=2,3",
+        "shared: completed=4 blocked=0 interrupted=0 optimal=3"
       ],
-      "runs": [
-        {
-          "cut": 1,
-          "ends": [
-            322,
-            285,
-            285
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 2,
-          "ends": [
-            322,
-            254,
-            254
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 3,
-          "ends": [
-            322,
-            254,
-            251
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 4,
-          "ends": [
-            322,
-            285,
-            282
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        }
-      ]
+      "runs": "cut=1 ends=322/285/285 statuses=completed/completed/completed; cut=2 ends=322/254/254 statuses=completed/completed/completed; cut=3 ends=322/254/251 statuses=completed/completed/completed; cut=4 ends=322/285/282 statuses=completed/completed/completed"
     },
     {
       "id": "CS03",
@@ -201,81 +54,11 @@
         "hi": 3
       },
       "columns": [
-        {
-          "column": "serial",
-          "completed": 3,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            1,
-            2,
-            3
-          ]
-        },
-        {
-          "column": "pipeline",
-          "completed": 3,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            1,
-            2,
-            3
-          ]
-        },
-        {
-          "column": "shared",
-          "completed": 3,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            1,
-            2,
-            3
-          ]
-        }
+        "serial: completed=3 blocked=0 interrupted=0 optimal=1,2,3",
+        "pipeline: completed=3 blocked=0 interrupted=0 optimal=1,2,3",
+        "shared: completed=3 blocked=0 interrupted=0 optimal=1,2,3"
       ],
-      "runs": [
-        {
-          "cut": 1,
-          "ends": [
-            260,
-            260,
-            254
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 2,
-          "ends": [
-            260,
-            260,
-            254
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 3,
-          "ends": [
-            260,
-            260,
-            254
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        }
-      ]
+      "runs": "cut=1 ends=260/260/254 statuses=completed/completed/completed; cut=2 ends=260/260/254 statuses=completed/completed/completed; cut=3 ends=260/260/254 statuses=completed/completed/completed"
     },
     {
       "id": "CS04",
@@ -289,75 +72,11 @@
         "hi": 1
       },
       "columns": [
-        {
-          "column": "serial",
-          "completed": 1,
-          "blocked": 2,
-          "interrupted": 0,
-          "optimal": [
-            1
-          ]
-        },
-        {
-          "column": "pipeline",
-          "completed": 1,
-          "blocked": 2,
-          "interrupted": 0,
-          "optimal": [
-            1
-          ]
-        },
-        {
-          "column": "shared",
-          "completed": 1,
-          "blocked": 2,
-          "interrupted": 0,
-          "optimal": [
-            1
-          ]
-        }
+        "serial: completed=1 blocked=2 interrupted=0 optimal=1",
+        "pipeline: completed=1 blocked=2 interrupted=0 optimal=1",
+        "shared: completed=1 blocked=2 interrupted=0 optimal=1"
       ],
-      "runs": [
-        {
-          "cut": 1,
-          "ends": [
-            260,
-            223,
-            223
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 2,
-          "ends": [
-            null,
-            null,
-            null
-          ],
-          "statuses": [
-            "blocked",
-            "blocked",
-            "blocked"
-          ]
-        },
-        {
-          "cut": 3,
-          "ends": [
-            null,
-            null,
-            null
-          ],
-          "statuses": [
-            "blocked",
-            "blocked",
-            "blocked"
-          ]
-        }
-      ]
+      "runs": "cut=1 ends=260/223/223 statuses=completed/completed/completed; cut=2 ends=-/-/- statuses=blocked/blocked/blocked; cut=3 ends=-/-/- statuses=blocked/blocked/blocked"
     },
     {
       "id": "CS05",
@@ -371,69 +90,11 @@
         "hi": 1
       },
       "columns": [
-        {
-          "column": "serial",
-          "completed": 0,
-          "blocked": 3,
-          "interrupted": 0,
-          "optimal": []
-        },
-        {
-          "column": "pipeline",
-          "completed": 0,
-          "blocked": 3,
-          "interrupted": 0,
-          "optimal": []
-        },
-        {
-          "column": "shared",
-          "completed": 0,
-          "blocked": 3,
-          "interrupted": 0,
-          "optimal": []
-        }
+        "serial: completed=0 blocked=3 interrupted=0 optimal=-",
+        "pipeline: completed=0 blocked=3 interrupted=0 optimal=-",
+        "shared: completed=0 blocked=3 interrupted=0 optimal=-"
       ],
-      "runs": [
-        {
-          "cut": 1,
-          "ends": [
-            null,
-            null,
-            null
-          ],
-          "statuses": [
-            "blocked",
-            "blocked",
-            "blocked"
-          ]
-        },
-        {
-          "cut": 2,
-          "ends": [
-            null,
-            null,
-            null
-          ],
-          "statuses": [
-            "blocked",
-            "blocked",
-            "blocked"
-          ]
-        },
-        {
-          "cut": 3,
-          "ends": [
-            null,
-            null,
-            null
-          ],
-          "statuses": [
-            "blocked",
-            "blocked",
-            "blocked"
-          ]
-        }
-      ]
+      "runs": "cut=1 ends=-/-/- statuses=blocked/blocked/blocked; cut=2 ends=-/-/- statuses=blocked/blocked/blocked; cut=3 ends=-/-/- statuses=blocked/blocked/blocked"
     },
     {
       "id": "CS06",
@@ -447,75 +108,11 @@
         "hi": 3
       },
       "columns": [
-        {
-          "column": "serial",
-          "completed": 3,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            3
-          ]
-        },
-        {
-          "column": "pipeline",
-          "completed": 3,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            3
-          ]
-        },
-        {
-          "column": "shared",
-          "completed": 3,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            3
-          ]
-        }
+        "serial: completed=3 blocked=0 interrupted=0 optimal=3",
+        "pipeline: completed=3 blocked=0 interrupted=0 optimal=3",
+        "shared: completed=3 blocked=0 interrupted=0 optimal=3"
       ],
-      "runs": [
-        {
-          "cut": 1,
-          "ends": [
-            392,
-            355,
-            352
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 2,
-          "ends": [
-            348,
-            280,
-            277
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 3,
-          "ends": [
-            304,
-            245,
-            242
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        }
-      ]
+      "runs": "cut=1 ends=392/355/352 statuses=completed/completed/completed; cut=2 ends=348/280/277 statuses=completed/completed/completed; cut=3 ends=304/245/242 statuses=completed/completed/completed"
     },
     {
       "id": "CS07",
@@ -529,77 +126,11 @@
         "hi": 3
       },
       "columns": [
-        {
-          "column": "serial",
-          "completed": 3,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            1,
-            2,
-            3
-          ]
-        },
-        {
-          "column": "pipeline",
-          "completed": 3,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            2
-          ]
-        },
-        {
-          "column": "shared",
-          "completed": 3,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            2
-          ]
-        }
+        "serial: completed=3 blocked=0 interrupted=0 optimal=1,2,3",
+        "pipeline: completed=3 blocked=0 interrupted=0 optimal=2",
+        "shared: completed=3 blocked=0 interrupted=0 optimal=2"
       ],
-      "runs": [
-        {
-          "cut": 1,
-          "ends": [
-            260,
-            223,
-            220
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 2,
-          "ends": [
-            260,
-            192,
-            189
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 3,
-          "ends": [
-            260,
-            223,
-            220
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        }
-      ]
+      "runs": "cut=1 ends=260/223/220 statuses=completed/completed/completed; cut=2 ends=260/192/189 statuses=completed/completed/completed; cut=3 ends=260/223/220 statuses=completed/completed/completed"
     },
     {
       "id": "CS08",
@@ -613,79 +144,11 @@
         "hi": 3
       },
       "columns": [
-        {
-          "column": "serial",
-          "completed": 3,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            1,
-            2,
-            3
-          ]
-        },
-        {
-          "column": "pipeline",
-          "completed": 3,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            1,
-            2,
-            3
-          ]
-        },
-        {
-          "column": "shared",
-          "completed": 3,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            2
-          ]
-        }
+        "serial: completed=3 blocked=0 interrupted=0 optimal=1,2,3",
+        "pipeline: completed=3 blocked=0 interrupted=0 optimal=1,2,3",
+        "shared: completed=3 blocked=0 interrupted=0 optimal=2"
       ],
-      "runs": [
-        {
-          "cut": 1,
-          "ends": [
-            436,
-            312,
-            264
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 2,
-          "ends": [
-            436,
-            312,
-            233
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 3,
-          "ends": [
-            436,
-            312,
-            264
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        }
-      ]
+      "runs": "cut=1 ends=436/312/264 statuses=completed/completed/completed; cut=2 ends=436/312/233 statuses=completed/completed/completed; cut=3 ends=436/312/264 statuses=completed/completed/completed"
     },
     {
       "id": "CS09",
@@ -699,73 +162,11 @@
         "hi": 3
       },
       "columns": [
-        {
-          "column": "serial",
-          "completed": 0,
-          "blocked": 0,
-          "interrupted": 3,
-          "optimal": []
-        },
-        {
-          "column": "pipeline",
-          "completed": 1,
-          "blocked": 0,
-          "interrupted": 2,
-          "optimal": [
-            2
-          ]
-        },
-        {
-          "column": "shared",
-          "completed": 1,
-          "blocked": 0,
-          "interrupted": 2,
-          "optimal": [
-            2
-          ]
-        }
+        "serial: completed=0 blocked=0 interrupted=3 optimal=-",
+        "pipeline: completed=1 blocked=0 interrupted=2 optimal=2",
+        "shared: completed=1 blocked=0 interrupted=2 optimal=2"
       ],
-      "runs": [
-        {
-          "cut": 1,
-          "ends": [
-            192,
-            192,
-            192
-          ],
-          "statuses": [
-            "interrupted",
-            "interrupted",
-            "interrupted"
-          ]
-        },
-        {
-          "cut": 2,
-          "ends": [
-            192,
-            192,
-            192
-          ],
-          "statuses": [
-            "interrupted",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 3,
-          "ends": [
-            192,
-            192,
-            192
-          ],
-          "statuses": [
-            "interrupted",
-            "interrupted",
-            "interrupted"
-          ]
-        }
-      ]
+      "runs": "cut=1 ends=192/192/192 statuses=interrupted/interrupted/interrupted; cut=2 ends=192/192/192 statuses=interrupted/completed/completed; cut=3 ends=192/192/192 statuses=interrupted/interrupted/interrupted"
     },
     {
       "id": "CS10",
@@ -779,69 +180,11 @@
         "hi": 3
       },
       "columns": [
-        {
-          "column": "serial",
-          "completed": 0,
-          "blocked": 0,
-          "interrupted": 3,
-          "optimal": []
-        },
-        {
-          "column": "pipeline",
-          "completed": 0,
-          "blocked": 0,
-          "interrupted": 3,
-          "optimal": []
-        },
-        {
-          "column": "shared",
-          "completed": 0,
-          "blocked": 0,
-          "interrupted": 3,
-          "optimal": []
-        }
+        "serial: completed=0 blocked=0 interrupted=3 optimal=-",
+        "pipeline: completed=0 blocked=0 interrupted=3 optimal=-",
+        "shared: completed=0 blocked=0 interrupted=3 optimal=-"
       ],
-      "runs": [
-        {
-          "cut": 1,
-          "ends": [
-            191,
-            191,
-            191
-          ],
-          "statuses": [
-            "interrupted",
-            "interrupted",
-            "interrupted"
-          ]
-        },
-        {
-          "cut": 2,
-          "ends": [
-            191,
-            191,
-            191
-          ],
-          "statuses": [
-            "interrupted",
-            "interrupted",
-            "interrupted"
-          ]
-        },
-        {
-          "cut": 3,
-          "ends": [
-            191,
-            191,
-            191
-          ],
-          "statuses": [
-            "interrupted",
-            "interrupted",
-            "interrupted"
-          ]
-        }
-      ]
+      "runs": "cut=1 ends=191/191/191 statuses=interrupted/interrupted/interrupted; cut=2 ends=191/191/191 statuses=interrupted/interrupted/interrupted; cut=3 ends=191/191/191 statuses=interrupted/interrupted/interrupted"
     },
     {
       "id": "CS11",
@@ -855,77 +198,11 @@
         "hi": 3
       },
       "columns": [
-        {
-          "column": "serial",
-          "completed": 3,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            1,
-            2,
-            3
-          ]
-        },
-        {
-          "column": "pipeline",
-          "completed": 3,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            2
-          ]
-        },
-        {
-          "column": "shared",
-          "completed": 3,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            2
-          ]
-        }
+        "serial: completed=3 blocked=0 interrupted=0 optimal=1,2,3",
+        "pipeline: completed=3 blocked=0 interrupted=0 optimal=2",
+        "shared: completed=3 blocked=0 interrupted=0 optimal=2"
       ],
-      "runs": [
-        {
-          "cut": 1,
-          "ends": [
-            390,
-            353,
-            350
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 2,
-          "ends": [
-            390,
-            322,
-            319
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 3,
-          "ends": [
-            390,
-            353,
-            347
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        }
-      ]
+      "runs": "cut=1 ends=390/353/350 statuses=completed/completed/completed; cut=2 ends=390/322/319 statuses=completed/completed/completed; cut=3 ends=390/353/347 statuses=completed/completed/completed"
     },
     {
       "id": "CS12",
@@ -939,245 +216,11 @@
         "hi": 15
       },
       "columns": [
-        {
-          "column": "serial",
-          "completed": 15,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            1,
-            2,
-            3,
-            4,
-            5,
-            6,
-            7,
-            8,
-            9,
-            10,
-            11,
-            12,
-            13,
-            14,
-            15
-          ]
-        },
-        {
-          "column": "pipeline",
-          "completed": 15,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            8
-          ]
-        },
-        {
-          "column": "shared",
-          "completed": 15,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            8
-          ]
-        }
+        "serial: completed=15 blocked=0 interrupted=0 optimal=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15",
+        "pipeline: completed=15 blocked=0 interrupted=0 optimal=8",
+        "shared: completed=15 blocked=0 interrupted=0 optimal=8"
       ],
-      "runs": [
-        {
-          "cut": 1,
-          "ends": [
-            32128,
-            30056,
-            30056
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 2,
-          "ends": [
-            32128,
-            28320,
-            28320
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 3,
-          "ends": [
-            32128,
-            26584,
-            26584
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 4,
-          "ends": [
-            32128,
-            24848,
-            24848
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 5,
-          "ends": [
-            32128,
-            23112,
-            23112
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 6,
-          "ends": [
-            32128,
-            21376,
-            21376
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 7,
-          "ends": [
-            32128,
-            19640,
-            19640
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 8,
-          "ends": [
-            32128,
-            17904,
-            17880
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 9,
-          "ends": [
-            32128,
-            19640,
-            19616
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 10,
-          "ends": [
-            32128,
-            21376,
-            21352
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 11,
-          "ends": [
-            32128,
-            23112,
-            23088
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 12,
-          "ends": [
-            32128,
-            24848,
-            24824
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 13,
-          "ends": [
-            32128,
-            26584,
-            26560
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 14,
-          "ends": [
-            32128,
-            28320,
-            28296
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 15,
-          "ends": [
-            32128,
-            30056,
-            30032
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        }
-      ]
+      "runs": "cut=1 ends=32128/30056/30056 statuses=completed/completed/completed; cut=2 ends=32128/28320/28320 statuses=completed/completed/completed; cut=3 ends=32128/26584/26584 statuses=completed/completed/completed; cut=4 ends=32128/24848/24848 statuses=completed/completed/completed; cut=5 ends=32128/23112/23112 statuses=completed/completed/completed; cut=6 ends=32128/21376/21376 statuses=completed/completed/completed; cut=7 ends=32128/19640/19640 statuses=completed/completed/completed; cut=8 ends=32128/17904/17880 statuses=completed/completed/completed; cut=9 ends=32128/19640/19616 statuses=completed/completed/completed; cut=10 ends=32128/21376/21352 statuses=completed/completed/completed; cut=11 ends=32128/23112/23088 statuses=completed/completed/completed; cut=12 ends=32128/24848/24824 statuses=completed/completed/completed; cut=13 ends=32128/26584/26560 statuses=completed/completed/completed; cut=14 ends=32128/28320/28296 statuses=completed/completed/completed; cut=15 ends=32128/30056/30032 statuses=completed/completed/completed"
     },
     {
       "id": "CS01-only",
@@ -1191,49 +234,11 @@
         "hi": 1
       },
       "columns": [
-        {
-          "column": "serial",
-          "completed": 1,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            1
-          ]
-        },
-        {
-          "column": "pipeline",
-          "completed": 1,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            1
-          ]
-        },
-        {
-          "column": "shared",
-          "completed": 1,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            1
-          ]
-        }
+        "serial: completed=1 blocked=0 interrupted=0 optimal=1",
+        "pipeline: completed=1 blocked=0 interrupted=0 optimal=1",
+        "shared: completed=1 blocked=0 interrupted=0 optimal=1"
       ],
-      "runs": [
-        {
-          "cut": 1,
-          "ends": [
-            136,
-            99,
-            99
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        }
-      ]
+      "runs": "cut=1 ends=136/99/99 statuses=completed/completed/completed"
     },
     {
       "id": "CS02-current",
@@ -1247,92 +252,11 @@
         "hi": 4
       },
       "columns": [
-        {
-          "column": "serial",
-          "completed": 4,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            1,
-            2,
-            3,
-            4
-          ]
-        },
-        {
-          "column": "pipeline",
-          "completed": 4,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            2,
-            3
-          ]
-        },
-        {
-          "column": "shared",
-          "completed": 4,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            3
-          ]
-        }
+        "serial: completed=4 blocked=0 interrupted=0 optimal=1,2,3,4",
+        "pipeline: completed=4 blocked=0 interrupted=0 optimal=2,3",
+        "shared: completed=4 blocked=0 interrupted=0 optimal=3"
       ],
-      "runs": [
-        {
-          "cut": 1,
-          "ends": [
-            322,
-            285,
-            285
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 2,
-          "ends": [
-            322,
-            254,
-            254
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 3,
-          "ends": [
-            322,
-            254,
-            251
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 4,
-          "ends": [
-            322,
-            285,
-            282
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        }
-      ]
+      "runs": "cut=1 ends=322/285/285 statuses=completed/completed/completed; cut=2 ends=322/254/254 statuses=completed/completed/completed; cut=3 ends=322/254/251 statuses=completed/completed/completed; cut=4 ends=322/285/282 statuses=completed/completed/completed"
     },
     {
       "id": "CS04-fit",
@@ -1346,76 +270,11 @@
         "hi": 2
       },
       "columns": [
-        {
-          "column": "serial",
-          "completed": 2,
-          "blocked": 1,
-          "interrupted": 0,
-          "optimal": [
-            1,
-            2
-          ]
-        },
-        {
-          "column": "pipeline",
-          "completed": 2,
-          "blocked": 1,
-          "interrupted": 0,
-          "optimal": [
-            2
-          ]
-        },
-        {
-          "column": "shared",
-          "completed": 2,
-          "blocked": 1,
-          "interrupted": 0,
-          "optimal": [
-            2
-          ]
-        }
+        "serial: completed=2 blocked=1 interrupted=0 optimal=1,2",
+        "pipeline: completed=2 blocked=1 interrupted=0 optimal=2",
+        "shared: completed=2 blocked=1 interrupted=0 optimal=2"
       ],
-      "runs": [
-        {
-          "cut": 1,
-          "ends": [
-            260,
-            223,
-            223
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 2,
-          "ends": [
-            260,
-            192,
-            192
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 3,
-          "ends": [
-            null,
-            null,
-            null
-          ],
-          "statuses": [
-            "blocked",
-            "blocked",
-            "blocked"
-          ]
-        }
-      ]
+      "runs": "cut=1 ends=260/223/223 statuses=completed/completed/completed; cut=2 ends=260/192/192 statuses=completed/completed/completed; cut=3 ends=-/-/- statuses=blocked/blocked/blocked"
     },
     {
       "id": "CS05-off",
@@ -1429,69 +288,11 @@
         "hi": 1
       },
       "columns": [
-        {
-          "column": "serial",
-          "completed": 0,
-          "blocked": 3,
-          "interrupted": 0,
-          "optimal": []
-        },
-        {
-          "column": "pipeline",
-          "completed": 0,
-          "blocked": 3,
-          "interrupted": 0,
-          "optimal": []
-        },
-        {
-          "column": "shared",
-          "completed": 0,
-          "blocked": 3,
-          "interrupted": 0,
-          "optimal": []
-        }
+        "serial: completed=0 blocked=3 interrupted=0 optimal=-",
+        "pipeline: completed=0 blocked=3 interrupted=0 optimal=-",
+        "shared: completed=0 blocked=3 interrupted=0 optimal=-"
       ],
-      "runs": [
-        {
-          "cut": 1,
-          "ends": [
-            null,
-            null,
-            null
-          ],
-          "statuses": [
-            "blocked",
-            "blocked",
-            "blocked"
-          ]
-        },
-        {
-          "cut": 2,
-          "ends": [
-            null,
-            null,
-            null
-          ],
-          "statuses": [
-            "blocked",
-            "blocked",
-            "blocked"
-          ]
-        },
-        {
-          "cut": 3,
-          "ends": [
-            null,
-            null,
-            null
-          ],
-          "statuses": [
-            "blocked",
-            "blocked",
-            "blocked"
-          ]
-        }
-      ]
+      "runs": "cut=1 ends=-/-/- statuses=blocked/blocked/blocked; cut=2 ends=-/-/- statuses=blocked/blocked/blocked; cut=3 ends=-/-/- statuses=blocked/blocked/blocked"
     },
     {
       "id": "CS09-zero",
@@ -1505,69 +306,11 @@
         "hi": 3
       },
       "columns": [
-        {
-          "column": "serial",
-          "completed": 0,
-          "blocked": 0,
-          "interrupted": 3,
-          "optimal": []
-        },
-        {
-          "column": "pipeline",
-          "completed": 0,
-          "blocked": 0,
-          "interrupted": 3,
-          "optimal": []
-        },
-        {
-          "column": "shared",
-          "completed": 0,
-          "blocked": 0,
-          "interrupted": 3,
-          "optimal": []
-        }
+        "serial: completed=0 blocked=0 interrupted=3 optimal=-",
+        "pipeline: completed=0 blocked=0 interrupted=3 optimal=-",
+        "shared: completed=0 blocked=0 interrupted=3 optimal=-"
       ],
-      "runs": [
-        {
-          "cut": 1,
-          "ends": [
-            0,
-            0,
-            0
-          ],
-          "statuses": [
-            "interrupted",
-            "interrupted",
-            "interrupted"
-          ]
-        },
-        {
-          "cut": 2,
-          "ends": [
-            0,
-            0,
-            0
-          ],
-          "statuses": [
-            "interrupted",
-            "interrupted",
-            "interrupted"
-          ]
-        },
-        {
-          "cut": 3,
-          "ends": [
-            0,
-            0,
-            0
-          ],
-          "statuses": [
-            "interrupted",
-            "interrupted",
-            "interrupted"
-          ]
-        }
-      ]
+      "runs": "cut=1 ends=0/0/0 statuses=interrupted/interrupted/interrupted; cut=2 ends=0/0/0 statuses=interrupted/interrupted/interrupted; cut=3 ends=0/0/0 statuses=interrupted/interrupted/interrupted"
     },
     {
       "id": "CS09-mixed",
@@ -1581,69 +324,11 @@
         "hi": 1
       },
       "columns": [
-        {
-          "column": "serial",
-          "completed": 0,
-          "blocked": 2,
-          "interrupted": 1,
-          "optimal": []
-        },
-        {
-          "column": "pipeline",
-          "completed": 0,
-          "blocked": 2,
-          "interrupted": 1,
-          "optimal": []
-        },
-        {
-          "column": "shared",
-          "completed": 0,
-          "blocked": 2,
-          "interrupted": 1,
-          "optimal": []
-        }
+        "serial: completed=0 blocked=2 interrupted=1 optimal=-",
+        "pipeline: completed=0 blocked=2 interrupted=1 optimal=-",
+        "shared: completed=0 blocked=2 interrupted=1 optimal=-"
       ],
-      "runs": [
-        {
-          "cut": 1,
-          "ends": [
-            192,
-            192,
-            192
-          ],
-          "statuses": [
-            "interrupted",
-            "interrupted",
-            "interrupted"
-          ]
-        },
-        {
-          "cut": 2,
-          "ends": [
-            null,
-            null,
-            null
-          ],
-          "statuses": [
-            "blocked",
-            "blocked",
-            "blocked"
-          ]
-        },
-        {
-          "cut": 3,
-          "ends": [
-            null,
-            null,
-            null
-          ],
-          "statuses": [
-            "blocked",
-            "blocked",
-            "blocked"
-          ]
-        }
-      ]
+      "runs": "cut=1 ends=192/192/192 statuses=interrupted/interrupted/interrupted; cut=2 ends=-/-/- statuses=blocked/blocked/blocked; cut=3 ends=-/-/- statuses=blocked/blocked/blocked"
     },
     {
       "id": "CS10-half",
@@ -1657,69 +342,11 @@
         "hi": 3
       },
       "columns": [
-        {
-          "column": "serial",
-          "completed": 0,
-          "blocked": 0,
-          "interrupted": 3,
-          "optimal": []
-        },
-        {
-          "column": "pipeline",
-          "completed": 0,
-          "blocked": 0,
-          "interrupted": 3,
-          "optimal": []
-        },
-        {
-          "column": "shared",
-          "completed": 0,
-          "blocked": 0,
-          "interrupted": 3,
-          "optimal": []
-        }
+        "serial: completed=0 blocked=0 interrupted=3 optimal=-",
+        "pipeline: completed=0 blocked=0 interrupted=3 optimal=-",
+        "shared: completed=0 blocked=0 interrupted=3 optimal=-"
       ],
-      "runs": [
-        {
-          "cut": 1,
-          "ends": [
-            33,
-            33,
-            33
-          ],
-          "statuses": [
-            "interrupted",
-            "interrupted",
-            "interrupted"
-          ]
-        },
-        {
-          "cut": 2,
-          "ends": [
-            33,
-            33,
-            33
-          ],
-          "statuses": [
-            "interrupted",
-            "interrupted",
-            "interrupted"
-          ]
-        },
-        {
-          "cut": 3,
-          "ends": [
-            33,
-            33,
-            33
-          ],
-          "statuses": [
-            "interrupted",
-            "interrupted",
-            "interrupted"
-          ]
-        }
-      ]
+      "runs": "cut=1 ends=33/33/33 statuses=interrupted/interrupted/interrupted; cut=2 ends=33/33/33 statuses=interrupted/interrupted/interrupted; cut=3 ends=33/33/33 statuses=interrupted/interrupted/interrupted"
     },
     {
       "id": "CS11-tail",
@@ -1733,77 +360,11 @@
         "hi": 3
       },
       "columns": [
-        {
-          "column": "serial",
-          "completed": 3,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            1,
-            2,
-            3
-          ]
-        },
-        {
-          "column": "pipeline",
-          "completed": 3,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            2
-          ]
-        },
-        {
-          "column": "shared",
-          "completed": 3,
-          "blocked": 0,
-          "interrupted": 0,
-          "optimal": [
-            2
-          ]
-        }
+        "serial: completed=3 blocked=0 interrupted=0 optimal=1,2,3",
+        "pipeline: completed=3 blocked=0 interrupted=0 optimal=2",
+        "shared: completed=3 blocked=0 interrupted=0 optimal=2"
       ],
-      "runs": [
-        {
-          "cut": 1,
-          "ends": [
-            520,
-            483,
-            477
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 2,
-          "ends": [
-            520,
-            452,
-            446
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        },
-        {
-          "cut": 3,
-          "ends": [
-            520,
-            483,
-            474
-          ],
-          "statuses": [
-            "completed",
-            "completed",
-            "completed"
-          ]
-        }
-      ]
+      "runs": "cut=1 ends=520/483/477 statuses=completed/completed/completed; cut=2 ends=520/452/446 statuses=completed/completed/completed; cut=3 ends=520/483/474 statuses=completed/completed/completed"
     }
   ]
 }

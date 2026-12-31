@@ -481,7 +481,10 @@ test("P41-25/26/27 v21 record, downgrade bytes and first difference", () => {
   assert.equal("triple" in noTripleParsed, false);
   assert.equal("preTripleSchemaVersion" in noTripleParsed, false);
   const reopenedNoTriple = decodeExperiment(noTriple);
-  assert.equal(verifyCutSearchRecord(reopenedNoTriple.cutSearch?.records[0] as never).difference, null);
+  assert.equal(
+    verifyCutSearchRecord(reopenedNoTriple.cutSearch?.records[0] as never).difference,
+    null,
+  );
   assert.deepEqual(
     Buffer.from(encodeExperiment({ ...reopenedNoTriple, cutSearch: undefined }, false)),
     te11,
@@ -490,7 +493,9 @@ test("P41-25/26/27 v21 record, downgrade bytes and first difference", () => {
   const tampered = JSON.parse(upgraded);
   tampered.cutSearch.records[0].expected[1].runs[1].queued = 55;
   const tamperedProject = decodeExperiment(JSON.stringify(tampered));
-  const difference = verifyCutSearchRecord(tamperedProject.cutSearch?.records[0] as never).difference;
+  const difference = verifyCutSearchRecord(
+    tamperedProject.cutSearch?.records[0] as never,
+  ).difference;
   assert.deepEqual(
     [difference?.path, difference?.stored, difference?.recomputed],
     ["expected[1].runs[1].queued", 55, 54],
