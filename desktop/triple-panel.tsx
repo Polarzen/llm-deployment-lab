@@ -13,8 +13,10 @@ import { compareTriple } from "../src/triple-scheduling.ts";
 import { readTripleSource } from "../src/triple-source.ts";
 import type { TripleComparison, TripleRow, TripleSource } from "../src/triple-types.ts";
 import type { CutSearchArchive } from "../src/cut-search-record.ts";
+import type { CutWindowArchive } from "../src/cut-window-record.ts";
 import { sourceDifferences } from "../src/cut-search.ts";
 import { CutSearchPanel } from "./cut-search-panel.tsx";
+import { CutWindowPanel } from "./cut-window-panel.tsx";
 import { TripleResults } from "./triple-results.tsx";
 import "./tensor-expert-panel.css";
 import "./triple-panel.css";
@@ -25,13 +27,14 @@ type Props = {
   includeTrace: boolean;
   update: (archive: TripleArchive | undefined) => void;
   updateCutSearch: (archive: CutSearchArchive | undefined) => void;
+  updateCutWindow: (archive: CutWindowArchive | undefined) => void;
   onDraftDirty: (dirty: boolean) => void;
   onBack: () => void;
   onClose: () => void;
 };
 
 type Pending = { text: string; trigger: HTMLElement | null; apply: () => void };
-const views = { editor: "来源与分段", results: "并行比较", cutsearch: "切点搜索", history: "配置与历史" };
+const views = { editor: "来源与分段", results: "并行比较", cutsearch: "切点搜索", cutwindow: "联合搜索", history: "配置与历史" };
 const fixtures: Record<TripleExample, string> = {
   TR01: "两个微批",
   TR02: "单个微批",
@@ -185,6 +188,7 @@ export function TriplePanel(p: Props) {
   const archive: TripleArchive = p.project.triple ?? { version: 1, setups: [], records: [] };
   const retained = archive.setups.find((item) => item.scene === scene);
   const [draft, setDraft] = useState(() => toDraft(retained?.source ?? tripleExample("TR01")));
+  const [draftRevision, setDraftRevision] = useState(0);
   const [origin, setOrigin] = useState(retained ? "保留配置" : "TR01");
   const [fixture, setFixture] = useState<TripleExample>("TR01");
   const [view, setView] = useState<keyof typeof views>("editor");
@@ -239,7 +243,7 @@ export function TriplePanel(p: Props) {
       const field = message.match(/^triple\.([^:]+):/)?.[1];
       if (field && root.current?.querySelector(`[data-field="${field}"]`)) {
         setInvalid(field);
-        show(field === "record.name" ? "results" : field.startsWith("cutSearch") ? "cutsearch" : "editor");
+        show(field === "record.name" ? "results" : field.startsWith("cutSearch") ? "cutsearch" : field.startsWith("cutWindow") ? "cutwindow" : "editor");
         requestAnimationFrame(() =>
           root.current?.querySelector<HTMLElement>(`[data-field="${field}"]`)?.focus(),
         );
@@ -251,6 +255,7 @@ export function TriplePanel(p: Props) {
 
   function change(next: Draft) {
     setDraft(next);
+    setDraftRevision((revision) => revision + 1);
     setDirty(true);
     setError("");
     setInvalid("");
@@ -322,12 +327,13 @@ export function TriplePanel(p: Props) {
       ].join("\n"),
       () => {
         setDraft(next);
+        setDraftRevision((revision) => revision + 1);
         setDirty(
           !kept &&
             JSON.stringify(next) !==
               JSON.stringify(toDraft(retained?.source ?? tripleExample("TR01"))),
         );
-        setOrigin(title);
+        setOrigin(title.replace(/^场景 [AB] · /, ""));
         setStatus("已载入 " + title);
         show("editor", true);
       },
@@ -773,6 +779,29 @@ export function TriplePanel(p: Props) {
               show("cutsearch", true);
             }}
             update={p.updateCutSearch}
+            setStatus={setStatus}
+          />
+        </div>
+        <div hidden={view !== "cutwindow"}>
+          <CutWindowPanel
+            visible={p.visible && view === "cutwindow"}
+            scene={scene}
+            identity={`${p.project.projectId}:${scene}`}
+            project={p.project}
+            includeTrace={p.includeTrace}
+            composing={composing}
+            tripleRecords={archive.records}
+            draftSignature={String(draftRevision)}
+            readDraft={() => readDraft(draft)}
+            attempt={attempt}
+            ask={ask}
+            previewSource={(source, title) => preview(source, title)}
+            applyCoordinate={(cut, window) => {
+              change({ ...draft, cut: String(cut), window: String(window) });
+              setStatus(`已应用切点 ${cut}、窗口 ${window}。运行比较可核对三列结果。`);
+              show("cutwindow", true);
+            }}
+            update={p.updateCutWindow}
             setStatus={setStatus}
           />
         </div>

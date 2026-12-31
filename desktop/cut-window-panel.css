@@ -1,0 +1,58 @@
+.jw-panel {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.jw-panel .jw-intro {
+  color: var(--muted);
+  margin: 0 0 12px;
+}
+
+.jw-panel .te-controls label {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.jw-panel .te-controls select {
+  max-width: min(15rem, 100%);
+}
+
+.jw-panel .jw-limit {
+  width: 9rem;
+  box-sizing: border-box;
+}
+
+.jw-panel .jw-name {
+  width: min(16rem, 100%);
+  box-sizing: border-box;
+}
+
+.jw-panel .jw-progress:empty {
+  display: none;
+}
+
+.jw-panel .jw-progress,
+.jw-panel .jw-notice,
+.jw-panel .jw-record-actions {
+  margin-block: 8px 12px;
+}
+
+.jw-panel .jw-notice,
+.jw-panel [data-testid="jw-peak-limit-error"],
+.jw-panel [data-testid="jw-error"] {
+  color: var(--warning);
+}
+
+.jw-panel .tp-entry h4 {
+  margin: 0;
+}
+
+.jw-panel .jw-history-summary,
+.jw-panel .jw-history-summary .te-controls {
+  margin-top: 8px;
+}
+
+.jw-panel .jw-history-scroll {
+  margin-bottom: 8px;
+  max-width: 100%;
+}

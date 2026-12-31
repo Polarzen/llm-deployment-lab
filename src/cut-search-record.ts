@@ -1,5 +1,6 @@
 import { clusterArray, clusterFields } from "./cluster-source.ts";
 import {
+  type CutRunSummary,
   type CutSearchControl,
   type CutSearchProgress,
   type CutSearchResult,
@@ -42,11 +43,12 @@ export type CutSearchRecord = {
 };
 export type CutSearchArchive = { version: 1; records: CutSearchRecord[] };
 
-function fail(path: string, reason: string): never {
-  throw new Error(`cutSearch.${path}: ${reason}`);
+export function cutRecordError(path: string, reason: string): never {
+  throw new Error(`${path}: ${reason}`);
 }
-function fields(raw: unknown, keys: string[], path: string) {
-  const value = clusterFields(raw, keys, `cutSearch.${path}`);
+
+export function readCutRecordFields(raw: unknown, keys: string[], path: string) {
+  const value = clusterFields(raw, keys, path);
   const prototype = Object.getPrototypeOf(value);
   if (
     (prototype !== Object.prototype && prototype !== null) ||
@@ -56,50 +58,60 @@ function fields(raw: unknown, keys: string[], path: string) {
       return !property?.enumerable || !Object.hasOwn(property, "value");
     })
   )
-    fail(path, "invalid fields");
+    cutRecordError(path, "invalid fields");
   return value;
-}
-function array(raw: unknown, min: number, max: number, path: string) {
-  const value = clusterArray(raw, min, max, `cutSearch.${path}`);
-  if (Reflect.ownKeys(value).length !== value.length + 1) fail(path, "expected a dense array");
-  for (let index = 0; index < value.length; index++)
-    if (!Object.hasOwn(value, index)) fail(`${path}[${index}]`, "expected own entry");
-  return value;
-}
-function integer(raw: unknown, max: number, path: string, min = 0) {
-  return routingInteger(raw, min, max, `cutSearch.${path}`);
 }
 
-function readRun(
-  raw: unknown,
-  source: TripleSource,
-  cut: number,
-  column: TripleColumn,
+export function readCutRecordArray(raw: unknown, min: number, max: number, path: string) {
+  const value = clusterArray(raw, min, max, path);
+  if (Object.getPrototypeOf(value) !== Array.prototype)
+    cutRecordError(path, "invalid array prototype");
+  if (Reflect.ownKeys(value).length !== value.length + 1)
+    cutRecordError(path, "expected a dense array");
+  for (let index = 0; index < value.length; index++) {
+    const property = Object.getOwnPropertyDescriptor(value, index);
+    if (!property?.enumerable || !Object.hasOwn(property, "value"))
+      cutRecordError(`${path}[${index}]`, "expected own entry");
+  }
+  return value;
+}
+
+export function readCutRecordIdentity(
+  saved: Record<string, unknown>,
+  hasB: boolean,
   path: string,
-): CutSearchRunRecord {
-  const saved = fields(
-    raw,
-    [
-      "column",
-      "status",
-      "end",
-      "delivered",
-      "peak",
-      "busy",
-      "queued",
-      "tpBytes",
-      "epBytes",
-      "ppBytes",
-    ],
-    path,
-  );
-  if (saved.column !== column) fail(`${path}.column`, "incorrect column order or identity");
-  const status = saved.status;
-  if (status !== "completed" && status !== "blocked" && status !== "interrupted")
-    fail(`${path}.status`, "unknown status");
+): { id: string; name: string; scene: Scene } {
+  const { id, scene } = saved;
+  if (typeof id !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(id))
+    cutRecordError(`${path}.id`, "invalid record ID");
+  const name = typeof saved.name === "string" ? saved.name.trim() : "";
+  if (!name || name.length > 64 || !name.isWellFormed() || /\p{Cc}|\p{Cf}/u.test(name))
+    cutRecordError(`${path}.name`, "invalid record name");
+  if (scene !== "A" && (scene !== "B" || !hasB))
+    cutRecordError(`${path}.scene`, "invalid or absent scenario");
+  return { id, name, scene };
+}
+
+function integer(raw: unknown, max: number, path: string) {
+  return routingInteger(raw, 0, max, path);
+}
+
+const runFields = [
+  "column",
+  "status",
+  "end",
+  "delivered",
+  "peak",
+  "busy",
+  "queued",
+  "tpBytes",
+  "epBytes",
+  "ppBytes",
+] as const;
+
+function runLimits(source: TripleSource) {
   const deliveries = source.rows.reduce((sum, row) => sum + row.output, 0);
-  const candidate = { ...source, cut };
-  const preflight = triplePreflight(candidate);
+  const preflight = triplePreflight(source);
   const maxDemand = Math.max(...preflight.cards.map((card) => card.required));
   // Prefix maxima of per-batch demand: an interrupted run's peak must be the
   // largest demand among the cohorts it actually entered.
@@ -121,9 +133,26 @@ function readRun(
     tpTotal += 96 * source.layers * row.output;
     epTotal += 64 * source.layers * row.output * remote(row);
   }
+  return { deliveries, preflight, maxDemand, prefixPeaks, tpTotal, epTotal };
+}
+
+function readRun(
+  raw: unknown,
+  source: TripleSource,
+  limits: ReturnType<typeof runLimits>,
+  column: TripleColumn,
+  path: string,
+): CutSearchRunRecord {
+  const saved = readCutRecordFields(raw, [...runFields], path);
+  if (saved.column !== column)
+    cutRecordError(`${path}.column`, "incorrect column order or identity");
+  const status = saved.status;
+  if (status !== "completed" && status !== "blocked" && status !== "interrupted")
+    cutRecordError(`${path}.status`, "unknown status");
+  const { deliveries, preflight, maxDemand, prefixPeaks, tpTotal, epTotal } = limits;
   const delivered = integer(saved.delivered, deliveries, `${path}.delivered`);
   const peak = integer(saved.peak, maxDemand, `${path}.peak`);
-  const busyRaw = array(saved.busy, 2, 2, `${path}.busy`);
+  const busyRaw = readCutRecordArray(saved.busy, 2, 2, `${path}.busy`);
   const end =
     saved.end === null ? null : integer(saved.end, Number.MAX_SAFE_INTEGER, `${path}.end`);
   const busy: [number, number] = [
@@ -131,82 +160,114 @@ function readRun(
     integer(busyRaw[1], end ?? 0, `${path}.busy[1]`),
   ];
   if (column === "serial" && busy[0] + busy[1] > (end ?? 0))
-    fail(`${path}.busy`, "serial stages cannot overlap");
+    cutRecordError(`${path}.busy`, "serial stages cannot overlap");
   const queued = integer(saved.queued, 1e15, `${path}.queued`);
   const tpBytes = integer(saved.tpBytes, tpTotal, `${path}.tpBytes`);
   const epBytes = integer(saved.epBytes, epTotal, `${path}.epBytes`);
   const ppBytes = integer(saved.ppBytes, 32 * deliveries, `${path}.ppBytes`);
 
   if (!preflight.feasible && status !== "blocked")
-    fail(`${path}.status`, "preflight blockers require blocked status");
+    cutRecordError(`${path}.status`, "preflight blockers require blocked status");
   if (preflight.feasible && status === "blocked")
-    fail(`${path}.status`, "no preflight blocker but status is blocked");
+    cutRecordError(`${path}.status`, "no preflight blocker but status is blocked");
   if (status === "blocked") {
-    if (end !== null) fail(`${path}.end`, "blocked run has no terminal clock");
+    if (end !== null) cutRecordError(`${path}.end`, "blocked run has no terminal clock");
     if (delivered || peak || busy[0] || busy[1] || queued || tpBytes || epBytes || ppBytes)
-      fail(path, "blocked run must have zero deliveries, peak, busy, queue and bytes");
+      cutRecordError(path, "blocked run must have zero deliveries, peak, busy, queue and bytes");
   } else if (status === "completed") {
-    if (end === null || end < 1) fail(`${path}.end`, "completed run needs a terminal clock");
+    if (end === null || end < 1)
+      cutRecordError(`${path}.end`, "completed run needs a terminal clock");
     if (source.fault !== null && end > source.fault)
-      fail(`${path}.end`, "completed after the frozen fault step");
-    if (delivered !== deliveries) fail(`${path}.delivered`, "completed run must deliver all");
-    if (peak !== maxDemand) fail(`${path}.peak`, "completed peak must equal maximum batch demand");
-    if (ppBytes !== 32 * deliveries) fail(`${path}.ppBytes`, "completed PP bytes must be 32*D");
-    if (tpBytes !== tpTotal) fail(`${path}.tpBytes`, "completed TP bytes disagree with source");
-    if (epBytes !== epTotal) fail(`${path}.epBytes`, "completed EP bytes disagree with source");
+      cutRecordError(`${path}.end`, "completed after the frozen fault step");
+    if (delivered !== deliveries)
+      cutRecordError(`${path}.delivered`, "completed run must deliver all");
+    if (peak !== maxDemand)
+      cutRecordError(`${path}.peak`, "completed peak must equal maximum batch demand");
+    if (ppBytes !== 32 * deliveries)
+      cutRecordError(`${path}.ppBytes`, "completed PP bytes must be 32*D");
+    if (tpBytes !== tpTotal)
+      cutRecordError(`${path}.tpBytes`, "completed TP bytes disagree with source");
+    if (epBytes !== epTotal)
+      cutRecordError(`${path}.epBytes`, "completed EP bytes disagree with source");
   } else {
-    if (source.fault === null) fail(`${path}.status`, "interrupted without a fault step");
-    if (end !== source.fault) fail(`${path}.end`, "interrupted clock must equal the fault step");
-    if (delivered >= deliveries) fail(`${path}.delivered`, "interrupted run cannot deliver all");
-    if (ppBytes < 32 * delivered) fail(`${path}.ppBytes`, "PP bytes below committed deliveries");
+    if (source.fault === null) cutRecordError(`${path}.status`, "interrupted without a fault step");
+    if (end !== source.fault)
+      cutRecordError(`${path}.end`, "interrupted clock must equal the fault step");
+    if (delivered >= deliveries)
+      cutRecordError(`${path}.delivered`, "interrupted run cannot deliver all");
+    if (ppBytes < 32 * delivered)
+      cutRecordError(`${path}.ppBytes`, "PP bytes below committed deliveries");
     if (end === 0) {
       if (delivered || peak || busy[0] || busy[1] || queued || tpBytes || epBytes || ppBytes)
-        fail(path, "step-0 interruption has no allocation, queue or bytes");
+        cutRecordError(path, "step-0 interruption has no allocation, queue or bytes");
     } else if (!prefixPeaks.has(peak)) {
-      fail(`${path}.peak`, "interrupted peak is not an entered-cohort demand maximum");
+      cutRecordError(`${path}.peak`, "interrupted peak is not an entered-cohort demand maximum");
     }
+  }
+  // Each delivered token completed every layer in both stages, at one or more steps per layer.
+  const stageLayers = [source.cut, source.layers - source.cut];
+  for (const stage of [0, 1] as const) {
+    if (busy[stage] < delivered * stageLayers[stage])
+      cutRecordError(`${path}.busy[${stage}]`, "busy time below minimum work for delivered tokens");
   }
   return { column, status, end, delivered, peak, busy, queued, tpBytes, epBytes, ppBytes };
 }
 
+export function readCutRunRecords(raw: unknown, source: TripleSource, path: string) {
+  const runs = readCutRecordArray(raw, 3, 3, path);
+  const limits = runLimits(source);
+  return runs.map((run, index) =>
+    readRun(run, source, limits, tripleColumns[index], `${path}[${index}]`),
+  );
+}
+
 function readRecord(raw: unknown, hasB: boolean): CutSearchRecord {
-  const saved = fields(raw, ["id", "name", "scene", "rule", "source", "expected"], "record");
-  const { id } = saved;
-  if (typeof id !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(id))
-    fail("record.id", "invalid record ID");
-  const name = typeof saved.name === "string" ? saved.name.trim() : "";
-  if (!name || name.length > 64 || !name.isWellFormed() || /\p{Cc}|\p{Cf}/u.test(name))
-    fail("record.name", "invalid record name");
-  if (saved.scene !== "A" && (saved.scene !== "B" || !hasB))
-    fail("record.scene", "invalid or absent scenario");
-  if (saved.rule !== cutSearchRule) fail("record.rule", "unsupported cut search rule");
+  const path = "cutSearch.record";
+  const saved = readCutRecordFields(
+    raw,
+    ["id", "name", "scene", "rule", "source", "expected"],
+    path,
+  );
+  const identity = readCutRecordIdentity(saved, hasB, path);
+  if (saved.rule !== cutSearchRule) cutRecordError(`${path}.rule`, "unsupported cut search rule");
   const source = readTripleSource(saved.source);
   const cuts = source.layers - 1;
-  const expectedRaw = array(saved.expected, cuts, cuts, "record.expected");
-  const expected = Array.from(expectedRaw, (entry, index) => {
-    const path = `record.expected[${index}]`;
-    const item = fields(entry, ["cut", "runs"], path);
-    if (item.cut !== index + 1) fail(`${path}.cut`, "cuts must ascend from 1 without gaps");
-    const runsRaw = array(item.runs, 3, 3, `${path}.runs`);
-    return {
-      cut: index + 1,
-      runs: Array.from(runsRaw, (run, columnIndex) =>
-        readRun(run, source, index + 1, tripleColumns[columnIndex], `${path}.runs[${columnIndex}]`),
-      ),
-    };
+  const expectedRaw = readCutRecordArray(saved.expected, cuts, cuts, `${path}.expected`);
+  const expected = expectedRaw.map((entry, index) => {
+    const itemPath = `${path}.expected[${index}]`;
+    const item = readCutRecordFields(entry, ["cut", "runs"], itemPath);
+    const cut = index + 1;
+    if (item.cut !== cut) cutRecordError(`${itemPath}.cut`, "cuts must ascend from 1 without gaps");
+    return { cut, runs: readCutRunRecords(item.runs, { ...source, cut }, `${itemPath}.runs`) };
   });
-  return { id, name, scene: saved.scene as Scene, rule: cutSearchRule, source, expected };
+  return { ...identity, rule: cutSearchRule, source, expected };
 }
 
 export function readCutSearchArchive(raw: unknown, hasB: boolean): CutSearchArchive {
-  const saved = fields(raw, ["version", "records"], "archive");
-  if (saved.version !== 1) fail("archive.version", "unsupported archive version");
-  const records = Array.from(array(saved.records, 1, 2, "records"), (record) =>
+  const saved = readCutRecordFields(raw, ["version", "records"], "cutSearch.archive");
+  if (saved.version !== 1)
+    cutRecordError("cutSearch.archive.version", "unsupported archive version");
+  const records = readCutRecordArray(saved.records, 1, 2, "cutSearch.records").map((record) =>
     readRecord(record, hasB),
   );
   if (new Set(records.map((record) => record.id)).size !== records.length)
-    fail("archive", "duplicate record ID");
+    cutRecordError("cutSearch.archive", "duplicate record ID");
   return { version: 1, records };
+}
+
+export function snapshotCutRun(run: CutRunSummary): CutSearchRunRecord {
+  return {
+    column: run.column,
+    status: run.status,
+    end: run.end,
+    delivered: run.delivered,
+    peak: run.peak,
+    busy: [...run.busy],
+    queued: run.queued,
+    tpBytes: run.tpBytes,
+    epBytes: run.epBytes,
+    ppBytes: run.ppBytes,
+  };
 }
 
 export function createCutSearchRecord(
@@ -224,18 +285,7 @@ export function createCutSearchRecord(
     source: result.source,
     expected: result.candidates.map((candidate) => ({
       cut: candidate.cut,
-      runs: candidate.runs.map((run) => ({
-        column: run.column,
-        status: run.status,
-        end: run.end,
-        delivered: run.delivered,
-        peak: run.peak,
-        busy: [...run.busy] as [number, number],
-        queued: run.queued,
-        tpBytes: run.tpBytes,
-        epBytes: run.epBytes,
-        ppBytes: run.ppBytes,
-      })),
+      runs: candidate.runs.map(snapshotCutRun),
     })),
   };
   return readRecord(record, scene === "B");
@@ -249,6 +299,31 @@ export type CutSearchDifference = {
   column: TripleColumn;
 };
 
+export function firstCutRunDifference(
+  stored: CutSearchRunRecord,
+  recomputed: CutSearchRunRecord,
+  path: string,
+): Omit<CutSearchDifference, "cut" | "column"> | null {
+  for (const field of runFields) {
+    if (field === "busy") {
+      for (const stage of [0, 1] as const)
+        if (stored.busy[stage] !== recomputed.busy[stage])
+          return {
+            path: `${path}.busy[${stage}]`,
+            stored: stored.busy[stage],
+            recomputed: recomputed.busy[stage],
+          };
+    } else if (stored[field] !== recomputed[field]) {
+      return {
+        path: `${path}.${field}`,
+        stored: stored[field],
+        recomputed: recomputed[field],
+      };
+    }
+  }
+  return null;
+}
+
 /**
  * Independent recomputation from the frozen source and rule only. Reports the
  * first difference in cut, fixed column, then stored-field order.
@@ -257,54 +332,14 @@ function firstDifference(
   saved: CutSearchRecord,
   result: CutSearchResult,
 ): CutSearchDifference | null {
-  const fields = [
-    "column",
-    "status",
-    "end",
-    "delivered",
-    "peak",
-    "busy",
-    "queued",
-    "tpBytes",
-    "epBytes",
-    "ppBytes",
-  ] as const;
   for (const [index, candidate] of result.candidates.entries()) {
     for (const [columnIndex, run] of candidate.runs.entries()) {
-      const stored = saved.expected[index].runs[columnIndex];
-      const recomputed: CutSearchRunRecord = {
-        column: run.column,
-        status: run.status,
-        end: run.end,
-        delivered: run.delivered,
-        peak: run.peak,
-        busy: run.busy,
-        queued: run.queued,
-        tpBytes: run.tpBytes,
-        epBytes: run.epBytes,
-        ppBytes: run.ppBytes,
-      };
-      for (const field of fields) {
-        if (field === "busy") {
-          for (const stage of [0, 1] as const)
-            if (stored.busy[stage] !== recomputed.busy[stage])
-              return {
-                path: `expected[${index}].runs[${columnIndex}].busy[${stage}]`,
-                stored: stored.busy[stage],
-                recomputed: recomputed.busy[stage],
-                cut: candidate.cut,
-                column: run.column,
-              };
-        } else if (stored[field] !== recomputed[field]) {
-          return {
-            path: `expected[${index}].runs[${columnIndex}].${field}`,
-            stored: stored[field],
-            recomputed: recomputed[field],
-            cut: candidate.cut,
-            column: run.column,
-          };
-        }
-      }
+      const difference = firstCutRunDifference(
+        saved.expected[index].runs[columnIndex],
+        run,
+        `expected[${index}].runs[${columnIndex}]`,
+      );
+      if (difference) return { ...difference, cut: candidate.cut, column: run.column };
     }
   }
   return null;

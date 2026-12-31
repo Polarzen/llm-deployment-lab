@@ -1,4 +1,5 @@
 import type { CutSearchArchive } from "../src/cut-search-record.ts";
+import type { CutWindowArchive } from "../src/cut-window-record.ts";
 import type { TripleArchive } from "../src/triple-record.ts";
 import { TriplePanel } from "./triple-panel.tsx";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -45,6 +46,7 @@ type Props = {
   updateRebalance: (archive: RebalanceArchive | undefined) => void;
   updateTriple: (archive: TripleArchive | undefined) => void;
   updateCutSearch: (archive: CutSearchArchive | undefined) => void;
+  updateCutWindow: (archive: CutWindowArchive | undefined) => void;
   onTripleDirty: (dirty: boolean) => void;
   updateTensorExpert: (archive: TensorExpertArchive | undefined) => void;
   onTensorExpertDirty: (dirty: boolean) => void;
@@ -665,7 +667,7 @@ export function ExpertPanel(p: Props) {
       onTriple={()=>{setTripleVisited(true);setMode("triple");}}
       onTensorExpert={current=>{setTensorExpertSeed(current);setMode("tensorExpert");}}/>
     {tripleVisited&&<TriplePanel visible={p.visible&&mode==="triple"} project={p.project}
-      update={p.updateTriple} updateCutSearch={p.updateCutSearch} includeTrace={p.includeTrace} onDraftDirty={p.onTripleDirty}
+      update={p.updateTriple} updateCutSearch={p.updateCutSearch} updateCutWindow={p.updateCutWindow} includeTrace={p.includeTrace} onDraftDirty={p.onTripleDirty}
       onClose={p.onClose} onBack={()=>{
         setMode("placement");
         requestAnimationFrame(()=>document.querySelector<HTMLElement>('[data-testid="expert-triple-mode"]')?.focus());

@@ -6,6 +6,7 @@ import {
 import { type ClusterArchive, readClusterArchive } from "./cluster-record.ts";
 import { configRule, readStrictJson } from "./config-draft.ts";
 import { type CutSearchArchive, readCutSearchArchive } from "./cut-search-record.ts";
+import { type CutWindowArchive, readCutWindowArchive } from "./cut-window-record.ts";
 import { simulateDeployment, workspaceContextCapacity } from "./deployment.ts";
 import { resolveDeployment } from "./deployment-binding.ts";
 import { engineVersions } from "./engine-versions.ts";
@@ -62,7 +63,9 @@ export type Experiment = {
   createdAt: string;
   active: ScenarioId;
   sourceSchema?: 1 | 2 | 3 | 4 | 5 | 6;
-  fileSchema?: 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21;
+  fileSchema?: 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22;
+  preCutWindowSchemaVersion?: Experiment["preCutSearchSchemaVersion"] | 21;
+  cutWindow?: CutWindowArchive;
   preCutSearchSchemaVersion?:
     | 2
     | 3
@@ -300,14 +303,16 @@ function restoreScenario(
   }
   return { ...restored, ...exercise, importedTrace };
 }
-function validateExtendedProjectJson(value: unknown): void {
+function validateExtendedProjectJson(value: unknown, requireFiniteNumbers = false): void {
+  if (requireFiniteNumbers && typeof value === "number" && !Number.isFinite(value))
+    throw new Error("Non-finite JSON number");
   if (typeof value === "string" && !value.isWellFormed()) throw Error("Project is not valid UTF-8");
   if (!value || typeof value !== "object") return;
   for (const [key, child] of Object.entries(value)) {
     if (key === "__proto__" || key === "prototype" || key === "constructor")
       throw Error(`Dangerous JSON key: ${key}`);
     if (!key.isWellFormed()) throw Error("Project is not valid UTF-8");
-    validateExtendedProjectJson(child);
+    validateExtendedProjectJson(child, requireFiniteNumbers);
   }
 }
 export function decodeExperiment(text: string): Experiment {
@@ -315,6 +320,28 @@ export function decodeExperiment(text: string): Experiment {
   const parsed = readStrictJson(text, projectLimit, 20);
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
     throw new Error("Invalid experiment");
+  if ((parsed as Dict).schemaVersion === 22) {
+    // Reject overflowing numbers before predecessor serialization can turn them into null.
+    validateExtendedProjectJson(parsed, true);
+    const { cutWindow, preCutWindowSchemaVersion, ...base } = parsed as Dict;
+    if (
+      typeof preCutWindowSchemaVersion !== "number" ||
+      !Number.isInteger(preCutWindowSchemaVersion) ||
+      preCutWindowSchemaVersion < 2 ||
+      preCutWindowSchemaVersion > 21
+    )
+      throw new Error("Invalid preCutWindowSchemaVersion");
+    const old = decodeExperiment(
+      JSON.stringify({ ...base, schemaVersion: preCutWindowSchemaVersion }),
+    );
+    return {
+      ...old,
+      fileSchema: 22,
+      preCutWindowSchemaVersion:
+        preCutWindowSchemaVersion as Experiment["preCutWindowSchemaVersion"],
+      cutWindow: readCutWindowArchive(cutWindow, Boolean(old.b)),
+    };
+  }
   if ((parsed as Dict).schemaVersion === 21) {
     validateExtendedProjectJson(parsed);
     const { cutSearch, preCutSearchSchemaVersion, ...base } = parsed as Dict;
@@ -735,6 +762,7 @@ export function experimentEnvelope(
   project: Experiment,
   includeTrace?: boolean,
 ): Experiment["fileSchema"] {
+  if (project.cutWindow?.records.length) return 22;
   if (project.cutSearch?.records.length) return 21;
   if (project.triple && (project.triple.setups.length || project.triple.records.length)) return 20;
   if (
@@ -767,7 +795,26 @@ function encodeExperimentText(
   includeTrace: boolean | undefined,
   compact: boolean,
 ): string {
-  const { cutSearch, triple, tensorExpert, migration, rebalance } = project;
+  const { cutWindow, cutSearch, triple, tensorExpert, migration, rebalance } = project;
+  if (cutWindow?.records.length) {
+    const old = JSON.parse(
+      encodeExperimentText({ ...project, cutWindow: undefined }, includeTrace, true),
+    ) as Dict;
+    const text = JSON.stringify({
+      ...old,
+      schemaVersion: 22,
+      preCutWindowSchemaVersion: old.schemaVersion,
+      cutWindow,
+    });
+    const size = new TextEncoder().encode(text).length;
+    if (size > projectLimit)
+      throw new Error(
+        `Experiment exceeds 1 MiB: ${size} / ${projectLimit} UTF-8 B (${size - projectLimit} B over). ` +
+          `You can remove from ${cutWindow.records.length} cut window records.`,
+      );
+    decodeExperiment(text);
+    return text;
+  }
   if (cutSearch?.records.length) {
     const old = JSON.parse(
       encodeExperimentText({ ...project, cutSearch: undefined }, includeTrace, true),

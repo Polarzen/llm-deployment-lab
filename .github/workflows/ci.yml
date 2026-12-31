@@ -59,6 +59,7 @@ jobs:
       - run: npm run example:phase39
       - run: npm run example:phase40
       - run: npm run example:phase41
+      - run: npm run example:phase42
 
       - name: Install checksum-verified desktop runtime
         if: runner.os == 'Windows'
@@ -181,6 +182,7 @@ jobs:
             dist/phase39/
             dist/phase40/
             dist/phase41/
+            dist/phase42/
             dist/desktop-smoke/*.png
             dist/desktop-smoke/phase7-results.json
             dist/desktop-smoke/phase7-restart.json
@@ -456,6 +458,25 @@ jobs:
       - name: Verify Phase 41 desktop evidence
         if: ${{ !cancelled() && steps.phase41-workbench.outcome == 'success' && steps.phase41-native.outcome == 'success' }}
         run: node desktop/cut-search-evidence.cjs
+      - name: Generate Phase 42 joint cut and window search examples
+        id: phase42-examples
+        if: ${{ !cancelled() && steps.scheduling-build.outcome == 'success' }}
+        run: npm run example:phase42
+      - name: Verify Phase 42 joint cut and window search workbench and window matrix
+        id: phase42-workbench
+        if: ${{ !cancelled() && steps.phase42-examples.outcome == 'success' }}
+        env:
+          P42_SHA: ${{ github.sha }}
+        run: npm run desktop:smoke:cut-window
+      - name: Verify Phase 42 native save and independent reopen
+        id: phase42-native
+        if: ${{ !cancelled() && steps.phase42-examples.outcome == 'success' }}
+        env:
+          P42_SHA: ${{ github.sha }}
+        run: npm run desktop:smoke:cut-window-restart
+      - name: Verify Phase 42 desktop evidence
+        if: ${{ !cancelled() && steps.phase42-workbench.outcome == 'success' && steps.phase42-native.outcome == 'success' }}
+        run: node desktop/cut-window-evidence.cjs
       - name: Preserve scheduling desktop evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -482,8 +503,10 @@ jobs:
             dist/desktop-smoke/p39-*
             dist/desktop-smoke/p40-*
             dist/desktop-smoke/p41-*
+            dist/desktop-smoke/p42-*
             docs/PHASE_40_TEST_REPORT.md
             docs/PHASE_41_TEST_REPORT.md
+            docs/PHASE_42_TEST_REPORT.md
             dist/desktop/
             dist/desktop-main/validation.cjs
             docs/PHASE_38_TEST_REPORT.md
@@ -495,6 +518,7 @@ jobs:
             dist/phase39/
             dist/phase40/
             dist/phase41/
+            dist/phase42/
             docs/PHASE_36_TEST_REPORT.md
             dist/phase33/
             docs/PHASE_33_TEST_REPORT.md

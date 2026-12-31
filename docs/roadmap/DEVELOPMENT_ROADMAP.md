@@ -121,6 +121,10 @@ Phase 36 已由 PR #45 合入主线 `dbd781f`。专家工作台点击回归由 P
 
 在独立工作树从 Phase 39 草稿 PR #51 的 `c03f5839652c9d4e8a87bcaf630493849e616fd0` 开发。P0 包括八卡三维坐标、两段原子准入、三列 FIFO 与方向争用、交付和同刻故障结算、工程 v20 及独立复算。TR01–TR12 可对照手算、逐包观察和参考工程。P40-01 至 P40-30 按该阶段的受测构建验收，真实系统缩放与微软拼音独立于 Phase 39 记录。[任务书](PHASE_40_GOAL.zh-CN.md) · [架构](../architecture/TRIPLE_PARALLELISM.md) · [实验手册](../PHASE_40_EXPERIMENTS.md) · [逐项验收](../PHASE_40_TEST_REPORT.md) · [交付报告](../PHASE_40_FINAL_REPORT.md)
 
-### Phase 41 · TP+PP+EP 流水线自动切点搜索与瓶颈分析（本地初版）
+### Phase 41 · TP+PP+EP 流水线自动切点搜索与瓶颈分析（已合入主线）
 
-承接 Phase 40 §14.2。固定八卡 TP=2、PP=2、EP=2 与 2–16 层，只搜索切点一个维度：冻结来源、容量可行区间与见证、逐候选三列排程、按列排名与差值、瓶颈证据、取消隔离、预览后仅写回草稿 cut、工程 v21 与独立复算。20 份 CS 来源共 72 个切点、216 个列结果（146 完成、33 受阻、37 中断）。基线为 PR #51、#52 合入后的主线 `1b06d2f`，主线 CI #240 三项成功。真实系统 125% 四处 F8 与微软拼音「切点实验」待真人操作，远端交付待本阶段授权。[任务书](PHASE_41_GOAL.zh-CN.md) · [架构](../architecture/PIPELINE_CUT_SEARCH.md) · [实验手册](../PHASE_41_EXPERIMENTS.md) · [逐项验收](../PHASE_41_TEST_REPORT.md) · [交付报告](../PHASE_41_FINAL_REPORT.md)
+承接 Phase 40 §14.2。固定八卡 TP=2、PP=2、EP=2 与 2–16 层，提供固定窗口的切点搜索、容量区间与见证、逐候选三列排程、按列排名与差值、瓶颈证据、取消隔离、确认写回切点、工程 v21 与独立复算。20 份 CS 来源共 72 个切点、216 个列结果（146 完成、33 受阻、37 中断）。PR #53 已合入主线 `c3efbce`，PR CI #241 与主线 CI #242 各三项通过。实现与人工受测头为 `8e64cae`，归档头为 `0ecf977`，最终证据与两份 ZIP 见 PR。逐项记录与交付报告保留归档时的 PARTIAL 状态。[PR #53](https://github.com/Polarzen/llm-deployment-lab/pull/53) · [PR CI #241](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52938616464) · [主线 CI #242](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52941472356) · [任务书](PHASE_41_GOAL.zh-CN.md) · [架构](../architecture/PIPELINE_CUT_SEARCH.md) · [实验手册](../PHASE_41_EXPERIMENTS.md) · [逐项验收](../PHASE_41_TEST_REPORT.md) · [交付报告](../PHASE_41_FINAL_REPORT.md)
+
+### Phase 42 · 流水线切点与微批窗口联合搜索（开发中）
+
+以 Phase 41 合并后的 `c3efbce` 为基线。P0 在冻结的三维来源上穷举切点和有效窗口、逐窗核对容量、按列计算时间和峰值的 Pareto 前沿、按偏好推荐、解释四格收益、确认应用并保留可独立复算的工程 v22。20 份 JW 的预期为 330 格、990 个列结果。P42-01 至 P42-30 的交付状态以本阶段验收记录为准。[任务书](PHASE_42_GOAL.zh-CN.md) · [架构](../architecture/PIPELINE_CUT_WINDOW_SEARCH.md) · [实验手册](../PHASE_42_EXPERIMENTS.md)

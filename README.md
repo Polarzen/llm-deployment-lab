@@ -1,8 +1,14 @@
 # llm-deployment-lab
 
-## Phase 41 · TP+PP+EP 流水线自动切点搜索与瓶颈分析（本地初版，待独立审查与真人验收）
+## Phase 42 · 流水线切点与微批窗口联合搜索（开发中）
+
+从「实验工具 → 专家并行 → TP+PP+EP 混合推理 → 联合搜索」载入 JW01，比较按原行序分批时，两个流水段的切点和每批最多容纳的请求行数。JW01 独立流水从 (1,2) 的 446 步降至 (2,4) 的 316 步，少用 544 B。设额外峰值上限为 1,744 B 时选 (2,2)。在矩阵里回查四格收益、容量与交付，再预览应用；显式收录完整搜索可在 v22 工程中保存偏好并独立复算。步数和字节均来自合成模拟。[实验手册](docs/PHASE_42_EXPERIMENTS.md) · [架构](docs/architecture/PIPELINE_CUT_WINDOW_SEARCH.md) · [任务书](docs/roadmap/PHASE_42_GOAL.zh-CN.md)
+
+## Phase 41 · TP+PP+EP 流水线自动切点搜索与瓶颈分析（已合入主线）
 
 从「实验工具 → 专家并行 → TP+PP+EP 混合推理 → 切点搜索」进入，载入 CS01。固定模型、流量、八卡与链路，只改变两个流水段之间的切点：穷举全部合法切点，逐候选运行独立串行、独立流水、共享流水三列，给出容量可行区间、每列最优集合与相对基准差值。CS01 独立流水由基准切点 1 的 223 步降到切点 2 的 192 步，节省 31 步；CS04 把 R1 容量压到 1,743 B 后仅切点 1 可行，补 1 B 区间扩到 [1, 2]。显式「收录完整搜索」才写工程 v21，重开后可独立复算。结论只对当前合成输入和指定比较列成立，不外推真实 GPU。[实验手册](docs/PHASE_41_EXPERIMENTS.md) · [架构](docs/architecture/PIPELINE_CUT_SEARCH.md) · [任务书](docs/roadmap/PHASE_41_GOAL.zh-CN.md) · [逐项验收](docs/PHASE_41_TEST_REPORT.md) · [交付报告](docs/PHASE_41_FINAL_REPORT.md)
+
+PR #53 已合入主线 `c3efbce`。PR CI #241 与合并后主线 CI #242 各三项通过。真实系统 125% 的四次 F8 和微软拼音「切点实验」已在 `8e64cae` 通过。归档报告保留当时的 PARTIAL 状态，PR 记录最终 PASS 及两份 ZIP 的核验。[PR #53](https://github.com/Polarzen/llm-deployment-lab/pull/53) · [PR CI #241](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52938616464) · [主线 CI #242](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52941472356)
 
 ## Phase 40 · 张量、流水线与专家并行（TP+PP+EP）混合推理（已合入主线）
 
@@ -41,6 +47,8 @@ Phase 39 已由 PR #51 合入主线。[PR #51](https://github.com/Polarzen/llm-d
 右侧分为设备、部署、诊断、资源。修改上下文后先核对顶部已应用值，再决定是否点「应用部署」；普通 Run 不会替你提交草稿。失败后可从顶部进诊断或直接查设备与检查事件。对照修复、确认重跑、核对账本；Stop 释放模拟分配，再决定是否恢复本次修改。
 
 「实验工具」集中提供批量实验、报告复核、采样和微调资源；请求调度和事件仍在工作台底部。详见 [Phase 25 操作手册](docs/PHASE_25_EXPERIMENTS.md) 与 [测试记录](docs/PHASE_25_TEST_REPORT.md)。
+
+专家并行的三维面板可在手工三列、切点搜索与联合搜索之间切换。选择联合搜索的矩阵格查看该坐标的容量、四格差值和追踪。确认应用后到手工三列重新运行；保存历史则从联合搜索面板显式收录。[联合搜索操作](docs/PHASE_42_EXPERIMENTS.md#开始实跑与复现)
 
 
 ## Phase 24：部署失败后的多方案对照

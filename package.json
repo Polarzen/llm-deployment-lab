@@ -152,11 +152,17 @@
     "desktop:smoke:triple-ime": "node desktop/triple-production.cjs --ime",
     "desktop:smoke:tensor-expert-ime": "node desktop/tensor-expert-production.cjs --ime",
     "example:phase41": "node examples/phase41.ts",
+    "example:phase42": "node examples/phase42.ts",
     "desktop:smoke:cut-search": "electron desktop/cut-search-smoke.cjs --force-device-scale-factor=1",
     "desktop:smoke:cut-search-production": "node desktop/cut-search-production.cjs",
     "desktop:smoke:cut-search-restart": "npm run desktop:smoke:cut-search-production",
     "desktop:smoke:cut-search-real-scale": "electron desktop/cut-search-smoke.cjs --real-scale",
-    "desktop:smoke:cut-search-ime": "node desktop/cut-search-production.cjs --ime"
+    "desktop:smoke:cut-search-ime": "node desktop/cut-search-production.cjs --ime",
+    "desktop:smoke:cut-window": "electron desktop/cut-window-smoke.cjs --force-device-scale-factor=1",
+    "desktop:smoke:cut-window-production": "node desktop/cut-window-production.cjs",
+    "desktop:smoke:cut-window-restart": "npm run desktop:smoke:cut-window-production",
+    "desktop:smoke:cut-window-real-scale": "electron desktop/cut-window-smoke.cjs --real-scale",
+    "desktop:smoke:cut-window-ime": "node desktop/cut-window-production.cjs --ime"
   },
   "devDependencies": {
     "@biomejs/biome": "2.3.11",

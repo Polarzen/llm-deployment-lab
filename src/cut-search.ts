@@ -206,7 +206,8 @@ export function cutDelta(baseline: CutRunSummary, candidate: CutRunSummary): Cut
   return { kind: "compared", saved: base - next, ratio: base / next };
 }
 
-function searchCandidate(source: TripleSource, cut: number, expected: number): CutCandidate {
+/** Compute one compact cut result at the source's window. */
+export function searchCandidate(source: TripleSource, cut: number, expected: number): CutCandidate {
   const candidate = candidateSource(source, cut);
   const runs: CutRunSummary[] = [];
   for (const column of tripleColumns) {
@@ -230,7 +231,7 @@ function searchCandidate(source: TripleSource, cut: number, expected: number): C
   };
 }
 
-function freezeSource(source: TripleSource): TripleSource {
+export function freezeSource(source: TripleSource): TripleSource {
   for (const row of source.rows) Object.freeze(row);
   Object.freeze(source.rows);
   Object.freeze(source.capacities);
@@ -238,20 +239,20 @@ function freezeSource(source: TripleSource): TripleSource {
   return Object.freeze(source);
 }
 
+/** Check the analytic interval against the direct per-batch preflight. */
+export function assertCapacityAgreement(candidate: CutCandidate, capacity: CapacityInterval): void {
+  const analytic = capacity.feasible.includes(candidate.cut);
+  if (analytic !== candidate.preflight.capacityFeasible)
+    throw new Error(
+      `cut ${candidate.cut}: capacity interval [${capacity.lo}, ${capacity.hi}] ` +
+        `${analytic ? "admits" : "rejects"} the cut but per-batch preflight ` +
+        `capacityFeasible=${candidate.preflight.capacityFeasible} (implementation error)`,
+    );
+}
+
 function finish(source: TripleSource, candidates: CutCandidate[]): CutSearchResult {
   const capacity = capacityInterval(source);
-  // The analytic interval only explains; every candidate is cross-checked
-  // against the direct per-batch preflight, and a mismatch is an
-  // implementation error, never silently resolved in favour of either side.
-  for (const candidate of candidates) {
-    const analytic = capacity.feasible.includes(candidate.cut);
-    if (analytic !== candidate.preflight.capacityFeasible)
-      throw new Error(
-        `cut ${candidate.cut}: capacity interval [${capacity.lo}, ${capacity.hi}] ` +
-          `${analytic ? "admits" : "rejects"} the cut but per-batch preflight ` +
-          `capacityFeasible=${candidate.preflight.capacityFeasible} (implementation error)`,
-      );
-  }
+  for (const candidate of candidates) assertCapacityAgreement(candidate, capacity);
   const summaries = candidates.flatMap((candidate) => candidate.runs);
   return {
     rule: cutSearchRule,
