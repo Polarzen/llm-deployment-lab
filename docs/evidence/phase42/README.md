@@ -2,6 +2,10 @@
 
 [逐项记录](../../PHASE_42_TEST_REPORT.md) · [阶段报告](../../PHASE_42_FINAL_REPORT.md) · [任务书](../../roadmap/PHASE_42_GOAL.zh-CN.md) · [20 份工程及摘要](../../../examples/phase42-reference/summary.json)
 
+## 本机自动结果
+
+[自动验收摘要](local-automation.json) 绑定实现头 `950cb112dbe7927a340ca43815fba0e054579bab`。从实窗和原生报告提取观察值、构建、进程、工程及 16 张原图摘要。原始本机文件位于 `dist/desktop-smoke/`。远端原图和报告以各次运行的专项 ZIP 为准，均与真人证据分开。
+
 ## 自动复核
 
 在独立工作树根目录按任务书第 13 节安装依赖。运行 `npm.cmd run check`，再依次运行 `npm.cmd run example:phase39` 至 `npm.cmd run example:phase42`。产物写入 `dist/phase39/` 至 `dist/phase42/`。每轮使用独立的受测构建及对应的报告，避免混入同名旧文件。
