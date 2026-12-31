@@ -113,10 +113,14 @@ Phase 36 已由 PR #45 合入主线 `dbd781f`。专家工作台点击回归由 P
 
 专家工作台交付同源四列、有向队列与压缩分包、逐卡瞬时容量、停机和成本门槛、原子提交或恢复，以及 v18 冻结输入与独立复算。Phase 38 已由 PR #50 合入主线，主线 CI #233 三项通过。[PR #50](https://github.com/Polarzen/llm-deployment-lab/pull/50) · [主线 CI #233](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52492663968) · [逐项验收](../PHASE_38_TEST_REPORT.md) · [交付报告](../PHASE_38_FINAL_REPORT.md) · [任务书](PHASE_38_GOAL.zh-CN.md) · [架构](../architecture/EXPERT_MIGRATION.md) · [实验](../PHASE_38_EXPERIMENTS.md)
 
-### Phase 39 · 张量并行与专家并行（TP+EP）混合推理（草稿 PR，真人验收待完成）
+### Phase 39 · 张量并行与专家并行（TP+EP）混合推理（已合入主线）
 
-以 Phase 38 的交付为基线。P0 包括同源二维分组、逐卡容量与整组准入、批量环与逐通道交换、逻辑交付和故障结算，以及 v19 历史的独立复算。以 TE01–TE12 的手算与可编辑工程对照实现，完成条件见 P39-01 至 P39-30。真实系统 125% 缩放和真人微软拼音仍待验收。[草稿 PR #51](https://github.com/Polarzen/llm-deployment-lab/pull/51) · [任务书](PHASE_39_GOAL.zh-CN.md) · [架构](../architecture/TENSOR_EXPERT_PARALLELISM.md) · [实验手册](../PHASE_39_EXPERIMENTS.md) · [交付报告](../PHASE_39_FINAL_REPORT.md)
+以 Phase 38 的交付为基线。P0 包括同源二维分组、逐卡容量与整组准入、批量环与逐通道交换、逻辑交付和故障结算，以及 v19 历史的独立复算。以 TE01–TE12 的手算与可编辑工程对照实现，完成条件见 P39-01 至 P39-30。已由 PR #51 合入主线。[PR #51](https://github.com/Polarzen/llm-deployment-lab/pull/51) · [任务书](PHASE_39_GOAL.zh-CN.md) · [架构](../architecture/TENSOR_EXPERT_PARALLELISM.md) · [实验手册](../PHASE_39_EXPERIMENTS.md) · [交付报告](../PHASE_39_FINAL_REPORT.md)
 
-### Phase 40 · 张量、流水线与专家并行（TP+PP+EP）混合推理（开发中）
+### Phase 40 · 张量、流水线与专家并行（TP+PP+EP）混合推理（已合入主线）
 
 在独立工作树从 Phase 39 草稿 PR #51 的 `c03f5839652c9d4e8a87bcaf630493849e616fd0` 开发。P0 包括八卡三维坐标、两段原子准入、三列 FIFO 与方向争用、交付和同刻故障结算、工程 v20 及独立复算。TR01–TR12 可对照手算、逐包观察和参考工程。P40-01 至 P40-30 按该阶段的受测构建验收，真实系统缩放与微软拼音独立于 Phase 39 记录。[任务书](PHASE_40_GOAL.zh-CN.md) · [架构](../architecture/TRIPLE_PARALLELISM.md) · [实验手册](../PHASE_40_EXPERIMENTS.md) · [逐项验收](../PHASE_40_TEST_REPORT.md) · [交付报告](../PHASE_40_FINAL_REPORT.md)
+
+### Phase 41 · TP+PP+EP 流水线自动切点搜索与瓶颈分析（本地初版）
+
+承接 Phase 40 §14.2。固定八卡 TP=2、PP=2、EP=2 与 2–16 层，只搜索切点一个维度：冻结来源、容量可行区间与见证、逐候选三列排程、按列排名与差值、瓶颈证据、取消隔离、预览后仅写回草稿 cut、工程 v21 与独立复算。20 份 CS 来源共 72 个切点、216 个列结果（146 完成、33 受阻、37 中断）。基线为 PR #51、#52 合入后的主线 `1b06d2f`，主线 CI #240 三项成功。真实系统 125% 四处 F8 与微软拼音「切点实验」待真人操作，远端交付待本阶段授权。[任务书](PHASE_41_GOAL.zh-CN.md) · [架构](../architecture/PIPELINE_CUT_SEARCH.md) · [实验手册](../PHASE_41_EXPERIMENTS.md) · [逐项验收](../PHASE_41_TEST_REPORT.md) · [交付报告](../PHASE_41_FINAL_REPORT.md)

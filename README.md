@@ -1,14 +1,18 @@
 # llm-deployment-lab
 
-## Phase 40 · 张量、流水线与专家并行（TP+PP+EP）混合推理（开发中）
+## Phase 41 · TP+PP+EP 流水线自动切点搜索与瓶颈分析（本地初版，待独立审查与真人验收）
+
+从「实验工具 → 专家并行 → TP+PP+EP 混合推理 → 切点搜索」进入，载入 CS01。固定模型、流量、八卡与链路，只改变两个流水段之间的切点：穷举全部合法切点，逐候选运行独立串行、独立流水、共享流水三列，给出容量可行区间、每列最优集合与相对基准差值。CS01 独立流水由基准切点 1 的 223 步降到切点 2 的 192 步，节省 31 步；CS04 把 R1 容量压到 1,743 B 后仅切点 1 可行，补 1 B 区间扩到 [1, 2]。显式「收录完整搜索」才写工程 v21，重开后可独立复算。结论只对当前合成输入和指定比较列成立，不外推真实 GPU。[实验手册](docs/PHASE_41_EXPERIMENTS.md) · [架构](docs/architecture/PIPELINE_CUT_SEARCH.md) · [任务书](docs/roadmap/PHASE_41_GOAL.zh-CN.md) · [逐项验收](docs/PHASE_41_TEST_REPORT.md) · [交付报告](docs/PHASE_41_FINAL_REPORT.md)
+
+## Phase 40 · 张量、流水线与专家并行（TP+PP+EP）混合推理（已合入主线）
 
 从「实验工具 → 专家并行 → TP+PP+EP 混合推理」进入，运行 TR01。同样八张卡、两个微批，独立串行、独立流水、共享流水分别用 136、99、99 逻辑步。共享流水的首次交接提前 3 步，S1 的分发却在同向队列等回 3 步。用 TR03 改 B 的归属可查看方向变化，用 TR05 检查差 1 B 的整列阻断。v20 保存配置与冻结比较，支持重开后独立复算。Phase 40 的真人验收独立登记。[实验手册](docs/PHASE_40_EXPERIMENTS.md) · [架构](docs/architecture/TRIPLE_PARALLELISM.md) · [任务书](docs/roadmap/PHASE_40_GOAL.zh-CN.md) · [逐项验收](docs/PHASE_40_TEST_REPORT.md) · [交付报告](docs/PHASE_40_FINAL_REPORT.md)
 
-## Phase 39 · 张量并行与专家并行（TP+EP）混合推理（草稿 PR，真人验收待完成）
+## Phase 39 · 张量并行与专家并行（TP+EP）混合推理（已合入主线）
 
 从「实验工具 → 专家并行 → TP+EP 混合推理」进入。在「来源与分组」选 TE01 并预览，在「并行比较」查看同一四卡下的三列结果，再从「配置与历史」收录、保存和独立复算。TE01 的手算中，TP 2 × EP 2 把归属卡峰值从 1,072 B 降至 880 B，完成时间却从 27 步增至 31 步。TE02 只改链路，最快列就换成 TP 2 × EP 2。时间以逻辑步计。[实验手册](docs/PHASE_39_EXPERIMENTS.md) · [架构](docs/architecture/TENSOR_EXPERT_PARALLELISM.md) · [任务书](docs/roadmap/PHASE_39_GOAL.zh-CN.md)
 
-Phase 39 的真实系统 125% 缩放与真人微软拼音验收仍待完成。[草稿 PR #51](https://github.com/Polarzen/llm-deployment-lab/pull/51) · [Phase 39 交付报告](docs/PHASE_39_FINAL_REPORT.md)
+Phase 39 已由 PR #51 合入主线。[PR #51](https://github.com/Polarzen/llm-deployment-lab/pull/51) · [Phase 39 交付报告](docs/PHASE_39_FINAL_REPORT.md)
 
 ## Phase 38 · MoE 专家权重迁移（已交付）
 

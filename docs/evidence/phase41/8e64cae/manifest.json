@@ -1,0 +1,158 @@
+{
+  "testedSha": "8e64cae5878dd9b6eebfebb5f2094b0fcabf0a49",
+  "redaction": "Local DevTools URL only in native and IME JSON. Git text normalization may change JSON line endings; original SHA retained; PNG and llmlab bytes verified.",
+  "humanScaleExit": 0,
+  "humanImeExit": 0,
+  "files": [
+    {
+      "name": "p41-windows-35900-cs01.png",
+      "bytes": 96245,
+      "sha256": "0dee0eec7a774355dae5a1435b1469a09b5238de1607a3b6328e9e9c1e66130c",
+      "originalSha256": "0dee0eec7a774355dae5a1435b1469a09b5238de1607a3b6328e9e9c1e66130c"
+    },
+    {
+      "name": "p41-windows-35900-cs02.png",
+      "bytes": 99133,
+      "sha256": "531b9d1a07fb687ed9e4dd5d69b82f8179e6dc9115ca9327ebb53ad0f8944448",
+      "originalSha256": "531b9d1a07fb687ed9e4dd5d69b82f8179e6dc9115ca9327ebb53ad0f8944448"
+    },
+    {
+      "name": "p41-windows-35900-cs04.png",
+      "bytes": 79972,
+      "sha256": "993eca09e4d4f6fa8f837e28f4e3f03340ee0e006c4b802df7253e3d67a431f2",
+      "originalSha256": "993eca09e4d4f6fa8f837e28f4e3f03340ee0e006c4b802df7253e3d67a431f2"
+    },
+    {
+      "name": "p41-windows-35900-grid-1040-760-1.25.png",
+      "bytes": 88863,
+      "sha256": "4d3e71661a5fe273f528f33744ba7b9242782bb69eb231bc634c9c1e51843b0b",
+      "originalSha256": "4d3e71661a5fe273f528f33744ba7b9242782bb69eb231bc634c9c1e51843b0b"
+    },
+    {
+      "name": "p41-windows-35900-grid-1040-760-1.png",
+      "bytes": 80733,
+      "sha256": "e8727ddaabfebdd0eecf5f301c91bc5de4700ced4e602c75f2017251059f0d56",
+      "originalSha256": "e8727ddaabfebdd0eecf5f301c91bc5de4700ced4e602c75f2017251059f0d56"
+    },
+    {
+      "name": "p41-windows-35900-grid-1380-900-1.png",
+      "bytes": 106620,
+      "sha256": "0cc8f21a64e9b30a2e8b1a43d6f4bdc147ba532ded3169109bf9b0108636a5cf",
+      "originalSha256": "0cc8f21a64e9b30a2e8b1a43d6f4bdc147ba532ded3169109bf9b0108636a5cf"
+    },
+    {
+      "name": "p41-windows-35900-grid-960-680-1.png",
+      "bytes": 66744,
+      "sha256": "d13b475b4b55fa52d779618b79db4b1c2982f86fc88ba93f4e041377fadbee32",
+      "originalSha256": "d13b475b4b55fa52d779618b79db4b1c2982f86fc88ba93f4e041377fadbee32"
+    },
+    {
+      "name": "p41-windows-35900.json",
+      "bytes": 7570,
+      "sha256": "acc2fb495a378f229a28a87ebc12fec63ceb98fa959497af687f73161587419b",
+      "originalSha256": "acc2fb495a378f229a28a87ebc12fec63ceb98fa959497af687f73161587419b"
+    },
+    {
+      "name": "p41-native-52004-before-save.png",
+      "bytes": 140813,
+      "sha256": "5182931bdad8589fff48001c06d78ff314253f6d25aef20484c92ae1051bfb52",
+      "originalSha256": "5182931bdad8589fff48001c06d78ff314253f6d25aef20484c92ae1051bfb52"
+    },
+    {
+      "name": "p41-native-52004-reopened-and-verified.png",
+      "bytes": 126047,
+      "sha256": "61e5a30307f4f00c7151ab99ce5161b7fce53ad04eeabb544ee61665246d3d6c",
+      "originalSha256": "61e5a30307f4f00c7151ab99ce5161b7fce53ad04eeabb544ee61665246d3d6c"
+    },
+    {
+      "name": "p41-native-52004-reopened-unverified.png",
+      "bytes": 129448,
+      "sha256": "6a397859f0d6bbc059b5bcbcfa2d4d0a969b809f633448bed2d2016e989e594b",
+      "originalSha256": "6a397859f0d6bbc059b5bcbcfa2d4d0a969b809f633448bed2d2016e989e594b"
+    },
+    {
+      "name": "p41-native-52004-saved.llmlab",
+      "bytes": 534313,
+      "sha256": "19cb7b63af8c2ca9aee56dc07822485795cf7bc2d809f1fd22c2c215b1393d46",
+      "originalSha256": "19cb7b63af8c2ca9aee56dc07822485795cf7bc2d809f1fd22c2c215b1393d46"
+    },
+    {
+      "name": "p41-native-52004.json",
+      "bytes": 6248,
+      "sha256": "f9efb6512f913516688464a92021e09bd81158900530381afd1e49663058428f",
+      "originalSha256": "e02758636d2c75c48e8facf8717660f1df2f3a130abf473a2d72e9c1079c7be0"
+    },
+    {
+      "name": "p41-real-scale-25204-cs01.png",
+      "bytes": 112730,
+      "sha256": "51226302f5a542718e5dde26a9bddc17462c6fe57aa8a03239ce966541c7373d",
+      "originalSha256": "51226302f5a542718e5dde26a9bddc17462c6fe57aa8a03239ce966541c7373d"
+    },
+    {
+      "name": "p41-real-scale-25204-cs02.png",
+      "bytes": 119025,
+      "sha256": "d0947534ea835afac9b597dcc71b00a53d3acadead0f5f17c06d5b2c384d64ac",
+      "originalSha256": "d0947534ea835afac9b597dcc71b00a53d3acadead0f5f17c06d5b2c384d64ac"
+    },
+    {
+      "name": "p41-real-scale-25204-cs04.png",
+      "bytes": 95463,
+      "sha256": "9d2cb063f8ffa5e198f97812d141d70326b6f166689804b886662eca293305c2",
+      "originalSha256": "9d2cb063f8ffa5e198f97812d141d70326b6f166689804b886662eca293305c2"
+    },
+    {
+      "name": "p41-real-scale-25204-cs12-return.png",
+      "bytes": 115727,
+      "sha256": "d184e107bd999bcd8372411944f11fe1129242167a55c5c8b722e5b2fc341a24",
+      "originalSha256": "d184e107bd999bcd8372411944f11fe1129242167a55c5c8b722e5b2fc341a24"
+    },
+    {
+      "name": "p41-real-scale-25204-cs12.png",
+      "bytes": 82504,
+      "sha256": "1cbb41c9cb0ed29d80634fb4662bfc97aa42dbef135606545bf39ba32e966277",
+      "originalSha256": "1cbb41c9cb0ed29d80634fb4662bfc97aa42dbef135606545bf39ba32e966277"
+    },
+    {
+      "name": "p41-real-scale-25204.json",
+      "bytes": 8816,
+      "sha256": "f3fd773cc011d0af567899124eacd74a69e289744c145181c4934bec09890eaf",
+      "originalSha256": "f3fd773cc011d0af567899124eacd74a69e289744c145181c4934bec09890eaf"
+    },
+    {
+      "name": "p41-ime-44736-before-save.png",
+      "bytes": 106504,
+      "sha256": "f98771c65dfceca9ee91e2422b02c40abfc8d0707c9bd36c46005571faa29654",
+      "originalSha256": "f98771c65dfceca9ee91e2422b02c40abfc8d0707c9bd36c46005571faa29654"
+    },
+    {
+      "name": "p41-ime-44736-ime-committed.png",
+      "bytes": 112687,
+      "sha256": "527959fa6e6385e697347f167e9e2f246c5881ea77a0824583652cc6c5483ddb",
+      "originalSha256": "527959fa6e6385e697347f167e9e2f246c5881ea77a0824583652cc6c5483ddb"
+    },
+    {
+      "name": "p41-ime-44736-reopened-and-verified.png",
+      "bytes": 101535,
+      "sha256": "503774ea0307057490787e812eded50a5343c12dfd4019235c4924f3a578496a",
+      "originalSha256": "503774ea0307057490787e812eded50a5343c12dfd4019235c4924f3a578496a"
+    },
+    {
+      "name": "p41-ime-44736-reopened-unverified.png",
+      "bytes": 104505,
+      "sha256": "a0bd6f56f06d8020a909a39a6c1e2c9d92199b0a46978c27071a773b43488f3f",
+      "originalSha256": "a0bd6f56f06d8020a909a39a6c1e2c9d92199b0a46978c27071a773b43488f3f"
+    },
+    {
+      "name": "p41-ime-44736-saved.llmlab",
+      "bytes": 534308,
+      "sha256": "25809ecda3c55f6d262acfff676b5143077ea33de41d917ed4a2e912aec1c749",
+      "originalSha256": "25809ecda3c55f6d262acfff676b5143077ea33de41d917ed4a2e912aec1c749"
+    },
+    {
+      "name": "p41-ime-44736.json",
+      "bytes": 40129,
+      "sha256": "27d16b9da76b057b07c7c4d9bf4dae091e7d5f52916699275c26966330fa5dc2",
+      "originalSha256": "774e0f1f4a22704cc024fe2895ea59819f4f09f51c5da1eb9930b9170a5f078f"
+    }
+  ]
+}

@@ -12,6 +12,9 @@ import {
 import { compareTriple } from "../src/triple-scheduling.ts";
 import { readTripleSource } from "../src/triple-source.ts";
 import type { TripleComparison, TripleRow, TripleSource } from "../src/triple-types.ts";
+import type { CutSearchArchive } from "../src/cut-search-record.ts";
+import { sourceDifferences } from "../src/cut-search.ts";
+import { CutSearchPanel } from "./cut-search-panel.tsx";
 import { TripleResults } from "./triple-results.tsx";
 import "./tensor-expert-panel.css";
 import "./triple-panel.css";
@@ -21,13 +24,14 @@ type Props = {
   visible: boolean;
   includeTrace: boolean;
   update: (archive: TripleArchive | undefined) => void;
+  updateCutSearch: (archive: CutSearchArchive | undefined) => void;
   onDraftDirty: (dirty: boolean) => void;
   onBack: () => void;
   onClose: () => void;
 };
 
 type Pending = { text: string; trigger: HTMLElement | null; apply: () => void };
-const views = { editor: "来源与分段", results: "并行比较", history: "配置与历史" };
+const views = { editor: "来源与分段", results: "并行比较", cutsearch: "切点搜索", history: "配置与历史" };
 const fixtures: Record<TripleExample, string> = {
   TR01: "两个微批",
   TR02: "单个微批",
@@ -235,7 +239,7 @@ export function TriplePanel(p: Props) {
       const field = message.match(/^triple\.([^:]+):/)?.[1];
       if (field && root.current?.querySelector(`[data-field="${field}"]`)) {
         setInvalid(field);
-        show(field === "record.name" ? "results" : "editor");
+        show(field === "record.name" ? "results" : field.startsWith("cutSearch") ? "cutsearch" : "editor");
         requestAnimationFrame(() =>
           root.current?.querySelector<HTMLElement>(`[data-field="${field}"]`)?.focus(),
         );
@@ -302,10 +306,20 @@ export function TriplePanel(p: Props) {
   function preview(value: TripleSource, title: string, kept = false) {
     const source = readTripleSource(value);
     const next = toDraft(source);
+    let differences = "";
+    try {
+      const diffs = sourceDifferences(readDraft(draft), source);
+      differences = diffs.length ? `与当前草稿差异：${diffs.join("；")}` : "与当前草稿相同。";
+    } catch {
+      differences = "当前草稿不合法，将被替换。";
+    }
     ask(
-      [title, dirty ? "当前未保留的输入将被替换。" : "将替换当前草稿。", describe(source)].join(
-        "\n",
-      ),
+      [
+        title,
+        dirty ? "当前未保留的输入将被替换。" : "将替换当前草稿。",
+        describe(source),
+        differences,
+      ].join("\n"),
       () => {
         setDraft(next);
         setDirty(
@@ -739,6 +753,28 @@ export function TriplePanel(p: Props) {
           ) : (
             <p>运行当前草稿后，可查看三列结果。</p>
           )}
+        </div>
+        <div hidden={view !== "cutsearch"}>
+          <CutSearchPanel
+            scene={scene}
+            identity={`${p.project.projectId}:${scene}`}
+            project={p.project}
+            includeTrace={p.includeTrace}
+            composing={composing}
+            tripleRecords={archive.records}
+            draftSignature={JSON.stringify(draft)}
+            readDraft={() => readDraft(draft)}
+            attempt={attempt}
+            ask={ask}
+            previewSource={(source, title) => preview(source, title)}
+            applyCut={(cut) => {
+              change({ ...draft, cut: String(cut) });
+              setStatus(`已将切点 ${cut} 写回草稿。手工运行比较可核实三列结果。`);
+              show("cutsearch", true);
+            }}
+            update={p.updateCutSearch}
+            setStatus={setStatus}
+          />
         </div>
         <section
           className="tp-history"

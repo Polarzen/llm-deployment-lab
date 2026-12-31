@@ -1,0 +1,22 @@
+.cs-table-wrap {
+  overflow: auto;
+  max-width: 100%;
+  max-height: 26rem;
+  margin: 0 0 10px;
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+}
+
+.cs-table {
+  min-width: 760px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cs-table tr[aria-selected="true"] {
+  background: var(--selected, #245346);
+}
+
+.cs-table button[aria-pressed="true"] {
+  outline: 2px solid var(--focus, #f9d075);
+  outline-offset: 1px;
+}

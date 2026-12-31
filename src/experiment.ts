@@ -5,6 +5,7 @@ import {
 } from "./architecture-evidence.ts";
 import { type ClusterArchive, readClusterArchive } from "./cluster-record.ts";
 import { configRule, readStrictJson } from "./config-draft.ts";
+import { type CutSearchArchive, readCutSearchArchive } from "./cut-search-record.ts";
 import { simulateDeployment, workspaceContextCapacity } from "./deployment.ts";
 import { resolveDeployment } from "./deployment-binding.ts";
 import { engineVersions } from "./engine-versions.ts";
@@ -61,7 +62,28 @@ export type Experiment = {
   createdAt: string;
   active: ScenarioId;
   sourceSchema?: 1 | 2 | 3 | 4 | 5 | 6;
-  fileSchema?: 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20;
+  fileSchema?: 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21;
+  preCutSearchSchemaVersion?:
+    | 2
+    | 3
+    | 4
+    | 5
+    | 6
+    | 7
+    | 8
+    | 9
+    | 10
+    | 11
+    | 12
+    | 13
+    | 14
+    | 15
+    | 16
+    | 17
+    | 18
+    | 19
+    | 20;
+  cutSearch?: CutSearchArchive;
   preTripleSchemaVersion?:
     | 2
     | 3
@@ -293,6 +315,27 @@ export function decodeExperiment(text: string): Experiment {
   const parsed = readStrictJson(text, projectLimit, 20);
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
     throw new Error("Invalid experiment");
+  if ((parsed as Dict).schemaVersion === 21) {
+    validateExtendedProjectJson(parsed);
+    const { cutSearch, preCutSearchSchemaVersion, ...base } = parsed as Dict;
+    if (
+      typeof preCutSearchSchemaVersion !== "number" ||
+      !Number.isInteger(preCutSearchSchemaVersion) ||
+      preCutSearchSchemaVersion < 2 ||
+      preCutSearchSchemaVersion > 20
+    )
+      throw new Error("Invalid preCutSearchSchemaVersion");
+    const old = decodeExperiment(
+      JSON.stringify({ ...base, schemaVersion: preCutSearchSchemaVersion }),
+    );
+    return {
+      ...old,
+      fileSchema: 21,
+      preCutSearchSchemaVersion:
+        preCutSearchSchemaVersion as Experiment["preCutSearchSchemaVersion"],
+      cutSearch: readCutSearchArchive(cutSearch, Boolean(old.b)),
+    };
+  }
   if ((parsed as Dict).schemaVersion === 20) {
     validateExtendedProjectJson(parsed);
     const { triple, preTripleSchemaVersion, ...base } = parsed as Dict;
@@ -692,6 +735,7 @@ export function experimentEnvelope(
   project: Experiment,
   includeTrace?: boolean,
 ): Experiment["fileSchema"] {
+  if (project.cutSearch?.records.length) return 21;
   if (project.triple && (project.triple.setups.length || project.triple.records.length)) return 20;
   if (
     project.tensorExpert &&
@@ -723,7 +767,26 @@ function encodeExperimentText(
   includeTrace: boolean | undefined,
   compact: boolean,
 ): string {
-  const { triple, tensorExpert, migration, rebalance } = project;
+  const { cutSearch, triple, tensorExpert, migration, rebalance } = project;
+  if (cutSearch?.records.length) {
+    const old = JSON.parse(
+      encodeExperimentText({ ...project, cutSearch: undefined }, includeTrace, true),
+    ) as Dict;
+    const text = JSON.stringify({
+      ...old,
+      schemaVersion: 21,
+      preCutSearchSchemaVersion: old.schemaVersion,
+      cutSearch,
+    });
+    const size = new TextEncoder().encode(text).length;
+    if (size > projectLimit)
+      throw new Error(
+        `Experiment exceeds 1 MiB: ${size} / ${projectLimit} UTF-8 B (${size - projectLimit} B over). ` +
+          `You can remove from ${cutSearch.records.length} cut search records.`,
+      );
+    decodeExperiment(text);
+    return text;
+  }
   if (triple && (triple.setups.length || triple.records.length)) {
     const old = JSON.parse(
       encodeExperimentText({ ...project, triple: undefined }, includeTrace, true),

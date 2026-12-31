@@ -79,3 +79,25 @@ export type TripleRun = {
   busy: number[];
 };
 export type TripleComparison = { source: TripleSource; runs: TripleRun[] };
+export type TripleCardDemand = {
+  rank: number;
+  stage: number;
+  group: number;
+  lane: number;
+  layers: number;
+  resident: number;
+  capacity: number;
+  batches: { batch: number; rows: string[]; demand: number; gap: number }[];
+  required: number;
+  gap: number;
+  limitingBatches: number[];
+};
+export type TriplePreflight = {
+  cut: number;
+  handoff: boolean;
+  capacityFeasible: boolean;
+  feasible: boolean;
+  blockers: string[];
+  cards: TripleCardDemand[];
+  overCapacity: TripleCardDemand[];
+};

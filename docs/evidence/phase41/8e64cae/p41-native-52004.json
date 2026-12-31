@@ -1,0 +1,223 @@
+{
+  "sha": "8e64cae5878dd9b6eebfebb5f2094b0fcabf0a49",
+  "mode": "native",
+  "pass": true,
+  "environment": {
+    "platform": "win32",
+    "os": "10.0.26300",
+    "versions": {
+      "node": "24.16.0",
+      "acorn": "8.16.0",
+      "ada": "3.4.4",
+      "amaro": "1.1.9",
+      "ares": "1.34.6",
+      "brotli": "1.2.0",
+      "cldr": "48.0",
+      "icu": "78.3",
+      "llhttp": "9.4.1",
+      "merve": "1.2.2",
+      "modules": "137",
+      "napi": "10",
+      "nbytes": "0.1.4",
+      "ncrypto": "0.0.1",
+      "nghttp2": "1.68.0",
+      "nghttp3": "",
+      "ngtcp2": "",
+      "openssl": "3.5.6",
+      "simdjson": "4.6.1",
+      "simdutf": "6.4.0",
+      "sqlite": "3.53.0",
+      "tz": "2026b",
+      "undici": "7.25.0",
+      "unicode": "17.0",
+      "uv": "1.52.1",
+      "uvwasi": "0.0.23",
+      "v8": "13.6.233.17-node.49",
+      "zlib": "1.3.1-e00f703",
+      "zstd": "1.5.7"
+    }
+  },
+  "build": {
+    "desktop/renderer.js": {
+      "bytes": 5202401,
+      "sha256": "a95742f132d1b098b0fb8ee919bf07bdfd158ff954baa1c304ee72f7a50da7e7"
+    },
+    "desktop-main/validation.cjs": {
+      "bytes": 735469,
+      "sha256": "617c001758348b9769911d60bf7c8ca4454f76533a26d6cea94ca69b372038ac"
+    }
+  },
+  "actions": [
+    "file menu",
+    "native 打开",
+    "experiment tools",
+    "expert placement",
+    "hybrid inference",
+    "tr-cutsearch",
+    "CS sample = CS01",
+    "preview CS01",
+    "confirm CS01",
+    "tr-cutsearch",
+    "search CS01",
+    "first search name",
+    "capture CS01 search",
+    "confirm capture CS01",
+    "tr-cutsearch",
+    "CS sample = CS02",
+    "preview CS02",
+    "confirm CS02",
+    "tr-cutsearch",
+    "search CS02",
+    "second search name",
+    "capture CS02 search",
+    "confirm capture CS02",
+    "tr-cutsearch",
+    "file menu",
+    "native 保存 / 另存为",
+    "tr-cutsearch",
+    "file menu",
+    "native 保存 / 另存为",
+    "file menu",
+    "native 打开",
+    "experiment tools",
+    "expert placement",
+    "hybrid inference",
+    "tr-cutsearch",
+    "history record 8febac66-5d84-444c-9d0e-c67c9b5c170b = 8febac66-5d84-444c-9d0e-c67c9b5c170b",
+    "independently recompute record 1",
+    "history record 4180eae5-5a2f-418f-a53b-fee12abb3873 = 4180eae5-5a2f-418f-a53b-fee12abb3873",
+    "independently recompute record 2",
+    "tr-cutsearch",
+    "CS sample = CS03",
+    "preview CS03",
+    "confirm CS03",
+    "tr-cutsearch",
+    "search CS03",
+    "third search name",
+    "attempt to capture a third search",
+    "tr-cutsearch",
+    "history record 8febac66-5d84-444c-9d0e-c67c9b5c170b = 8febac66-5d84-444c-9d0e-c67c9b5c170b",
+    "delete first frozen search",
+    "confirm delete first frozen search",
+    "tr-cutsearch",
+    "history record 4180eae5-5a2f-418f-a53b-fee12abb3873 = 4180eae5-5a2f-418f-a53b-fee12abb3873",
+    "delete remaining frozen search",
+    "confirm delete remaining frozen search",
+    "tr-cutsearch",
+    "file menu",
+    "native 保存 / 另存为"
+  ],
+  "screenshots": [
+    "p41-native-52004-before-save.png",
+    "p41-native-52004-reopened-unverified.png",
+    "p41-native-52004-reopened-and-verified.png"
+  ],
+  "consoleExceptions": [],
+  "observations": {},
+  "entry": "electron desktop/launch.cjs",
+  "nativeDialogs": [
+    {
+      "label": "打开",
+      "sample": "TR11-copy.llmlab",
+      "cancel": false,
+      "proof": "Visible native edit controls (id / parent / score): 1148/ComboBox/1148/10\r\nNative picker: verified Win32 filename and posted confirmation"
+    },
+    {
+      "label": "保存 / 另存为",
+      "sample": "cancelled.llmlab",
+      "cancel": true,
+      "proof": "Native picker: posted Cancel to owned file dialog"
+    },
+    {
+      "label": "保存 / 另存为",
+      "sample": "CS-saved.llmlab",
+      "cancel": false,
+      "proof": "Visible native edit controls (id / parent / score): 1001/ComboBox/0/0\r\nUnique native filename edit matches expected starting value: True\r\nNative picker: verified Win32 filename and posted confirmation"
+    },
+    {
+      "label": "打开",
+      "sample": "CS-saved.llmlab",
+      "cancel": false,
+      "proof": "Visible native edit controls (id / parent / score): 1148/ComboBox/1148/10\r\nNative picker: verified Win32 filename and posted confirmation"
+    },
+    {
+      "label": "保存 / 另存为",
+      "sample": "TR11-demoted.llmlab",
+      "cancel": false,
+      "proof": "Visible native edit controls (id / parent / score): 1001/ComboBox/0/0\r\nUnique native filename edit matches expected starting value: True\r\nNative picker: verified Win32 filename and posted confirmation"
+    }
+  ],
+  "applicationLog": [
+    {
+      "pid": 52136,
+      "text": "\r\n"
+    },
+    {
+      "pid": 52136,
+      "text": "\r\nDevTools listening on <debug-address-redacted>\r\n"
+    },
+    {
+      "pid": 52136,
+      "text": "Simulation | Desktop window loaded from local bundle\n"
+    },
+    {
+      "pid": 48456,
+      "text": "\r\n"
+    },
+    {
+      "pid": 48456,
+      "text": "\r\nDevTools listening on <debug-address-redacted>\r\n"
+    },
+    {
+      "pid": 48456,
+      "text": "Simulation | Desktop window loaded from local bundle\n"
+    }
+  ],
+  "processes": [
+    52136,
+    48456
+  ],
+  "exits": [
+    {
+      "pid": 52136,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "pid": 48456,
+      "code": 0,
+      "signal": null
+    }
+  ],
+  "original": {
+    "bytes": 529900,
+    "sha256": "0be5362182547a08e8806c257507a93f6828af6f2db05044e59f4f449cc695e1"
+  },
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.129 Electron/45.7.0 Safari/537.36",
+  "electron": "45.7.0",
+  "cancelledSave": true,
+  "saved": {
+    "bytes": 534313,
+    "sha256": "19cb7b63af8c2ca9aee56dc07822485795cf7bc2d809f1fd22c2c215b1393d46"
+  },
+  "reopened": {
+    "names": [
+      "CS01 切点搜索",
+      "CS02 切点搜索"
+    ],
+    "checks": [
+      "历史值 · 未复核",
+      "历史值 · 未复核"
+    ]
+  },
+  "verified": [
+    "复算一致",
+    "复算一致"
+  ],
+  "thirdRecordRejection": "已达 2 条切点搜索上限。删除一条后可继续收录。",
+  "demoted": {
+    "bytes": 529900,
+    "sha256": "0be5362182547a08e8806c257507a93f6828af6f2db05044e59f4f449cc695e1"
+  },
+  "elapsedMs": 23861
+}

@@ -150,7 +150,13 @@
     "desktop:smoke:triple-real-scale": "electron desktop/triple-smoke.cjs --real-scale",
     "desktop:smoke:tensor-expert-real-scale": "electron desktop/tensor-expert-smoke.cjs --real-scale",
     "desktop:smoke:triple-ime": "node desktop/triple-production.cjs --ime",
-    "desktop:smoke:tensor-expert-ime": "node desktop/tensor-expert-production.cjs --ime"
+    "desktop:smoke:tensor-expert-ime": "node desktop/tensor-expert-production.cjs --ime",
+    "example:phase41": "node examples/phase41.ts",
+    "desktop:smoke:cut-search": "electron desktop/cut-search-smoke.cjs --force-device-scale-factor=1",
+    "desktop:smoke:cut-search-production": "node desktop/cut-search-production.cjs",
+    "desktop:smoke:cut-search-restart": "npm run desktop:smoke:cut-search-production",
+    "desktop:smoke:cut-search-real-scale": "electron desktop/cut-search-smoke.cjs --real-scale",
+    "desktop:smoke:cut-search-ime": "node desktop/cut-search-production.cjs --ime"
   },
   "devDependencies": {
     "@biomejs/biome": "2.3.11",

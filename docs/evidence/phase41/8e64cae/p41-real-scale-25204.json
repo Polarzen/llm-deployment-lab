@@ -1,0 +1,322 @@
+{
+  "sha": "8e64cae5878dd9b6eebfebb5f2094b0fcabf0a49",
+  "mode": "real-scale",
+  "pass": true,
+  "environment": {
+    "platform": "win32",
+    "os": "10.0.26300",
+    "versions": {
+      "node": "24.23.0",
+      "acorn": "8.19.0",
+      "ada": "4.0.0",
+      "amaro": "1.1.11",
+      "ares": "1.34.9",
+      "brotli": "1.2.0",
+      "cldr": "48.0",
+      "icu": "78.2",
+      "llhttp": "9.4.4",
+      "merve": "1.2.2",
+      "modules": "150",
+      "napi": "10",
+      "nbytes": "0.1.4",
+      "ncrypto": "0.0.1",
+      "nghttp2": "1.71.0",
+      "nghttp3": "",
+      "ngtcp2": "",
+      "openssl": "0.0.0",
+      "simdjson": "5.1.1",
+      "simdutf": "7.7.0",
+      "sqlite": "3.54.1",
+      "tz": "2026e",
+      "undici": "7.30.2",
+      "unicode": "17.0",
+      "uv": "1.52.1",
+      "uvwasi": "0.0.23",
+      "v8": "15.6.75.95-electron.18c05e8c3054c304",
+      "zlib": "1.3.2.1-motley",
+      "zstd": "1.6.0",
+      "electron": "45.7.0",
+      "chrome": "156.0.8078.129"
+    }
+  },
+  "build": {
+    "desktop/renderer.js": {
+      "bytes": 5202401,
+      "sha256": "a95742f132d1b098b0fb8ee919bf07bdfd158ff954baa1c304ee72f7a50da7e7"
+    },
+    "desktop-main/validation.cjs": {
+      "bytes": 735469,
+      "sha256": "617c001758348b9769911d60bf7c8ca4454f76533a26d6cea94ca69b372038ac"
+    }
+  },
+  "actions": [
+    "experiment tools",
+    "expert placement",
+    "hybrid inference",
+    "tr-cutsearch",
+    "CS sample = CS01",
+    "preview CS01",
+    "confirm CS01",
+    "tr-cutsearch",
+    "search CS01",
+    "select cut 2",
+    "tr-cutsearch",
+    "CS sample = CS04",
+    "preview CS04",
+    "confirm CS04",
+    "tr-cutsearch",
+    "search CS04",
+    "select blocked cut 2",
+    "tr-cutsearch",
+    "CS sample = CS02",
+    "preview CS02",
+    "confirm CS02",
+    "tr-cutsearch",
+    "search CS02",
+    "tr-cutsearch",
+    "CS sample = CS12",
+    "preview CS12",
+    "confirm CS12",
+    "tr-cutsearch",
+    "search CS12",
+    "select cut 8",
+    "open CS12 trace",
+    "trace pipeline column",
+    "trace last delivery",
+    "return from CS12 trace"
+  ],
+  "screenshots": [
+    "p41-real-scale-25204-cs01.png",
+    "p41-real-scale-25204-cs04.png",
+    "p41-real-scale-25204-cs02.png",
+    "p41-real-scale-25204-cs12.png",
+    "p41-real-scale-25204-cs12-return.png"
+  ],
+  "consoleExceptions": [],
+  "observations": {
+    "CS01": {
+      "summary": "独立流水 · 完成 3 · 受阻 0 · 中断 0（共 3 个切点）· 最优切点 2 · 最快 192 步 · 容量可行区间 [1, 3]",
+      "elapsedMs": 103
+    },
+    "CS04": {
+      "summary": "独立流水 · 完成 1 · 受阻 2 · 中断 0（共 3 个切点）· 最优切点 1 · 最快 223 步 · 容量可行区间 [1, 1]",
+      "elapsedMs": 116
+    },
+    "CS02": {
+      "summary": "独立流水 · 完成 4 · 受阻 0 · 中断 0（共 4 个切点）· 最优切点 2、3（2 个并列） · 最快 254 步 · 容量可行区间 [1, 4]",
+      "elapsedMs": 103
+    },
+    "CS12": {
+      "summary": "独立流水 · 完成 15 · 受阻 0 · 中断 0（共 15 个切点）· 最优切点 8 · 最快 17,904 步 · 容量可行区间 [1, 15]",
+      "elapsedMs": 477
+    }
+  },
+  "windows": [
+    {
+      "time": "2026-12-31T09:01:49.654Z",
+      "targetDip": [
+        1040,
+        760
+      ],
+      "actualDip": [
+        1042,
+        762
+      ],
+      "pixelBounds": {
+        "x": 448,
+        "y": 238,
+        "width": 1303,
+        "height": 953
+      },
+      "displayScale": 1.25,
+      "pageZoom": 1,
+      "dpr": 1.25,
+      "forced": false,
+      "rootOverflow": false
+    }
+  ],
+  "assistedConfirmations": [
+    {
+      "position": 1,
+      "instruction": "CS01 独立流水，基准 223 步，切点 2 为 192 步，节省 31 步",
+      "key": "F8",
+      "code": "F8",
+      "time": "2026-12-31T09:02:49.922Z",
+      "foreground": true,
+      "autoRepeat": false,
+      "releasedAt": "2026-12-31T09:02:49.996Z",
+      "values": {
+        "delta": "相对基准节省 31 步 · 1.16 倍",
+        "summary": "独立流水 · 完成 3 · 受阻 0 · 中断 0（共 3 个切点）· 最优切点 2 · 最快 192 步 · 容量可行区间 [1, 3]"
+      },
+      "measurement": {
+        "time": "2026-12-31T09:02:49.998Z",
+        "targetDip": [
+          1040,
+          760
+        ],
+        "actualDip": [
+          1041,
+          762
+        ],
+        "pixelBounds": {
+          "x": 665,
+          "y": 326,
+          "width": 1302,
+          "height": 953
+        },
+        "displayScale": 1.25,
+        "pageZoom": 1,
+        "dpr": 1.25,
+        "forced": false,
+        "rootOverflow": false
+      },
+      "focus": {
+        "document": true,
+        "testId": "cs-row-2",
+        "label": "切点 2",
+        "tag": "BUTTON"
+      },
+      "screenshot": "p41-real-scale-25204-cs01.png"
+    },
+    {
+      "position": 2,
+      "instruction": "CS04 切点 2，R1 容量 1,743 B，所需 1,744 B，缺 1 B，仅切点 1 可行",
+      "key": "F8",
+      "code": "F8",
+      "time": "2026-12-31T09:02:50.940Z",
+      "foreground": true,
+      "autoRepeat": false,
+      "releasedAt": "2026-12-31T09:02:50.999Z",
+      "values": {
+        "text": "超限卡：R1 容量 1,743 B，最大批需求 1,744 B，缺 1 B（制约批次 1）\n\nR1 逐批需求（常驻 1,520 B · 容量 1,743 B）",
+        "summary": "独立流水 · 完成 1 · 受阻 2 · 中断 0（共 3 个切点）· 最优切点 1 · 最快 223 步 · 容量可行区间 [1, 1]"
+      },
+      "measurement": {
+        "time": "2026-12-31T09:02:51.000Z",
+        "targetDip": [
+          1040,
+          760
+        ],
+        "actualDip": [
+          1041,
+          762
+        ],
+        "pixelBounds": {
+          "x": 665,
+          "y": 326,
+          "width": 1302,
+          "height": 953
+        },
+        "displayScale": 1.25,
+        "pageZoom": 1,
+        "dpr": 1.25,
+        "forced": false,
+        "rootOverflow": false
+      },
+      "focus": {
+        "document": true,
+        "testId": "cs-row-2",
+        "label": "切点 2",
+        "tag": "BUTTON"
+      },
+      "screenshot": "p41-real-scale-25204-cs04.png"
+    },
+    {
+      "position": 3,
+      "instruction": "CS02 独立流水切点 2、3 并列 254 步，共享流水仅切点 3 最快，251 步",
+      "key": "F8",
+      "code": "F8",
+      "time": "2026-12-31T09:02:51.711Z",
+      "foreground": true,
+      "autoRepeat": false,
+      "releasedAt": "2026-12-31T09:02:51.751Z",
+      "values": {
+        "summary": "独立流水 · 完成 4 · 受阻 0 · 中断 0（共 4 个切点）· 最优切点 2、3（2 个并列） · 最快 254 步 · 容量可行区间 [1, 4]"
+      },
+      "measurement": {
+        "time": "2026-12-31T09:02:51.752Z",
+        "targetDip": [
+          1040,
+          760
+        ],
+        "actualDip": [
+          1041,
+          762
+        ],
+        "pixelBounds": {
+          "x": 665,
+          "y": 326,
+          "width": 1302,
+          "height": 953
+        },
+        "displayScale": 1.25,
+        "pageZoom": 1,
+        "dpr": 1.25,
+        "forced": false,
+        "rootOverflow": false
+      },
+      "focus": {
+        "document": true,
+        "testId": null,
+        "label": "LLM Deployment Lab\nSimulation\n工程\n场景 A\n场景 B\n冻结 A 并复制 B\nA\n实验工具\nRun\nStep\nPause\nResume\nStop\nReset\nidle\n空闲\n已应用 · llama.cpp · ",
+        "tag": "BODY"
+      },
+      "screenshot": "p41-real-scale-25204-cs02.png"
+    },
+    {
+      "position": 4,
+      "instruction": "CS12 切点 8 独立流水末次交付，H 第 8 位置、第 16 层、17,904 步",
+      "key": "F8",
+      "code": "F8",
+      "time": "2026-12-31T09:02:53.399Z",
+      "foreground": true,
+      "autoRepeat": false,
+      "releasedAt": "2026-12-31T09:02:53.471Z",
+      "values": {
+        "testid": "tr-detail",
+        "event": "9279",
+        "phase": "merge",
+        "stage": "1",
+        "row": "H",
+        "token": "8",
+        "start": "17903",
+        "end": "17904",
+        "committed": "true"
+      },
+      "measurement": {
+        "time": "2026-12-31T09:02:53.472Z",
+        "targetDip": [
+          1040,
+          760
+        ],
+        "actualDip": [
+          1041,
+          762
+        ],
+        "pixelBounds": {
+          "x": 665,
+          "y": 326,
+          "width": 1302,
+          "height": 953
+        },
+        "displayScale": 1.25,
+        "pageZoom": 1,
+        "dpr": 1.25,
+        "forced": false,
+        "rootOverflow": false
+      },
+      "focus": {
+        "document": true,
+        "testId": "tr-detail",
+        "label": "观察详情",
+        "tag": "SECTION"
+      },
+      "screenshot": "p41-real-scale-25204-cs12.png"
+    }
+  ],
+  "manualStartedAt": "2026-12-31T09:01:48.983Z",
+  "manualCompletedAt": "2026-12-31T09:02:53.514Z",
+  "returnAfterManual": true,
+  "elapsedMs": 64784
+}
