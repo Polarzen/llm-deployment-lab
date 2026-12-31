@@ -8,6 +8,7 @@ import type {
   TripleComparison,
   TripleEvent,
   TriplePacket,
+  TriplePreflight,
   TripleRow,
   TripleRun,
   TripleSource,
@@ -49,6 +50,69 @@ function cohortUsage(source: TripleSource, cards: TripleCard[], cohort: TripleRo
       resident,
     );
   });
+}
+
+export function tripleCohorts(source: TripleSource): TripleRow[][] {
+  const cohorts: TripleRow[][] = [];
+  for (let index = 0; index < source.rows.length; index += source.window)
+    cohorts.push(source.rows.slice(index, index + source.window));
+  return cohorts;
+}
+
+/**
+ * Structured admission preflight shared by scheduling and cut search.
+ * Demand is computed directly per batch and card; no localized blocker
+ * string is ever parsed to decide admission.
+ */
+export function triplePreflight(raw: TripleSource): TriplePreflight {
+  const source = readTripleSource(raw);
+  const cohorts = tripleCohorts(source);
+  const cards = source.capacities.map((capacity, rank) => {
+    const stage = Math.floor(rank / 4);
+    const group = Math.floor(rank / 2) % 2;
+    const layers = stage === 0 ? source.cut : source.layers - source.cut;
+    const resident = 704 * layers + 112;
+    const batches = cohorts.map((cohort, index) => {
+      const rows = cohort.filter((row) => row.home === group);
+      const demand = rows.reduce(
+        (used, row) => used + 8 * (row.input + row.output) * layers + 48,
+        resident,
+      );
+      return {
+        batch: index + 1,
+        rows: rows.map((row) => row.id),
+        demand,
+        gap: Math.max(0, demand - capacity),
+      };
+    });
+    const required = Math.max(...batches.map((batch) => batch.demand));
+    return {
+      rank,
+      stage,
+      group,
+      lane: rank % 2,
+      layers,
+      resident,
+      capacity,
+      batches,
+      required,
+      gap: Math.max(0, required - capacity),
+      limitingBatches: batches.filter((batch) => batch.demand === required).map((b) => b.batch),
+    };
+  });
+  const overCapacity = cards.filter((card) => card.gap > 0);
+  const blockers: string[] = [];
+  if (!source.handoff) blockers.push("Missing handoff");
+  for (const card of overCapacity) blockers.push(`R${card.rank} +${card.gap} B`);
+  return {
+    cut: source.cut,
+    handoff: source.handoff,
+    capacityFeasible: overCapacity.length === 0,
+    feasible: blockers.length === 0,
+    blockers,
+    cards,
+    overCapacity,
+  };
 }
 
 function enqueuePackets(
@@ -243,14 +307,7 @@ function runRound(
 function simulate(source: TripleSource, column: TripleColumn, cohorts: TripleRow[][]): TripleRun {
   const cards = cardsFor(source, column);
   const usages = cohorts.map((cohort) => cohortUsage(source, cards, cohort));
-  const blockers: string[] = [];
-  if (!source.handoff) blockers.push("Missing handoff");
-  for (const card of cards) {
-    const required = Math.max(...usages.map((usage) => usage[card.rank]));
-    if (required > card.available) {
-      blockers.push(`R${card.rank} +${required - card.available} B`);
-    }
-  }
+  const { blockers } = triplePreflight(source);
   const run: TripleRun = {
     column,
     status: blockers.length ? "blocked" : "completed",
@@ -300,11 +357,13 @@ function simulate(source: TripleSource, column: TripleColumn, cohorts: TripleRow
   return run;
 }
 
+export function runTripleColumn(raw: TripleSource, column: TripleColumn): TripleRun {
+  const source = readTripleSource(raw);
+  return simulate(source, column, tripleCohorts(source));
+}
+
 export function compareTriple(raw: TripleSource): TripleComparison {
   const source = readTripleSource(raw);
-  const cohorts: TripleRow[][] = [];
-  for (let index = 0; index < source.rows.length; index += source.window) {
-    cohorts.push(source.rows.slice(index, index + source.window));
-  }
+  const cohorts = tripleCohorts(source);
   return { source, runs: tripleColumns.map((column) => simulate(source, column, cohorts)) };
 }

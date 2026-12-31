@@ -1,0 +1,1809 @@
+{
+  "legacySha256": "0be5362182547a08e8806c257507a93f6828af6f2db05044e59f4f449cc695e1",
+  "counts": {
+    "completed": 146,
+    "blocked": 33,
+    "interrupted": 37
+  },
+  "summary": [
+    {
+      "id": "CS01",
+      "name": "CS01.llmlab",
+      "bytes": 531878,
+      "sha256": "b15a438364056fb446bd2d2246b8fdc571c44631100028ec950dbfbbac127095",
+      "baseline": 1,
+      "candidates": 3,
+      "capacity": {
+        "lo": 1,
+        "hi": 3
+      },
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 3,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "column": "pipeline",
+          "completed": 3,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            2
+          ]
+        },
+        {
+          "column": "shared",
+          "completed": 3,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            2
+          ]
+        }
+      ],
+      "runs": [
+        {
+          "cut": 1,
+          "ends": [
+            260,
+            223,
+            223
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 2,
+          "ends": [
+            260,
+            192,
+            192
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 3,
+          "ends": [
+            260,
+            223,
+            220
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CS02",
+      "name": "CS02.llmlab",
+      "bytes": 4674,
+      "sha256": "7a059b253475c5603dc9863eff093b5552afb50c77e776e5ea589db2f7cdc6b1",
+      "baseline": 1,
+      "candidates": 4,
+      "capacity": {
+        "lo": 1,
+        "hi": 4
+      },
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 4,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "column": "pipeline",
+          "completed": 4,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            2,
+            3
+          ]
+        },
+        {
+          "column": "shared",
+          "completed": 4,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            3
+          ]
+        }
+      ],
+      "runs": [
+        {
+          "cut": 1,
+          "ends": [
+            322,
+            285,
+            285
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 2,
+          "ends": [
+            322,
+            254,
+            254
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 3,
+          "ends": [
+            322,
+            254,
+            251
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 4,
+          "ends": [
+            322,
+            285,
+            282
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CS03",
+      "name": "CS03.llmlab",
+      "bytes": 4212,
+      "sha256": "c1adb6515237c7c34ddf4ff692e554f5ac0f4e27ceaba761626765b91d1bbc22",
+      "baseline": 1,
+      "candidates": 3,
+      "capacity": {
+        "lo": 1,
+        "hi": 3
+      },
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 3,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "column": "pipeline",
+          "completed": 3,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "column": "shared",
+          "completed": 3,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            1,
+            2,
+            3
+          ]
+        }
+      ],
+      "runs": [
+        {
+          "cut": 1,
+          "ends": [
+            260,
+            260,
+            254
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 2,
+          "ends": [
+            260,
+            260,
+            254
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 3,
+          "ends": [
+            260,
+            260,
+            254
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CS04",
+      "name": "CS04.llmlab",
+      "bytes": 4125,
+      "sha256": "69318ba36292f31690fd198723377502c5894b4cf9f837873dc677ef507e05a9",
+      "baseline": 2,
+      "candidates": 3,
+      "capacity": {
+        "lo": 1,
+        "hi": 1
+      },
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 1,
+          "blocked": 2,
+          "interrupted": 0,
+          "optimal": [
+            1
+          ]
+        },
+        {
+          "column": "pipeline",
+          "completed": 1,
+          "blocked": 2,
+          "interrupted": 0,
+          "optimal": [
+            1
+          ]
+        },
+        {
+          "column": "shared",
+          "completed": 1,
+          "blocked": 2,
+          "interrupted": 0,
+          "optimal": [
+            1
+          ]
+        }
+      ],
+      "runs": [
+        {
+          "cut": 1,
+          "ends": [
+            260,
+            223,
+            223
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 2,
+          "ends": [
+            null,
+            null,
+            null
+          ],
+          "statuses": [
+            "blocked",
+            "blocked",
+            "blocked"
+          ]
+        },
+        {
+          "cut": 3,
+          "ends": [
+            null,
+            null,
+            null
+          ],
+          "statuses": [
+            "blocked",
+            "blocked",
+            "blocked"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CS05",
+      "name": "CS05.llmlab",
+      "bytes": 4080,
+      "sha256": "bd3d6b7d339af277944de3a989ff855832a1fca102232323056834262ac72b86",
+      "baseline": 1,
+      "candidates": 3,
+      "capacity": {
+        "lo": 3,
+        "hi": 1
+      },
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 0,
+          "blocked": 3,
+          "interrupted": 0,
+          "optimal": []
+        },
+        {
+          "column": "pipeline",
+          "completed": 0,
+          "blocked": 3,
+          "interrupted": 0,
+          "optimal": []
+        },
+        {
+          "column": "shared",
+          "completed": 0,
+          "blocked": 3,
+          "interrupted": 0,
+          "optimal": []
+        }
+      ],
+      "runs": [
+        {
+          "cut": 1,
+          "ends": [
+            null,
+            null,
+            null
+          ],
+          "statuses": [
+            "blocked",
+            "blocked",
+            "blocked"
+          ]
+        },
+        {
+          "cut": 2,
+          "ends": [
+            null,
+            null,
+            null
+          ],
+          "statuses": [
+            "blocked",
+            "blocked",
+            "blocked"
+          ]
+        },
+        {
+          "cut": 3,
+          "ends": [
+            null,
+            null,
+            null
+          ],
+          "statuses": [
+            "blocked",
+            "blocked",
+            "blocked"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CS06",
+      "name": "CS06.llmlab",
+      "bytes": 4215,
+      "sha256": "752f0f93119d2473a2b522ebbc0cc7dd18b317f98f184d3a2e5987094ccf9f9f",
+      "baseline": 1,
+      "candidates": 3,
+      "capacity": {
+        "lo": 1,
+        "hi": 3
+      },
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 3,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            3
+          ]
+        },
+        {
+          "column": "pipeline",
+          "completed": 3,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            3
+          ]
+        },
+        {
+          "column": "shared",
+          "completed": 3,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            3
+          ]
+        }
+      ],
+      "runs": [
+        {
+          "cut": 1,
+          "ends": [
+            392,
+            355,
+            352
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 2,
+          "ends": [
+            348,
+            280,
+            277
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 3,
+          "ends": [
+            304,
+            245,
+            242
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CS07",
+      "name": "CS07.llmlab",
+      "bytes": 4212,
+      "sha256": "c83bd5d3151f141f9901dacbc1ff5a9fe966e6b6cfd5b983a6a61f2f193362d3",
+      "baseline": 1,
+      "candidates": 3,
+      "capacity": {
+        "lo": 1,
+        "hi": 3
+      },
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 3,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "column": "pipeline",
+          "completed": 3,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            2
+          ]
+        },
+        {
+          "column": "shared",
+          "completed": 3,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            2
+          ]
+        }
+      ],
+      "runs": [
+        {
+          "cut": 1,
+          "ends": [
+            260,
+            223,
+            220
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 2,
+          "ends": [
+            260,
+            192,
+            189
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 3,
+          "ends": [
+            260,
+            223,
+            220
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CS08",
+      "name": "CS08.llmlab",
+      "bytes": 4219,
+      "sha256": "b0818f24123d0c38be2adfa5053aecc4725c5dc641083235cb37a6e3114062f8",
+      "baseline": 1,
+      "candidates": 3,
+      "capacity": {
+        "lo": 1,
+        "hi": 3
+      },
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 3,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "column": "pipeline",
+          "completed": 3,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "column": "shared",
+          "completed": 3,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            2
+          ]
+        }
+      ],
+      "runs": [
+        {
+          "cut": 1,
+          "ends": [
+            436,
+            312,
+            264
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 2,
+          "ends": [
+            436,
+            312,
+            233
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 3,
+          "ends": [
+            436,
+            312,
+            264
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CS09",
+      "name": "CS09.llmlab",
+      "bytes": 4224,
+      "sha256": "6cd10937f505dfcffe489b81c2c9fec7220e54c1fb9988bcc824ccc809bf50c7",
+      "baseline": 1,
+      "candidates": 3,
+      "capacity": {
+        "lo": 1,
+        "hi": 3
+      },
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 0,
+          "blocked": 0,
+          "interrupted": 3,
+          "optimal": []
+        },
+        {
+          "column": "pipeline",
+          "completed": 1,
+          "blocked": 0,
+          "interrupted": 2,
+          "optimal": [
+            2
+          ]
+        },
+        {
+          "column": "shared",
+          "completed": 1,
+          "blocked": 0,
+          "interrupted": 2,
+          "optimal": [
+            2
+          ]
+        }
+      ],
+      "runs": [
+        {
+          "cut": 1,
+          "ends": [
+            192,
+            192,
+            192
+          ],
+          "statuses": [
+            "interrupted",
+            "interrupted",
+            "interrupted"
+          ]
+        },
+        {
+          "cut": 2,
+          "ends": [
+            192,
+            192,
+            192
+          ],
+          "statuses": [
+            "interrupted",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 3,
+          "ends": [
+            192,
+            192,
+            192
+          ],
+          "statuses": [
+            "interrupted",
+            "interrupted",
+            "interrupted"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CS10",
+      "name": "CS10.llmlab",
+      "bytes": 4228,
+      "sha256": "f7dc80f66b2ba98031de8d025debb4ee3b4ee266d0686a4a7e9a7f999528bd37",
+      "baseline": 1,
+      "candidates": 3,
+      "capacity": {
+        "lo": 1,
+        "hi": 3
+      },
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 0,
+          "blocked": 0,
+          "interrupted": 3,
+          "optimal": []
+        },
+        {
+          "column": "pipeline",
+          "completed": 0,
+          "blocked": 0,
+          "interrupted": 3,
+          "optimal": []
+        },
+        {
+          "column": "shared",
+          "completed": 0,
+          "blocked": 0,
+          "interrupted": 3,
+          "optimal": []
+        }
+      ],
+      "runs": [
+        {
+          "cut": 1,
+          "ends": [
+            191,
+            191,
+            191
+          ],
+          "statuses": [
+            "interrupted",
+            "interrupted",
+            "interrupted"
+          ]
+        },
+        {
+          "cut": 2,
+          "ends": [
+            191,
+            191,
+            191
+          ],
+          "statuses": [
+            "interrupted",
+            "interrupted",
+            "interrupted"
+          ]
+        },
+        {
+          "cut": 3,
+          "ends": [
+            191,
+            191,
+            191
+          ],
+          "statuses": [
+            "interrupted",
+            "interrupted",
+            "interrupted"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CS11",
+      "name": "CS11.llmlab",
+      "bytes": 4221,
+      "sha256": "a2afd2912b784c1f652e32f8f2fae220c723adc96956fbfad721870f3af7bba3",
+      "baseline": 1,
+      "candidates": 3,
+      "capacity": {
+        "lo": 1,
+        "hi": 3
+      },
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 3,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "column": "pipeline",
+          "completed": 3,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            2
+          ]
+        },
+        {
+          "column": "shared",
+          "completed": 3,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            2
+          ]
+        }
+      ],
+      "runs": [
+        {
+          "cut": 1,
+          "ends": [
+            390,
+            353,
+            350
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 2,
+          "ends": [
+            390,
+            322,
+            319
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 3,
+          "ends": [
+            390,
+            353,
+            347
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CS12",
+      "name": "CS12.llmlab",
+      "bytes": 10931,
+      "sha256": "e216cda11bd1fdb133de35f10b1f831bfb12b16abb6f0e5b243438b8aa42f766",
+      "baseline": 8,
+      "candidates": 15,
+      "capacity": {
+        "lo": 1,
+        "hi": 15
+      },
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 15,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ]
+        },
+        {
+          "column": "pipeline",
+          "completed": 15,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            8
+          ]
+        },
+        {
+          "column": "shared",
+          "completed": 15,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            8
+          ]
+        }
+      ],
+      "runs": [
+        {
+          "cut": 1,
+          "ends": [
+            32128,
+            30056,
+            30056
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 2,
+          "ends": [
+            32128,
+            28320,
+            28320
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 3,
+          "ends": [
+            32128,
+            26584,
+            26584
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 4,
+          "ends": [
+            32128,
+            24848,
+            24848
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 5,
+          "ends": [
+            32128,
+            23112,
+            23112
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 6,
+          "ends": [
+            32128,
+            21376,
+            21376
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 7,
+          "ends": [
+            32128,
+            19640,
+            19640
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 8,
+          "ends": [
+            32128,
+            17904,
+            17880
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 9,
+          "ends": [
+            32128,
+            19640,
+            19616
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 10,
+          "ends": [
+            32128,
+            21376,
+            21352
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 11,
+          "ends": [
+            32128,
+            23112,
+            23088
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 12,
+          "ends": [
+            32128,
+            24848,
+            24824
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 13,
+          "ends": [
+            32128,
+            26584,
+            26560
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 14,
+          "ends": [
+            32128,
+            28320,
+            28296
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 15,
+          "ends": [
+            32128,
+            30056,
+            30032
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CS01-only",
+      "name": "CS01-only.llmlab",
+      "bytes": 3303,
+      "sha256": "e8a43992b429927ed298dfedb8f4991e76996de901510c4ac557e3d4ed8f3103",
+      "baseline": 1,
+      "candidates": 1,
+      "capacity": {
+        "lo": 1,
+        "hi": 1
+      },
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 1,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            1
+          ]
+        },
+        {
+          "column": "pipeline",
+          "completed": 1,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            1
+          ]
+        },
+        {
+          "column": "shared",
+          "completed": 1,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            1
+          ]
+        }
+      ],
+      "runs": [
+        {
+          "cut": 1,
+          "ends": [
+            136,
+            99,
+            99
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CS02-current",
+      "name": "CS02-current.llmlab",
+      "bytes": 4706,
+      "sha256": "b7043bb54c4ddbe01d1ffa3f8567c13e22b34e51b1bdf4257757324ae6e38d0a",
+      "baseline": 3,
+      "candidates": 4,
+      "capacity": {
+        "lo": 1,
+        "hi": 4
+      },
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 4,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "column": "pipeline",
+          "completed": 4,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            2,
+            3
+          ]
+        },
+        {
+          "column": "shared",
+          "completed": 4,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            3
+          ]
+        }
+      ],
+      "runs": [
+        {
+          "cut": 1,
+          "ends": [
+            322,
+            285,
+            285
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 2,
+          "ends": [
+            322,
+            254,
+            254
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 3,
+          "ends": [
+            322,
+            254,
+            251
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 4,
+          "ends": [
+            322,
+            285,
+            282
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CS04-fit",
+      "name": "CS04-fit.llmlab",
+      "bytes": 4183,
+      "sha256": "127cdc7731e5acd53a0bdae8326498faaf59c7432beb6a02f828cd6341c9ef97",
+      "baseline": 2,
+      "candidates": 3,
+      "capacity": {
+        "lo": 1,
+        "hi": 2
+      },
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 2,
+          "blocked": 1,
+          "interrupted": 0,
+          "optimal": [
+            1,
+            2
+          ]
+        },
+        {
+          "column": "pipeline",
+          "completed": 2,
+          "blocked": 1,
+          "interrupted": 0,
+          "optimal": [
+            2
+          ]
+        },
+        {
+          "column": "shared",
+          "completed": 2,
+          "blocked": 1,
+          "interrupted": 0,
+          "optimal": [
+            2
+          ]
+        }
+      ],
+      "runs": [
+        {
+          "cut": 1,
+          "ends": [
+            260,
+            223,
+            223
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 2,
+          "ends": [
+            260,
+            192,
+            192
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 3,
+          "ends": [
+            null,
+            null,
+            null
+          ],
+          "statuses": [
+            "blocked",
+            "blocked",
+            "blocked"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CS05-off",
+      "name": "CS05-off.llmlab",
+      "bytes": 4097,
+      "sha256": "969bc6a2ee2e5a41f000ac7744d3e43eca8a507444458280926bc6c19cdfa714",
+      "baseline": 1,
+      "candidates": 3,
+      "capacity": {
+        "lo": 3,
+        "hi": 1
+      },
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 0,
+          "blocked": 3,
+          "interrupted": 0,
+          "optimal": []
+        },
+        {
+          "column": "pipeline",
+          "completed": 0,
+          "blocked": 3,
+          "interrupted": 0,
+          "optimal": []
+        },
+        {
+          "column": "shared",
+          "completed": 0,
+          "blocked": 3,
+          "interrupted": 0,
+          "optimal": []
+        }
+      ],
+      "runs": [
+        {
+          "cut": 1,
+          "ends": [
+            null,
+            null,
+            null
+          ],
+          "statuses": [
+            "blocked",
+            "blocked",
+            "blocked"
+          ]
+        },
+        {
+          "cut": 2,
+          "ends": [
+            null,
+            null,
+            null
+          ],
+          "statuses": [
+            "blocked",
+            "blocked",
+            "blocked"
+          ]
+        },
+        {
+          "cut": 3,
+          "ends": [
+            null,
+            null,
+            null
+          ],
+          "statuses": [
+            "blocked",
+            "blocked",
+            "blocked"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CS09-zero",
+      "name": "CS09-zero.llmlab",
+      "bytes": 4118,
+      "sha256": "f76fd2cd62aad437019d8051d85cd0789cfad87bc65c838c8a19662d62a21a87",
+      "baseline": 1,
+      "candidates": 3,
+      "capacity": {
+        "lo": 1,
+        "hi": 3
+      },
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 0,
+          "blocked": 0,
+          "interrupted": 3,
+          "optimal": []
+        },
+        {
+          "column": "pipeline",
+          "completed": 0,
+          "blocked": 0,
+          "interrupted": 3,
+          "optimal": []
+        },
+        {
+          "column": "shared",
+          "completed": 0,
+          "blocked": 0,
+          "interrupted": 3,
+          "optimal": []
+        }
+      ],
+      "runs": [
+        {
+          "cut": 1,
+          "ends": [
+            0,
+            0,
+            0
+          ],
+          "statuses": [
+            "interrupted",
+            "interrupted",
+            "interrupted"
+          ]
+        },
+        {
+          "cut": 2,
+          "ends": [
+            0,
+            0,
+            0
+          ],
+          "statuses": [
+            "interrupted",
+            "interrupted",
+            "interrupted"
+          ]
+        },
+        {
+          "cut": 3,
+          "ends": [
+            0,
+            0,
+            0
+          ],
+          "statuses": [
+            "interrupted",
+            "interrupted",
+            "interrupted"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CS09-mixed",
+      "name": "CS09-mixed.llmlab",
+      "bytes": 4154,
+      "sha256": "d3ff164e82a4ccce279e5b4a11aa4db88a96799d8650664843612ba51ab644c3",
+      "baseline": 1,
+      "candidates": 3,
+      "capacity": {
+        "lo": 1,
+        "hi": 1
+      },
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 0,
+          "blocked": 2,
+          "interrupted": 1,
+          "optimal": []
+        },
+        {
+          "column": "pipeline",
+          "completed": 0,
+          "blocked": 2,
+          "interrupted": 1,
+          "optimal": []
+        },
+        {
+          "column": "shared",
+          "completed": 0,
+          "blocked": 2,
+          "interrupted": 1,
+          "optimal": []
+        }
+      ],
+      "runs": [
+        {
+          "cut": 1,
+          "ends": [
+            192,
+            192,
+            192
+          ],
+          "statuses": [
+            "interrupted",
+            "interrupted",
+            "interrupted"
+          ]
+        },
+        {
+          "cut": 2,
+          "ends": [
+            null,
+            null,
+            null
+          ],
+          "statuses": [
+            "blocked",
+            "blocked",
+            "blocked"
+          ]
+        },
+        {
+          "cut": 3,
+          "ends": [
+            null,
+            null,
+            null
+          ],
+          "statuses": [
+            "blocked",
+            "blocked",
+            "blocked"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CS10-half",
+      "name": "CS10-half.llmlab",
+      "bytes": 4183,
+      "sha256": "3fb4a0996cf3cafc76bf388b7c211116091a65f9101d5afefd6be1bd99bcd51d",
+      "baseline": 1,
+      "candidates": 3,
+      "capacity": {
+        "lo": 1,
+        "hi": 3
+      },
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 0,
+          "blocked": 0,
+          "interrupted": 3,
+          "optimal": []
+        },
+        {
+          "column": "pipeline",
+          "completed": 0,
+          "blocked": 0,
+          "interrupted": 3,
+          "optimal": []
+        },
+        {
+          "column": "shared",
+          "completed": 0,
+          "blocked": 0,
+          "interrupted": 3,
+          "optimal": []
+        }
+      ],
+      "runs": [
+        {
+          "cut": 1,
+          "ends": [
+            33,
+            33,
+            33
+          ],
+          "statuses": [
+            "interrupted",
+            "interrupted",
+            "interrupted"
+          ]
+        },
+        {
+          "cut": 2,
+          "ends": [
+            33,
+            33,
+            33
+          ],
+          "statuses": [
+            "interrupted",
+            "interrupted",
+            "interrupted"
+          ]
+        },
+        {
+          "cut": 3,
+          "ends": [
+            33,
+            33,
+            33
+          ],
+          "statuses": [
+            "interrupted",
+            "interrupted",
+            "interrupted"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CS11-tail",
+      "name": "CS11-tail.llmlab",
+      "bytes": 4352,
+      "sha256": "70687f3dcea754322e2baa769f71d23268dcc72d98348c2d132959a6e4a192f5",
+      "baseline": 1,
+      "candidates": 3,
+      "capacity": {
+        "lo": 1,
+        "hi": 3
+      },
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 3,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "column": "pipeline",
+          "completed": 3,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            2
+          ]
+        },
+        {
+          "column": "shared",
+          "completed": 3,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": [
+            2
+          ]
+        }
+      ],
+      "runs": [
+        {
+          "cut": 1,
+          "ends": [
+            520,
+            483,
+            477
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 2,
+          "ends": [
+            520,
+            452,
+            446
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        },
+        {
+          "cut": 3,
+          "ends": [
+            520,
+            483,
+            474
+          ],
+          "statuses": [
+            "completed",
+            "completed",
+            "completed"
+          ]
+        }
+      ]
+    }
+  ]
+}
