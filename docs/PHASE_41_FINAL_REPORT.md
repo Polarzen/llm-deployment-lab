@@ -1,6 +1,6 @@
 # Phase 41 · TP+PP+EP 切点搜索交付报告
 
-**PARTIAL：本地初版完成，待 Dot 独立审查、Windows 本机实窗/生产重启、真人验收与远端授权。** 不得记为 PASS，不启动 Phase 42。
+**PARTIAL：本机开发、独立审查、自动及两项真人验收通过，最终远端 CI 与两份 ZIP 尚待。** 不得记为 PASS，不启动 Phase 42。
 
 [中文任务书](roadmap/PHASE_41_GOAL.zh-CN.md) · [实验手册](PHASE_41_EXPERIMENTS.md) · [架构](architecture/PIPELINE_CUT_SEARCH.md) · [逐项验收](PHASE_41_TEST_REPORT.md) · [证据索引](evidence/phase41/README.md)
 
@@ -16,4 +16,4 @@
 
 ## 验收和交付边界
 
-基线主线 `1b06d2f`（PR #51、#52 合入，CI #240 三项成功，Dot 独立确认；本机 fetch SSL 失败单独记录）。独立工作区 `npm test` 736/736、typecheck 与 lint 退出 0、`example:phase41` 逐字节一致。Windows 本机实窗、生产重启、真人 125% F8 与微软拼音「切点实验」、远端 CI 与两份 ZIP 均待后续，逐项状态见验收记录。仅本地提交，未推送、未开 PR、未合并。
+基线主线 `1b06d2f`（PR #51、#52 合入，CI #240 三项成功，Dot 独立确认；本机 fetch SSL 失败单独记录）。独立工作区 `npm test` 736/736、typecheck 与 lint 退出 0、`example:phase41` 逐字节一致。Windows 本机 check 736/736、四窗口矩阵、生产入口独立重启、真人 125% 四次 F8 与微软拼音「切点实验」全部实际通过，受测头 8e64cae5878dd9b6eebfebb5f2094b0fcabf0a49；真人两命令独立退出 0。Windows 10.0.26300/Electron 45.7.0；实际 DPR 1.25、页面倍率 1。独立复算 216 列和 60 组排名全部一致。证据见 [本机归档](evidence/phase41/8e64cae/manifest.json)。实现头和人工受测头为 8e64cae，后续独立归档提交只补报告与证据。远端 CI/两份 ZIP 待实际核验，PR 草稿；不自动合并或进入 Phase 42。

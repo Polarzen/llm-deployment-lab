@@ -1,0 +1,293 @@
+{
+  "sha": "8e64cae5878dd9b6eebfebb5f2094b0fcabf0a49",
+  "mode": "windows",
+  "pass": true,
+  "environment": {
+    "platform": "win32",
+    "os": "10.0.26300",
+    "versions": {
+      "node": "24.23.0",
+      "acorn": "8.19.0",
+      "ada": "4.0.0",
+      "amaro": "1.1.11",
+      "ares": "1.34.9",
+      "brotli": "1.2.0",
+      "cldr": "48.0",
+      "icu": "78.2",
+      "llhttp": "9.4.4",
+      "merve": "1.2.2",
+      "modules": "150",
+      "napi": "10",
+      "nbytes": "0.1.4",
+      "ncrypto": "0.0.1",
+      "nghttp2": "1.71.0",
+      "nghttp3": "",
+      "ngtcp2": "",
+      "openssl": "0.0.0",
+      "simdjson": "5.1.1",
+      "simdutf": "7.7.0",
+      "sqlite": "3.54.1",
+      "tz": "2026e",
+      "undici": "7.30.2",
+      "unicode": "17.0",
+      "uv": "1.52.1",
+      "uvwasi": "0.0.23",
+      "v8": "15.6.75.95-electron.18c05e8c3054c304",
+      "zlib": "1.3.2.1-motley",
+      "zstd": "1.6.0",
+      "electron": "45.7.0",
+      "chrome": "156.0.8078.129"
+    }
+  },
+  "build": {
+    "desktop/renderer.js": {
+      "bytes": 5202401,
+      "sha256": "a95742f132d1b098b0fb8ee919bf07bdfd158ff954baa1c304ee72f7a50da7e7"
+    },
+    "desktop-main/validation.cjs": {
+      "bytes": 735469,
+      "sha256": "617c001758348b9769911d60bf7c8ca4454f76533a26d6cea94ca69b372038ac"
+    }
+  },
+  "actions": [
+    "experiment tools",
+    "expert placement",
+    "hybrid inference",
+    "tr-cutsearch",
+    "CS sample = CS01",
+    "preview CS01",
+    "confirm CS01",
+    "tr-cutsearch",
+    "search CS01",
+    "select cut 2",
+    "open read-only trace",
+    "tr-show-handoff",
+    "return to cut table",
+    "apply cut 2",
+    "confirm apply",
+    "run CS01-applied",
+    "tr-cutsearch",
+    "tr-cutsearch",
+    "CS sample = CS04",
+    "preview CS04",
+    "confirm CS04",
+    "tr-cutsearch",
+    "search CS04",
+    "select blocked cut 2",
+    "tr-editor",
+    "R1 plus one byte",
+    "tr-cutsearch",
+    "search CS04-fit",
+    "tr-cutsearch",
+    "CS sample = CS05",
+    "preview CS05",
+    "confirm CS05",
+    "tr-cutsearch",
+    "search CS05",
+    "tr-cutsearch",
+    "CS sample = CS09-mixed",
+    "preview CS09-mixed",
+    "confirm CS09-mixed",
+    "tr-cutsearch",
+    "search CS09-mixed",
+    "tr-cutsearch",
+    "CS sample = CS02",
+    "preview CS02",
+    "confirm CS02",
+    "tr-cutsearch",
+    "search CS02",
+    "shared column",
+    "pipeline column",
+    "tr-cutsearch",
+    "CS sample = CS12",
+    "preview CS12",
+    "confirm CS12",
+    "tr-cutsearch",
+    "start CS12 search for cancellation",
+    "cancel CS12 search",
+    "search CS12",
+    "open CS12 trace",
+    "trace pipeline column",
+    "trace last delivery",
+    "return from CS12 trace",
+    "run CS12-manual"
+  ],
+  "screenshots": [
+    "p41-windows-35900-cs01.png",
+    "p41-windows-35900-cs04.png",
+    "p41-windows-35900-cs02.png",
+    "p41-windows-35900-grid-1380-900-1.png",
+    "p41-windows-35900-grid-1040-760-1.png",
+    "p41-windows-35900-grid-1040-760-1.25.png",
+    "p41-windows-35900-grid-960-680-1.png"
+  ],
+  "consoleExceptions": [],
+  "observations": {
+    "CS01": {
+      "summary": "独立流水 · 完成 3 · 受阻 0 · 中断 0（共 3 个切点）· 最优切点 2 · 最快 192 步 · 容量可行区间 [1, 3]",
+      "elapsedMs": 142
+    },
+    "cs01": {
+      "delta": "相对基准节省 31 步 · 1.16 倍",
+      "summary": "独立流水 · 完成 3 · 受阻 0 · 中断 0（共 3 个切点）· 最优切点 2 · 最快 192 步 · 容量可行区间 [1, 3]"
+    },
+    "CS01-applied": {
+      "totals": [
+        "260",
+        "192",
+        "192"
+      ],
+      "elapsedMs": 47
+    },
+    "CS04": {
+      "summary": "独立流水 · 完成 1 · 受阻 2 · 中断 0（共 3 个切点）· 最优切点 1 · 最快 223 步 · 容量可行区间 [1, 1]",
+      "elapsedMs": 41
+    },
+    "cs04": {
+      "text": "超限卡：R1 容量 1,743 B，最大批需求 1,744 B，缺 1 B（制约批次 1）\n\nR1 逐批需求（常驻 1,520 B · 容量 1,743 B）",
+      "summary": "独立流水 · 完成 1 · 受阻 2 · 中断 0（共 3 个切点）· 最优切点 1 · 最快 223 步 · 容量可行区间 [1, 1]"
+    },
+    "CS04-fit": {
+      "summary": "独立流水 · 完成 2 · 受阻 1 · 中断 0（共 3 个切点）· 最优切点 2 · 最快 192 步 · 容量可行区间 [1, 2]",
+      "elapsedMs": 38
+    },
+    "CS05": {
+      "summary": "独立流水 · 完成 0 · 受阻 3 · 中断 0（共 3 个切点）· 无完整交付，无推荐 · 容量可行区间 [3, 1]",
+      "elapsedMs": 38
+    },
+    "CS09-mixed": {
+      "summary": "独立流水 · 完成 0 · 受阻 2 · 中断 1（共 3 个切点）· 无完整交付，无推荐 · 容量可行区间 [1, 1]",
+      "elapsedMs": 32
+    },
+    "CS02": {
+      "summary": "独立流水 · 完成 4 · 受阻 0 · 中断 0（共 4 个切点）· 最优切点 2、3（2 个并列） · 最快 254 步 · 容量可行区间 [1, 4]",
+      "elapsedMs": 116
+    },
+    "cs02": {
+      "summary": "独立流水 · 完成 4 · 受阻 0 · 中断 0（共 4 个切点）· 最优切点 2、3（2 个并列） · 最快 254 步 · 容量可行区间 [1, 4]"
+    },
+    "cancelled": true,
+    "CS12": {
+      "summary": "独立流水 · 完成 15 · 受阻 0 · 中断 0（共 15 个切点）· 最优切点 8 · 最快 17,904 步 · 容量可行区间 [1, 15]",
+      "elapsedMs": 568
+    },
+    "cs12": {
+      "testid": "tr-detail",
+      "event": "9279",
+      "phase": "merge",
+      "stage": "1",
+      "row": "H",
+      "token": "8",
+      "start": "17903",
+      "end": "17904",
+      "committed": "true"
+    },
+    "CS12-manual": {
+      "totals": [
+        "32128",
+        "17904",
+        "17880"
+      ],
+      "elapsedMs": 105
+    }
+  },
+  "windows": [
+    {
+      "time": "2026-12-31T06:43:10.713Z",
+      "targetDip": [
+        1380,
+        900
+      ],
+      "actualDip": [
+        1380,
+        900
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 1380,
+        "height": 900
+      },
+      "displayScale": 1,
+      "pageZoom": 1,
+      "dpr": 1,
+      "forced": true,
+      "rootOverflow": false,
+      "selected": "true",
+      "keyboardFocusVisible": true
+    },
+    {
+      "time": "2026-12-31T06:43:11.071Z",
+      "targetDip": [
+        1040,
+        760
+      ],
+      "actualDip": [
+        1040,
+        760
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 1040,
+        "height": 760
+      },
+      "displayScale": 1,
+      "pageZoom": 1,
+      "dpr": 1,
+      "forced": true,
+      "rootOverflow": false,
+      "selected": "true",
+      "keyboardFocusVisible": true
+    },
+    {
+      "time": "2026-12-31T06:43:11.416Z",
+      "targetDip": [
+        1040,
+        760
+      ],
+      "actualDip": [
+        1040,
+        760
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 1040,
+        "height": 760
+      },
+      "displayScale": 1,
+      "pageZoom": 1.25,
+      "dpr": 1.25,
+      "forced": true,
+      "rootOverflow": false,
+      "selected": "true",
+      "keyboardFocusVisible": true
+    },
+    {
+      "time": "2026-12-31T06:43:11.762Z",
+      "targetDip": [
+        960,
+        680
+      ],
+      "actualDip": [
+        960,
+        680
+      ],
+      "pixelBounds": {
+        "x": 626,
+        "y": 350,
+        "width": 960,
+        "height": 680
+      },
+      "displayScale": 1,
+      "pageZoom": 1,
+      "dpr": 1,
+      "forced": true,
+      "rootOverflow": false,
+      "selected": "true",
+      "keyboardFocusVisible": true
+    }
+  ],
+  "elapsedMs": 5388
+}
