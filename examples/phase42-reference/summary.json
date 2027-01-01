@@ -1,0 +1,1421 @@
+{
+  "legacySha256": "b15a438364056fb446bd2d2246b8fdc571c44631100028ec950dbfbbac127095",
+  "totals": {
+    "candidates": 330,
+    "completed": 675,
+    "blocked": 156,
+    "interrupted": 159
+  },
+  "summary": [
+    {
+      "id": "JW01",
+      "name": "JW01.llmlab",
+      "bytes": 538518,
+      "sha256": "95c2ef3b61e28be71bbbc2f2fe5645eec9d848ae940fadfce464b13353ae8a37",
+      "originalBaseline": {
+        "cut": 1,
+        "window": 2
+      },
+      "effectiveBaseline": {
+        "cut": 1,
+        "window": 2
+      },
+      "candidates": 12,
+      "counts": {
+        "completed": 36,
+        "blocked": 0,
+        "interrupted": 0
+      },
+      "capacities": [
+        {
+          "window": 1,
+          "lo": 1,
+          "hi": 3
+        },
+        {
+          "window": 2,
+          "lo": 1,
+          "hi": 3
+        },
+        {
+          "window": 3,
+          "lo": 1,
+          "hi": 3
+        },
+        {
+          "window": 4,
+          "lo": 1,
+          "hi": 3
+        }
+      ],
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 12,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": "(2,1)",
+          "frontier": "(2,1)",
+          "recommended": "(2,1)"
+        },
+        {
+          "column": "pipeline",
+          "completed": 12,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": "(2,4)",
+          "frontier": "(2,1) (2,2) (2,4)",
+          "recommended": "(2,4)"
+        },
+        {
+          "column": "shared",
+          "completed": 12,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": "(2,4)",
+          "frontier": "(2,1) (2,2) (2,3) (2,4)",
+          "recommended": "(2,4)"
+        }
+      ]
+    },
+    {
+      "id": "JW02",
+      "name": "JW02.llmlab",
+      "bytes": 6677,
+      "sha256": "0add5a47f38e59967c2340940ac0628536fdf23537c5d5da4d72ca38190a5fca",
+      "originalBaseline": {
+        "cut": 1,
+        "window": 2
+      },
+      "effectiveBaseline": {
+        "cut": 1,
+        "window": 2
+      },
+      "candidates": 8,
+      "counts": {
+        "completed": 24,
+        "blocked": 0,
+        "interrupted": 0
+      },
+      "capacities": [
+        {
+          "window": 1,
+          "lo": 1,
+          "hi": 4
+        },
+        {
+          "window": 2,
+          "lo": 1,
+          "hi": 4
+        }
+      ],
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 8,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": "(2,1) (3,1)",
+          "frontier": "(2,1) (3,1)",
+          "recommended": "(2,1)"
+        },
+        {
+          "column": "pipeline",
+          "completed": 8,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": "(2,2) (3,2)",
+          "frontier": "(2,1) (3,1) (2,2) (3,2)",
+          "recommended": "(2,2)"
+        },
+        {
+          "column": "shared",
+          "completed": 8,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": "(3,2)",
+          "frontier": "(2,1) (3,1) (3,2)",
+          "recommended": "(3,2)"
+        }
+      ]
+    },
+    {
+      "id": "JW03",
+      "name": "JW03.llmlab",
+      "bytes": 8599,
+      "sha256": "243d06fbffc825d51f8e925a1d9e32a0f08ad78afa40d383cd2706140c0fe220",
+      "originalBaseline": {
+        "cut": 2,
+        "window": 4
+      },
+      "effectiveBaseline": {
+        "cut": 2,
+        "window": 4
+      },
+      "candidates": 12,
+      "counts": {
+        "completed": 21,
+        "blocked": 15,
+        "interrupted": 0
+      },
+      "capacities": [
+        {
+          "window": 1,
+          "lo": 1,
+          "hi": 2
+        },
+        {
+          "window": 2,
+          "lo": 1,
+          "hi": 2
+        },
+        {
+          "window": 3,
+          "lo": 1,
+          "hi": 2
+        },
+        {
+          "window": 4,
+          "lo": 1,
+          "hi": 1
+        }
+      ],
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 7,
+          "blocked": 5,
+          "interrupted": 0,
+          "optimal": "(2,1)",
+          "frontier": "(2,1)",
+          "recommended": "(2,1)"
+        },
+        {
+          "column": "pipeline",
+          "completed": 7,
+          "blocked": 5,
+          "interrupted": 0,
+          "optimal": "(2,2)",
+          "frontier": "(2,1) (2,2)",
+          "recommended": "(2,2)"
+        },
+        {
+          "column": "shared",
+          "completed": 7,
+          "blocked": 5,
+          "interrupted": 0,
+          "optimal": "(2,3)",
+          "frontier": "(2,1) (2,2) (2,3)",
+          "recommended": "(2,3)"
+        }
+      ]
+    },
+    {
+      "id": "JW04",
+      "name": "JW04.llmlab",
+      "bytes": 8545,
+      "sha256": "dff1fa4067277f549e552e8c3230b7619a332ed1b6574dbc98cb08ff96da5277",
+      "originalBaseline": {
+        "cut": 2,
+        "window": 2
+      },
+      "effectiveBaseline": {
+        "cut": 2,
+        "window": 2
+      },
+      "candidates": 12,
+      "counts": {
+        "completed": 18,
+        "blocked": 18,
+        "interrupted": 0
+      },
+      "capacities": [
+        {
+          "window": 1,
+          "lo": 1,
+          "hi": 2
+        },
+        {
+          "window": 2,
+          "lo": 1,
+          "hi": 1
+        },
+        {
+          "window": 3,
+          "lo": 1,
+          "hi": 2
+        },
+        {
+          "window": 4,
+          "lo": 1,
+          "hi": 1
+        }
+      ],
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 6,
+          "blocked": 6,
+          "interrupted": 0,
+          "optimal": "(2,1)",
+          "frontier": "(2,1)",
+          "recommended": "(2,1)"
+        },
+        {
+          "column": "pipeline",
+          "completed": 6,
+          "blocked": 6,
+          "interrupted": 0,
+          "optimal": "(2,3)",
+          "frontier": "(2,1) (2,3)",
+          "recommended": "(2,3)"
+        },
+        {
+          "column": "shared",
+          "completed": 6,
+          "blocked": 6,
+          "interrupted": 0,
+          "optimal": "(2,3)",
+          "frontier": "(2,1) (2,3)",
+          "recommended": "(2,3)"
+        }
+      ]
+    },
+    {
+      "id": "JW05",
+      "name": "JW05.llmlab",
+      "bytes": 7345,
+      "sha256": "6a71818c90f526ba8623e63013880a043679ac3d812e433f3a52c419c06bd7a3",
+      "originalBaseline": {
+        "cut": 1,
+        "window": 2
+      },
+      "effectiveBaseline": {
+        "cut": 1,
+        "window": 2
+      },
+      "candidates": 9,
+      "counts": {
+        "completed": 27,
+        "blocked": 0,
+        "interrupted": 0
+      },
+      "capacities": [
+        {
+          "window": 1,
+          "lo": 1,
+          "hi": 3
+        },
+        {
+          "window": 2,
+          "lo": 1,
+          "hi": 3
+        },
+        {
+          "window": 3,
+          "lo": 1,
+          "hi": 3
+        }
+      ],
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 9,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": "(2,1) (2,2)",
+          "frontier": "(2,1) (2,2)",
+          "recommended": "(2,1)"
+        },
+        {
+          "column": "pipeline",
+          "completed": 9,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": "(2,3)",
+          "frontier": "(2,2) (2,3)",
+          "recommended": "(2,3)"
+        },
+        {
+          "column": "shared",
+          "completed": 9,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": "(2,3)",
+          "frontier": "(2,2) (2,3)",
+          "recommended": "(2,3)"
+        }
+      ]
+    },
+    {
+      "id": "JW06",
+      "name": "JW06.llmlab",
+      "bytes": 8868,
+      "sha256": "0a895a9f4b5c589be892d1d7f811991263d10b1929ff693cdec1e67c6ce5e64a",
+      "originalBaseline": {
+        "cut": 1,
+        "window": 2
+      },
+      "effectiveBaseline": {
+        "cut": 1,
+        "window": 2
+      },
+      "candidates": 12,
+      "counts": {
+        "completed": 36,
+        "blocked": 0,
+        "interrupted": 0
+      },
+      "capacities": [
+        {
+          "window": 1,
+          "lo": 1,
+          "hi": 3
+        },
+        {
+          "window": 2,
+          "lo": 1,
+          "hi": 3
+        },
+        {
+          "window": 3,
+          "lo": 1,
+          "hi": 3
+        },
+        {
+          "window": 4,
+          "lo": 1,
+          "hi": 3
+        }
+      ],
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 12,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": "(3,1)",
+          "frontier": "(2,1) (3,1)",
+          "recommended": "(3,1)"
+        },
+        {
+          "column": "pipeline",
+          "completed": 12,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": "(3,4)",
+          "frontier": "(2,1) (2,2) (2,4) (3,2) (3,4)",
+          "recommended": "(3,4)"
+        },
+        {
+          "column": "shared",
+          "completed": 12,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": "(3,4)",
+          "frontier": "(2,1) (2,2) (2,4) (3,2) (3,4)",
+          "recommended": "(3,4)"
+        }
+      ]
+    },
+    {
+      "id": "JW07",
+      "name": "JW07.llmlab",
+      "bytes": 8870,
+      "sha256": "fef1c4507858a05e7a2ba55ed9ccd8238bf38749f9eaa1e1abf8fe539a14928b",
+      "originalBaseline": {
+        "cut": 1,
+        "window": 2
+      },
+      "effectiveBaseline": {
+        "cut": 1,
+        "window": 2
+      },
+      "candidates": 12,
+      "counts": {
+        "completed": 36,
+        "blocked": 0,
+        "interrupted": 0
+      },
+      "capacities": [
+        {
+          "window": 1,
+          "lo": 1,
+          "hi": 3
+        },
+        {
+          "window": 2,
+          "lo": 1,
+          "hi": 3
+        },
+        {
+          "window": 3,
+          "lo": 1,
+          "hi": 3
+        },
+        {
+          "window": 4,
+          "lo": 1,
+          "hi": 3
+        }
+      ],
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 12,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": "(2,1)",
+          "frontier": "(2,1)",
+          "recommended": "(2,1)"
+        },
+        {
+          "column": "pipeline",
+          "completed": 12,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": "(2,4)",
+          "frontier": "(2,1) (2,2) (2,4)",
+          "recommended": "(2,4)"
+        },
+        {
+          "column": "shared",
+          "completed": 12,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": "(2,4)",
+          "frontier": "(2,1) (2,2) (2,4)",
+          "recommended": "(2,4)"
+        }
+      ]
+    },
+    {
+      "id": "JW08",
+      "name": "JW08.llmlab",
+      "bytes": 8217,
+      "sha256": "fcf6b9a80b0bb9e52ef612ff9d5f18f6b5c319506a4ae6808f87efb7ed0e0e91",
+      "originalBaseline": {
+        "cut": 1,
+        "window": 2
+      },
+      "effectiveBaseline": {
+        "cut": 1,
+        "window": 2
+      },
+      "candidates": 12,
+      "counts": {
+        "completed": 0,
+        "blocked": 36,
+        "interrupted": 0
+      },
+      "capacities": [
+        {
+          "window": 1,
+          "lo": 3,
+          "hi": 1
+        },
+        {
+          "window": 2,
+          "lo": 3,
+          "hi": 1
+        },
+        {
+          "window": 3,
+          "lo": 3,
+          "hi": 1
+        },
+        {
+          "window": 4,
+          "lo": 3,
+          "hi": 1
+        }
+      ],
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 0,
+          "blocked": 12,
+          "interrupted": 0,
+          "optimal": "-",
+          "frontier": "-",
+          "recommended": "-"
+        },
+        {
+          "column": "pipeline",
+          "completed": 0,
+          "blocked": 12,
+          "interrupted": 0,
+          "optimal": "-",
+          "frontier": "-",
+          "recommended": "-"
+        },
+        {
+          "column": "shared",
+          "completed": 0,
+          "blocked": 12,
+          "interrupted": 0,
+          "optimal": "-",
+          "frontier": "-",
+          "recommended": "-"
+        }
+      ]
+    },
+    {
+      "id": "JW09",
+      "name": "JW09.llmlab",
+      "bytes": 8809,
+      "sha256": "a6ed01b43ae206e3b8301a2db2863d06be1753d1cff701499aab25b5e8dbcceb",
+      "originalBaseline": {
+        "cut": 1,
+        "window": 2
+      },
+      "effectiveBaseline": {
+        "cut": 1,
+        "window": 2
+      },
+      "candidates": 12,
+      "counts": {
+        "completed": 2,
+        "blocked": 0,
+        "interrupted": 34
+      },
+      "capacities": [
+        {
+          "window": 1,
+          "lo": 1,
+          "hi": 3
+        },
+        {
+          "window": 2,
+          "lo": 1,
+          "hi": 3
+        },
+        {
+          "window": 3,
+          "lo": 1,
+          "hi": 3
+        },
+        {
+          "window": 4,
+          "lo": 1,
+          "hi": 3
+        }
+      ],
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 0,
+          "blocked": 0,
+          "interrupted": 12,
+          "optimal": "-",
+          "frontier": "-",
+          "recommended": "-"
+        },
+        {
+          "column": "pipeline",
+          "completed": 1,
+          "blocked": 0,
+          "interrupted": 11,
+          "optimal": "(2,4)",
+          "frontier": "(2,4)",
+          "recommended": "(2,4)"
+        },
+        {
+          "column": "shared",
+          "completed": 1,
+          "blocked": 0,
+          "interrupted": 11,
+          "optimal": "(2,4)",
+          "frontier": "(2,4)",
+          "recommended": "(2,4)"
+        }
+      ]
+    },
+    {
+      "id": "JW10",
+      "name": "JW10.llmlab",
+      "bytes": 8813,
+      "sha256": "92d792fe0d154d25fe3e772ac7301bbfb3c5fa7cd1f578a28e30f4d30735ad04",
+      "originalBaseline": {
+        "cut": 1,
+        "window": 2
+      },
+      "effectiveBaseline": {
+        "cut": 1,
+        "window": 2
+      },
+      "candidates": 12,
+      "counts": {
+        "completed": 0,
+        "blocked": 0,
+        "interrupted": 36
+      },
+      "capacities": [
+        {
+          "window": 1,
+          "lo": 1,
+          "hi": 3
+        },
+        {
+          "window": 2,
+          "lo": 1,
+          "hi": 3
+        },
+        {
+          "window": 3,
+          "lo": 1,
+          "hi": 3
+        },
+        {
+          "window": 4,
+          "lo": 1,
+          "hi": 3
+        }
+      ],
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 0,
+          "blocked": 0,
+          "interrupted": 12,
+          "optimal": "-",
+          "frontier": "-",
+          "recommended": "-"
+        },
+        {
+          "column": "pipeline",
+          "completed": 0,
+          "blocked": 0,
+          "interrupted": 12,
+          "optimal": "-",
+          "frontier": "-",
+          "recommended": "-"
+        },
+        {
+          "column": "shared",
+          "completed": 0,
+          "blocked": 0,
+          "interrupted": 12,
+          "optimal": "-",
+          "frontier": "-",
+          "recommended": "-"
+        }
+      ]
+    },
+    {
+      "id": "JW11",
+      "name": "JW11.llmlab",
+      "bytes": 8867,
+      "sha256": "c1d45b42ba667419fd7b5b79258dc0087f23ef161c43cf677bca4b8777797acf",
+      "originalBaseline": {
+        "cut": 1,
+        "window": 2
+      },
+      "effectiveBaseline": {
+        "cut": 1,
+        "window": 2
+      },
+      "candidates": 12,
+      "counts": {
+        "completed": 36,
+        "blocked": 0,
+        "interrupted": 0
+      },
+      "capacities": [
+        {
+          "window": 1,
+          "lo": 1,
+          "hi": 3
+        },
+        {
+          "window": 2,
+          "lo": 1,
+          "hi": 3
+        },
+        {
+          "window": 3,
+          "lo": 1,
+          "hi": 3
+        },
+        {
+          "window": 4,
+          "lo": 1,
+          "hi": 3
+        }
+      ],
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 12,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": "(2,1) (2,2)",
+          "frontier": "(2,1) (2,2)",
+          "recommended": "(2,1)"
+        },
+        {
+          "column": "pipeline",
+          "completed": 12,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": "(2,4)",
+          "frontier": "(2,2) (2,4)",
+          "recommended": "(2,4)"
+        },
+        {
+          "column": "shared",
+          "completed": 12,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": "(2,4)",
+          "frontier": "(2,2) (2,4)",
+          "recommended": "(2,4)"
+        }
+      ]
+    },
+    {
+      "id": "JW12",
+      "name": "JW12.llmlab",
+      "bytes": 65706,
+      "sha256": "48a1dc952eb79392361fe9ef20bc225971de33c457405ce33314e7ed019d614f",
+      "originalBaseline": {
+        "cut": 8,
+        "window": 8
+      },
+      "effectiveBaseline": {
+        "cut": 8,
+        "window": 8
+      },
+      "candidates": 120,
+      "counts": {
+        "completed": 360,
+        "blocked": 0,
+        "interrupted": 0
+      },
+      "capacities": [
+        {
+          "window": 1,
+          "lo": 1,
+          "hi": 15
+        },
+        {
+          "window": 2,
+          "lo": 1,
+          "hi": 15
+        },
+        {
+          "window": 3,
+          "lo": 1,
+          "hi": 15
+        },
+        {
+          "window": 4,
+          "lo": 1,
+          "hi": 15
+        },
+        {
+          "window": 5,
+          "lo": 1,
+          "hi": 15
+        },
+        {
+          "window": 6,
+          "lo": 1,
+          "hi": 15
+        },
+        {
+          "window": 7,
+          "lo": 1,
+          "hi": 15
+        },
+        {
+          "window": 8,
+          "lo": 1,
+          "hi": 15
+        }
+      ],
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 120,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": "(8,1) (8,2)",
+          "frontier": "(8,1) (8,2)",
+          "recommended": "(8,1)"
+        },
+        {
+          "column": "pipeline",
+          "completed": 120,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": "(8,8)",
+          "frontier": "(8,2) (8,4) (8,8)",
+          "recommended": "(8,8)"
+        },
+        {
+          "column": "shared",
+          "completed": 120,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": "(8,8)",
+          "frontier": "(8,2) (8,4) (8,8)",
+          "recommended": "(8,8)"
+        }
+      ]
+    },
+    {
+      "id": "JW01-single",
+      "name": "JW01-single.llmlab",
+      "bytes": 3318,
+      "sha256": "165cb9b5637615179428c9cd00b89a073a6b92a400e304ae79c0f1fc41765a96",
+      "originalBaseline": {
+        "cut": 1,
+        "window": 2
+      },
+      "effectiveBaseline": {
+        "cut": 1,
+        "window": 1
+      },
+      "candidates": 1,
+      "counts": {
+        "completed": 3,
+        "blocked": 0,
+        "interrupted": 0
+      },
+      "capacities": [
+        {
+          "window": 1,
+          "lo": 1,
+          "hi": 1
+        }
+      ],
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 1,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": "(1,1)",
+          "frontier": "(1,1)",
+          "recommended": "(1,1)"
+        },
+        {
+          "column": "pipeline",
+          "completed": 1,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": "(1,1)",
+          "frontier": "(1,1)",
+          "recommended": "(1,1)"
+        },
+        {
+          "column": "shared",
+          "completed": 1,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": "(1,1)",
+          "frontier": "(1,1)",
+          "recommended": "(1,1)"
+        }
+      ]
+    },
+    {
+      "id": "JW01-wide",
+      "name": "JW01-wide.llmlab",
+      "bytes": 8894,
+      "sha256": "bbf89b63f2fe5b57fe10e271b104b9c9dc4404f5216783a3c368853047df154e",
+      "originalBaseline": {
+        "cut": 1,
+        "window": 8
+      },
+      "effectiveBaseline": {
+        "cut": 1,
+        "window": 4
+      },
+      "candidates": 12,
+      "counts": {
+        "completed": 36,
+        "blocked": 0,
+        "interrupted": 0
+      },
+      "capacities": [
+        {
+          "window": 1,
+          "lo": 1,
+          "hi": 3
+        },
+        {
+          "window": 2,
+          "lo": 1,
+          "hi": 3
+        },
+        {
+          "window": 3,
+          "lo": 1,
+          "hi": 3
+        },
+        {
+          "window": 4,
+          "lo": 1,
+          "hi": 3
+        }
+      ],
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 12,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": "(2,1)",
+          "frontier": "(2,1)",
+          "recommended": "(2,1)"
+        },
+        {
+          "column": "pipeline",
+          "completed": 12,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": "(2,4)",
+          "frontier": "(2,1) (2,2) (2,4)",
+          "recommended": "(2,4)"
+        },
+        {
+          "column": "shared",
+          "completed": 12,
+          "blocked": 0,
+          "interrupted": 0,
+          "optimal": "(2,4)",
+          "frontier": "(2,1) (2,2) (2,3) (2,4)",
+          "recommended": "(2,4)"
+        }
+      ]
+    },
+    {
+      "id": "JW03-fit",
+      "name": "JW03-fit.llmlab",
+      "bytes": 8669,
+      "sha256": "672b6940beda473f2521b2b21124be1e5060d654981e331fd6e53241b08d07e0",
+      "originalBaseline": {
+        "cut": 2,
+        "window": 4
+      },
+      "effectiveBaseline": {
+        "cut": 2,
+        "window": 4
+      },
+      "candidates": 12,
+      "counts": {
+        "completed": 24,
+        "blocked": 12,
+        "interrupted": 0
+      },
+      "capacities": [
+        {
+          "window": 1,
+          "lo": 1,
+          "hi": 2
+        },
+        {
+          "window": 2,
+          "lo": 1,
+          "hi": 2
+        },
+        {
+          "window": 3,
+          "lo": 1,
+          "hi": 2
+        },
+        {
+          "window": 4,
+          "lo": 1,
+          "hi": 2
+        }
+      ],
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 8,
+          "blocked": 4,
+          "interrupted": 0,
+          "optimal": "(2,1)",
+          "frontier": "(2,1)",
+          "recommended": "(2,1)"
+        },
+        {
+          "column": "pipeline",
+          "completed": 8,
+          "blocked": 4,
+          "interrupted": 0,
+          "optimal": "(2,4)",
+          "frontier": "(2,1) (2,2) (2,4)",
+          "recommended": "(2,4)"
+        },
+        {
+          "column": "shared",
+          "completed": 8,
+          "blocked": 4,
+          "interrupted": 0,
+          "optimal": "(2,4)",
+          "frontier": "(2,1) (2,2) (2,3) (2,4)",
+          "recommended": "(2,4)"
+        }
+      ]
+    },
+    {
+      "id": "JW04-minus",
+      "name": "JW04-minus.llmlab",
+      "bytes": 8462,
+      "sha256": "8fe98a840b1afcea123d3e390eee10eb6664984e90c5c2fdb65459d11e9285a6",
+      "originalBaseline": {
+        "cut": 2,
+        "window": 2
+      },
+      "effectiveBaseline": {
+        "cut": 2,
+        "window": 2
+      },
+      "candidates": 12,
+      "counts": {
+        "completed": 12,
+        "blocked": 24,
+        "interrupted": 0
+      },
+      "capacities": [
+        {
+          "window": 1,
+          "lo": 1,
+          "hi": 1
+        },
+        {
+          "window": 2,
+          "lo": 1,
+          "hi": 1
+        },
+        {
+          "window": 3,
+          "lo": 1,
+          "hi": 1
+        },
+        {
+          "window": 4,
+          "lo": 1,
+          "hi": 1
+        }
+      ],
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 4,
+          "blocked": 8,
+          "interrupted": 0,
+          "optimal": "(1,1)",
+          "frontier": "(1,1)",
+          "recommended": "(1,1)"
+        },
+        {
+          "column": "pipeline",
+          "completed": 4,
+          "blocked": 8,
+          "interrupted": 0,
+          "optimal": "(1,4)",
+          "frontier": "(1,1) (1,4)",
+          "recommended": "(1,4)"
+        },
+        {
+          "column": "shared",
+          "completed": 4,
+          "blocked": 8,
+          "interrupted": 0,
+          "optimal": "(1,4)",
+          "frontier": "(1,1) (1,4)",
+          "recommended": "(1,4)"
+        }
+      ]
+    },
+    {
+      "id": "JW08-off",
+      "name": "JW08-off.llmlab",
+      "bytes": 8234,
+      "sha256": "7e9891a5b745c24532ac2de597118b4676ab3b334c94f9973cf5d906840eb14b",
+      "originalBaseline": {
+        "cut": 1,
+        "window": 2
+      },
+      "effectiveBaseline": {
+        "cut": 1,
+        "window": 2
+      },
+      "candidates": 12,
+      "counts": {
+        "completed": 0,
+        "blocked": 36,
+        "interrupted": 0
+      },
+      "capacities": [
+        {
+          "window": 1,
+          "lo": 3,
+          "hi": 1
+        },
+        {
+          "window": 2,
+          "lo": 3,
+          "hi": 1
+        },
+        {
+          "window": 3,
+          "lo": 3,
+          "hi": 1
+        },
+        {
+          "window": 4,
+          "lo": 3,
+          "hi": 1
+        }
+      ],
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 0,
+          "blocked": 12,
+          "interrupted": 0,
+          "optimal": "-",
+          "frontier": "-",
+          "recommended": "-"
+        },
+        {
+          "column": "pipeline",
+          "completed": 0,
+          "blocked": 12,
+          "interrupted": 0,
+          "optimal": "-",
+          "frontier": "-",
+          "recommended": "-"
+        },
+        {
+          "column": "shared",
+          "completed": 0,
+          "blocked": 12,
+          "interrupted": 0,
+          "optimal": "-",
+          "frontier": "-",
+          "recommended": "-"
+        }
+      ]
+    },
+    {
+      "id": "JW09-zero",
+      "name": "JW09-zero.llmlab",
+      "bytes": 8282,
+      "sha256": "c7523079d86df7f36bb688aaca5a58694c50ca6932b31ebf28c7604f5795b5d8",
+      "originalBaseline": {
+        "cut": 1,
+        "window": 2
+      },
+      "effectiveBaseline": {
+        "cut": 1,
+        "window": 2
+      },
+      "candidates": 12,
+      "counts": {
+        "completed": 0,
+        "blocked": 0,
+        "interrupted": 36
+      },
+      "capacities": [
+        {
+          "window": 1,
+          "lo": 1,
+          "hi": 3
+        },
+        {
+          "window": 2,
+          "lo": 1,
+          "hi": 3
+        },
+        {
+          "window": 3,
+          "lo": 1,
+          "hi": 3
+        },
+        {
+          "window": 4,
+          "lo": 1,
+          "hi": 3
+        }
+      ],
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 0,
+          "blocked": 0,
+          "interrupted": 12,
+          "optimal": "-",
+          "frontier": "-",
+          "recommended": "-"
+        },
+        {
+          "column": "pipeline",
+          "completed": 0,
+          "blocked": 0,
+          "interrupted": 12,
+          "optimal": "-",
+          "frontier": "-",
+          "recommended": "-"
+        },
+        {
+          "column": "shared",
+          "completed": 0,
+          "blocked": 0,
+          "interrupted": 12,
+          "optimal": "-",
+          "frontier": "-",
+          "recommended": "-"
+        }
+      ]
+    },
+    {
+      "id": "JW10-half",
+      "name": "JW10-half.llmlab",
+      "bytes": 8539,
+      "sha256": "960b95ac891d749fc1fe9cac3b9db057a76c3033288c916b5a490d8ebb047d6c",
+      "originalBaseline": {
+        "cut": 1,
+        "window": 2
+      },
+      "effectiveBaseline": {
+        "cut": 1,
+        "window": 2
+      },
+      "candidates": 12,
+      "counts": {
+        "completed": 0,
+        "blocked": 0,
+        "interrupted": 36
+      },
+      "capacities": [
+        {
+          "window": 1,
+          "lo": 1,
+          "hi": 3
+        },
+        {
+          "window": 2,
+          "lo": 1,
+          "hi": 3
+        },
+        {
+          "window": 3,
+          "lo": 1,
+          "hi": 3
+        },
+        {
+          "window": 4,
+          "lo": 1,
+          "hi": 3
+        }
+      ],
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 0,
+          "blocked": 0,
+          "interrupted": 12,
+          "optimal": "-",
+          "frontier": "-",
+          "recommended": "-"
+        },
+        {
+          "column": "pipeline",
+          "completed": 0,
+          "blocked": 0,
+          "interrupted": 12,
+          "optimal": "-",
+          "frontier": "-",
+          "recommended": "-"
+        },
+        {
+          "column": "shared",
+          "completed": 0,
+          "blocked": 0,
+          "interrupted": 12,
+          "optimal": "-",
+          "frontier": "-",
+          "recommended": "-"
+        }
+      ]
+    },
+    {
+      "id": "JW10-mixed",
+      "name": "JW10-mixed.llmlab",
+      "bytes": 8608,
+      "sha256": "92d868a2a5d36531cca8de4d0a9152a36508894d0410c4b5eaedbf7e302f70b3",
+      "originalBaseline": {
+        "cut": 1,
+        "window": 2
+      },
+      "effectiveBaseline": {
+        "cut": 1,
+        "window": 2
+      },
+      "candidates": 12,
+      "counts": {
+        "completed": 4,
+        "blocked": 15,
+        "interrupted": 17
+      },
+      "capacities": [
+        {
+          "window": 1,
+          "lo": 1,
+          "hi": 2
+        },
+        {
+          "window": 2,
+          "lo": 1,
+          "hi": 2
+        },
+        {
+          "window": 3,
+          "lo": 1,
+          "hi": 2
+        },
+        {
+          "window": 4,
+          "lo": 1,
+          "hi": 1
+        }
+      ],
+      "columns": [
+        {
+          "column": "serial",
+          "completed": 0,
+          "blocked": 5,
+          "interrupted": 7,
+          "optimal": "-",
+          "frontier": "-",
+          "recommended": "-"
+        },
+        {
+          "column": "pipeline",
+          "completed": 2,
+          "blocked": 5,
+          "interrupted": 5,
+          "optimal": "(2,2)",
+          "frontier": "(2,2)",
+          "recommended": "(2,2)"
+        },
+        {
+          "column": "shared",
+          "completed": 2,
+          "blocked": 5,
+          "interrupted": 5,
+          "optimal": "(2,3)",
+          "frontier": "(2,2) (2,3)",
+          "recommended": "(2,3)"
+        }
+      ]
+    }
+  ]
+}

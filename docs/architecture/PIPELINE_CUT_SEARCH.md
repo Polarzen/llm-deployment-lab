@@ -1,5 +1,7 @@
 # TP+PP+EP 流水线自动切点搜索
 
+本页记录固定窗口的 `cut-search-v1`。需要同时比较每批容纳的请求行数时，使用 [Phase 42 联合搜索](PIPELINE_CUT_WINDOW_SEARCH.md)。联合矩阵的每个窗口切片可用本页的固定窗口入口核对。
+
 搜索规则 `cut-search-v1`，底层排程保持 `triple-v1`。离线教学模拟：固定 TP=2、PP=2、EP=2 八卡与 2–16 个相同 FP16 MoE GQA 专家层，只新增切点一个搜索维度，不探测真实 GPU、不下载权重、不训练或推理、不访问网络。结论只对当前合成输入和指定比较列成立。
 
 [任务书](../roadmap/PHASE_41_GOAL.zh-CN.md) · [实验手册](../PHASE_41_EXPERIMENTS.md) · [三维并行规则](TRIPLE_PARALLELISM.md) · [验收记录](../PHASE_41_TEST_REPORT.md)

@@ -1,0 +1,540 @@
+{
+  "native": {
+    "sha": "950cb112dbe7927a340ca43815fba0e054579bab",
+    "mode": "native",
+    "pass": true,
+    "build": {
+      "desktop/renderer.js": {
+        "bytes": 5340041,
+        "sha256": "87be49d463a117a5515072d7589f439b39982ecb733e7d5ababc5adb05ad0142"
+      },
+      "desktop-main/validation.cjs": {
+        "bytes": 740399,
+        "sha256": "39c25dee91746991d93ad932e14e9a5f96c9dd091d6b84dc805a95250ffbedd2"
+      }
+    },
+    "consoleExceptions": [],
+    "observations": {
+      "JW01": {
+        "cells": 12,
+        "elapsedMs": 239
+      },
+      "JW04": {
+        "cells": 12,
+        "elapsedMs": 140
+      },
+      "JW02": {
+        "cells": 8,
+        "elapsedMs": 125
+      }
+    },
+    "entry": "electron desktop/launch.cjs",
+    "driverPid": 52692,
+    "startedAt": "2026-12-31T16:18:23.882Z",
+    "processes": [
+      30376,
+      29876
+    ],
+    "exits": [
+      {
+        "pid": 30376,
+        "code": 0,
+        "signal": null
+      },
+      {
+        "pid": 29876,
+        "code": 0,
+        "signal": null
+      }
+    ],
+    "original": {
+      "bytes": 531878,
+      "sha256": "b15a438364056fb446bd2d2246b8fdc571c44631100028ec950dbfbbac127095"
+    },
+    "electron": "45.7.0",
+    "cancelledSave": true,
+    "saved": {
+      "bytes": 544823,
+      "sha256": "a4d213df2253102e09c130088546e661b7a9f03c1ce98009eeae50cf486b2e7f"
+    },
+    "reopened": {
+      "ids": [
+        "5573a909-0452-4fe3-8153-90aa48d90748",
+        "6db43621-b66a-4980-b051-38f7e94a1f8a"
+      ],
+      "names": [
+        "JW01 联合搜索",
+        "JW04 联合搜索"
+      ],
+      "checks": [
+        "历史值 · 未复核",
+        "历史值 · 未复核"
+      ],
+      "sources": [
+        "场景 A · 4 层 · 4 行 · 基准 (1,2) · 12 个候选",
+        "场景 A · 4 层 · 4 行 · 基准 (2,2) · 12 个候选"
+      ],
+      "preferences": [
+        "独立流水 · 最快完成 · 峰值上限 1,744 B",
+        "共享流水 · 最低峰值 · 峰值上限 2,512 B"
+      ]
+    },
+    "historyFirstDelivery": {
+      "before": "待复算",
+      "after": "130"
+    },
+    "verified": [
+      "复算一致",
+      "复算一致"
+    ],
+    "thirdRecordRejection": "已达 2 条联合搜索上限。删除一条后可继续收录。",
+    "demoted": {
+      "bytes": 531878,
+      "sha256": "b15a438364056fb446bd2d2246b8fdc571c44631100028ec950dbfbbac127095"
+    },
+    "finishedAt": "2026-12-31T16:18:52.114Z",
+    "driverExitCode": 0,
+    "elapsedMs": 28234,
+    "report": "p42-native-52692.json",
+    "reportSha256": "8026e0b58456fb2e71a2c0b69b1d017e478bb6c33ceb094954fa3eb8fa0481da",
+    "screenshots": {
+      "p42-native-52692-before-save.png": "a2cb5c7b4d547ace7b2d99f3fd21368b7fc970999ab734ff9018ce3cbc1f7f12",
+      "p42-native-52692-reopened-unverified.png": "62e765c2c5f232e62a6ea9192e2782e6b238663ef68c8a7ea6ef4c4a426d1def",
+      "p42-native-52692-reopened-and-verified.png": "7c43738a13d4222ea7ba8d2e2af3861da25b5c0db76982842bb0acda9132ec49"
+    },
+    "previewSources": [
+      "draft",
+      "v20",
+      "v21",
+      "v22"
+    ]
+  },
+  "windows": {
+    "sha": "950cb112dbe7927a340ca43815fba0e054579bab",
+    "mode": "windows",
+    "pass": true,
+    "build": {
+      "desktop/renderer.js": {
+        "bytes": 5340041,
+        "sha256": "87be49d463a117a5515072d7589f439b39982ecb733e7d5ababc5adb05ad0142"
+      },
+      "desktop-main/validation.cjs": {
+        "bytes": 740399,
+        "sha256": "39c25dee91746991d93ad932e14e9a5f96c9dd091d6b84dc805a95250ffbedd2"
+      }
+    },
+    "consoleExceptions": [],
+    "observations": {
+      "JW01": {
+        "cells": 12,
+        "elapsedMs": 204
+      },
+      "jw01": {
+        "times": [
+          446,
+          384,
+          409,
+          316
+        ],
+        "cutSaved": 62,
+        "windowSaved": 37,
+        "jointSaved": 130,
+        "interaction": 31,
+        "peakSaved": 544
+      },
+      "JW04": {
+        "cells": 12,
+        "elapsedMs": 132
+      },
+      "jw04": {
+        "windows": [
+          {
+            "window": 2,
+            "rank": 1,
+            "batch": 2,
+            "required": 1744,
+            "capacity": 1632,
+            "gap": 112
+          },
+          {
+            "window": 3,
+            "rank": 1,
+            "batch": 1,
+            "required": 1632,
+            "capacity": 1632,
+            "gap": 0
+          },
+          {
+            "window": 4,
+            "rank": 1,
+            "batch": 1,
+            "required": 1744,
+            "capacity": 1632,
+            "gap": 112
+          }
+        ]
+      },
+      "jw01Limit": {
+        "recommended": [
+          2,
+          2
+        ],
+        "time": 384,
+        "peak": 1744,
+        "selected": [
+          2,
+          3
+        ],
+        "selectedTime": 384,
+        "selectedPeak": 1856,
+        "witness": [
+          2,
+          2
+        ],
+        "peakGap": 112
+      },
+      "jw01DeliveryC": {
+        "window2": 322,
+        "window3": 254
+      },
+      "JW01-applied": {
+        "totals": [
+          "520",
+          "384",
+          "384"
+        ],
+        "elapsedMs": 55
+      },
+      "JW01-after-apply": {
+        "cells": 12,
+        "elapsedMs": 223
+      },
+      "apply": {
+        "cancelledUnchanged": true,
+        "confirmed": [
+          2,
+          2
+        ],
+        "bothFieldsChanged": [
+          3,
+          3
+        ]
+      },
+      "JW03": {
+        "cells": 12,
+        "elapsedMs": 127
+      },
+      "JW03-fit": {
+        "cells": 12,
+        "elapsedMs": 138
+      },
+      "jw03": {
+        "before": "blocked",
+        "after": "completed",
+        "stale": true,
+        "required": 1968
+      },
+      "JW02": {
+        "cells": 8,
+        "elapsedMs": 123
+      },
+      "jw02": {
+        "tied": [
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "time": 254,
+        "peak": 2512
+      },
+      "JW06": {
+        "cells": 12,
+        "elapsedMs": 211
+      },
+      "jw06": {
+        "recommendations": [
+          [
+            2,
+            4
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            3,
+            4
+          ]
+        ]
+      },
+      "JW07": {
+        "cells": 12,
+        "elapsedMs": 135
+      },
+      "jw07": {
+        "ready": 248,
+        "start": 344,
+        "previous": 117,
+        "returned": true
+      },
+      "JW09": {
+        "cells": 12,
+        "elapsedMs": 145
+      },
+      "JW10": {
+        "cells": 12,
+        "elapsedMs": 145
+      },
+      "faultBoundary": {
+        "at316": "completed",
+        "at315": "interrupted"
+      },
+      "cancelled": {
+        "progress": {
+          "testid": "jw-progress",
+          "done": "2",
+          "total": "120",
+          "cut": "3",
+          "window": "1"
+        },
+        "retainedCells": 12,
+        "noCapture": true
+      },
+      "JW12": {
+        "cells": 120,
+        "elapsedMs": 3895
+      },
+      "jw12": {
+        "row": "H",
+        "token": "8",
+        "layer": "16",
+        "step": "17904"
+      },
+      "JW12-manual": {
+        "totals": [
+          "32128",
+          "17904",
+          "17880"
+        ],
+        "elapsedMs": 76
+      },
+      "JW01-single": {
+        "cells": 1,
+        "elapsedMs": 99
+      },
+      "sceneIsolation": {
+        "leftRunning": "A",
+        "active": "B",
+        "cells": 1,
+        "end": 68
+      },
+      "originalEntries": {
+        "manual": true,
+        "cutSearch": true,
+        "workbench": true
+      }
+    },
+    "windows": [
+      {
+        "time": "2026-12-31T16:18:19.697Z",
+        "targetDip": [
+          1380,
+          900
+        ],
+        "actualDip": [
+          1380,
+          900
+        ],
+        "pixelBounds": {
+          "x": 626,
+          "y": 350,
+          "width": 1380,
+          "height": 900
+        },
+        "displayScale": 1,
+        "pageZoom": 1,
+        "dpr": 1,
+        "forced": true,
+        "rootOverflow": false,
+        "localScroll": {
+          "left": 59,
+          "width": 1268,
+          "content": 1330
+        },
+        "matrixEndpoints": [
+          [
+            1,
+            1
+          ],
+          [
+            15,
+            8
+          ]
+        ],
+        "numbers": {
+          "time": 17904,
+          "peak": 38704,
+          "displayed": "17,904 步\n基准 所选 推荐 前沿"
+        },
+        "keyboardFocusVisible": true,
+        "selected": "true"
+      },
+      {
+        "time": "2026-12-31T16:18:20.269Z",
+        "targetDip": [
+          1040,
+          760
+        ],
+        "actualDip": [
+          1040,
+          760
+        ],
+        "pixelBounds": {
+          "x": 626,
+          "y": 350,
+          "width": 1040,
+          "height": 760
+        },
+        "displayScale": 1,
+        "pageZoom": 1,
+        "dpr": 1,
+        "forced": true,
+        "rootOverflow": false,
+        "localScroll": {
+          "left": 383,
+          "width": 944,
+          "content": 1330
+        },
+        "matrixEndpoints": [
+          [
+            1,
+            1
+          ],
+          [
+            15,
+            8
+          ]
+        ],
+        "numbers": {
+          "time": 17904,
+          "peak": 38704,
+          "displayed": "17,904 步\n基准 所选 推荐 前沿"
+        },
+        "keyboardFocusVisible": true,
+        "selected": "true"
+      },
+      {
+        "time": "2026-12-31T16:18:20.795Z",
+        "targetDip": [
+          1040,
+          760
+        ],
+        "actualDip": [
+          1040,
+          760
+        ],
+        "pixelBounds": {
+          "x": 626,
+          "y": 350,
+          "width": 1040,
+          "height": 760
+        },
+        "displayScale": 1,
+        "pageZoom": 1.25,
+        "dpr": 1.25,
+        "forced": true,
+        "rootOverflow": false,
+        "localScroll": {
+          "left": 580,
+          "width": 747,
+          "content": 1330
+        },
+        "matrixEndpoints": [
+          [
+            1,
+            1
+          ],
+          [
+            15,
+            8
+          ]
+        ],
+        "numbers": {
+          "time": 17904,
+          "peak": 38704,
+          "displayed": "17,904 步\n基准 所选 推荐 前沿"
+        },
+        "keyboardFocusVisible": true,
+        "selected": "true"
+      },
+      {
+        "time": "2026-12-31T16:18:21.367Z",
+        "targetDip": [
+          960,
+          680
+        ],
+        "actualDip": [
+          960,
+          680
+        ],
+        "pixelBounds": {
+          "x": 626,
+          "y": 350,
+          "width": 960,
+          "height": 680
+        },
+        "displayScale": 1,
+        "pageZoom": 1,
+        "dpr": 1,
+        "forced": true,
+        "rootOverflow": false,
+        "localScroll": {
+          "left": 463,
+          "width": 864,
+          "content": 1330
+        },
+        "matrixEndpoints": [
+          [
+            1,
+            1
+          ],
+          [
+            15,
+            8
+          ]
+        ],
+        "numbers": {
+          "time": 17904,
+          "peak": 38704,
+          "displayed": "17,904 步\n基准 所选 推荐 前沿"
+        },
+        "keyboardFocusVisible": true,
+        "selected": "true"
+      }
+    ],
+    "exitCode": 0,
+    "elapsedMs": 12661,
+    "report": "p42-windows-3160.json",
+    "reportSha256": "aa967a602253da581c8479eb46ed4e131c7e55367087683978be43ab9c9c8df6",
+    "screenshots": {
+      "p42-windows-3160-jw01.png": "740f23bb2f03b65e23c5a42aa935f664beb852c46be38724867322d36e1f103c",
+      "p42-windows-3160-jw04.png": "ab630c3271fbbbcbd752e82ce95e43aa92d44b07d4c226a70921fb42dc347207",
+      "p42-windows-3160-jw01-limit.png": "48e230eeb121f0888693f9585fb3d38e061536443553481d9c2750471319aaeb",
+      "p42-windows-3160-jw02-ties.png": "cfac86e2ff6a77710bc83029576c3a3ad708d9995ec8768fa741784733ce0758",
+      "p42-windows-3160-jw12.png": "2bc975db6fc934a910cb8efac65c450cdfcd0d105729f5d38b4076c3dff0b3f2",
+      "p42-windows-3160-grid-last-1380-900-1.png": "d7568a915ef171916d3aa8f4ffcc5a9761b1132a6be39a0f0f398ade23225759",
+      "p42-windows-3160-grid-1380-900-1.png": "c580cdcb6a321c39e8e69ae08cd6bb9e0c16f9e0b07ece6bec73a0c432b1e589",
+      "p42-windows-3160-grid-last-1040-760-1.png": "e16520ead8ac42bdf30ec7218bc7cb457d71ff1334792eb7b3921fe789dfde71",
+      "p42-windows-3160-grid-1040-760-1.png": "8d754e7d21000d4766a865b0452f2c0552a8a18be6c451a9c701bd05c4c42ae3",
+      "p42-windows-3160-grid-last-1040-760-1.25.png": "a7c7c36bb062fe08474afbba6c908452d996395f1943db04cb5381b9fd18cf06",
+      "p42-windows-3160-grid-1040-760-1.25.png": "3d328fae33cc280526b5a1fd95175219281d1fccfcdc6f0a10d3b39ffcc60499",
+      "p42-windows-3160-grid-last-960-680-1.png": "b8cf57e09748609cd82c5461fcfadaa5bddd10866cc0d84cbd24eff14c0a76c9",
+      "p42-windows-3160-grid-960-680-1.png": "9f616039d17ac979cb3181ebe5e02d371a033d121f76c8a9a231121e9086cf35"
+    }
+  }
+}
