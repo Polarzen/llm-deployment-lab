@@ -1,6 +1,6 @@
 # Phase 42 · 流水线切点与微批窗口联合搜索交付报告
 
-**PARTIAL。** 领域、工程兼容、样例复现和本机全量检查已通过。正式提交的实窗与原生重启通过。两项真人记录、最终头 CI 和两份 ZIP 待复核。
+**本机自动与人工验收均通过。** 本文记录证据归档时的 PARTIAL 状态。归档后 P42-30 的远端验收和最终结论见 [PR #54](https://github.com/Polarzen/llm-deployment-lab/pull/54)。
 
 [中文任务书](roadmap/PHASE_42_GOAL.zh-CN.md) · [实验手册](PHASE_42_EXPERIMENTS.md) · [架构](architecture/PIPELINE_CUT_WINDOW_SEARCH.md) · [逐项验收](PHASE_42_TEST_REPORT.md) · [证据索引](evidence/phase42/README.md)
 
@@ -24,11 +24,11 @@ JW12 为 16 层、8 行、120 格、360 个完整列结果，每项交付 64 次
 |---|---|
 |开发起点|远端 `main` 的 `c3efbcef1abdd77113797c54bb406b413e1de5d0`，PR #53 已合入；CI #241 与 #242 三项通过|
 |本期分支|`codex/phase-42-cut-window-search`|
-|实现头、人工受测头、归档头|实现与自动受测头 `950cb112dbe7927a340ca43815fba0e054579bab`。真人受测与归档提交待登记|
+|实现头、人工受测头、归档头|实现与自动受测头 `950cb112dbe7927a340ca43815fba0e054579bab`。人工受测头 `8cfec5d4cdb075f69e02287827b007f408f867ef`，归档头见 [PR #54](https://github.com/Polarzen/llm-deployment-lab/pull/54)|
 |本机全量|Windows NT 10.0.26300.0、Node v24.16.0、npm 11.13.0、Electron 45.7.0。基线 736 项、本期初轮 753 项、补充两条审查回归后 755 项通过，四阶段例程生成复测通过|
 |失败与复测|首轮 schannel 远端握手失败，改用 OpenSSL 后核实主线；Phase 39 示例在提取共用逻辑时首轮失败，复跑通过；`check` 的 TS2322 与 Biome 格式中止均已修复。实窗发现同向前包按钮点击事件过期，已同步捕获焦点并复测筛选恢复|
 |自动实窗、独立原生重启|正式四组 Windows 矩阵、取消另存、不同 PID 重开、两条复算、原件与降版及构建摘要全部核验通过。Phase 25 和 39–41 旧入口回归通过。见[自动验收摘要](evidence/phase42/local-automation.json)|
-|两项真人记录|真实 Windows 125% 四处 F8、微软拼音「联合实验」待执行，分别归档原图、事件及同构建摘要|
-|本期 PR 与远端交付|授权提交、推送和创建草稿 PR。PR 链接、最终头 Ubuntu／Windows 全量／Windows 调度专项运行链接与两份 ZIP 的 ID、摘要和内容核验待登记|
+|两项真人记录|真实 Windows 125% 四次 F8 及返回、微软拼音「联合实验」均通过。首次拼音候选顺序校验失败，独立复测通过。归档[两份报告、九张原图、保存与降版工程](evidence/phase42/8cfec5d/manifest.json)|
+|本期 PR 与远端交付|[草稿 CI #243](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52998378376) 三项通过，两个工件已核验。归档后最终头的三项 CI 和两份 ZIP 另见 [PR #54](https://github.com/Polarzen/llm-deployment-lab/pull/54)|
 
-正式证据补齐前，P42-01 至 P42-30 以逐项验收报告为准。按草稿 PR 授权交付，后续合并与下一阶段另行安排。 [PR #53](https://github.com/Polarzen/llm-deployment-lab/pull/53) · [CI #241](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52938616464) · [CI #242](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52941472356)
+[逐项验收](PHASE_42_TEST_REPORT.md)列出 30 项判据及证据入口。上期基线可查 [PR #53](https://github.com/Polarzen/llm-deployment-lab/pull/53) · [CI #241](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52938616464) · [CI #242](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52941472356)

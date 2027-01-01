@@ -1,0 +1,364 @@
+{
+  "sha": "8cfec5d4cdb075f69e02287827b007f408f867ef",
+  "mode": "real-scale",
+  "pass": true,
+  "environment": {
+    "platform": "win32",
+    "os": "10.0.26300",
+    "versions": {
+      "node": "24.23.0",
+      "acorn": "8.19.0",
+      "ada": "4.0.0",
+      "amaro": "1.1.11",
+      "ares": "1.34.9",
+      "brotli": "1.2.0",
+      "cldr": "48.0",
+      "icu": "78.2",
+      "llhttp": "9.4.4",
+      "merve": "1.2.2",
+      "modules": "150",
+      "napi": "10",
+      "nbytes": "0.1.4",
+      "ncrypto": "0.0.1",
+      "nghttp2": "1.71.0",
+      "nghttp3": "",
+      "ngtcp2": "",
+      "openssl": "0.0.0",
+      "simdjson": "5.1.1",
+      "simdutf": "7.7.0",
+      "sqlite": "3.54.1",
+      "tz": "2026e",
+      "undici": "7.30.2",
+      "unicode": "17.0",
+      "uv": "1.52.1",
+      "uvwasi": "0.0.23",
+      "v8": "15.6.75.95-electron.18c05e8c3054c304",
+      "zlib": "1.3.2.1-motley",
+      "zstd": "1.6.0",
+      "electron": "45.7.0",
+      "chrome": "156.0.8078.129"
+    }
+  },
+  "build": {
+    "desktop/renderer.js": {
+      "bytes": 5340041,
+      "sha256": "87be49d463a117a5515072d7589f439b39982ecb733e7d5ababc5adb05ad0142"
+    },
+    "desktop-main/validation.cjs": {
+      "bytes": 740399,
+      "sha256": "39c25dee91746991d93ad932e14e9a5f96c9dd091d6b84dc805a95250ffbedd2"
+    }
+  },
+  "actions": [
+    "experiment tools",
+    "expert placement",
+    "hybrid inference",
+    "tr-cutwindow",
+    "joint search sample = JW01",
+    "preview JW01",
+    "confirm JW01",
+    "tr-cutwindow",
+    "search JW01",
+    "select column pipeline",
+    "select (2,4)",
+    "joint search sample = JW04",
+    "preview JW04",
+    "confirm JW04",
+    "tr-cutwindow",
+    "search JW04",
+    "select column pipeline",
+    "select (2,2)",
+    "joint search sample = JW01",
+    "preview JW01",
+    "confirm JW01",
+    "tr-cutwindow",
+    "search JW01",
+    "select column pipeline",
+    "recommendation peak limit 1744",
+    "select (2,3)",
+    "joint search sample = JW12",
+    "preview JW12",
+    "confirm JW12",
+    "tr-cutwindow",
+    "search JW12",
+    "select column pipeline",
+    "select (8,8)",
+    "open JW12 last-delivery evidence",
+    "return from JW12 last delivery"
+  ],
+  "screenshots": [
+    "p42-real-scale-46212-jw01.png",
+    "p42-real-scale-46212-jw04.png",
+    "p42-real-scale-46212-jw01-limit.png",
+    "p42-real-scale-46212-jw12.png",
+    "p42-real-scale-46212-jw12-return.png"
+  ],
+  "consoleExceptions": [],
+  "observations": {
+    "JW01": {
+      "cells": 12,
+      "elapsedMs": 185
+    },
+    "JW04": {
+      "cells": 12,
+      "elapsedMs": 112
+    },
+    "JW12": {
+      "cells": 120,
+      "elapsedMs": 3399
+    }
+  },
+  "windows": [
+    {
+      "time": "2027-01-01T08:26:20.116Z",
+      "targetDip": [
+        1040,
+        760
+      ],
+      "actualDip": [
+        1042,
+        762
+      ],
+      "pixelBounds": {
+        "x": 448,
+        "y": 238,
+        "width": 1303,
+        "height": 953
+      },
+      "displayScale": 1.25,
+      "pageZoom": 1,
+      "dpr": 1.25,
+      "forced": false,
+      "rootOverflow": false
+    }
+  ],
+  "assistedConfirmations": [
+    {
+      "position": 1,
+      "instruction": "JW01 独立流水四格 446、384、409、316 步；联合节省 130 步，交互项 +31 步",
+      "key": "F8",
+      "code": "F8",
+      "time": "2027-01-01T08:26:26.214Z",
+      "foreground": true,
+      "autoRepeat": false,
+      "releasedAt": "2027-01-01T08:26:26.268Z",
+      "values": {
+        "times": [
+          446,
+          384,
+          409,
+          316
+        ],
+        "cutSaved": 62,
+        "windowSaved": 37,
+        "jointSaved": 130,
+        "interaction": 31,
+        "peakSaved": 544
+      },
+      "measurement": {
+        "time": "2027-01-01T08:26:26.269Z",
+        "targetDip": [
+          1040,
+          760
+        ],
+        "actualDip": [
+          1042,
+          762
+        ],
+        "pixelBounds": {
+          "x": 448,
+          "y": 238,
+          "width": 1303,
+          "height": 953
+        },
+        "displayScale": 1.25,
+        "pageZoom": 1,
+        "dpr": 1.25,
+        "forced": false,
+        "rootOverflow": false
+      },
+      "focus": {
+        "document": true,
+        "testId": "jw-cell-2-4",
+        "label": "切点 2，窗口 4，316 步，单卡峰值 1,968 B，所选 推荐 前沿",
+        "tag": "BUTTON"
+      },
+      "screenshot": "p42-real-scale-46212-jw01.png"
+    },
+    {
+      "position": 2,
+      "instruction": "JW04 切点 2、R1：窗口 2 缺 112 B，窗口 3 刚好放入，窗口 4 再缺 112 B",
+      "key": "F8",
+      "code": "F8",
+      "time": "2027-01-01T08:26:33.060Z",
+      "foreground": true,
+      "autoRepeat": false,
+      "releasedAt": "2027-01-01T08:26:33.104Z",
+      "values": {
+        "windows": [
+          {
+            "window": 2,
+            "rank": 1,
+            "batch": 2,
+            "required": 1744,
+            "capacity": 1632,
+            "gap": 112
+          },
+          {
+            "window": 3,
+            "rank": 1,
+            "batch": 1,
+            "required": 1632,
+            "capacity": 1632,
+            "gap": 0
+          },
+          {
+            "window": 4,
+            "rank": 1,
+            "batch": 1,
+            "required": 1744,
+            "capacity": 1632,
+            "gap": 112
+          }
+        ]
+      },
+      "measurement": {
+        "time": "2027-01-01T08:26:33.107Z",
+        "targetDip": [
+          1040,
+          760
+        ],
+        "actualDip": [
+          1042,
+          762
+        ],
+        "pixelBounds": {
+          "x": 448,
+          "y": 238,
+          "width": 1303,
+          "height": 953
+        },
+        "displayScale": 1.25,
+        "pageZoom": 1,
+        "dpr": 1.25,
+        "forced": false,
+        "rootOverflow": false
+      },
+      "focus": {
+        "document": true,
+        "testId": "jw-cell-2-2",
+        "label": "切点 2，窗口 2，预检受阻，单卡峰值 0 B，基准 所选",
+        "tag": "BUTTON"
+      },
+      "screenshot": "p42-real-scale-46212-jw04.png"
+    },
+    {
+      "position": 3,
+      "instruction": "JW01 上限 1,744 B：推荐 (2,2) 为 384 步，(2,3) 同速但多 112 B",
+      "key": "F8",
+      "code": "F8",
+      "time": "2027-01-01T08:26:37.520Z",
+      "foreground": true,
+      "autoRepeat": false,
+      "releasedAt": "2027-01-01T08:26:37.604Z",
+      "values": {
+        "recommended": [
+          2,
+          2
+        ],
+        "time": 384,
+        "peak": 1744,
+        "selected": [
+          2,
+          3
+        ],
+        "selectedTime": 384,
+        "selectedPeak": 1856,
+        "witness": [
+          2,
+          2
+        ],
+        "peakGap": 112
+      },
+      "measurement": {
+        "time": "2027-01-01T08:26:37.605Z",
+        "targetDip": [
+          1040,
+          760
+        ],
+        "actualDip": [
+          1042,
+          762
+        ],
+        "pixelBounds": {
+          "x": 448,
+          "y": 238,
+          "width": 1303,
+          "height": 953
+        },
+        "displayScale": 1.25,
+        "pageZoom": 1,
+        "dpr": 1.25,
+        "forced": false,
+        "rootOverflow": false
+      },
+      "focus": {
+        "document": true,
+        "testId": "jw-cell-2-3",
+        "label": "切点 2，窗口 3，384 步，单卡峰值 1,856 B，所选",
+        "tag": "BUTTON"
+      },
+      "screenshot": "p42-real-scale-46212-jw01-limit.png"
+    },
+    {
+      "position": 4,
+      "instruction": "JW12 独立流水 (8,8) 末次交付：H 第 8 位置、第 16 层、17,904 步",
+      "key": "F8",
+      "code": "F8",
+      "time": "2027-01-01T08:26:42.704Z",
+      "foreground": true,
+      "autoRepeat": false,
+      "releasedAt": "2027-01-01T08:26:42.792Z",
+      "values": {
+        "row": "H",
+        "token": "8",
+        "layer": "16",
+        "step": "17904"
+      },
+      "measurement": {
+        "time": "2027-01-01T08:26:42.793Z",
+        "targetDip": [
+          1040,
+          760
+        ],
+        "actualDip": [
+          1042,
+          762
+        ],
+        "pixelBounds": {
+          "x": 448,
+          "y": 238,
+          "width": 1303,
+          "height": 953
+        },
+        "displayScale": 1.25,
+        "pageZoom": 1,
+        "dpr": 1.25,
+        "forced": false,
+        "rootOverflow": false
+      },
+      "focus": {
+        "document": true,
+        "testId": "jw-trace-detail",
+        "label": "事件详情",
+        "tag": "SECTION"
+      },
+      "screenshot": "p42-real-scale-46212-jw12.png"
+    }
+  ],
+  "manualStartedAt": "2027-01-01T08:26:19.109Z",
+  "returnAfterManual": true,
+  "manualCompletedAt": "2027-01-01T08:26:42.930Z",
+  "exitCode": 0,
+  "elapsedMs": 24801
+}

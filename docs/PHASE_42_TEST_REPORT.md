@@ -1,6 +1,6 @@
 # Phase 42 · 流水线切点与微批窗口联合搜索验收记录
 
-**PARTIAL。** 领域、工程兼容、参考件复现已通过本机检查。正式受测提交的实窗、原生重开及开发轮旧入口回归均通过。真实系统缩放、微软拼音、最终头 CI 和两份 ZIP 待验。
+**P42-01 至 P42-29 通过。** 归档时为 PARTIAL。P42-30 的最终提交、三项 CI、两份 ZIP 核验及阶段结论见 [PR #54](https://github.com/Polarzen/llm-deployment-lab/pull/54)。
 
 [任务书](roadmap/PHASE_42_GOAL.zh-CN.md) · [实验手册](PHASE_42_EXPERIMENTS.md) · [架构](architecture/PIPELINE_CUT_WINDOW_SEARCH.md) · [参考工程清单](../examples/phase42-reference/summary.json) · [证据索引](evidence/phase42/README.md)
 
@@ -61,9 +61,26 @@
 |P42-26|自动通过|领域入口与 Electron 校验入口断言拒绝错规则、缺格、错窗、乱列、非法偏好、守恒伪造、超限、深层数据及非法编码|历史|
 |P42-27|自动通过|JW01-wide 的历史独立流水 (2,2) 无首交付字段，复算补为 130 步，按保留的 1,744 B 上限仍推荐 (2,2)。JW01 合法偏差首差为同格 `expected[4].runs[1].queued`，存 109、算 108。实窗 JW01 首交付从待复算变为 130|历史、原生重启|
 |P42-28|自动通过|独立 PID 重开、取消另存、两条复算、拒绝第三条、降版和原件摘要均已绑定正式构建核对|原生重启、证据校验|
-|P42-29|待真人|同一干净提交的真实 Windows 125% 下四处 F8，以及微软拼音「联合实验」，分别核对原图、原始事件与退出码|证据索引中的两个人工入口|
-|P42-30|待远端|任务书、手册及 104 份可复现工程已备；正式头三项 CI、两份 ZIP 的 ID、摘要和内容待登记|四套清单、CI 与证据索引|
+|P42-29|人工通过|同一干净提交下真实 Windows 125% 的四次 F8 和返回通过，微软拼音「联合实验」保存后独立重开，两条复算一致|[人工证据清单](evidence/phase42/8cfec5d/manifest.json)及下文|
+|P42-30|远端结果见 PR|任务书、手册、104 份工程和四套清单已核对。归档提交触发的三项 CI 与两份 ZIP 单独登记|[PR #54](https://github.com/Polarzen/llm-deployment-lab/pull/54)、证据索引|
 
-## 待完成
+## P42-29 人工验收
 
-归档同一干净构建的两项真人记录。草稿 PR 的最终头三项 CI 至终态后，核对两份 ZIP 与 104 份工程、四份清单。逐项证据齐备后才能将阶段结论改为 PASS。
+两项均在干净提交 `8cfec5d4cdb075f69e02287827b007f408f867ef` 上运行。与正式自动受测提交相比，仅有四份报告和证据文件变化。两个构建文件的字节数和 SHA-256 均与[自动摘要](evidence/phase42/local-automation.json)一致。两项驱动退出码均为 0，无控制台异常。
+
+[真实系统缩放记录](evidence/phase42/8cfec5d/p42-real-scale-46212.json)包括四处按下、释放、焦点与读数，另有返回截图。系统与 DPR 均为 1.25，页面倍率 1，无强制倍率，根页无溢出。目标 1040 × 760 DIP，实测 1042 × 762 DIP，在每边 2 DIP 容差内，像素边界 1303 × 953。四次 F8 均为前台非重复输入。
+
+|观察点|实测与原图|
+|---|---|
+|JW01 独立流水|[四格](evidence/phase42/8cfec5d/p42-real-scale-46212-jw01.png)为 446、384、409、316 步，联合节省 130 步，交互项 +31 步|
+|JW04 切点 2|[R1 对照](evidence/phase42/8cfec5d/p42-real-scale-46212-jw04.png)中窗口 2、3、4 分别差 112、0、112 B|
+|JW01 上限 1,744 B|[推荐 (2,2)](evidence/phase42/8cfec5d/p42-real-scale-46212-jw01-limit.png) 用 384 步，(2,3) 同速且多用 112 B|
+|JW12 独立流水 (8,8)|[末次交付](evidence/phase42/8cfec5d/p42-real-scale-46212-jw12.png)为 H 第 8 位置、第 16 层、17,904 步。[返回](evidence/phase42/8cfec5d/p42-real-scale-46212-jw12-return.png)后保留选格并恢复焦点|
+
+微软拼音首次运行 20560 未通过候选操作顺序校验，未计入验收。仅重做拼音流程。[复测 39676](evidence/phase42/8cfec5d/p42-ime-39676.json) 的 81 个事件通过 `checkImeSequence` 复核。两轮 `lian` 候选分别以 Esc、Enter 结束，再选出[联合实验](evidence/phase42/8cfec5d/p42-ime-39676-ime-committed.png)。末次 `compositionend` 的原始可信标记为 false。按 §11.2 的 `chromium-untrusted-end` 分支，同框前两项可信候选更新和组合态输入的提交片段相符，终值正确，紧接可信非组合 Tab，焦点移至收录按钮。组合期间未触发操作，收录与确认各点击一次。
+
+[保存前](evidence/phase42/8cfec5d/p42-ime-39676-before-save.png)两条记录名称不同。原生进程 15076 和 57188 均退出 0。独立[重开](evidence/phase42/8cfec5d/p42-ime-39676-reopened-unverified.png)后「联合实验」仅出现一次，两条均从未复核变为[复算一致](evidence/phase42/8cfec5d/p42-ime-39676-reopened-and-verified.png)。保存件 544,818 B，降版件与 CS01 的 531,878 B 逐字节相同。
+
+## P42-30 远端验收
+
+[草稿 CI #243](https://github.com/Polarzen/llm-deployment-lab/actions/runs/52998378376) 的三项检查通过，两份 ZIP 核验通过，仅对应人工受测头。归档头及其测试合并引用、最终运行、采用的工件 ID、字节数、SHA-256、CRC 和内容核验结果单独记录在 [PR #54](https://github.com/Polarzen/llm-deployment-lab/pull/54)，与合并后的主线运行区分。

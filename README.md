@@ -1,8 +1,8 @@
 # llm-deployment-lab
 
-## Phase 42 · 流水线切点与微批窗口联合搜索（开发中）
+## Phase 42 · 流水线切点与微批窗口联合搜索
 
-从「实验工具 → 专家并行 → TP+PP+EP 混合推理 → 联合搜索」载入 JW01，比较按原行序分批时，两个流水段的切点和每批最多容纳的请求行数。JW01 独立流水从 (1,2) 的 446 步降至 (2,4) 的 316 步，少用 544 B。设额外峰值上限为 1,744 B 时选 (2,2)。在矩阵里回查四格收益、容量与交付，再预览应用；显式收录完整搜索可在 v22 工程中保存偏好并独立复算。步数和字节均来自合成模拟。[实验手册](docs/PHASE_42_EXPERIMENTS.md) · [架构](docs/architecture/PIPELINE_CUT_WINDOW_SEARCH.md) · [任务书](docs/roadmap/PHASE_42_GOAL.zh-CN.md)
+从「实验工具 → 专家并行 → TP+PP+EP 混合推理 → 联合搜索」载入 JW01，比较按原行序分批时，两个流水段的切点和每批最多容纳的请求行数。JW01 独立流水从 (1,2) 的 446 步降至 (2,4) 的 316 步，少用 544 B。设额外峰值上限为 1,744 B 时选 (2,2)。在矩阵里回查四格收益、容量与交付，再预览应用；显式收录完整搜索可在 v22 工程中保存偏好并独立复算。步数和字节均来自合成模拟。[实验手册](docs/PHASE_42_EXPERIMENTS.md) · [架构](docs/architecture/PIPELINE_CUT_WINDOW_SEARCH.md) · [任务书](docs/roadmap/PHASE_42_GOAL.zh-CN.md) · [逐项验收](docs/PHASE_42_TEST_REPORT.md) · [交付报告](docs/PHASE_42_FINAL_REPORT.md) · [PR #54](https://github.com/Polarzen/llm-deployment-lab/pull/54)
 
 ## Phase 41 · TP+PP+EP 流水线自动切点搜索与瓶颈分析（已合入主线）
 

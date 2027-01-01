@@ -1,0 +1,73 @@
+{
+  "phase": 42,
+  "acceptance": "P42-29",
+  "testedCommit": "8cfec5d4cdb075f69e02287827b007f408f867ef",
+  "build": {
+    "desktop/renderer.js": {
+      "bytes": 5340041,
+      "sha256": "87be49d463a117a5515072d7589f439b39982ecb733e7d5ababc5adb05ad0142"
+    },
+    "desktop-main/validation.cjs": {
+      "bytes": 740399,
+      "sha256": "39c25dee91746991d93ad932e14e9a5f96c9dd091d6b84dc805a95250ffbedd2"
+    }
+  },
+  "reports": [
+    "p42-real-scale-46212.json",
+    "p42-ime-39676.json"
+  ],
+  "files": {
+    "p42-ime-39676-before-save.png": {
+      "bytes": 108531,
+      "sha256": "82322f40e929fb249b8aa20afda46f60676dd5a88c52520344499068734cf1c8"
+    },
+    "p42-ime-39676-demoted.llmlab": {
+      "bytes": 531878,
+      "sha256": "b15a438364056fb446bd2d2246b8fdc571c44631100028ec950dbfbbac127095"
+    },
+    "p42-ime-39676-ime-committed.png": {
+      "bytes": 119121,
+      "sha256": "942050ca4e2cee751d8ce2e7eaa5031c07550232982f822378bfe3468581d5d9"
+    },
+    "p42-ime-39676-reopened-and-verified.png": {
+      "bytes": 116270,
+      "sha256": "bac4fa2c4b0b0158634fbad43c61c2434ce4fa44fc4a36bf1a93ba6ba452e778"
+    },
+    "p42-ime-39676-reopened-unverified.png": {
+      "bytes": 118463,
+      "sha256": "67fe887db5b845b76255fc36a61aaa72c8b1f4e1b1f66c36ccbcd318f0169bf8"
+    },
+    "p42-ime-39676-saved.llmlab": {
+      "bytes": 544818,
+      "sha256": "f3c3064fbe372a062e0aa99ace8f8a41e440fe1c67d9bb339bcd2077b83bca28"
+    },
+    "p42-ime-39676.json": {
+      "bytes": 31715,
+      "sha256": "dbaeb597936eb838f3ad3230ae27cc6592757b0583b6564bebd5dce89be1697a"
+    },
+    "p42-real-scale-46212-jw01-limit.png": {
+      "bytes": 83144,
+      "sha256": "60d0674f8ff88c1ca281b9027ad160e7d4ef3a866d9b6f7dc12bddb6121f6a74"
+    },
+    "p42-real-scale-46212-jw01.png": {
+      "bytes": 93319,
+      "sha256": "43e108fc1b8dfdd41b4e42985349ac3cb6f9d0916ff1f3e2c77acc283a9041fa"
+    },
+    "p42-real-scale-46212-jw04.png": {
+      "bytes": 105224,
+      "sha256": "ff43fb946b9c42436a241816f2c25be95048d6bce5a5bf23f67848b27b4ada6d"
+    },
+    "p42-real-scale-46212-jw12-return.png": {
+      "bytes": 105426,
+      "sha256": "da0888047dc45285e3651a15c2c63ce985d922ae130149c75b4b1cb4d1f41960"
+    },
+    "p42-real-scale-46212-jw12.png": {
+      "bytes": 99043,
+      "sha256": "94ac2a9bceb911e2f9787925422ea43db6e1f3c35057f3c5ed9e4d61167505b0"
+    },
+    "p42-real-scale-46212.json": {
+      "bytes": 8626,
+      "sha256": "3de139f30f961fdeba75ff2f77bfdd986649a1499e9b297f76d664a0923f5b81"
+    }
+  }
+}
